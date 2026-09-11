@@ -16,12 +16,16 @@ describe('isProtectedPath', () => {
     expect(isProtectedPath('/migrate')).toBe(true)
     expect(isProtectedPath('/settings')).toBe(true)
     expect(isProtectedPath('/settings/automations')).toBe(true)
+    expect(isProtectedPath('/social')).toBe(true)
+    expect(isProtectedPath('/u')).toBe(true)
+    expect(isProtectedPath('/u/ugur')).toBe(true)
   })
 
-  it('yasal metin ve login public kalır', () => {
+  it('yasal metin ve login/register public kalır', () => {
     expect(isProtectedPath('/help')).toBe(false)
     expect(isProtectedPath('/privacy')).toBe(false)
     expect(isProtectedPath('/login')).toBe(false)
+    expect(isProtectedPath('/register')).toBe(false)
   })
 
   it('prefix tuzağına düşmez (/settings-x korumalı değil)', () => {
@@ -31,9 +35,9 @@ describe('isProtectedPath', () => {
 })
 
 describe('isLoginOnlyPath', () => {
-  it('kök, kayıt, fiyat, blog login’e düşer', () => {
+  it('kök, fiyat, blog login’e düşer; kayıt sayfası açıktır', () => {
     expect(isLoginOnlyPath('/')).toBe(true)
-    expect(isLoginOnlyPath('/register')).toBe(true)
+    expect(isLoginOnlyPath('/register')).toBe(false)
     expect(isLoginOnlyPath('/pricing')).toBe(true)
     expect(isLoginOnlyPath('/blog')).toBe(true)
     expect(isLoginOnlyPath('/blog/isrc-ile-eslestirme')).toBe(true)
@@ -43,11 +47,11 @@ describe('isLoginOnlyPath', () => {
 })
 
 describe('isClosedPersonalPath', () => {
-  it('sosyal yüzeyleri kapatır', () => {
-    expect(isClosedPersonalPath('/social')).toBe(true)
-    expect(isClosedPersonalPath('/messages/abc')).toBe(true)
-    expect(isClosedPersonalPath('/u/ugur')).toBe(true)
-    expect(isClosedPersonalPath('/onboarding')).toBe(true)
+  it('çok kullanıcılı yapıda sosyal yüzeyleri kapatmaz', () => {
+    expect(isClosedPersonalPath('/social')).toBe(false)
+    expect(isClosedPersonalPath('/messages/abc')).toBe(false)
+    expect(isClosedPersonalPath('/u/ugur')).toBe(false)
+    expect(isClosedPersonalPath('/onboarding')).toBe(false)
     expect(isClosedPersonalPath('/dashboard')).toBe(false)
   })
 })

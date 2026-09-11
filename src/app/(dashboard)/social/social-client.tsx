@@ -63,10 +63,10 @@ export function SocialClient({
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Sosyal</h1>
+        <h1 className={styles.title}>Social</h1>
       </header>
 
-      <div className={styles.tabs} role="tablist" aria-label="Sosyal sekmeleri">
+      <div className={styles.tabs} role="tablist" aria-label="Social tabs">
         <TabButton
           id="match"
           active={tab === 'match'}
@@ -87,7 +87,7 @@ export function SocialClient({
           active={tab === 'chats'}
           onClick={() => setTab('chats')}
           icon={<MessageCircle size={15} strokeWidth={1.75} aria-hidden />}
-          label="Sohbetler"
+          label="Chats"
           badge={okunmamis}
         />
       </div>

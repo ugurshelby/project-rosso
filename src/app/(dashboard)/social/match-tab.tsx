@@ -116,7 +116,7 @@ export function MatchTab({
     <div className={styles.page}>
       {/* Filtre paneli — sayfa başlığı artık /social'da (sekme şeridiyle). */}
       <div className={styles.headerTop}>
-        <p className={styles.lede}>Müzik zevkin senin için eşleşmeler ve öneriler buluyor.</p>
+        <p className={styles.lede}>Your music taste discovers matches and recommendations for you.</p>
         <MatchFiltersPanel initial={initialFilters} />
       </div>
 
@@ -127,7 +127,7 @@ export function MatchTab({
             <EmptyState
               icon={<Heart size={28} strokeWidth={1.25} aria-hidden />}
               title="No matches for today"
-              body="Her gün en uyumlu 5 kişiyi burada gösteriyoruz. Yarın yeni yüzler için tekrar uğra."
+              body="We show the 5 most compatible listeners here every day. Check back tomorrow for fresh faces."
             />
           ) : (
             <div className={styles.bento}>
@@ -153,7 +153,7 @@ export function MatchTab({
             <EmptyState
               icon={<Sparkles size={28} strokeWidth={1.25} aria-hidden />}
               title="No suggestions yet"
-              body="Zevk profilin olgunlaştıkça daha fazla kişiyi burada göreceksin."
+              body="As your taste profile develops, you'll discover more people here."
             />
           ) : (
             <div className={styles.grid}>
@@ -181,7 +181,7 @@ export function MatchTab({
           <strong>
             {onayBekleyen?.displayName ?? onayBekleyen?.username ?? 'This person'}
           </strong>{' '}
-          önerilerinde bir daha gösterilmeyecek. Eşleşmelerini etkilemez.
+          won't be shown in your suggestions again. This won't affect your matches.
         </p>
         <div className={styles.actions}>
           <Button variant="ghost" onClick={() => setOnayBekleyen(null)}>

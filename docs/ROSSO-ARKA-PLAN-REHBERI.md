@@ -254,13 +254,13 @@ bakılır. `pipeline_runs`'a her cron "ben çalıştım, sonuç şu" diye yazar.
 
 ## 6. Worker — Arka Plandaki İşçiler (Cron'lar)
 
-Worker, **13 ayrı zamanlanmış işten** oluşur. Her biri Railway'de ayrı bir servis,
-kendi saatinde uyanır, işini yapar, uyur.
+> **2026-09-11 GÜNCELLEMESİ (Sıfır Maliyet & pg_cron Mimarisi):**
+> Railway üzerindeki ücretli Python worker bağımlılığı %100 sonlandırılmıştır.
+> Sistem artık sıfır maliyetle **Supabase `pg_cron`** (`invoke_spotify_sync_cron` -> `/api/cron/sync-spotify`, `/api/cron/recap`, vb.)
+> ve kullanıcı etkileşimine duyarlı akıllı **Stale-While-Revalidate** tetikleyicileri (`triggerSmartSyncIfNeeded` + 30 dakikalık DB kota kalkanı)
+> ile daima taze ve kendi kendini besleyen (self-healing) olarak çalışır.
 
-**"Cron" ne demek?** Belirli aralıklarla otomatik çalışan iş. Alarmlı bir görev
-gibi — "her gün saat 4'te şunu yap."
-
-### İşçilerin listesi ve görevleri
+Tarihsel referans olarak cron işlerinin listesi ve görevleri:
 
 
 | Cron                      | Ne yapar (analoji)                                            | Ne sıklıkta                                                     |

@@ -1,140 +1,147 @@
 import type { Phase } from '@/lib/phase/read'
 
 /**
- * P0.5 — Faz metinleri tek yerde.
+ * Rosso Büyüyen Kimlik — Faz ve Seviye Atlama Metinleri (Level-Up Experience).
  *
  * Ton: Rosso dili — "Spotify sana ne dinlediğini gösterir, Rosso bunu dinleyen
- * insanı anlatır." Jargon yok, abartı yok, kullanıcıya ne kazandığını söyler.
+ * insanı anlatır." Şiirsel, net ve açılan yetenekleri kutlayan anlatı.
  *
- * ⚠ Metin değişirse `CONTENT_VERSION` artırılmalı — panel yeniden gösterilir.
- * ⚠ `href` yalnız VAR OLAN rotalara işaret etmeli (plan §P0.5: kırık link yasak).
+ * ⚠ Metin değiştiğinde `CONTENT_VERSION` artırılır — panel kullanıcılara yeniden gösterilir.
  */
 
-export const CONTENT_VERSION = 2
+export const CONTENT_VERSION = 3
 
 export interface PhaseSlide {
   title: string
   body: string
   href?: string
   cta?: string
+  icon?: 'journey' | 'recap' | 'genre' | 'car' | 'library' | 'inferences' | 'spotify'
 }
 
 export interface PhaseContent {
-  /** Panel başlığı — faza girildiğinde görünür. */
+  /** Katman seviye rozeti (örn: "KATMAN 2 · L2 SEVİYE ATLAMA") */
+  levelBadge: string
+  /** Panel başlığı — faza girildiğinde görünür */
   heading: string
-  /** Tek cümlelik özet. */
+  /** Tek cümlelik şiirsel özet */
   summary: string
   slides: PhaseSlide[]
 }
 
 export const PHASE_CONTENT: Record<Phase, PhaseContent> = {
   1: {
-    heading: 'Welcome to Rosso',
-    summary: 'Your profile is ready. Next: get to know your music.',
+    levelBadge: 'KATMAN 0 · BAŞLANGIÇ',
+    heading: 'Rosso’ya Hoş Geldin',
+    summary: 'Profilin oluşturuldu. Sırada müzikal kimliğini keşfetmek var.',
     slides: [
       {
-        title: 'Connect Spotify first',
-        body:
-          'Once you connect, your playlists and recently played tracks will be here. ' +
-          'Rosso never shares anything on your behalf.',
-        href: '/settings',
-        cta: 'Connect Spotify',
+        title: 'Spotify Hesabını Bağla',
+        body: 'Canlı dinleme akışın, mevcut çalma listelerin ve kütüphanen doğrudan Rosso’ya aktarılır.',
+        href: '/data',
+        cta: 'Spotify’ı Bağla',
+        icon: 'spotify',
       },
     ],
   },
 
   2: {
-    heading: 'Spotify is connected',
-    summary: 'Your playlists and recent listening are now in Rosso.',
+    levelBadge: 'KATMAN 1 · CANLI AKIŞ',
+    heading: 'Spotify Bağlantısı Kuruldu',
+    summary: 'Çalma listelerin ve anlık dinleme nabzın artık Rosso ile canlı senkronize.',
     slides: [
       {
-        title: 'Your playlists are ready',
-        body: 'Browse your lists, inspect tracks, and mark the ones you like.',
+        title: 'Canlı Kütüphane & Son Dinlenenler',
+        body: 'Son 50 şarkın ve kütüphanen hazır. Dinlediğin her parça gerçek zamanlı hafızaya işlenir.',
         href: '/playlists',
-        cta: 'See my playlists',
+        cta: 'Listelerime Bak',
+        icon: 'library',
       },
       {
-        title: 'You can bring your history too',
-        body:
-          'If you request your Streaming History file from Spotify, your listening ' +
-          'history opens all the way back: Recap, Taste, and Journey.',
+        title: 'Geçmiş Dinleme Arşivi',
+        body: 'Geçmiş yılların kapısını açmak için Spotify Dinleme Geçmişi ZIP’ini yükleyebilirsin.',
         href: '/data',
-        cta: 'How do I download it?',
+        cta: 'Geçmişi Nasıl İndiririm?',
+        icon: 'journey',
       },
     ],
   },
 
   3: {
-    heading: 'Your history is open',
-    summary: 'Your listening history is processed — Rosso can tell your story now.',
+    levelBadge: 'KATMAN 2 · TARİHSEL HAFIZA',
+    heading: 'Dinleme Geçmişinin Kilidi Açıldı',
+    summary: 'Tüm yılların dinleme verisi işlendi — Rosso artık senin hikâyeni anlatabilir.',
     slides: [
       {
-        title: 'Your Recaps are ready',
-        body: 'Monthly and yearly summaries; they show who you were in each period.',
+        title: 'Müzikal Yolculuk (Journey) Açıldı',
+        body: 'Yıllar içindeki müzik rotan, mevsimsel takıntıların ve dönüm noktası anların canlandı.',
+        href: '/journey',
+        cta: 'Yolculuğu Keşfet',
+        icon: 'journey',
+      },
+      {
+        title: 'Story-Deck Recap Arşivi',
+        body: 'Geçmiş yılların ve ayların tüm hikaye kartları hazır; her dönem o günkü müzikal fotoğrafını yansıtır.',
         href: '/recap',
-        cta: 'See my Recaps',
+        cta: 'Recap’leri İncele',
+        icon: 'recap',
       },
       {
-        title: 'Taste',
-        body: 'Your genre map, listening rhythm, and identity card live here.',
+        title: 'Tür Karışımın (Genre DNA)',
+        body: '150+ alt tür seviyesinde müzikal gen haritan ve dinleme kronotipin deşifre edildi.',
         href: '/taste',
-        cta: 'See my Taste',
-      },
-      {
-        title: 'Your listening history',
-        body: 'Explore any time range by track, artist, or album.',
-        href: '/gecmis',
-        cta: 'See my history',
+        cta: 'Zevk Haritana Git',
+        icon: 'genre',
       },
     ],
   },
 
   4: {
-    heading: 'The full archive is open',
-    summary: 'Both files are processed — you’re in Rosso’s deepest layer.',
+    levelBadge: 'KATMAN 3 · TAM TEŞEKKÜLLÜ ARŞİV',
+    heading: 'En Derin Katman Açıldı',
+    summary: 'Hesap verisi ve teknik loglar birleşti — Rosso’nun en derin analiz katmanındasın.',
     slides: [
       {
-        title: 'Your like journey',
-        body:
-          'What you liked and when, what you missed, and what’s been sitting ' +
-          'on the dusty shelf are finally visible.',
-        href: '/playlists',
-        cta: 'Discover',
+        title: 'Araba Sürüş Ritüeli',
+        body: 'Gece sürüşleri, yol müzikleri ve araç içi dinleme karakterin teknik loglardan deşifre edildi.',
+        href: '/profile',
+        cta: 'Profili Gör',
+        icon: 'car',
       },
       {
-        title: 'Playlist timeline',
-        body: 'See how each list grew, and when each track was added.',
-        href: '/playlists',
-        cta: 'See my playlists',
+        title: 'Beğeni Kronolojisi & Kütüphane Evrimi',
+        body: 'Hangi şarkıyı ne zaman beğendin, neleri unuttun ve yıllar içinde kütüphanen nasıl değişti.',
+        href: '/profile',
+        cta: 'Kronolojiyi İncele',
+        icon: 'library',
       },
       {
-        title: 'What runs in the background',
-        body:
-          'These files also feed Recap and the recommendation engine. They aren’t shared ' +
-          'with anyone — they only deepen your experience.',
+        title: 'Spotify vs Rosso & Sessiz Küratör',
+        body: 'Spotify algoritmalarının ticari hedefleme çıkarımları ile gerçek müzik zevkinin analitik kıyası.',
+        href: '/taste',
+        cta: 'Kıyası Gör',
+        icon: 'inferences',
       },
     ],
   },
 }
 
-/** Ara durum bantları (plan §P0.3) — panel değil, ince bilgi şeridi. */
+/** Ara durum bantları — panel değil, ince bilgi şeridi */
 export const PHASE_BANNERS = {
   processing: {
-    title: 'Your file is being processed',
-    body: 'This can take a little while. New sections will open on their own when it’s done.',
+    title: 'Veri dosyan işleniyor',
+    body: 'Bu işlem biraz sürebilir. İşlem bittiğinde yeni bölümler kendiliğinden açılacak.',
   },
   partialPhase4: {
-    title: 'One more file is needed',
-    body:
-      'When both Account Data and Technical Log files are processed, ' +
-      'the like journey and playlist timeline open.',
+    title: 'Bir dosya daha gerekiyor',
+    body: 'Hem Hesap Verisi hem Teknik Log dosyaları işlendiğinde tam arşiv katmanı açılacak.',
     href: '/data',
-    cta: 'Upload file',
+    cta: 'Dosya Yükle',
   },
   failed: {
-    title: 'The file couldn’t be processed',
-    body: 'Something went wrong during upload. You can try uploading the file again.',
+    title: 'Dosya işlenemedi',
+    body: 'Yükleme sırasında bir aksaklık oluştu. Dosyayı tekrar yüklemeyi deneyebilirsin.',
     href: '/data',
-    cta: 'Try again',
+    cta: 'Tekrar Dene',
   },
 } as const

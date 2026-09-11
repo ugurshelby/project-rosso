@@ -2,24 +2,53 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import {
+  Compass,
+  Sparkles,
+  Disc,
+  Car,
+  HeartHandshake,
+  Activity,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { PHASE_CONTENT, CONTENT_VERSION, type PhaseSlide } from '@/content/phases'
 import type { Phase } from '@/lib/phase/read'
 import styles from './phase-panel.module.css'
 
-/**
- * P0.5 — Faz geçiş bilgilendirme paneli.
- *
- * Desktop: ortada overlay · Mobil: alttan sheet (CSS ile).
- * Erişilebilirlik (plan şartı): focus trap · Esc ile kapatma · overlay tıklaması ·
- * `prefers-reduced-motion` (CSS'te). Panel yalnız görülmemiş faz için açılır;
- * durum `mark_phase_announcement` RPC'siyle yazılır.
- */
-
 interface PhasePanelProps {
   phase: Phase
 }
 
+function renderSlideIcon(icon?: string) {
+  switch (icon) {
+    case 'journey':
+      return <Compass size={22} className={styles.slideIcon} aria-hidden="true" />
+    case 'recap':
+      return <Sparkles size={22} className={styles.slideIcon} aria-hidden="true" />
+    case 'genre':
+      return <Disc size={22} className={styles.slideIcon} aria-hidden="true" />
+    case 'car':
+      return <Car size={22} className={styles.slideIcon} aria-hidden="true" />
+    case 'library':
+      return <HeartHandshake size={22} className={styles.slideIcon} aria-hidden="true" />
+    case 'inferences':
+      return <Activity size={22} className={styles.slideIcon} aria-hidden="true" />
+    default:
+      return <Sparkles size={22} className={styles.slideIcon} aria-hidden="true" />
+  }
+}
+
+/**
+ * Rosso Büyüyen Kimlik — Seviye Atlama Kutlama Paneli (Level-Up Experience).
+ *
+ * Apple Design prensiplerine uygun, #16141F Liquid Glass zeminli,
+ * yatay kaydırılabilir carousel kartlarıyla açılan yeni özellikleri tanıtan
+ * kutlama modali.
+ */
 export function PhasePanel({ phase }: PhasePanelProps) {
   const content = PHASE_CONTENT[phase]
   const [open, setOpen] = useState(true)
@@ -42,7 +71,7 @@ export function PhasePanel({ phase }: PhasePanelProps) {
           p_version: CONTENT_VERSION,
         })
       } catch {
-        // Panel kapanışı kullanıcıyı bloklamaz — kayıt tutulamazsa sessiz geç.
+        // Panel kapanışı kullanıcıyı engellemez — sessizce geç.
       }
     },
     [phase],
@@ -56,7 +85,7 @@ export function PhasePanel({ phase }: PhasePanelProps) {
     [mark],
   )
 
-  // Açılışta odağı panele al; Esc ile kapat; Tab'ı panel içinde tut (focus trap).
+  // Focus trap, Esc ve ilk odak
   useEffect(() => {
     if (!open) return
     closeRef.current?.focus()
@@ -66,6 +95,12 @@ export function PhasePanel({ phase }: PhasePanelProps) {
         e.preventDefault()
         close('snooze')
         return
+      }
+      if (e.key === 'ArrowRight') {
+        setIndex((i) => Math.min(i + 1, (content?.slides.length ?? 1) - 1))
+      }
+      if (e.key === 'ArrowLeft') {
+        setIndex((i) => Math.max(i - 1, 0))
       }
       if (e.key !== 'Tab') return
 
@@ -89,7 +124,7 @@ export function PhasePanel({ phase }: PhasePanelProps) {
 
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [open, close])
+  }, [open, close, content?.slides.length])
 
   if (!open || !content) return null
 
@@ -111,6 +146,7 @@ export function PhasePanel({ phase }: PhasePanelProps) {
         aria-labelledby="phase-panel-heading"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Kapat Butonu */}
         <button
           ref={closeRef}
           type="button"
@@ -118,69 +154,104 @@ export function PhasePanel({ phase }: PhasePanelProps) {
           onClick={() => close('snooze')}
           aria-label="Kapat"
         >
-          ×
+          <X size={18} strokeWidth={2} />
         </button>
 
-        <p className={styles.eyebrow}>{content.summary}</p>
+        {/* Seviye Atlama Rozeti */}
+        <div className={styles.levelBadgeRow}>
+          <span className={styles.levelBadge}>
+            <Sparkles size={12} className={styles.sparkleIcon} aria-hidden="true" />
+            <span>{content.levelBadge}</span>
+          </span>
+        </div>
+
+        {/* Ana Başlık & Özet */}
         <h2 id="phase-panel-heading" className={styles.heading}>
           {content.heading}
         </h2>
+        <p className={styles.summary}>{content.summary}</p>
 
-        <div className={styles.slide}>
-          <h3 className={styles.slideTitle}>{slide.title}</h3>
-          <p className={styles.slideBody}>{slide.body}</p>
-          {slide.href && slide.cta && (
-            <Link href={slide.href} className={styles.slideCta} onClick={() => close('dismiss')}>
-              {slide.cta}
-            </Link>
-          )}
-        </div>
-
-        <div className={styles.footer}>
-          {slides.length > 1 && (
-            <div className={styles.dots} aria-hidden>
-              {slides.map((s, i) => (
-                <span
-                  key={s.title}
-                  className={i === index ? styles.dotActive : styles.dot}
-                />
-              ))}
+        {/* ── Carousel Slide Kartı ── */}
+        <div className={styles.carouselWrap}>
+          <div key={index} className={styles.slideCard}>
+            <div className={styles.slideTop}>
+              <div className={styles.iconCircle}>
+                {renderSlideIcon(slide.icon)}
+              </div>
+              <span className={styles.slideStep}>
+                {index + 1} / {slides.length}
+              </span>
             </div>
-          )}
 
-          <div className={styles.nav}>
-            {index > 0 && (
-              <button
-                type="button"
-                className={styles.ghost}
-                onClick={() => setIndex((i) => i - 1)}
-              >
-                Geri
-              </button>
-            )}
-            {isLast ? (
-              <button
-                type="button"
-                className={styles.primary}
+            <h3 className={styles.slideTitle}>{slide.title}</h3>
+            <p className={styles.slideBody}>{slide.body}</p>
+
+            {slide.href && slide.cta && (
+              <Link
+                href={slide.href}
+                className={styles.slideAction}
                 onClick={() => close('dismiss')}
               >
-                Got it
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={styles.primary}
-                onClick={() => setIndex((i) => i + 1)}
-              >
-                Devam
-              </button>
+                <span>{slide.cta}</span>
+                <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
+              </Link>
             )}
           </div>
         </div>
 
-        <p className={styles.srOnly} aria-live="polite">
-          {slides.length > 1 ? `${index + 1} / ${slides.length}` : ''}
-        </p>
+        {/* ── Alt Bar (Dots & Aksiyon Butonları) ── */}
+        <div className={styles.footer}>
+          {/* Nokta Göstergesi */}
+          {slides.length > 1 ? (
+            <div className={styles.dots} aria-hidden="true">
+              {slides.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  className={i === index ? styles.dotActive : styles.dot}
+                  aria-label={`Slide ${i + 1}`}
+                />
+              ))}
+            </div>
+          ) : (
+            <div />
+          )}
+
+          {/* Navigasyon / Kapatma */}
+          <div className={styles.navActions}>
+            {index > 0 && (
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                onClick={() => setIndex((i) => i - 1)}
+              >
+                <ChevronLeft size={16} aria-hidden="true" />
+                <span>Geri</span>
+              </button>
+            )}
+
+            {!isLast ? (
+              <button
+                type="button"
+                className={styles.primaryBtn}
+                onClick={() => setIndex((i) => i + 1)}
+              >
+                <span>Devam</span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={styles.celebrateBtn}
+                onClick={() => close('dismiss')}
+              >
+                <span>Keşfetmeye Başla</span>
+                <Sparkles size={15} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   )

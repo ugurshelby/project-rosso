@@ -21,6 +21,7 @@ import { ShareButton } from '@/components/social/share-button'
 import { LastPlayedCard } from '@/components/profile/LastPlayedCard'
 import { PinnedPlaylist } from '@/components/profile/PinnedPlaylist'
 import { TopArtistCard } from '@/components/profile/TopArtistCard'
+import { L3FeatureCardsGrid } from '@/components/profile/l3-feature-cards'
 import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
 
 /**
@@ -459,6 +460,15 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             </section>
           </>
         )}
+
+        {/* KATMAN 3 (L3) ATIL VE DERİNLİKLİ KİMLİK KARTLARI (Araba, Beğeni, Inferences, Sessiz Küratör) */}
+        <section className={`${styles.card} ${styles.cardHero}`} style={{ marginTop: 12 }}>
+          <h2 className={styles.cardTitle}>
+            <Sparkles size={15} strokeWidth={1.5} />
+            Derinlikli Veri Katmanı
+          </h2>
+          <L3FeatureCardsGrid isUnlocked={false} />
+        </section>
         </div>
       </div>
 

@@ -5,8 +5,7 @@ import Link from 'next/link'
 import { ArrowRight, Upload, Link2, Disc3 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
-import { syncRecentlyPlayed } from '@/lib/services/spotify-sync-recently-played'
+import { triggerSmartSyncIfNeeded } from '@/lib/services/spotify-sync-recently-played'
 import { donemEtiketiTr } from '@/lib/recap/period-label'
 import { pickRecapCoverArt, recapCoverArtSrc } from '@/lib/recap/cover-art'
 import { getTasteProfile } from '@/lib/analytics/taste-profile'
@@ -127,10 +126,8 @@ interface DashboardPageProps {
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
   const user = await requireAuth()
 
-  // Spotify kesintisiz veri akışı (self-healing): doğrudan Next.js üzerinden senkronize et
-  // + worker fallback (fire-and-forget, sayfayı bloklamaz, debounce korumalı).
-  void syncRecentlyPlayed(user.id)
-  void triggerUserRefresh(user.id, 'recently_played')
+  // Spotify kota kalkanı & akıllı sync (Faz 3): 30 dk DB korumalı, fire-and-forget.
+  void triggerSmartSyncIfNeeded(user.id).catch(() => {})
 
   const resolvedParams = await searchParams
 

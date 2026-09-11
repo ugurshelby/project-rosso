@@ -42,32 +42,26 @@
 | API | Next.js Route Handlers (`src/app/api/`) |
 | Auth | **Supabase Auth** (SSR: `@supabase/ssr`) |
 | DB | **Supabase Postgres** + RLS |
+| Zamanlanmış İşler | **Supabase pg_cron** (`/api/cron/sync-spotify`, `/api/cron/recap`, `/api/cron/auto-playlists`) |
+| Akıllı Sync | Next.js Stale-While-Revalidate (Dashboard Layout Arka Plan Tetikleyicisi + 30dk DB Kota Kalkanı) |
 | Kuyruk | `export_jobs.status` DB poll (pgmq kaldırıldı 2026-06-30) |
 | Şifreleme | `jose` — platform token cipher |
 
-**Kişisel kilit (2026-08-31):** tek sahip (`OWNER_EMAIL`). Kayıt, OAuth ile
-yeni hesap ve yabancı oturum reddedilir. Ayrıntı: `docs/decisions/kisisel-rosso.md`.
+**Çok Kullanıcılı Mimari (2026-09-11 Güncellemesi):**
+- 2026-08-31'deki tek sahip (`OWNER_EMAIL`) kilitleri kaldırılarak çok kullanıcılı sosyal keşif ve eşleşme mimarisine geri dönüldü (`0290_cok_kullanici_kayit_kapisi_ac.sql`).
+- Spotify Developer Mode (5 kullanıcı sınırı) gereği:
+  - **Organik Kullanıcılar:** Spotify allowlist'inde bulunan gerçek hesaplar. Canlı API senkronizasyonu yalnızca bu kullanıcılar için çalışır.
+  - **Test Profilleri (Sentetik):** `test-fixtures/` üzerinden üretilen profiller. Sosyal keşif ve eşleşme için veritabanında yaşar; Spotify API'yi asla tetiklemez (bypass).
+- **Veri Katmanları (Growing Identity):** Katman 1 (L1 Canlı API), Katman 2 (L2 Dinleme Geçmişi ZIP'i) ve Katman 3 (L3 Hesap Verisi + Teknik Log ZIP'leri) kademeli Kilitli Önizleme (`LockedPreview`) ve Seviye Atlama Paneli (`PhasePanel`) ile yaşar.
 
-### Worker (ağır iş)
+### Altyapı & Maliyet (Zero-Cost / Sıfır Maliyet Mimarisi)
 
-| Katman | Teknoloji |
-|--------|-----------|
-| Runtime | **Python 3.11+** |
-| HTTP | **FastAPI** + **uvicorn** (yalnızca health endpoint) |
-| DB client | **supabase** Python SDK |
-| Streaming JSON | **ijson** (büyük Spotify export) |
-| HTTP client | **httpx** (connection pool, retry) |
-| Deploy | **Railway** — 3 servis: health-web + export-cron (2dk) + enrichment-cron (15dk) |
-| Test | **pytest** (184 test) |
-
-### Altyapı & CI
-
-| Servis | Rol |
-|--------|-----|
-| **Vercel** | Next.js frontend deploy |
-| **Railway** | Python worker 7/24, `GET /health` |
-| **Supabase** | Postgres, Auth, Storage, Realtime |
-| **GitHub Actions** | lint · type-check · test · build · pytest · e2e (`master` branch) |
+| Servis | Rol | Durum |
+|--------|-----|-------|
+| **Vercel** | Next.js frontend & Route Handlers | Aktif (Hobby Free) |
+| **Supabase** | Postgres, Auth, Storage, Realtime, `pg_cron` | Aktif (Free Tier) |
+| **Railway** | Eski Python worker konteynerleri | **%100 Sonlandırıldı (Sıfır Maliyet)** |
+| **GitHub Actions** | lint · type-check · test · build | Aktif (`master` branch) |
 
 ---
 

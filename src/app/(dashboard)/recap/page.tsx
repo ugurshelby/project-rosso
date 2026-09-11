@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
-import { phaseGuard } from '@/lib/phase/guard'
+import { getPhaseState } from '@/lib/phase/read'
+import { LockedPreview } from '@/components/ui/locked-preview'
+import { ArchivePreviewBackdrop } from '@/components/recap/archive-preview-backdrop'
 import { StaggerReveal, StaggerItem } from '@/components/recap/StaggerReveal'
 import { ArchiveByYear } from '@/components/recap/archive-by-year'
 import { JourneyCard } from '@/components/journey/journey-card'
@@ -10,14 +12,14 @@ import { donemEtiketiTr } from '@/lib/recap/period-label'
 import styles from './recap.module.css'
 
 // Recap sayfası: tamamlanmış aylık/yıllık recaplar + arşiv bento grid.
-// Canlı istatistikler dashboard'a taşındı. Veri: build_recap RPC (migration 0053).
+// Katman 1 kullanıcısı son dönemi görebilir, geçmiş arşiv ise Katman 2 (Streaming History ZIP) ile açılır.
 
 export default async function RecapPage() {
   const user = await requireAuth('/recap')
 
-  // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
-  const locked = await phaseGuard(user.id, 'canSeeRecap', 'Recap', 3)
-  if (locked) return locked
+  // Katman kontrolü: L1 kullanıcısına sayfa kapatılmaz; son dönem açık, geçmiş arşiv kilitli önizleme olur.
+  const phaseState = await getPhaseState(user.id)
+  const canSeeArchive = phaseState.capabilities.canSeeRecap
 
   const [lastMonthlyRecap, lastYearlyRecap, archivedMonthly, archivedYearly] =
     await Promise.all([
@@ -115,11 +117,21 @@ export default async function RecapPage() {
             </div>
         </section>
 
-        {/* ── Arşiv — yıl bölümleri (2026-07-18, Efendim kararı: toggle kaldırıldı;
-            kullanıcı "2023'e gideceğim" diye düşünür, "önce Aylık mı?" değil.
-            Her yılın başında Yıllık Recap kartı, altında o yılın ayları.) ── */}
+        {/* ── Arşiv — yıl bölümleri (Katman 2 ile açılır) ── */}
         <StaggerItem>
-          <ArchiveByYear monthly={archivedMonthly} yearly={archivedYearly} userId={user.id} />
+          {canSeeArchive ? (
+            <ArchiveByYear monthly={archivedMonthly} yearly={archivedYearly} userId={user.id} />
+          ) : (
+            <LockedPreview
+              badgeLabel="Katman 2 · Dinleme Geçmişi ZIP’i Gerekir"
+              title="Geçmiş Yılların Hikayesini Aç"
+              description="Eski yılların aylık ve yıllık tüm hikaye kartları, Spotify Dinleme Geçmişi ZIP’in işlendiğinde anında canlanır."
+              ctaText="Dinleme Geçmişini Yükle"
+              href="/data"
+            >
+              <ArchivePreviewBackdrop />
+            </LockedPreview>
+          )}
         </StaggerItem>
 
       </StaggerReveal>

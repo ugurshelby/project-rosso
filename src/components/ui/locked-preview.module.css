@@ -1,104 +1,224 @@
-/* ── Kilitli/Blur Önizleme (Efendim madde 9, 2026-07-17) ── */
-.wrap {
+/* ── Rosso Büyüyen Kimlik: Liquid Glass Kilitli Önizleme (Locked Preview) ── */
+
+.container {
   position: relative;
-  border-radius: var(--radius-md);
+  width: 100%;
+  border-radius: var(--radius-lg, 16px);
   overflow: hidden;
-  min-height: 120px;
+  isolation: isolate;
+  background: var(--elev-1, #13111a);
+  border: 1px solid var(--edge-1, rgba(255, 255, 255, 0.08));
 }
 
-.blurred {
-  filter: blur(8px);
-  opacity: 0.55;
+.variantFullscreen {
+  min-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+}
+
+.variantInline {
+  border-radius: var(--radius-md, 12px);
+  min-height: 160px;
+}
+
+/* ── Blurlu Arka Plan Şablonu ── */
+.backdrop {
+  width: 100%;
+  height: 100%;
+  filter: blur(14px) saturate(130%) brightness(0.75);
+  transform: scale(1.03); /* Kenarlardaki blur kararmasını önler */
   pointer-events: none;
   user-select: none;
+  opacity: 0.55;
+  transition: opacity var(--duration-slow, 250ms) var(--ease-out, ease-out);
 }
 
-.lockButton {
+/* ── Ön Katman / Overlay ── */
+.overlay {
   position: absolute;
   inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6, 24px);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(22, 20, 31, 0.45) 0%,
+    rgba(14, 12, 20, 0.82) 100%
+  );
+  backdrop-filter: blur(4px);
+}
+
+/* ── Merkezdeki Liquid Glass Kart ── */
+.glassCard {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
+  text-align: center;
+  max-width: 480px;
   width: 100%;
-  border: none;
-  background: color-mix(in srgb, var(--color-bg) 35%, transparent);
-  cursor: pointer;
+  padding: var(--space-8, 32px) var(--space-6, 24px);
+  background: rgba(26, 23, 37, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-xl, 20px);
+  box-shadow:
+    0 16px 40px -12px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+    0 0 32px -8px color-mix(in srgb, var(--color-accent, #9333ea) 25%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
+  animation: glassAppear 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.lockIcon {
+@keyframes glassAppear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── Rozet Satırı ── */
+.badgeRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-4, 16px);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full, 999px);
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent, #c084fc);
+  background: color-mix(in srgb, var(--color-accent, #9333ea) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent, #9333ea) 28%, transparent);
+}
+
+.badgeIcon {
+  color: var(--color-accent, #c084fc);
+}
+
+/* ── Kilit İkonu ve Nabız ── */
+.lockIconWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: var(--space-4, 16px);
+}
+
+.lockPulse {
+  position: absolute;
+  inset: -6px;
+  border-radius: var(--radius-full, 999px);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-accent, #9333ea) 35%, transparent) 0%,
+    transparent 70%
+  );
+  animation: pulseAnim 3s ease-in-out infinite;
+}
+
+@keyframes pulseAnim {
+  0%, 100% {
+    transform: scale(0.9);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.9;
+  }
+}
+
+.lockCircle {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
   border-radius: var(--radius-full, 999px);
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-bg-elevated);
-  color: var(--color-accent);
-  animation: lockPulse 2.4s ease-in-out infinite;
+  background: linear-gradient(135deg, #2b2540 0%, #1a1628 100%);
+  border: 1px solid color-mix(in srgb, var(--color-accent, #9333ea) 45%, rgba(255, 255, 255, 0.15));
+  color: #fff;
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.5);
 }
 
-.lockButton:hover .lockIcon,
-.lockButton:focus-visible .lockIcon {
-  border-color: var(--color-accent);
-  transform: scale(1.06);
+/* ── Başlık & Açıklama ── */
+.title {
+  font-family: var(--font-social, sans-serif);
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary, #ffffff);
+  margin: 0 0 var(--space-2, 8px) 0;
 }
 
-.lockButton:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
+.description {
+  font-family: var(--font-geist-sans, sans-serif);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary, rgba(255, 255, 255, 0.65));
+  margin: 0 0 var(--space-6, 24px) 0;
+  max-width: 380px;
 }
 
-.lockLabel {
-  font-family: var(--font-geist-mono, monospace);
-  font-size: var(--text-xs);
-  font-weight: var(--font-bold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
+/* ── CTA Butonu ── */
+.ctaButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border-radius: var(--radius-md, 12px);
+  background: linear-gradient(135deg, var(--color-accent, #9333ea) 0%, #6b21a8 100%);
+  color: #ffffff;
+  font-family: var(--font-geist-sans, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow:
+    0 4px 14px -2px color-mix(in srgb, var(--color-accent, #9333ea) 50%, transparent),
+    0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+  transition: all 180ms ease;
+  cursor: pointer;
 }
 
-@keyframes lockPulse {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 35%, transparent); }
-  50%      { box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 0%, transparent); }
+.ctaButton:hover {
+  transform: translateY(-1px) scale(1.02);
+  box-shadow:
+    0 6px 20px -2px color-mix(in srgb, var(--color-accent, #9333ea) 65%, transparent),
+    0 0 0 1px rgba(255, 255, 255, 0.3) inset;
 }
 
-/* ── Açılmış hâl — "beni aç" değil, gerçek yönlendirme ── */
-.revealed {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-6);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-elevated);
-  animation: revealIn var(--duration-slow, 250ms) var(--ease-out);
-}
-
-.revealedMsg {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  line-height: 1.6;
-  margin: 0;
-}
-
-.revealedCta {
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
-  color: var(--color-accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-@keyframes revealIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
+.ctaButton:active {
+  transform: translateY(0) scale(0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lockIcon { animation: none; }
-  .revealed { animation: none; }
+  .glassCard {
+    animation: none;
+  }
+  .lockPulse {
+    animation: none;
+  }
+  .ctaButton:hover {
+    transform: none;
+  }
 }

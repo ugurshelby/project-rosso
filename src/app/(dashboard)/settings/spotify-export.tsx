@@ -1,6 +1,8 @@
 'use client'
 
 import { useRef, useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Upload, CheckCircle2, AlertTriangle, RotateCcw, FileArchive, Clock, XCircle, Trash2, CalendarRange, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MatrixLoader } from '@/components/export/matrix-loader'
@@ -353,6 +355,38 @@ function CompletedView({
           )}
         </div>
 
+        {/* Yeni Katman Açıldı Kutlama Şeridi */}
+        <div style={{
+          marginTop: 16,
+          padding: '12px 16px',
+          background: 'rgba(168, 85, 247, 0.12)',
+          border: '1px solid rgba(168, 85, 247, 0.3)',
+          borderRadius: 12,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Sparkles size={18} style={{ color: 'var(--color-accent, #c084fc)' }} aria-hidden="true" />
+            <span style={{ fontSize: '0.8125rem', color: '#fff', fontWeight: 500 }}>
+              Verilerin işlendi ve yeni katmanın kilidi açıldı!
+            </span>
+          </div>
+          <Link
+            href="/journey"
+            style={{
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              color: 'var(--color-accent, #c084fc)',
+              textDecoration: 'underline',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            Yolculuğu Gör →
+          </Link>
+        </div>
+
         <div className={styles.summaryActions}>
           <Button variant="secondary" onClick={onNewUpload}>
             Upload a new file
@@ -400,6 +434,7 @@ export function SpotifyExport() {
 
   const inputRef = useRef<HTMLInputElement>(null)
   const { toast } = useToast()
+  const router = useRouter()
 
   // İzlenen job ID: yeni yükleme öncelikli, yoksa DB'deki aktif
   const watchJobId = newJobId ?? activeJobId
@@ -446,6 +481,8 @@ export function SpotifyExport() {
       if (liveJob.status === 'completed') {
         setActiveJobId(null)
         setNewJobId(null)
+        // Yeni katman açıldı: layout'u ve seviye atlama panelini anında tetikle
+        router.refresh()
       }
     })
     return () => cancelAnimationFrame(id)

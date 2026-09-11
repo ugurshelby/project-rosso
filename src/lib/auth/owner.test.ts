@@ -27,14 +27,8 @@ describe('ownerEmail', () => {
     expect(ownerEmail('   ')).toBe('')
   })
 
-  it('productionda env yokken yedek sahip adresi döner', () => {
-    remember()
-    vi.stubEnv('NODE_ENV', 'production')
-    try {
-      expect(ownerEmail('')).toBe('holocraftai@gmail.com')
-    } finally {
-      vi.unstubAllEnvs()
-    }
+  it('env yokken boş döner', () => {
+    expect(ownerEmail('')).toBe('')
   })
 })
 
@@ -46,22 +40,18 @@ describe('emailsMatch', () => {
   })
 })
 
-describe('isOwner — kilit açık', () => {
-  it('yalnız sahip e-postasını kabul eder', () => {
-    remember()
-    process.env.OWNER_LOCK_IN_TEST = '1'
-    process.env.OWNER_EMAIL = 'holocraftai@gmail.com'
-    expect(isOwner({ email: 'holocraftai@gmail.com' })).toBe(true)
-    expect(isOwner({ email: 'HOLOCRAFTAI@gmail.com' })).toBe(true)
-    expect(isOwner({ email: 'ferzan@example.com' })).toBe(false)
-    expect(isOwner({ email: null })).toBe(false)
+describe('isOwner', () => {
+  it('yalnız sahip/admin e-postasını kabul eder', () => {
+    expect(isOwner({ email: 'admin@rosso.app' }, 'admin@rosso.app')).toBe(true)
+    expect(isOwner({ email: 'ADMIN@ROSSO.APP' }, 'admin@rosso.app')).toBe(true)
+    expect(isOwner({ email: 'ferzan@example.com' }, 'admin@rosso.app')).toBe(false)
+    expect(isOwner({ email: null }, 'admin@rosso.app')).toBe(false)
+    expect(isOwner({ email: 'admin@rosso.app' }, '')).toBe(false)
   })
 })
 
 describe('ownerLockActive', () => {
-  it('vitest varsayılanında kapalıdır', () => {
-    remember()
-    delete process.env.OWNER_LOCK_IN_TEST
+  it('çok kullanıcılı yapıda her zaman kapalıdır', () => {
     expect(ownerLockActive()).toBe(false)
   })
 })

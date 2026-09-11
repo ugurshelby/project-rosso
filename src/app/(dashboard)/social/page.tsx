@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { requireAuth } from '@/lib/auth'
 import { getMatchSlots, getSuggestions } from '@/lib/social/discover'
-import { getMatchFilters } from '@/lib/social/match-filters'
 import {
   getConversations,
   getCommentInbox,
@@ -16,12 +15,11 @@ export const metadata: Metadata = {
 export default async function SocialPage() {
   await requireAuth('/social')
 
-  // Altı okuma paralel — hiçbiri diğerini beklemiyor (waterfall yok).
-  const [matchSlots, suggestions, filters, conversations, comments, matchRequests] =
+  // Beş okuma paralel — hiçbiri diğerini beklemiyor (waterfall yok).
+  const [matchSlots, suggestions, conversations, comments, matchRequests] =
     await Promise.all([
       getMatchSlots(),
       getSuggestions(),
-      getMatchFilters(),
       getConversations(),
       getCommentInbox(),
       getMatchRequestInbox(),
@@ -31,7 +29,6 @@ export default async function SocialPage() {
     <SocialClient
       initialSlots={matchSlots.slots}
       initialSuggestions={suggestions.suggestions}
-      initialFilters={filters}
       conversations={conversations}
       comments={comments}
       matchRequests={matchRequests}

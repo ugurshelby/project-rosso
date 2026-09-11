@@ -205,3 +205,134 @@
 .emptyLink:hover {
   color: var(--color-text-primary);
 }
+
+.l3BentoGrid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  margin-bottom: var(--space-8);
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .l3BentoGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bentoAyna, .bentoCurator, .l3LockedAyna, .l3LockedCurator {
+  background: #16141F;
+  border: var(--glass-border, 1px solid rgba(255,255,255,0.1));
+  box-shadow: var(--shadow-card, 0 8px 32px rgba(0,0,0,0.2));
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.bentoAynaTitle {
+  font-family: var(--font-heading, sans-serif);
+  font-size: 1.25rem;
+  color: #fff;
+  margin: 0;
+}
+
+.aynaColumns {
+  display: flex;
+  gap: 32px;
+  margin-top: 8px;
+}
+
+.aynaSpotify, .aynaRosso {
+  flex: 1;
+}
+
+.aynaColLabel {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.5);
+  margin-bottom: 12px;
+  letter-spacing: 0.05em;
+}
+
+.aynaList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aynaItem, .aynaItemRosso {
+  font-size: 0.875rem;
+  padding: 6px 12px;
+  border-radius: 6px;
+  text-transform: capitalize;
+}
+
+.aynaItem {
+  background: rgba(29, 185, 84, 0.1);
+  color: #1DB954;
+  border: 1px solid rgba(29, 185, 84, 0.2);
+}
+
+.aynaItemRosso {
+  background: rgba(236, 72, 153, 0.1);
+  color: var(--color-accent, #ec4899);
+  border: 1px solid rgba(236, 72, 153, 0.2);
+}
+
+.aynaAltMetin {
+  margin-top: 12px;
+  font-family: var(--font-journey-serif, serif);
+  font-style: italic;
+  font-size: 0.875rem;
+  color: rgba(255,255,255,0.6);
+  text-align: center;
+}
+
+.bentoCuratorTitle {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.875rem;
+  color: rgba(255,255,255,0.6);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+.curatorStatRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: auto;
+  margin-bottom: 8px;
+}
+
+.curatorPercent {
+  font-family: var(--font-brand-condensed, "Bebas Neue", sans-serif);
+  font-size: 3.5rem;
+  line-height: 1;
+  color: #fff;
+}
+
+.curatorLabel {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.5);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.curatorDesc {
+  font-size: 0.875rem;
+  color: rgba(255,255,255,0.7);
+  line-height: 1.4;
+  margin: 0;
+}
+

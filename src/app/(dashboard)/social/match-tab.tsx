@@ -6,16 +6,13 @@ import { Sparkles, Heart, Music2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import type { DiscoverCandidate, MatchSlot } from '@/lib/social/discover'
-import type { MatchFilters } from '@/lib/social/match-filters'
 import { requestMatch, passCandidate, dismissSuggestion } from '@/lib/social/discover-actions'
 import { Modal } from '@/components/ui/modal'
-import { MatchFiltersPanel } from './match-filters-panel'
 import styles from './social.module.css'
 
 interface MatchTabProps {
   initialSlots: MatchSlot[]
   initialSuggestions: DiscoverCandidate[]
-  initialFilters: MatchFilters
 }
 
 // FAZ SOCIAL S4 — Keşif client (Bento Grid + Swiss).
@@ -25,7 +22,6 @@ interface MatchTabProps {
 export function MatchTab({
   initialSlots,
   initialSuggestions,
-  initialFilters,
 }: MatchTabProps) {
   const [slots, setSlots] = useState<MatchSlot[]>(initialSlots)
   const [suggestions, setSuggestions] =
@@ -114,10 +110,9 @@ export function MatchTab({
 
   return (
     <div className={styles.page}>
-      {/* Filtre paneli — sayfa başlığı artık /social'da (sekme şeridiyle). */}
+      {/* Sayfa başlığı artık /social'da (sekme şeridiyle). */}
       <div className={styles.headerTop}>
         <p className={styles.lede}>Your music taste discovers matches and recommendations for you.</p>
-        <MatchFiltersPanel initial={initialFilters} />
       </div>
 
       {/* ── Eşleşmeler (üst bölüm) ── */}

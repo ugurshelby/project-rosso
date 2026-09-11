@@ -1850,3 +1850,89 @@
     background: color-mix(in srgb, var(--y-accent) 60%, rgba(255, 255, 255, 0.2));
   }
 }
+
+.carBentoContainer {
+  margin-top: 48px;
+  width: 100%;
+}
+
+.carBentoCard {
+  background: #16141F;
+  border: var(--glass-border, 1px solid rgba(255, 255, 255, 0.1));
+  box-shadow: var(--shadow-card, 0 8px 32px rgba(0,0,0,0.2));
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.carBentoHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 12px;
+}
+
+.carBentoTitle {
+  font-family: var(--font-journey-serif, "Bodoni Moda", serif);
+  font-style: italic;
+  font-size: 1.5rem;
+  color: #fff;
+  margin: 0;
+}
+
+.carBentoStat {
+  font-family: var(--font-brand-condensed, "Barlow SC", sans-serif);
+  font-weight: 900;
+  color: var(--color-accent, #ec4899);
+  font-size: 0.875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.carBentoTracks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.carBentoTrackItem {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.carBentoTrackInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.carBentoTrackTitle {
+  font-weight: 600;
+  color: #fff;
+  font-size: 1rem;
+}
+
+.carBentoTrackArtist {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.875rem;
+}
+
+.carBentoTrackPlays {
+  font-family: var(--font-brand-condensed, "Barlow SC", sans-serif);
+  font-weight: 900;
+  font-size: 1.25rem;
+  color: #fff;
+}
+
+.carBentoEmpty {
+  color: rgba(255, 255, 255, 0.5);
+  font-style: italic;
+  font-size: 0.875rem;
+}
+

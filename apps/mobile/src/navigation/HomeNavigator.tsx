@@ -9,6 +9,8 @@ import { DataScreen } from '@/screens/DataScreen'
 import { ProfileScreen } from '@/screens/ProfileScreen'
 import { NotificationsScreen } from '@/screens/NotificationsScreen'
 import { AutomationsScreen } from '@/screens/AutomationsScreen'
+import { SocialScreen, type SocialTab } from '@/screens/SocialScreen'
+import { ChatScreen } from '@/screens/ChatScreen'
 
 /**
  * **Dashboard** sekmesi — bottom-nav'ın MERKEZİ, her zaman vurgulu
@@ -40,6 +42,8 @@ export type HomeStackParams = SharedDetailParams & {
    *    vardı; yalnız rotası yoktu.
    */
   Automations: undefined
+  SocialMain: { tab?: SocialTab } | undefined
+  Chat: { conversationId: string; title?: string }
 }
 
 const Stack = createNativeStackNavigator<HomeStackParams>()
@@ -67,6 +71,12 @@ export function HomeNavigator() {
         name="Automations"
         component={AutomationsScreen}
         options={{ title: 'Automations' }}
+      />
+      <Stack.Screen name="SocialMain" component={SocialScreen} options={{ headerShown: false }} />
+      <Stack.Screen
+        name="Chat"
+        component={ChatScreen}
+        options={({ route }) => ({ title: route.params?.title ?? 'Sohbet' })}
       />
 
       {sharedDetailScreens(Stack)}

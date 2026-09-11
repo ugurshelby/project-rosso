@@ -124,29 +124,29 @@ sade ama akıcı olana yenilir. **Tasarım listenin sonunda — ama listede.**
 ### 2.1 Bottom navigation — 5 sekme, statik
 
 ```
-Playlists · Recap · [Dashboard] · Social · History
+Playlists (Library) · Recap · [Home / Dashboard] · Journey · History
 ```
 
 | Kural | Değer |
 | --- | --- |
-| Sekme sayısı | **TAM 5** — sınır aşılmaz |
-| Dashboard | **merkez + her zaman vurgulu** |
-| Date/Music toggle | **KALDIRILDI** (2026-08-07) — nav statik |
+| Sekme sayısı | **TAM 5** — sınır aşılmaz, 6. sekme kesinlikle yasaktır |
+| Home / Dashboard | **merkez + her zaman vurgulu** |
+| Sosyal Keşif | **Seçenek A Modeli (2026-09-11):** Alt bara tıkıştırılmaz; Dashboard üzerinde "Sosyal & Zevk Eşleşmeleri" Bento kartı ve üst barda Sohbet/Mesajlaşma ikonu üzerinden modal/push stack (`HomeNavigator.tsx`) ile açılır |
+| Date/Music toggle | **KALDIRILDI** — nav statik |
 | Taste sekmesi | **YOK** → Dashboard'da CTA kartı |
 | Profil sekmesi | **YOK** → üst şeritte avatar |
 
-⚠ **Neden toggle kalktı:** İki mod, aynı konumda farklı sayfa demekti — Jakob's
-Law ve Consistency Principle'ın ikisini de deliyordu. Social birleşmesi
-(Keşif+Mesajlar) yer açtı, toggle gereksizleşti.
+⚠ **Navigasyon Anayasası:** Alt barda 6. sekme kesinlikle yasaktır (`RootNavigator.tsx`). Sosyal keşif modülü alt bara zorla tıkıştırılmaz; Seçenek A modeliyle ana sayfa bento kartı ve üst bar sohbet aksiyonu üzerinden yönetilir.
 
 ### 2.2 Üst şerit
 
 ```
-[bildirim 🔔] [ayarlar ⚙] [avatar]
+[bildirim 🔔] [sohbet 💬] [ayarlar ⚙] [avatar]
 ```
 
 - **Avatar** profil fotoğrafı tabanlı — ikon değil. Fotoğraf yoksa
   deterministik gradyan + baş harf (§3.7 mantığı).
+- **Sohbet ikonu:** Okunmamış mesaj sayısı varsa accent rozetiyle gösterilir, doğrudan `SocialMain` (Chats sekmesi) veya `ChatScreen` akışına yönlendirir.
 - Üst köşe = **ikincil/nadir** eylem bölgesi (Fitts). Birincil eylem asla buraya.
 
 ### 2.3 Menü kalıpları — hangisi nerede

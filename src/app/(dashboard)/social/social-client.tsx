@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import { Heart, Inbox, MessageCircle } from 'lucide-react'
 import type { DiscoverCandidate, MatchSlot } from '@/lib/social/discover'
-import type { MatchFilters } from '@/lib/social/match-filters'
 import type {
   ConversationSummary,
   CommentInboxItem,
@@ -41,14 +40,12 @@ const BADGE_MAX = 99
 export function SocialClient({
   initialSlots,
   initialSuggestions,
-  initialFilters,
   conversations,
   comments,
   matchRequests,
 }: {
   initialSlots: MatchSlot[]
   initialSuggestions: DiscoverCandidate[]
-  initialFilters: MatchFilters
   conversations: ConversationSummary[]
   comments: CommentInboxItem[]
   matchRequests: MatchRequestInboxItem[]
@@ -97,7 +94,6 @@ export function SocialClient({
           <MatchTab
             initialSlots={initialSlots}
             initialSuggestions={initialSuggestions}
-            initialFilters={initialFilters}
           />
         </section>
       )}

@@ -20,10 +20,12 @@ import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { TwoStrips } from '@/components/taste/two-strips'
 import { L1TastePreview } from '@/components/taste/l1-taste-preview'
 import { L3LevelUpToast } from '@/components/taste/l3-level-up-toast'
-import { L3FeatureCardsGrid } from '@/components/profile/l3-feature-cards'
+import { LockedPreview } from '@/components/ui/locked-preview'
 import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
 import { getLongTermTopTracks } from '@/lib/spotify/long-term-top'
 import { getGenreColor } from '@/lib/genre-colors'
+import { getInferencesComparison } from '@/lib/taste/inferences'
+import { getCuratorBehavior } from '@/lib/taste/curator'
 import { LoyalArtistsSection } from './loyal-artists-section'
 import styles from './taste.module.css'
 
@@ -131,11 +133,13 @@ export default async function TastePage() {
   // Zengin çıktı `/api/analytics/taste`'te aynen duruyor — orası değişmedi.
   // 2026-07-31 (Aşama 3, paket #2): Tür DNA + Kronotip artık TEK sorguda
   // `user_taste_pkg`'den geliyor (0,083 ms). Öncesi: iki ayrı RPC, 290 + 133 ms.
-  const [tastePkg, yearRange, tasteProfile, topStrips] = await Promise.all([
+  const [tastePkg, yearRange, tasteProfile, topStrips, inferences, curator] = await Promise.all([
     getTastePackage(user.id),
     getListeningYearRange(user.id),
     getTasteProfile(user.id),
     getTopStrips(user.id, 10),
+    getInferencesComparison(user.id),
+    getCuratorBehavior(user.id),
   ])
 
   // ⚠ PAKET YOKSA CANLI HESAP YAPILMAZ (§12.4-A bağlayıcı kuralı).
@@ -205,6 +209,75 @@ export default async function TastePage() {
         <VibeCardHero seed={user.id} vibeCardId={vibeCardId} />
       </div>
 
+      <div className={styles.l3BentoGrid}>
+        {!tasteProfile.hasL3 ? (
+          <>
+            <div className={styles.l3LockedAyna}>
+              <LockedPreview
+                badgeLabel="Katman 3 · Teknik Log"
+                title="Ayna Tezatı"
+                description="Rosso, Spotify'ın algoritmasında nasıl etiketlendiğini gösterir ve kendi DNA'nla karşılaştırır."
+                ctaText="Aç"
+                href="/data"
+              >
+                {null}
+              </LockedPreview>
+            </div>
+            <div className={styles.l3LockedCurator}>
+              <LockedPreview
+                badgeLabel="Katman 3"
+                title="Küratör Titizliği"
+                description="Beğenilerden sildiğin ve listelerinden attığın şarkıların oranını gösterir."
+                ctaText="Aç"
+                href="/data"
+              >
+                {null}
+              </LockedPreview>
+            </div>
+          </>
+        ) : (
+          <>
+            {inferences.hasData && (
+              <div className={styles.bentoAyna}>
+                <h3 className={styles.bentoAynaTitle}>Ayna Tezatı</h3>
+                <div className={styles.aynaColumns}>
+                  <div className={styles.aynaSpotify}>
+                    <h4 className={styles.aynaColLabel}>Algoritmanın Gözünden</h4>
+                    <ul className={styles.aynaList}>
+                      {inferences.spotifyLabels.map((lbl, idx) => (
+                        <li key={idx} className={styles.aynaItem}>{lbl.replace(/_/g, ' ').toLowerCase()}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className={styles.aynaRosso}>
+                    <h4 className={styles.aynaColLabel}>Gerçek DNA'n</h4>
+                    <ul className={styles.aynaList}>
+                      {tasteProfile.identityWords.slice(0, 3).map((w, idx) => (
+                        <li key={idx} className={styles.aynaItemRosso}>{w}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+                <p className={styles.aynaAltMetin}>Algoritmalar seni etiketler; Rosso seni anlar.</p>
+              </div>
+            )}
+            
+            {curator.hasData && (
+              <div className={styles.bentoCurator}>
+                <h3 className={styles.bentoCuratorTitle}>Küratör Davranışı</h3>
+                <div className={styles.curatorStatRow}>
+                  <span className={styles.curatorPercent}>{curator.curationStrictnessPct}%</span>
+                  <span className={styles.curatorLabel}>Eleme<br/>Oranı</span>
+                </div>
+                <p className={styles.curatorDesc}>
+                  Eklediğin {curator.addedCount} parçaya karşılık {curator.removedCount} parçayı sildin.
+                </p>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
       {/* FAZ P6 — katmanlı kimlik + iki şerit (RPC-tabanlı, yeni motor) */}
       {tasteProfile.available && (
         <IdentityBadges
@@ -236,14 +309,6 @@ export default async function TastePage() {
       <Suspense fallback={null}>
         <LoyalArtistsSection userId={user.id} />
       </Suspense>
-
-      {/* KATMAN 3 / L3 DERİNLİKLİ KİMLİK KARTLARI (Araba, Beğeni, Inferences, Sessiz Küratör) */}
-      <section style={{ marginTop: 32, marginBottom: 32 }}>
-        <h2 style={{ fontFamily: 'var(--font-social, sans-serif)', fontSize: '1.25rem', fontWeight: 700, color: '#fff', marginBottom: 16 }}>
-          Katman 3 · Derinlikli Veri Vitrini
-        </h2>
-        <L3FeatureCardsGrid isUnlocked={tasteProfile.hasL3} />
-      </section>
 
       {/* Efendim 2026-07-17: "verimi zaten yükledim, bu CTA'yı görmemeliyim."
           genre.available = en az 10 çalma + tür verisi işlendi — yeterli veri

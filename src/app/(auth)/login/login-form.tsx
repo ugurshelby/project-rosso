@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import { createClient, makeAuthCookiesSessionOnly } from '@/lib/supabase/client'
 import { safeNextPath } from '@/lib/auth/validation'
 import { ErrorCard } from '@/components/design/error-card'
@@ -171,6 +172,12 @@ export function LoginForm() {
         artık şifre alanının hemen altında, ait olduğu yerde (§16 grouping:
         kontrol etkilediği şeyin yanında durur).
       */}
+      <p className={styles.switchLine}>
+        Don’t have an account?{' '}
+        <Link className={styles.linkAccent} href="/register">
+          Sign up
+        </Link>
+      </p>
     </form>
   )
 }

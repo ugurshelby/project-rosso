@@ -1,0 +1,150 @@
+.archiveStage {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 0;
+  width: 100%;
+}
+
+.stageHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-accent, #c084fc);
+}
+
+.subtitle {
+  font-family: var(--font-geist-sans, sans-serif);
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0;
+}
+
+.yearList {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.yearSection {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+}
+
+.yearHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.yearTitleGroup {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.yearNumber {
+  font-family: var(--font-social, sans-serif);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.yearTag {
+  font-size: 0.8125rem;
+  color: var(--color-accent, #c084fc);
+}
+
+.yearStats {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.yearBento {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 768px) {
+  .yearBento {
+    grid-template-columns: 1fr;
+  }
+}
+
+.yearlyHeroCard {
+  position: relative;
+  border-radius: 12px;
+  padding: 16px;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.discIcon {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.heroCardContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.heroCardEyebrow {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.heroCardTitle {
+  font-family: var(--font-social, sans-serif);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.monthsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 8px;
+  align-content: center;
+}
+
+.monthChip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  font-family: var(--font-geist-sans, sans-serif);
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.monthIcon {
+  color: var(--color-accent, #c084fc);
+  opacity: 0.6;
+}

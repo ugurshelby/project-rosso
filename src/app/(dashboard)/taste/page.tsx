@@ -20,6 +20,7 @@ import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { TwoStrips } from '@/components/taste/two-strips'
 import { L1TastePreview } from '@/components/taste/l1-taste-preview'
 import { L3LevelUpToast } from '@/components/taste/l3-level-up-toast'
+import { L3FeatureCardsGrid } from '@/components/profile/l3-feature-cards'
 import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
 import { getLongTermTopTracks } from '@/lib/spotify/long-term-top'
 import { getGenreColor } from '@/lib/genre-colors'
@@ -235,6 +236,14 @@ export default async function TastePage() {
       <Suspense fallback={null}>
         <LoyalArtistsSection userId={user.id} />
       </Suspense>
+
+      {/* KATMAN 3 / L3 DERİNLİKLİ KİMLİK KARTLARI (Araba, Beğeni, Inferences, Sessiz Küratör) */}
+      <section style={{ marginTop: 32, marginBottom: 32 }}>
+        <h2 style={{ fontFamily: 'var(--font-social, sans-serif)', fontSize: '1.25rem', fontWeight: 700, color: '#fff', marginBottom: 16 }}>
+          Katman 3 · Derinlikli Veri Vitrini
+        </h2>
+        <L3FeatureCardsGrid isUnlocked={tasteProfile.hasL3} />
+      </section>
 
       {/* Efendim 2026-07-17: "verimi zaten yükledim, bu CTA'yı görmemeliyim."
           genre.available = en az 10 çalma + tür verisi işlendi — yeterli veri

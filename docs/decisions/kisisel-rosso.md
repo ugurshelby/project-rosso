@@ -1,17 +1,25 @@
-# Kişisel Rosso
+# Kişisel Rosso & Çok Kullanıcılı Mimariye Dönüş
 
-> **Tarih:** 2026-08-31 · **Durum:** uygulandı
-> **Karar:** Rosso yalnız sahibin müzik hafızasıdır. Yeni kayıt yok.
-> Çok kullanıcılı yüzey (sosyal, landing, SEO) kapalı. Hosting ücretsiz
-> katmanda kalır (Vercel + Railway + Supabase).
+> **Tarih:** 2026-08-31 (Kişisel Dönem) → **2026-09-11 (Çok Kullanıcılı Mimariye Dönüş)**
+> **Durum:** 2026-08-31'deki geçici kişisel kilit kaldırıldı; Rosso orijinal çok kullanıcılı vizyonuna ve 5 organik hesap + sentetik test profilleriyle sosyal keşif mimarisine geri döndü.
+> **Yeni Durum:**
+> - Rota ve auth kilitleri açıldı (`/register`, `/onboarding`, `/social`, `/messages`, `/u/[username]`).
+> - Railway Python worker tamamen sonlandırıldı; Supabase `pg_cron` ve akıllı Stale-While-Revalidate tetikleyicilerle sıfır maliyet mimarisi kuruldu.
+> - Spotify Developer modu kota sınırları için "Organik Kullanıcı (Allowlist)" ve "Test Profili (Bypass)" ayrımı uygulandı.
+> - Veri katmanları için blurlu Kilitli Önizleme (Locked Preview) ve Seviye Atlama Paneli (Phase Level-Up) entegre edildi.
 
-## Ne
+## Tarihçe & Arka Plan
 
+### 2026-08-31 (Geçici Kişisel Dönem)
 - Sahip: `OWNER_EMAIL` (canlıda `@ugur` / holocraftai).
-- Kilitle, sonra sil: kayıt/OAuth kapalı, sonra yabancı `auth.users` CASCADE.
-- Katalog (`tracks` / `artists`) ortak kalır; olaylar kişisel.
-- Sosyal şema/RPC durur (silmek bakım kazandırmaz, kırılma riski taşır).
-  Nav, rota ve `match_batch` kapalı.
+- Kayıt/OAuth kapatılmış, yabancı `auth.users` kilitlenmişti.
+- Sosyal ve eşleşme rotaları gizlenmişti.
+
+### 2026-09-11 (Çok Kullanıcılı Mimariye Geri Dönüş)
+- `OWNER_EMAIL` sert kilidi kaldırıldı; `isOwner()` yetkisi yalnızca admin/yönetim ayrıcalıkları için korundu.
+- Çok kullanıcılı kayıt kapısı migration `0290_cok_kullanici_kayit_kapisi_ac.sql` ile tekrar açıldı.
+- Sosyal modül ve detaylı profil sayfaları geri bağlandı.
+- Test kullanıcılarının veritabanı bütünlüğü korundu; gerçek Spotify API çağrılarından izole edildi.
 
 ## Panel (kodun kapatamadığı → kod karşılığı eklendi)
 

@@ -112,6 +112,24 @@ export async function syncRecentlyPlayed(
   _lastSyncMap.set(userId, now)
 
   try {
+    // 0. Test hesabı / sentetik profil savunma hattı (guard)
+    // Test profilleri test-fixtures'tan beslenir, Spotify hesabı yoktur.
+    const supabase = await createServiceClient()
+    if (supabase.auth?.admin?.getUserById) {
+      try {
+        const { data: authUser } = await supabase.auth.admin.getUserById(userId)
+        const u = authUser?.user
+        if (
+          u?.user_metadata?.is_test === true ||
+          u?.email?.toLowerCase().endsWith('@rosso-test.local')
+        ) {
+          return { outcome: 'no_token', eventsWritten: 0, latestPlayedAt: null }
+        }
+      } catch {
+        // Sessiz devam et
+      }
+    }
+
     const accessToken = await ensureValidToken(userId, 'spotify')
     if (!accessToken) {
       return { outcome: 'no_token', eventsWritten: 0, latestPlayedAt: null }
@@ -126,6 +144,15 @@ export async function syncRecentlyPlayed(
 
     if (res.status === 429) {
       console.warn('[sync-recently-played] Spotify 429 rate limit alındı.')
+      try {
+        await supabase
+          .from('platform_connections')
+          .update({ last_synced_at: new Date().toISOString() })
+          .eq('user_id', userId)
+          .eq('platform', 'spotify')
+      } catch {
+        // DB update hatası sessizce yutulur
+      }
       return { outcome: 'rate_limited', eventsWritten: 0, latestPlayedAt: null }
     }
 
@@ -143,10 +170,14 @@ export async function syncRecentlyPlayed(
     const data = (await res.json()) as SpotifyRecentlyPlayedResponse
     const items = data.items ?? []
     if (items.length === 0) {
+      await supabase
+        .from('platform_connections')
+        .update({ last_synced_at: new Date().toISOString() })
+        .eq('user_id', userId)
+        .eq('platform', 'spotify')
       return { outcome: 'success', eventsWritten: 0, latestPlayedAt: null }
     }
 
-    const supabase = await createServiceClient()
     let eventsWritten = 0
     let latestPlayedAt: string | null = null
 
@@ -200,20 +231,29 @@ export async function syncRecentlyPlayed(
       }
     }
 
-    // platform_connections damgasını güncelle
-    if (latestPlayedAt) {
-      await supabase
-        .from('platform_connections')
-        .update({
-          last_recently_played_sync_at: latestPlayedAt,
-        })
-        .eq('user_id', userId)
-        .eq('platform', 'spotify')
+    // platform_connections damgasını güncelle: hem son kontrol (last_synced_at) hem de track cursor'ı (last_recently_played_sync_at)
+    const nowIso = new Date().toISOString()
+    const updatePayload: {
+      last_synced_at: string
+      last_recently_played_sync_at?: string
+    } = {
+      last_synced_at: nowIso,
     }
+    if (latestPlayedAt) {
+      updatePayload.last_recently_played_sync_at = latestPlayedAt
+    }
+
+    await supabase
+      .from('platform_connections')
+      .update(updatePayload)
+      .eq('user_id', userId)
+      .eq('platform', 'spotify')
 
     // Yeni şarkılar yazıldıysa çekirdek paketleri ve taste "Right now" şeridini arka planda tazele
     if (eventsWritten > 0) {
-      void refreshUserCorePackages(userId)
+      void refreshUserCorePackages(userId).catch((refreshErr) => {
+        console.warn('[sync-recently-played] refreshUserCorePackages hatası:', refreshErr)
+      })
     }
 
     return { outcome: 'success', eventsWritten, latestPlayedAt }
@@ -225,5 +265,84 @@ export async function syncRecentlyPlayed(
       latestPlayedAt: null,
       error: err instanceof Error ? err.message : 'Unknown error',
     }
+  }
+}
+
+/**
+ * Akıllı arka plan senkronizasyon tetikleyicisi (Faz 3 — Kota Kalkanı).
+ *
+ * Veritabanındaki `platform_connections` tablosunu kontrol eder.
+ * Eğer kullanıcının son başarılı sync zamanı üzerinden `thresholdMs` (varsayılan 30-40 dk)
+ * geçmişse (veya veri hiç yoksa), `syncRecentlyPlayed` fonksiyonunu tetikler.
+ *
+ * Kota Koruma:
+ * Serverless ortamlarda bellek değişkenleri lambdalar arasında sıfırlanabilir.
+ * DB zaman damgası sayesinde 5 kullanıcılı Developer Mode sınırlarında Spotify 429
+ * kotasını aşmadan, kullanıcının son dinlemelerinin kaybolmamasını sağlar.
+ *
+ * Çağrı yeri: `src/app/(dashboard)/layout.tsx` içinde `void triggerSmartSyncIfNeeded(user.id)`
+ * şeklinde, Promise engellemesi (blocking await) yapmadan sessizce koşturulur.
+ */
+export async function triggerSmartSyncIfNeeded(
+  userId: string,
+  thresholdMs: number = 30 * 60 * 1000,
+): Promise<SyncRecentlyPlayedResult | null> {
+  // 1. Hızlı bellek içi kontrol (aynı lambda içindeki peş peşe istekleri anında eler)
+  const now = Date.now()
+  const lastSyncInMemory = _lastSyncMap.get(userId) ?? 0
+  if (now - lastSyncInMemory < SYNC_DEBOUNCE_MS) {
+    return { outcome: 'skipped_debounced', eventsWritten: 0, latestPlayedAt: null }
+  }
+
+  try {
+    const supabase = await createServiceClient()
+
+    // 0. Test hesabı / sentetik profil savunma hattı (guard)
+    if (supabase.auth?.admin?.getUserById) {
+      try {
+        const { data: authUser } = await supabase.auth.admin.getUserById(userId)
+        const u = authUser?.user
+        if (
+          u?.user_metadata?.is_test === true ||
+          u?.email?.toLowerCase().endsWith('@rosso-test.local')
+        ) {
+          return { outcome: 'no_token', eventsWritten: 0, latestPlayedAt: null }
+        }
+      } catch {
+        // Sessiz devam et
+      }
+    }
+
+    const { data: conn, error } = await supabase
+      .from('platform_connections')
+      .select('platform, is_active, last_synced_at, last_recently_played_sync_at')
+      .eq('user_id', userId)
+      .eq('platform', 'spotify')
+      .maybeSingle()
+
+    if (error) {
+      console.warn('[triggerSmartSyncIfNeeded] platform_connections sorgu hatası:', error)
+      return null
+    }
+
+    if (!conn || conn.is_active === false) {
+      return { outcome: 'no_token', eventsWritten: 0, latestPlayedAt: null }
+    }
+
+    // 2. Veritabanı zaman damgası kontrolü (30-40 dakika kalkanı)
+    const lastTimestamp = conn.last_synced_at || conn.last_recently_played_sync_at
+    if (lastTimestamp) {
+      const lastTime = new Date(lastTimestamp).getTime()
+      if (!isNaN(lastTime) && now - lastTime < thresholdMs) {
+        // Henüz 30 dakika dolmadı — kotayı korumak için atla
+        return { outcome: 'skipped_debounced', eventsWritten: 0, latestPlayedAt: null }
+      }
+    }
+
+    // 3. Eşik aşıldı veya ilk defa senkronize ediliyor — senkronizasyonu başlat
+    return await syncRecentlyPlayed(userId, { force: true })
+  } catch (err) {
+    console.error('[triggerSmartSyncIfNeeded] Beklenmeyen hata:', err)
+    return null
   }
 }

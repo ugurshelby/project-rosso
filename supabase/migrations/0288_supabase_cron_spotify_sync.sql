@@ -17,6 +17,8 @@ SET search_path = public, vault, net
 AS $$
 DECLARE
   v_secret text;
+  v_app_url text;
+  v_target_url text;
   v_request_id bigint;
 BEGIN
   -- Retrieve encrypted secret from Supabase Vault
@@ -30,9 +32,21 @@ BEGIN
     RETURN NULL;
   END IF;
 
+  -- Optional dynamic APP_URL override from Vault (fallback to production Vercel URL)
+  SELECT decrypted_secret INTO v_app_url
+  FROM vault.decrypted_secrets
+  WHERE name = 'app_url'
+  LIMIT 1;
+
+  IF v_app_url IS NOT NULL AND length(v_app_url) > 0 THEN
+    v_target_url := rtrim(v_app_url, '/') || '/api/cron/sync-spotify';
+  ELSE
+    v_target_url := 'https://project-rosso.vercel.app/api/cron/sync-spotify';
+  END IF;
+
   -- Fire async HTTP POST to Next.js API route
   SELECT net.http_post(
-    url := 'https://project-rosso.vercel.app/api/cron/sync-spotify',
+    url := v_target_url,
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || v_secret

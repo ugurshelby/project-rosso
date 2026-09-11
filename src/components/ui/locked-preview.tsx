@@ -1,56 +1,101 @@
 'use client'
 
-import { useState } from 'react'
+import React from 'react'
 import Link from 'next/link'
-import { Lock } from 'lucide-react'
+import { Lock, Sparkles, ArrowRight } from 'lucide-react'
 import styles from './locked-preview.module.css'
 
-interface LockedPreviewProps {
-  /** Kartın gerçek tasarımını temsil eden içerik — veri olmadığı için placeholder
-   *  değerlerle (ör. "24", "Pop") doldurulur, arka planda blurlu duracak. */
+export interface LockedPreviewProps {
+  /** Kartın/sayfanın gerçek tasarımını temsil eden içerik — arka planda blurlu duracak. */
   children: React.ReactNode
-  /** Kilit açılınca gösterilecek kısa mesaj — "veri yükleyince burada ne olacak". */
-  label: string
+  /** Başlık (Barlow Semi Condensed) */
+  title?: string
+  /** Şiirsel açıklama metni */
+  description?: string
+  /** Geriye dönük uyumluluk etiketi */
+  label?: string
+  /** Üst rozet metni (Geist Mono, örn: "Katman 2 · Dinleme Geçmişi ZIP'i Gerekir") */
+  badgeLabel?: string
+  /** CTA butonu metni */
+  ctaText?: string
+  /** Yönlendirme linki (varsayılan: /data) */
   href?: string
+  /** Kilit durumu — false ise blur ve overlay olmadan doğrudan children render edilir */
+  isLocked?: boolean
+  /** Görünüm çeşidi: 'card' (standart bento kartı), 'fullscreen' (tam sayfa vitrini), 'inline' (kompakt) */
+  variant?: 'card' | 'fullscreen' | 'inline'
+  className?: string
 }
 
 /**
- * Veri henüz olmayan kullanıcılar için kilitli/blur önizleme (Efendim
- * 2026-07-17, madde 9): "UI'da kartlar gizlenmesin, gerçek tasarım blur
- * arkasında dursun, kilit ikonuna tıklayınca güzel bir animasyonla açılsın."
+ * Rosso Büyüyen Kimlik — Kilitli/Blur Önizleme (Locked Preview).
  *
- * v1 (§1.7 — basit çalışan hâl önce): tek bileşen, tıklanınca kilit + blur
- * kalkıp `label` mesajını gösterir. Gelecek katmanlar (otomatik açılma veri
- * gelince, pro-plan kilidi) bunun üstüne eklenecek — bu bileşeni kırmadan.
+ * Rosso'da arayüz asla "veri yok" diyerek boş veya sığ bırakılmaz. Arayüz
+ * daima Katman 3 vitriniyle yaşar. Veri henüz gelmemişse arka planda zengin
+ * ve cezbedici bir şablon Liquid Glass + Backdrop Blur ile durur; merkezde
+ * şiirsel anlatımlı bir kilit rozeti ve doğrudan yükleme alanına yönlendiren
+ * CTA yer alır.
  */
-export function LockedPreview({ children, label, href = '/data' }: LockedPreviewProps) {
-  const [unlocked, setUnlocked] = useState(false)
-
-  if (unlocked) {
-    return (
-      <div className={styles.revealed}>
-        <p className={styles.revealedMsg}>{label}</p>
-        <Link href={href} className={styles.revealedCta}>
-          Upload your history
-        </Link>
-      </div>
-    )
+export function LockedPreview({
+  children,
+  title,
+  description,
+  label,
+  badgeLabel = 'Katman 2 · Dinleme Geçmişi ZIP’i Gerekir',
+  ctaText = 'Geçmişini Yükle',
+  href = '/data',
+  isLocked = true,
+  variant = 'card',
+  className,
+}: LockedPreviewProps) {
+  if (!isLocked) {
+    return <>{children}</>
   }
 
+  const resolvedDesc = description ?? label ?? 'Rosso’nun senin hikâyeni tam hatırlayabilmesi için bu veriye ihtiyacı var.'
+
   return (
-    <div className={styles.wrap}>
-      <div className={styles.blurred} aria-hidden>{children}</div>
-      <button
-        type="button"
-        className={styles.lockButton}
-        onClick={() => setUnlocked(true)}
-        aria-label={`Kilidi aç: ${label}`}
-      >
-        <span className={styles.lockIcon}>
-          <Lock size={18} strokeWidth={1.75} aria-hidden />
-        </span>
-        <span className={styles.lockLabel}>Unlock</span>
-      </button>
+    <div
+      className={[
+        styles.container,
+        variant === 'fullscreen' ? styles.variantFullscreen : '',
+        variant === 'inline' ? styles.variantInline : '',
+        className ?? '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      {/* Arka plan — zengin görsel şablon blur arkasında */}
+      <div className={styles.backdrop} aria-hidden="true">
+        {children}
+      </div>
+
+      {/* Ön katman — Liquid Glass kilit paneli */}
+      <div className={styles.overlay}>
+        <div className={styles.glassCard}>
+          <div className={styles.badgeRow}>
+            <span className={styles.badge}>
+              <Sparkles size={11} className={styles.badgeIcon} aria-hidden="true" />
+              <span>{badgeLabel}</span>
+            </span>
+          </div>
+
+          <div className={styles.lockIconWrap}>
+            <span className={styles.lockPulse} aria-hidden="true" />
+            <div className={styles.lockCircle}>
+              <Lock size={18} strokeWidth={2} aria-hidden="true" />
+            </div>
+          </div>
+
+          {title && <h3 className={styles.title}>{title}</h3>}
+          <p className={styles.description}>{resolvedDesc}</p>
+
+          <Link href={href} className={styles.ctaButton}>
+            <span>{ctaText}</span>
+            <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
     </div>
   )
 }

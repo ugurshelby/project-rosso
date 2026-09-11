@@ -1,0 +1,206 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.unlockedContainer {
+  width: 100%;
+  border-radius: var(--radius-lg, 16px);
+  background: var(--elev-1, #16141f);
+  border: 1px solid var(--edge-1, rgba(255, 255, 255, 0.08));
+  overflow: hidden;
+}
+
+.cardInner {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #14121d;
+  color: #fff;
+  border-radius: var(--radius-md, 12px);
+  min-height: 220px;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.iconBadge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iconAccent {
+  color: var(--color-accent, #c084fc);
+}
+
+.cardTitle {
+  font-family: var(--font-social, sans-serif);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.metaStat {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* 1. Metrik Grid (Araba) */
+.metricGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.metricBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+}
+
+.metricValue {
+  font-family: var(--font-social, sans-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.metricLabel {
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* 2. Timeline Preview (Beğeni) */
+.timelinePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timelineNode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+}
+
+.nodeYear {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-accent, #c084fc);
+  min-width: 44px;
+}
+
+.nodeTrack {
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 3. Contrast Grid (Inferences) */
+.contrastGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.contrastBoxSpotify,
+.contrastBoxRosso {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.contrastBoxSpotify {
+  background: rgba(239, 68, 68, 0.06);
+  border: 1px solid rgba(239, 68, 68, 0.15);
+}
+
+.contrastBoxRosso {
+  background: rgba(168, 85, 247, 0.08);
+  border: 1px solid rgba(168, 85, 247, 0.22);
+}
+
+.contrastHeader {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.contrastText {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.85);
+  margin: 0;
+}
+
+/* 4. Daylist Grid (Sessiz Küratör) */
+.daylistGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.daylistSegment {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+}
+
+.segmentTime {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.6875rem;
+  color: var(--color-accent, #c084fc);
+}
+
+.segmentTitle {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.35;
+}
+
+.cardNote {
+  font-family: var(--font-geist-sans, sans-serif);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.45);
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}

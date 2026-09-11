@@ -64,13 +64,19 @@ describe('middleware çerez kapısı — kazanç', () => {
     }
   })
 
-  it('çerez YOKSA fiyat/blog/kayıt login’e düşer', async () => {
-    for (const path of ['/pricing', '/blog', '/blog/bir-yazi', '/register']) {
+  it('çerez YOKSA fiyat/blog login’e düşer', async () => {
+    for (const path of ['/pricing', '/blog', '/blog/bir-yazi']) {
       getUserSpy.mockReset()
       const res = await updateSession(makeRequest(path))
       expect(getUserSpy, `${path} için çağrı yapılmamalı`).not.toHaveBeenCalled()
       expect(new URL(res.headers.get('location')!).pathname).toBe('/login')
     }
+  })
+
+  it('çerez YOKSA kayıt sayfası (/register) açılır, login’e düşmez', async () => {
+    const res = await updateSession(makeRequest('/register'))
+    expect(getUserSpy).not.toHaveBeenCalled()
+    expect(res.status).toBe(200)
   })
 
   it('bot/robots.txt gibi istekler de bedava geçer', async () => {
@@ -164,13 +170,12 @@ describe('middleware — oturumlu kullanıcı', () => {
     expect(getUserSpy).not.toHaveBeenCalled()
   })
 
-  it('oturumlu kullanıcı kapalı sosyal yoldan dashboard’a gider', async () => {
+  it('oturumlu kullanıcı açık sosyal yola erişebilir (dashboard’a zorlanmaz)', async () => {
     getUserSpy.mockResolvedValue({ data: { user: { id: 'u1', email: 'a@b.com' } } })
 
     const res = await updateSession(makeRequest('/social', [AUTH_COOKIE]))
 
-    expect(res.status).toBe(307)
-    expect(new URL(res.headers.get('location')!).pathname).toBe('/dashboard')
+    expect(res.status).toBe(200)
   })
 })
 

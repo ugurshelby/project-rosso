@@ -6,7 +6,6 @@ import {
   isLoginOnlyPath,
   isProtectedPath,
 } from '@/lib/auth/route-access'
-import { isOwner } from '@/lib/auth/owner'
 import { safeNextPath } from '@/lib/auth/validation'
 
 /**
@@ -104,14 +103,6 @@ export async function updateSession(
 
   // Session'ı yenile
   const { data: { user } } = await supabase.auth.getUser()
-
-  if (user && !isOwner(user)) {
-    await supabase.auth.signOut()
-    const url = request.nextUrl.clone()
-    url.pathname = '/login'
-    url.search = 'error=private'
-    return NextResponse.redirect(url)
-  }
 
   // Auth gerektiren sayfalar — login değilse yönlendir (tek kaynak: route-access)
   if (isProtectedPath(request.nextUrl.pathname) && !user) {

@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { requireAuth } from '@/lib/auth'
-import { phaseGuard } from '@/lib/phase/guard'
+import { getPhaseState } from '@/lib/phase/read'
+import { LockedPreview } from '@/components/ui/locked-preview'
+import { JourneyPreviewBackdrop } from '@/components/journey/journey-preview-backdrop'
 import { getJourneyArc, getJourneyYearsPackage } from '@/lib/journey/read'
 import { getTasteProfile } from '@/lib/analytics/taste-profile'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
@@ -20,9 +22,23 @@ const COVERS_PER_YEAR = 12
 export default async function JourneyPage() {
   const user = await requireAuth('/journey')
 
-  // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
-  const locked = await phaseGuard(user.id, 'canSeeJourney', 'Musical Journey', 3)
-  if (locked) return locked
+  // Katman 2 (L2 — Streaming History) kilit kontrolü:
+  // L1 kullanıcısına arayüzü asla boş bırakma; zengin Journey sahnesini blurlu göster.
+  const phaseState = await getPhaseState(user.id)
+  if (!phaseState.capabilities.canSeeJourney) {
+    return (
+      <LockedPreview
+        variant="fullscreen"
+        badgeLabel="Katman 2 · Dinleme Geçmişi ZIP’i Gerekir"
+        title="Müzikal Yolculuğunun Kapısını Aç"
+        description="Rosso’nun senin yıllar içindeki müzik rotanı, unutulmuş takıntılarını ve kırılma anlarını çizebilmesi için Spotify Dinleme Geçmişi verine ihtiyacı var."
+        ctaText="Dinleme Geçmişi ZIP’ini Yükle"
+        href="/data"
+      >
+        <JourneyPreviewBackdrop />
+      </LockedPreview>
+    )
+  }
 
   const [arc, pkg, tasteProfile] = await Promise.all([
     getJourneyArc(user.id),

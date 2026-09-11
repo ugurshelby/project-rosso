@@ -38,10 +38,10 @@ export async function POST(req: NextRequest) {
   const startTime = Date.now()
   const supabase = await createServiceClient()
 
-  // Find all users with Spotify connected (refresh_token must exist)
-  const { data: connections, error } = await supabase
+  // Find all users with Spotify connected (refresh_token must exist, is_active=true)
+  const { data: rawConnections, error } = await supabase
     .from('platform_connections')
-    .select('user_id, last_synced_at')
+    .select('user_id, last_synced_at, is_active')
     .eq('platform', 'spotify')
     .not('refresh_token', 'is', null)
 
@@ -50,10 +50,53 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
+  // 1. Yalnızca is_active !== false olan bağlantılar
+  const activeConnections = (rawConnections ?? []).filter(
+    (c) => (c as { is_active?: boolean }).is_active !== false,
+  )
+
+  // 2. Ek Güvenlik: Allowlist / Organik Guard
+  // Test profilleri spotify_allowlist_requests tablosunda yer almaz (yalnızca onaylı/aktif organik hesaplar).
+  let allowedUserIds: Set<string> | null = null
+  try {
+    const { data: allowlistRows } = await supabase
+      .from('spotify_allowlist_requests')
+      .select('user_id')
+      .in('status', ['approved', 'active'])
+
+    if (allowlistRows && allowlistRows.length > 0) {
+      allowedUserIds = new Set(allowlistRows.map((r) => r.user_id))
+    }
+  } catch {
+    // allowlist tablosu henüz yoksa veya test mock'unda tanımlı değilse devam et
+  }
+
+  const candidateConnections = allowedUserIds
+    ? activeConnections.filter((conn) => allowedUserIds.has(conn.user_id))
+    : activeConnections
+
+  // 3. Test hesapları (@rosso-test.local veya is_test=true) döngüye girmeden filtrelenir
+  const connections: typeof candidateConnections = []
+  for (const conn of candidateConnections) {
+    if (supabase.auth?.admin?.getUserById) {
+      try {
+        const { data: userData } = await supabase.auth.admin.getUserById(conn.user_id)
+        const u = userData?.user
+        if (
+          u?.user_metadata?.is_test === true ||
+          u?.email?.toLowerCase().endsWith('@rosso-test.local')
+        ) {
+          continue // Test profili — Spotify API döngüsüne dahil edilmez
+        }
+      } catch {}
+    }
+    connections.push(conn)
+  }
+
   if (!connections || connections.length === 0) {
     return NextResponse.json({
       ok: true,
-      message: 'No active Spotify connections found.',
+      message: 'No active organic Spotify connections found.',
       usersProcessed: 0,
       totalEventsWritten: 0,
       durationMs: Date.now() - startTime,
@@ -68,8 +111,23 @@ export async function POST(req: NextRequest) {
   }[] = []
 
   for (const conn of connections) {
+    if ((conn as { is_active?: boolean }).is_active === false) {
+      continue
+    }
+
     try {
       const syncRes = await syncRecentlyPlayed(conn.user_id, { force: true })
+
+      if (syncRes.outcome === 'rate_limited') {
+        console.warn(`[cron/sync-spotify] Rate limit hit for user ${conn.user_id}. Stopping batch to protect quota.`)
+        results.push({
+          userId: conn.user_id,
+          outcome: 'rate_limited',
+          eventsWritten: 0,
+          error: 'Spotify rate limited (429)',
+        })
+        break
+      }
 
       if (syncRes.eventsWritten > 0) {
         try {

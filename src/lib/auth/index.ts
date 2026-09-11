@@ -4,7 +4,6 @@ import { cache } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { isOwner } from '@/lib/auth/owner'
 
 /**
  * Mevcut oturum kullanıcısını döner, yoksa null.
@@ -40,11 +39,6 @@ export async function requireAuth(next?: string): Promise<User> {
     const target = next ? `/login?next=${encodeURIComponent(next)}` : '/login'
     redirect(target)
   }
-  if (!isOwner(user)) {
-    const supabase = await createClient()
-    await supabase.auth.signOut().catch(() => {})
-    redirect('/login?error=private')
-  }
   return user
 }
 
@@ -73,12 +67,6 @@ export async function apiAuth(): Promise<
     return {
       ok: false,
       response: Response.json({ error: 'Giriş yapmalısın.' }, { status: 401 }),
-    }
-  }
-  if (!isOwner(user)) {
-    return {
-      ok: false,
-      response: Response.json({ error: 'Bu uygulama kişisel.' }, { status: 403 }),
     }
   }
   return { ok: true, user }

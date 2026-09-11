@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn'
 import styles from './avatar-menu.module.css'
 
 /**
- * Üst şerit avatar menüsü — Profil · Ayarlar · Çıkış.
+ * Üst şerit avatar menüsü — Profile · Settings · Sign out.
  *
  * 🔴 NEDEN (2026-08-14 kullanıcı testi, Ş-6): "Çıkış yap" YALNIZCA `/settings`
  * sayfasının içinde duruyordu. Avatara tıklamak doğrudan `/profile`'a gidiyordu,
@@ -75,7 +75,7 @@ export function AvatarMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Hesap menüsü — ${displayName}`}
+        aria-label={`Account menu — ${displayName}`}
       >
         <UserAvatar
           src={avatarUrl}
@@ -86,7 +86,7 @@ export function AvatarMenu({
       </button>
 
       {open && (
-        <div className={styles.menu} role="menu" aria-label="Hesap">
+        <div className={styles.menu} role="menu" aria-label="Account">
           <p className={styles.menuName}>{displayName}</p>
 
           <Link
@@ -97,7 +97,7 @@ export function AvatarMenu({
             onClick={() => setOpen(false)}
           >
             <User size={16} strokeWidth={1.5} aria-hidden />
-            Profil
+            Profile
           </Link>
 
           <Link

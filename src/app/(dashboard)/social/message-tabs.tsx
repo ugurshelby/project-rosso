@@ -100,8 +100,7 @@ function ConversationList({
   if (conversations.length === 0) {
     return (
       <p className={styles.empty}>
-        Henüz sohbet yok. Karşılıklı takip ya da kabul edilmiş bir tanışma isteği
-        bir sohbet başlatır.
+        No conversations yet. Mutual follow or an accepted meet request starts a conversation.
       </p>
     )
   }
@@ -112,7 +111,7 @@ function ConversationList({
         const name = c.otherDisplayName ?? c.otherUsername ?? 'User'
         const preview =
           c.lastMessageBody != null
-            ? (c.lastMessageMine ? 'Sen: ' : '') + c.lastMessageBody
+            ? (c.lastMessageMine ? 'You: ' : '') + c.lastMessageBody
             : 'No messages yet'
         return (
           <li key={c.id}>
@@ -130,12 +129,12 @@ function ConversationList({
                     {preview}
                   </span>
                   {c.unreadCount > 0 && (
-                    <span className={styles.unread} role="img" aria-label={`${c.unreadCount} okunmamış`}>
+                    <span className={styles.unread} role="img" aria-label={`${c.unreadCount} unread`}>
                       {c.unreadCount}
                     </span>
                   )}
                   {c.status === 'ended' && (
-                    <span className={styles.endedTag}>Bitti</span>
+                    <span className={styles.endedTag}>Ended</span>
                   )}
                 </div>
               </div>
@@ -216,7 +215,7 @@ function CommentInbox({ comments }: { comments: CommentInboxItem[] }) {
                   disabled={busy}
                 >
                   <X size={16} strokeWidth={1.5} />
-                  Reddet
+                  Decline
                 </button>
                 <button
                   type="button"
@@ -225,7 +224,7 @@ function CommentInbox({ comments }: { comments: CommentInboxItem[] }) {
                   disabled={busy}
                 >
                   <Check size={16} strokeWidth={1.5} />
-                  Kabul Et
+                  Accept
                 </button>
               </div>
             </li>
@@ -314,7 +313,7 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
                   <span
                     className={styles.affinityChip}
                     role="img"
-                    aria-label={`Uyum yüzde ${r.affinityPct}`}
+                    aria-label={`Match score %${r.affinityPct}`}
                   >
                     %{r.affinityPct}
                   </span>
@@ -324,12 +323,12 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
               {/* Tanışma sinyali: ortak müzik. Boşsa satır hiç basılmaz. */}
               {r.sharedTrackCount > 0 && (
                 <p className={styles.matchMeta}>
-                  {r.sharedTrackCount} ortak tracks · {r.sharedArtistCount} ortak sanatçı
+                  {r.sharedTrackCount} shared tracks · {r.sharedArtistCount} shared artists
                 </p>
               )}
               {rareNames.length > 0 && (
                 <p className={styles.matchRare}>
-                  Ortak nadir: {rareNames.join(' · ')}
+                  Shared rare: {rareNames.join(' · ')}
                 </p>
               )}
               {r.senderBio && <p className={styles.commentBody}>{r.senderBio}</p>}
@@ -342,7 +341,7 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
                   disabled={busy}
                 >
                   <X size={16} strokeWidth={1.5} />
-                  Reddet
+                  Decline
                 </button>
                 <button
                   type="button"
@@ -351,7 +350,7 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
                   disabled={busy}
                 >
                   <Check size={16} strokeWidth={1.5} />
-                  Kabul Et
+                  Accept
                 </button>
               </div>
             </li>

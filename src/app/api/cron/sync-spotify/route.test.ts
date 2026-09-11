@@ -106,4 +106,69 @@ describe('/api/cron/sync-spotify', () => {
     expect(json.totalEventsWritten).toBe(17)
     expect(syncRecentlyPlayed).toHaveBeenCalledTimes(2)
   })
+
+  it('skips test users and inactive connections during cron sync', async () => {
+    const mockSupabase = {
+      from: vi.fn().mockImplementation((table: string) => {
+        if (table === 'platform_connections') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                not: vi.fn().mockResolvedValue({
+                  data: [
+                    { user_id: 'organic-1', is_active: true },
+                    { user_id: 'test-user-2', is_active: true },
+                    { user_id: 'inactive-3', is_active: false },
+                  ],
+                  error: null,
+                }),
+              }),
+            }),
+          }
+        }
+        return {
+          select: vi.fn().mockReturnValue({
+            in: vi.fn().mockResolvedValue({
+              data: [
+                { user_id: 'organic-1' },
+              ],
+              error: null,
+            }),
+          }),
+        }
+      }),
+      auth: {
+        admin: {
+          getUserById: vi.fn().mockImplementation(async (uid: string) => {
+            if (uid === 'test-user-2') {
+              return { data: { user: { email: 'mock@rosso-test.local', user_metadata: { is_test: true } } } }
+            }
+            return { data: { user: { email: 'organic@example.com', user_metadata: {} } } }
+          }),
+        },
+      },
+    }
+
+    vi.mocked(createServiceClient).mockResolvedValue(mockSupabase as any)
+    vi.mocked(syncRecentlyPlayed).mockResolvedValue({
+      outcome: 'success',
+      eventsWritten: 4,
+      latestPlayedAt: '2026-09-11T12:00:00Z',
+    })
+
+    const req = new NextRequest('http://localhost:3847/api/cron/sync-spotify', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer test-secret-123',
+      },
+    })
+
+    const res = await POST(req)
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.ok).toBe(true)
+    expect(json.usersProcessed).toBe(1)
+    expect(syncRecentlyPlayed).toHaveBeenCalledTimes(1)
+    expect(syncRecentlyPlayed).toHaveBeenCalledWith('organic-1', { force: true })
+  })
 })

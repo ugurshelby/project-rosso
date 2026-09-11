@@ -1,49 +1,40 @@
 /**
- * Kişisel Rosso — tek sahip kilidi.
+ * Çok kullanıcılı Rosso — Sistem Sahibi / Admin yardımcıları.
  *
- * `OWNER_EMAIL` ortam değişkeni (büyük/küçük harf duyarsız).
- * Canlıda env yoksa sabit sahip adresi kullanılır (Vercel panel atlanabilir).
- * Testte kilit kapalıdır (yüzlerce oturum testi kırılmasın diye);
- * `OWNER_LOCK_IN_TEST=1` ile açılır.
+ * `OWNER_EMAIL` ortam değişkeni sistem yöneticisini belirler (büyük/küçük harf duyarsız).
+ * Çok kullanıcılı mimaride bu kilit artık genel kullanıcıların girişini ENGELLEMEZ.
+ * Yalnızca özel admin yetkisi kontrolleri için kullanılır.
  */
-
-/** Kişisel ürün — tek sahip; env unutulursa canlıda yedek. */
-const PERSONAL_OWNER_FALLBACK = 'holocraftai@gmail.com'
 
 export function ownerEmail(raw = process.env.OWNER_EMAIL): string {
   const fromEnv = (raw ?? '').trim().toLowerCase()
   if (fromEnv) return fromEnv
-  if (process.env.NODE_ENV === 'production') return PERSONAL_OWNER_FALLBACK
   return ''
 }
 
+/**
+ * Çok kullanıcılı mimaride kişisel sahip kilidi artık aktif değildir.
+ * Geriye dönük uyumluluk için fonksiyon korunur ve false döner.
+ */
 export function ownerLockActive(): boolean {
-  const test =
-    process.env.VITEST === 'true' || process.env.NODE_ENV === 'test'
-  if (test) return process.env.OWNER_LOCK_IN_TEST === '1'
-  return true
+  return false
 }
 
 export function emailsMatch(
   a: string | null | undefined,
   b: string,
 ): boolean {
-  return (a ?? '').trim().toLowerCase() === b
+  return (a ?? '').trim().toLowerCase() === b.trim().toLowerCase()
 }
 
 /**
- * Bu kullanıcı sahip mi?
- *
- * - Testte (kilit kapalı): herkes sahip sayılır.
- * - Production'da OWNER_EMAIL yoksa: `PERSONAL_OWNER_FALLBACK` kullanılır.
- * - Geliştirmede OWNER_EMAIL yoksa: herkes geçer (yerel kilit unutulmasın
- *   diye panik yok).
+ * Bu kullanıcı sistem sahibi / admin mi?
+ * Yalnızca admin paneli / özel sistem işlevleri için kontrol sağlar.
  */
 export function isOwner(
   user: { email?: string | null },
   owner = ownerEmail(),
 ): boolean {
-  if (!ownerLockActive()) return true
-  if (!owner) return process.env.NODE_ENV !== 'production'
+  if (!owner) return false
   return emailsMatch(user.email, owner)
 }

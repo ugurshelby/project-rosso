@@ -66,7 +66,7 @@ function StripColumn({
               />
               <div className={styles.info}>
                 {item.trackId ? (
-                  <Link href={`/track/${item.trackId}`} className={`${styles.name} entity-link`}>
+                  <Link href={`/track/${item.trackId}`} prefetch={false} className={`${styles.name} entity-link`}>
                     {item.title ?? '—'}
                   </Link>
                 ) : (
@@ -75,6 +75,7 @@ function StripColumn({
                 {item.artist ? (
                   <Link
                     href={`/artist/${encodeURIComponent(item.artist)}`}
+                    prefetch={false}
                     className={`${styles.artist} entity-link`}
                   >
                     {item.artist}

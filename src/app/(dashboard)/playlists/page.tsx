@@ -28,7 +28,7 @@ export default async function PlaylistsPage() {
     await Promise.all([
       supabase
         .from('playlists')
-        .select('id, name, platform, track_count, cover_url, synced_at, platform_id')
+        .select('id, name, platform, track_count, cover_url, synced_at')
         .eq('user_id', user.id)
         .order('name'),
       supabase

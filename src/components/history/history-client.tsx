@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Clock, Hash, Grid2x2, Grid3x3, LayoutGrid, ListPlus, Calendar } from 'lucide-react'
 import type { Period } from '@/lib/analytics/engine'
@@ -60,6 +60,7 @@ export function HistoryClient({
   const [grid, setGrid] = useState<GridCols>(3)
   const [customOpen, setCustomOpen] = useState(false)
   const [playlistOpen, setPlaylistOpen] = useState(false)
+  const [isPending, startTransition] = useTransition()
 
   useEffect(() => {
     setGrid(readStoredGrid()) // eslint-disable-line react-hooks/set-state-in-effect
@@ -78,7 +79,9 @@ export function HistoryClient({
       for (const [k, v] of Object.entries(base)) {
         if (v) sp.set(k, v)
       }
-      router.push(`/gecmis?${sp.toString()}`)
+      startTransition(() => {
+        router.push(`/gecmis?${sp.toString()}`, { scroll: false })
+      })
     },
     [router, tab, period, sort, custom],
   )
@@ -215,7 +218,8 @@ export function HistoryClient({
         </div>
       ) : (
         <ol
-          className={styles.grid}
+          className={`${styles.grid} ${isPending ? styles.gridPending : ''}`}
+          style={isPending ? { opacity: 0.6, pointerEvents: 'none' } : undefined}
           data-cols={grid}
           aria-label={`${TABS.find((t) => t.key === tab)?.label} sıralaması`}
         >

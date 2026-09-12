@@ -83,7 +83,7 @@ export function HistoryCard({
   return (
     <li className={styles.card}>
       {href ? (
-        <Link href={href} className={styles.cardLink}>
+        <Link href={href} prefetch={false} className={styles.cardLink}>
           {body}
         </Link>
       ) : (

@@ -32,6 +32,7 @@ function makeFromBuilder(data: MockRow[] | null, error: { message: string } | nu
       recordedEqCalls.push([args[0], args[1]])
       return builder
     },
+    in: (..._args: unknown[]) => builder,
     neq: (..._args: unknown[]) => builder,
     gte: (..._args: unknown[]) => builder,
     lte: (..._args: unknown[]) => builder,

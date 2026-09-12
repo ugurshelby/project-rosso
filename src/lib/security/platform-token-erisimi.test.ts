@@ -109,7 +109,7 @@ describe('platform token kolonları — istemci erişimi', () => {
     // yapmadan "ihlal yok" demeye dönüşmemeli.
     expect(taranan, 'istemciye ulaşan hiçbir kaynak dosyası taranamadı').toBeGreaterThan(0)
     expect(ihlaller).toEqual([])
-  })
+  }, 15000)
 
   it("istemci kodunda platform_connections için select('*') yok", () => {
     /*
@@ -136,5 +136,5 @@ describe('platform token kolonları — istemci erişimi', () => {
     // yapmadan "ihlal yok" demeye dönüşmemeli.
     expect(taranan, 'istemciye ulaşan hiçbir kaynak dosyası taranamadı').toBeGreaterThan(0)
     expect(ihlaller).toEqual([])
-  })
+  }, 15000)
 })

@@ -5,6 +5,10 @@ import { ensureValidToken } from '@/lib/services/token-refresh'
 import { cacheArtistImageInBackground } from '@/lib/images/catalog-cache'
 import { ZAMAN_ASIMI_VERI } from '@/lib/fetch/zaman-asimi'
 
+// Basit in-memory çözümleme önbelleği (cold startlar arası silinir)
+const _artistImageCache = new Map<string, { url: string; timestamp: number }>()
+const CACHE_TTL = 3600 * 1000 // 1 saat
+
 /*
  * Rota süre sınırı (2026-08-21 refine).
  *
@@ -44,6 +48,14 @@ export async function GET(req: Request) {
 
   const supabase = await createClient()
   const nameNormalized = name.toLocaleLowerCase('tr')
+
+  const cached = _artistImageCache.get(nameNormalized)
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    return NextResponse.json(
+      { images: [{ url: cached.url, width: 640, height: 640 }] },
+      { headers: { 'Cache-Control': 'public, max-age=3600' } },
+    )
+  }
 
   const { data: artistRow } = await supabase
     .from('artists')
@@ -141,6 +153,7 @@ export async function GET(req: Request) {
 
   const bestImage = images[0]
   if (bestImage) {
+    _artistImageCache.set(nameNormalized, { url: bestImage.url, timestamp: Date.now() })
     void cacheArtistImageInBackground({
       nameNormalized,
       name,

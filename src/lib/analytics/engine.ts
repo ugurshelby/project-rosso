@@ -316,11 +316,29 @@ export async function getTopArtists(
 
     if (error || !data) return []
 
-    return (data as Array<{ artist_name: string; play_count: number; total_ms: number }>).map((row) => ({
+    const result = (data as Array<{ artist_name: string; play_count: number; total_ms: number }>).map((row) => ({
       artist_name: row.artist_name,
       play_count: Number(row.play_count),
       total_ms: Number(row.total_ms),
+      image_url: null as string | null,
     }))
+
+    if (result.length > 0) {
+      const names = result.map((r) => r.artist_name.toLocaleLowerCase('tr'))
+      const { data: images } = await supabase
+        .from('artists')
+        .select('name_normalized, image_url')
+        .in('name_normalized', names)
+      
+      if (images) {
+        const imageMap = new Map(images.map((img) => [img.name_normalized, img.image_url]))
+        for (const r of result) {
+          r.image_url = imageMap.get(r.artist_name.toLocaleLowerCase('tr')) ?? null
+        }
+      }
+    }
+
+    return result
   } catch (err) {
     // S4: hata yutulmasın — Vercel loglarında görünür olsun
     console.error('[analytics] getTopArtists başarısız — boş/varsayılan veri döndü:', err)

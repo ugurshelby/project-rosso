@@ -49,7 +49,7 @@ export function LastPlayedCard({ track }: LastPlayedCardProps) {
           <div className={styles.trackInfo}>
             <p className={styles.trackName}>
               {track.trackId ? (
-                <Link href={`/track/${track.trackId}`} className="entity-link">
+                <Link href={`/track/${track.trackId}`} prefetch={false} className="entity-link">
                   {track.trackName}
                 </Link>
               ) : (
@@ -60,6 +60,7 @@ export function LastPlayedCard({ track }: LastPlayedCardProps) {
               {track.artistName ? (
                 <Link
                   href={`/artist/${encodeURIComponent(track.artistName)}`}
+                  prefetch={false}
                   className="entity-link"
                 >
                   {track.artistName}

@@ -527,6 +527,7 @@ function TopArtistsCard({ artists, canHide }: { artists: string[]; canHide: bool
               fallback={<Music2 size={15} strokeWidth={1.5} />} />
             <Link
               href={`/artist/${encodeURIComponent(artist)}`}
+              prefetch={false}
               className={`${styles.listName} entity-link`}
             >
               {artist}
@@ -545,7 +546,7 @@ function TopArtistsCard({ artists, canHide }: { artists: string[]; canHide: bool
       <ol className={styles.listCarousel}>
         {items.map((artist, i) => (
           <li key={artist}>
-            <Link href={`/artist/${encodeURIComponent(artist)}`} className={styles.carouselCard}>
+            <Link href={`/artist/${encodeURIComponent(artist)}`} prefetch={false} className={styles.carouselCard}>
               <CoverArt kind="artist" id={artist} size={88} rounded alt=""
                 className={styles.carouselCover}
                 fallback={<Music2 size={20} strokeWidth={1.5} />} />
@@ -588,7 +589,7 @@ function TopTracksCard({ tracks, canHide }: { tracks: PublicProfileStripItem[]; 
               fallback={<Music2 size={15} strokeWidth={1.5} />} />
             <span className={styles.listInfo}>
               {track.trackId ? (
-                <Link href={`/track/${track.trackId}`} className={`${styles.listName} entity-link`}>
+                <Link href={`/track/${track.trackId}`} prefetch={false} className={`${styles.listName} entity-link`}>
                   {track.title ?? '—'}
                 </Link>
               ) : (
@@ -597,6 +598,7 @@ function TopTracksCard({ tracks, canHide }: { tracks: PublicProfileStripItem[]; 
               {track.artist ? (
                 <Link
                   href={`/artist/${encodeURIComponent(track.artist)}`}
+                  prefetch={false}
                   className={`${styles.listSub} entity-link`}
                 >
                   {track.artist}
@@ -619,7 +621,7 @@ function TopTracksCard({ tracks, canHide }: { tracks: PublicProfileStripItem[]; 
         {items.map((track) => (
           <li key={`${track.rank}-${track.title}`}>
             {track.trackId ? (
-              <Link href={`/track/${track.trackId}`} className={styles.carouselCard}>
+              <Link href={`/track/${track.trackId}`} prefetch={false} className={styles.carouselCard}>
                 <CoverArt kind="track" id={track.trackId} size={88} rounded alt=""
                   className={styles.carouselCover}
                   fallback={<Music2 size={20} strokeWidth={1.5} />} />

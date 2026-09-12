@@ -84,7 +84,7 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
           <p className={styles.archiveEmptyTitle}>No completed Recap yet</p>
           <p className={styles.archiveEmptyBody}>
             Your first recap will appear here when the month ends.{' '}
-            <Link href="/data" className={styles.archiveEmptyLink}>Upload Spotify history</Link>
+            <Link href="/data" prefetch={false} className={styles.archiveEmptyLink}>Upload Spotify history</Link>
           </p>
         </div>
       </section>
@@ -106,6 +106,7 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
             {s.yearly ? (
               <Link
                 href={`/recap/${s.yearly.period_label}`}
+                prefetch={false}
                 className={styles.yearlyArchiveCard}
                 style={{ ['--kapak' as string]: `url(${kapak(s.yearly.period_label)})` }}
               >
@@ -139,6 +140,7 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
                   <Link
                     key={m.id}
                     href={`/recap/${m.period_label}`}
+                    prefetch={false}
                     className={styles.archiveBentoCard}
                     style={{ ['--kapak' as string]: `url(${kapak(m.period_label)})` }}
                   >

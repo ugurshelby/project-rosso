@@ -106,7 +106,7 @@ focus ring · taşan sekme şeridi · sessiz hata · accent'i uyarı sanmak.
 Betikler: `scripts/ui-revision-screenshots.mjs`, `faz0-audit-fast.mjs`, `faz1-dogrula.mjs`.
 
 Tarayıcı görülemez. Görsel doğrulama gerekiyorsa **Efendim'den ekran görüntüsü
-veya Lighthouse raporu istenir**; kendi başına tarayıcı açılmaz.
+veya test raporu istenir**; kendi başına tarayıcı açılmaz.
 
 Testler **kendiliğinden koşturulmaz** — Efendim "frontend testi yap" dediğinde
 ya da büyük bir UI işinin teslim öncesi son adımı olarak:

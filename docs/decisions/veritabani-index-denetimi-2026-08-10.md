@@ -98,7 +98,7 @@ cron her turda bunları tarıyor.
 (4,6 sn) · `get_journey_years` (3,6 sn). Çağrı sayıları düşük olduğu
 için toplam yükte küçükler, ama **kullanıcı bunları bekliyor**.
 
-⚠ Journey'nin 3,6 sn'si, kimlikli Lighthouse turunda `/journey`'nin
+⚠ Journey'nin 3,6 sn'si, kimlikli test turunda `/journey`'nin
 7.260 ms LCP'siyle çelişmiyor — ikisi aynı hikâyenin iki ucu olabilir.
 Ayrı doğrulanmalı.
 

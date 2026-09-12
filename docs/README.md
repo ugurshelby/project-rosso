@@ -114,6 +114,8 @@ docs/
 |---|---|
 | [`00-rosso-ana-plan-TAMAMLANDI-2026-09-04.md`](archive/planlar/00-rosso-ana-plan-TAMAMLANDI-2026-09-04.md) | Kişisel kullanım, İngilizce geçişi, self-healing ve log temizliği tamamlandı |
 
+> **2026-09-12'de arşive taşınanlar:** `docs/` altında silinmiş `lighthouse` ve `ekran-goruntuleri` klasörlerine referans veren audit'ler ile **Journey Sinematik Redesign** (CSS Houdini, @property, scroll-timeline) tamamlandığı için eski spec'leri temizlendi.
+>
 > **2026-09-04'te arşive taşınan:** `00-rosso-ana-plan` (**tamamlandı** — kişisel koruma, self-healing, migration 0282-0284).
 >
 > **2026-08-07'de arşive taşınan (3):**

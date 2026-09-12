@@ -32,7 +32,7 @@
 >
 > ## 🎯 GÜNCELLEME 2 (2026-07-24): Lighthouse — DARBOĞAZ CLIENT-SIDE, DB DEĞİL
 >
-> Efendim 4 sayfa için Lighthouse (mobil) verdi (`lighthouse/24-07-2026/`).
+> Efendim 4 sayfa için performans raporu (mobil) verdi.
 > **4 gün önceki "%85 DB dışında" hipotezi DOĞRULANDI:**
 >
 > | Sayfa | Perf | TTFB | LCP | TBT | Interactive |

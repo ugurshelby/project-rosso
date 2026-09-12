@@ -137,6 +137,21 @@
   );
 }
 
+.chapterSpecialIcon {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--y-accent, #ec4899);
+  opacity: 0.85;
+}
+
+.chapterPulseDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e;
+}
+
 .chapter:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;

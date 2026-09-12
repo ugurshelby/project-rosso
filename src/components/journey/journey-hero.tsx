@@ -20,12 +20,19 @@ import styles from './journey-hero.module.css'
 interface JourneyHeroProps {
   vibeCardId: VibeCardId
   userSeed: string
+  hideExit?: boolean
+  hideScrollCue?: boolean
 }
 
 /**
  * Journey açılış — kimlik vibe kartı + 8 eşlik kartı, tam viewport.
  */
-export function JourneyHero({ vibeCardId, userSeed }: JourneyHeroProps) {
+export function JourneyHero({
+  vibeCardId,
+  userSeed,
+  hideExit = false,
+  hideScrollCue = false,
+}: JourneyHeroProps) {
   const reduced = usePrefersReducedMotion()
   const heroRef = useRef<HTMLElement>(null)
   const scrollP = useSectionScrollProgress(heroRef, reduced)
@@ -84,19 +91,23 @@ export function JourneyHero({ vibeCardId, userSeed }: JourneyHeroProps) {
         aria-hidden
       />
 
-      <header className={styles.heroChrome}>
-        <Link href="/recap" className={styles.heroExit} aria-label="Back to Recap archive">
-          <span className={styles.heroExitArrow} aria-hidden>←</span>
-          <span className={styles.heroExitLabel}>Recap archive</span>
-        </Link>
-      </header>
+      {!hideExit && (
+        <header className={styles.heroChrome}>
+          <Link href="/recap" className={styles.heroExit} aria-label="Back to Recap archive">
+            <span className={styles.heroExitArrow} aria-hidden>←</span>
+            <span className={styles.heroExitLabel}>Recap archive</span>
+          </Link>
+        </header>
+      )}
 
       <div className={styles.heroSpine} aria-hidden />
 
-      <p className={styles.scrollCue} aria-hidden>
-        <span className={styles.scrollCueLine} />
-        <span className={styles.scrollCueText}>Scroll</span>
-      </p>
+      {!hideScrollCue && (
+        <p className={styles.scrollCue} aria-hidden>
+          <span className={styles.scrollCueLine} />
+          <span className={styles.scrollCueText}>Scroll</span>
+        </p>
+      )}
     </section>
   )
 }

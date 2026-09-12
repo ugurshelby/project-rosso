@@ -126,14 +126,23 @@ her `clamp()` üst sınır taşır (aşırı geniş ekranda taşma olmaz).
 
 ---
 
-## 5. Layout
+## 5. Layout & Mimari Yapı
 
-- **Tam viewport.** `--reserved-top/bottom` bütçesi dışında sahne her şeyi kaplar.
-- **Dikey ortalı içerik**, alt şerit (ROSSO + sayaç) sahnenin tabanına
-  `position: sticky; bottom: 0` ile oturur + gradient bant.
+### Story Recap Layout
+- **Tam viewport kilitli.** `--reserved-top/bottom` bütçesi dışında sahne her şeyi kaplar.
+- **Dikey ortalı içerik**, alt şerit (ROSSO + sayaç) sahnenin tabanına `position: sticky; bottom: 0` ile oturur + gradient bant.
 - **Story-bar** üstte, tıklanabilir segmentler (hızlı gezinme).
 - Navigasyon: sol/sağ tap-zone (`.navZones`) — yan ok butonu YOK.
-- Journey: dikey akış, yıl kapağı + bento hücreler.
+
+### Journey Vertical Odyssey Layout (2026-09-13, Mimari Dönüşüm)
+- **Kesintisiz Dikey Akış (Continuous Odyssey Stream):** Slayt motoru (`useJourneyDeck`), yatay slayt geçişleri ve 'Önceki/Sonraki' butonları tamamen kaldırılmıştır. Sayfa, tarayıcının yerel kaydırma motoruna (`window`) bağlı, sakin ve derinlikli dikey bir zaman nehridir.
+- **Odyssey Floating Compass HUD (`JourneyChapterRail`):** Ekranın en üstünde sabit duran, sıvı cam (`Liquid Glass`) kapsül. Dikey kaydırma ilerledikçe `IntersectionObserver` ile aktif yılı vurgular; tıklandığında yumuşakça (`smooth scroll`) ilgili yıla kaydırır.
+- **Editorial Magazine Spread (Tek Tuvalde Yıl Sahnesi):** 'Solar Orbit / Daylight Arc / Obsessions' arasındaki 3 sekmeli yapı kaldırılmıştır. Her yıl, iki kanatlı bir dergi kompozisyonu olarak açılır:
+  1. **Sol/Üst Kanat:** Bodoni Moda Italic yıl rakamı, arkasında Barlow SC 900 dev manşet ve rekor rozetleri (`buildMicroMilestones`).
+  2. **Kapak Konstelasyonu (`CoverConstellation`):** Dönen kırılgan SVG halkaları yerine; dinleme sayısına göre boyutlanan (`APEX #1` büyük kartı, `#2..#5` ara kartlar, `#6..#10` kompakt mozaik), hover/tap anında şarkı detayını açan, mobilde taşmayan adaptif bento mozaiği.
+  3. **Entegre Mikro Göstergeler:** 24 saatlik Circadian gece/gündüz izi, Comet (ani takıntı) ve Pillar (yıllık omurga) kartları, sekme arkasına gizlenmeden doğrudan sahneye gömülü cam kartlar olarak yer alır.
+- **Tektonik Kırılma (`TectonicSplit`):** Kırılma yıllarında (`isBreakpoint`) iki yıl arasına dikey akışı yaran magma vadisi köprüsü yerleşir.
+- **Başlangıç ve Kapanış:** Akışın başında `JourneyHero` ve `JourneyOrigin` (ilk dinlenen şarkı); akışın sonunda `TodayStage` (en son canlı çalınan parça), L3 `CarSessionsBento` (Sürüş Hafızası) ve "Yolculuk Devam Ediyor" kapanış manifestosu yer alır.
 
 ---
 

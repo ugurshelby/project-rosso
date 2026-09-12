@@ -29,7 +29,7 @@ export async function getInferencesComparison(userId: string): Promise<Inference
     }
 
     // Spotify Inferences is usually stored inside the JSON directly, or within an 'inferences' array
-    const payload = data.signal_data as Record<string, any>
+    const payload = data.signal_data as Record<string, unknown>
     let inferencesList: string[] = []
 
     if (Array.isArray(payload)) {

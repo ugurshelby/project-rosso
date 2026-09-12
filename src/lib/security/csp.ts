@@ -220,16 +220,26 @@ export function buildCsp(nonce: string | null, isProd: boolean): string {
    */
   const scriptSrc = nonce
     ? [
-        "script-src 'self'",
+        "script-src 'self' https://vercel.live",
         `'nonce-${nonce}'`,
         "'strict-dynamic'",
         ...(isProd ? [] : ["'unsafe-eval'"]),
       ].join(' ')
-    : `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`
+    : `script-src 'self' https://vercel.live 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`
+
+  // Vercel Live (Feedback) script-src-elem fallback hatasını çözmek için
+  const scriptSrcElem = nonce
+    ? [
+        "script-src-elem 'self' https://vercel.live",
+        `'nonce-${nonce}'`,
+        "'strict-dynamic'",
+      ].join(' ')
+    : "script-src-elem 'self' https://vercel.live 'unsafe-inline'"
 
   return [
     "default-src 'self'",
     scriptSrc,
+    scriptSrcElem,
     /*
      * style-src 'unsafe-inline' KORUNUYOR — bilinçli karar.
      * Tailwind v4 ve `style={{...}}` prop'ları inline stil üretiyor.

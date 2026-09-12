@@ -36,7 +36,7 @@ export function TopArtistCard({ topArtist, topSong }: TopArtistCardProps) {
           />
           <div className={styles.artistMeta}>
             <p className={styles.artistName}>
-              <Link href={`/artist/${encodeURIComponent(topArtist.label)}`} className="entity-link">
+              <Link href={`/artist/${encodeURIComponent(topArtist.label)}`} prefetch={false} className="entity-link">
                 {topArtist.label}
               </Link>
             </p>
@@ -65,7 +65,7 @@ export function TopArtistCard({ topArtist, topSong }: TopArtistCardProps) {
           <div className={styles.songMeta}>
             <p className={styles.songName}>
               {topSong.trackId ? (
-                <Link href={`/track/${topSong.trackId}`} className="entity-link">
+                <Link href={`/track/${topSong.trackId}`} prefetch={false} className="entity-link">
                   {topSong.label}
                 </Link>
               ) : (
@@ -76,6 +76,7 @@ export function TopArtistCard({ topArtist, topSong }: TopArtistCardProps) {
               {topSong.sublabel && (
                 <Link
                   href={`/artist/${encodeURIComponent(topSong.sublabel)}`}
+                  prefetch={false}
                   className="entity-link"
                 >
                   {topSong.sublabel}

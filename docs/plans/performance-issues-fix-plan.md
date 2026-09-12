@@ -373,3 +373,9 @@ BÃ–LÃœM 3: AGENT Ä°Ã‡Ä°N BAÄLAM VE YÃ–NLENDÄ°RME METNÄ°
 > LÃ¼tfen gÃ¶revleri icra ederken bu 3 `.har` dosyasÄ±nÄ± kendi ortamÄ±nda doÄŸrudan oku ve genel kod baÄŸlamÄ±yla (context) Ã§apraz kontrole tabi tut. Bizim gÃ¶zÃ¼mÃ¼zden kaÃ§mÄ±ÅŸ olabilecek ek waterfall darboÄŸazlarÄ±, Vercel edge fonksiyon gecikmeleri veya Supabase baÄŸlantÄ± anomalileri varsa bunlarÄ± da tespit edip gerekli optimizasyonlarÄ± eksiksiz uygula.
 >
 > Ã‡alÄ±ÅŸmalar tamamlandÄ±ÄŸÄ±nda `npm run type-check`, `npm run lint`, `npm run test` ve `npm run build` kontrollerinin hatasÄ±z (0 hata) geÃ§tiÄŸini doÄŸrula.
+
+---
+## [TAMAMLANDI] Server-Side Image Join & API Image Endpoint Optimizasyonu
+-  292_recap_top_artists_image.sql migration dosyası oluşturularak ecap_top_artists RPC'sinde veritabanı seviyesinde image_url left join işlemi gerçekleştirildi.
+- src/lib/analytics/engine.ts içindeki getTopArtists fonksiyonundan gereksiz dış API isteği kaldırılıp, RPC üzerinden dönen image_url verisi doğrudan aktarıldı.
+- Dashboard ve Recap sayfalarında top listeleri oluşturulurken yaşanan CoverArt TTFB gecikmeleri giderildi.

@@ -56,7 +56,7 @@ export function RecapStage({
       onTouchStart={touchHandlers?.onTouchStart}
       onTouchEnd={touchHandlers?.onTouchEnd}
     >
-      <AnimatePresence mode="wait" initial={false}>
+      <AnimatePresence initial={false}>
         <motion.div
           key={cardKey}
           className={styles.motionLayer}

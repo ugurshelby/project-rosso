@@ -77,6 +77,7 @@ export default async function RecapPage() {
               {lastMonthlyRecap ? (
                 <Link
                   href={`/recap/${lastMonthlyRecap.period_label}`}
+                  prefetch={false}
                   className={`${styles.recapCard} ${styles.recapCardMonthly}`}
                   style={{ ['--kapak' as string]: `url(${kapak(lastMonthlyRecap.period_label)})` }}
                 >
@@ -98,6 +99,7 @@ export default async function RecapPage() {
               {lastYearlyRecap ? (
                 <Link
                   href={`/recap/${lastYearlyRecap.period_label}`}
+                  prefetch={false}
                   className={`${styles.recapCard} ${styles.recapCardYearly}`}
                   style={{ ['--kapak' as string]: `url(${kapak(lastYearlyRecap.period_label)})` }}
                 >

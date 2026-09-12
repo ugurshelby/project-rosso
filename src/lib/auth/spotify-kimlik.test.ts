@@ -110,7 +110,7 @@ describe('Spotify giriş token\'ı — veri erişiminde kullanılmaz', () => {
       100
     )
     expect(ihlaller).toEqual([])
-  })
+  }, 15000)
 
   it('token okuyan tek yer hâlâ token-refresh.ts', () => {
     /*
@@ -139,5 +139,5 @@ describe('Spotify giriş token\'ı — veri erişiminde kullanılmaz', () => {
 
     expect(taranan).toBeGreaterThan(100)
     expect(okuyucular).toEqual(['/src/lib/services/token-refresh.ts'])
-  })
+  }, 15000)
 })

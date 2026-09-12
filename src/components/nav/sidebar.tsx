@@ -48,6 +48,7 @@ export function Sidebar({
 
       <Link
         href="/dashboard"
+        prefetch={false}
         className={styles.logo}
         aria-label="Rosso — Ana sayfa"
       >
@@ -65,6 +66,7 @@ export function Sidebar({
             <Link
               key={href}
               href={href}
+              prefetch={false}
               className={cn(styles.navItem, active && styles.navItemActive)}
               aria-current={active ? 'page' : undefined}
               title={collapsed ? label : undefined}
@@ -83,6 +85,7 @@ export function Sidebar({
       <div className={styles.footer}>
         <Link
           href="/profile"
+          prefetch={false}
           className={cn(
             styles.profile,
             isActive(pathname, '/profile') && styles.navItemActive

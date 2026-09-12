@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
+import { cache } from 'react'
 
 // ---------------------------------------------------------------------------
 // Navbar/bottom-nav bildirim rozeti — Mesajlar ikonunda okunmamış sayısı.
@@ -14,7 +15,7 @@ import { getCurrentUser } from '@/lib/auth'
 //   ne rozette ne de bir ekranda görünüyordu, kullanıcı hiç fark etmiyordu.
 // ---------------------------------------------------------------------------
 
-export async function getUnreadMessageCount(): Promise<number> {
+export const getUnreadMessageCount = cache(async (): Promise<number> => {
   try {
     const supabase = await createClient()
     const me = await getCurrentUser()
@@ -48,4 +49,4 @@ export async function getUnreadMessageCount(): Promise<number> {
   } catch {
     return 0
   }
-}
+})

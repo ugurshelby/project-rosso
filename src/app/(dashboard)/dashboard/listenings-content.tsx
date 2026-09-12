@@ -5,7 +5,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { SPRING_UI } from '@/lib/motion/apple-spring'
 import { StatBlock } from '@/components/recap/stat-block'
 import { TopList } from '@/components/recap/top-list'
+import { PeriodSelector } from '@/components/recap/period-selector'
 import styles from './dashboard.module.css'
+
+import { useState } from 'react'
+import type { Period } from '@/lib/analytics/engine'
 
 interface TrackItem {
   track_id?: string | null
@@ -14,10 +18,6 @@ interface TrackItem {
   play_count: number
   total_ms: number
   album_image_url?: string | null
-  /**
-   * Paketten gelen kapak (plan 08). Bu ara katman veriyi yalnız TAŞIR; alan
-   * burada tanımlı olmasaydı `TopList`'e ulaşsa bile sözleşme eksik kalırdı.
-   */
   image_url?: string | null
 }
 
@@ -34,19 +34,43 @@ interface SummaryData {
   total_artists: number
 }
 
-interface ListeningsContentProps {
-  period: string
+interface PeriodData {
   summary: SummaryData
   topTracks: TrackItem[]
   topArtists: ArtistItem[]
 }
 
-export function ListeningsContent({ period, summary, topTracks, topArtists }: ListeningsContentProps) {
+interface ListeningsContentProps {
+  defaultPeriod: Period
+  allowedPeriods: Period[]
+  initialDataByPeriod: Record<Period, PeriodData>
+}
+
+export function ListeningsContent({ defaultPeriod, allowedPeriods, initialDataByPeriod }: ListeningsContentProps) {
+  const [period, setPeriod] = useState<Period>(defaultPeriod)
   const reduced = useReducedMotion()
+
+  const currentData = initialDataByPeriod[period]
+  if (!currentData) return null
+
+  const { summary, topTracks, topArtists } = currentData
   const hasPeriodData = summary.total_ms > 0
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <>
+      <div className={styles.listeningSectionHeader}>
+        <h2 className={styles.sectionLabel}>Your listening</h2>
+        <PeriodSelector 
+          value={period} 
+          periods={allowedPeriods} 
+          onChange={(p) => {
+            setPeriod(p)
+            window.history.replaceState(null, '', `/dashboard?period=${p}`)
+          }}
+        />
+      </div>
+
+      <AnimatePresence mode="popLayout" initial={false}>
       <motion.div
         key={period}
         initial={reduced ? { opacity: 1, x: 0 } : { opacity: 0, x: 24 }}
@@ -66,11 +90,12 @@ export function ListeningsContent({ period, summary, topTracks, topArtists }: Li
           <div className={styles.emptyState}>
             <p className={styles.emptyStateText}>
               No data for this period yet.{' '}
-              <Link href="/data" className={styles.emptyStateLink}>Upload data</Link>
+              <Link href="/data" prefetch={false} className={styles.emptyStateLink}>Upload data</Link>
             </p>
           </div>
         )}
       </motion.div>
     </AnimatePresence>
+    </>
   )
 }

@@ -41,6 +41,7 @@ export interface TopStripItem {
   artist: string | null
   weight: number
   isHidden: boolean
+  imageUrl: string | null
 }
 
 export interface TopStrips {
@@ -125,7 +126,7 @@ export async function getTopStrips(userId: string, limit = 10): Promise<TopStrip
     const supabase = await createClient()
     let { data } = await supabase
       .from('user_top_strips')
-      .select('strip, rank, track_id, title, artist, weight, is_hidden, computed_at')
+      .select('strip, rank, track_id, title, artist, weight, is_hidden, computed_at, tracks(image_url)')
       .eq('user_id', userId)
       .eq('is_hidden', false)
       .order('rank', { ascending: true })
@@ -142,7 +143,7 @@ export async function getTopStrips(userId: string, limit = 10): Promise<TopStrip
         await service.rpc('materialize_user_top_strips', { p_user_id: userId, p_limit: 20 })
         const { data: refreshed } = await supabase
           .from('user_top_strips')
-          .select('strip, rank, track_id, title, artist, weight, is_hidden, computed_at')
+          .select('strip, rank, track_id, title, artist, weight, is_hidden, computed_at, tracks(image_url)')
           .eq('user_id', userId)
           .eq('is_hidden', false)
           .order('rank', { ascending: true })
@@ -168,6 +169,7 @@ export async function getTopStrips(userId: string, limit = 10): Promise<TopStrip
           artist: r.artist,
           weight: Number(r.weight),
           isHidden: r.is_hidden,
+          imageUrl: (r.tracks as unknown as { image_url: string | null })?.image_url ?? null,
         }))
 
     return { now: map('now'), evergreen: map('evergreen') }

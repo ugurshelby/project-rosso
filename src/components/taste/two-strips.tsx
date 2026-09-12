@@ -56,6 +56,7 @@ function StripColumn({
               <CoverArt
                 kind="track"
                 id={item.trackId ?? item.title ?? ''}
+                src={item.imageUrl}
                 size={40}
                 rounded
                 alt=""

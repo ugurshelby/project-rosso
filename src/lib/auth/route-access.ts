@@ -41,8 +41,6 @@ export function isClosedPersonalPath(pathname: string): boolean {
 }
 
 export function isLoginOnlyPath(pathname: string): boolean {
-  if (pathname === '/') return true
-  return LOGIN_ONLY_PREFIXES.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`),
-  )
+  // /pricing, /blog ve / artık marketing sayfalarını gösterdiği için giriş yapılmasını GEREKTİRMEZ
+  return false
 }

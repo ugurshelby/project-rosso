@@ -45,9 +45,7 @@
 > başına "ikinci sınıf" hissini üretiyordu. V5 bunu kapatır.
 > V3+V4'ün tüm kuralları geçerli; §20 üzerine eklenir.
 >
-> **Kanıt:** `decisions/mobil-app-yeniden-kurulum-doğrulama.md` (Efendim) ·
-> `decisions/mobil-gorsel-denetim-jarvis-bulgulari.md` (kök nedenler) ·
-> `lighthouse/app-gorsel-denetim/09-08-26/` (52 ekran görüntüsü)
+> **Kanıt:** Görsel denetim bulgularıyla eksiklikler tespit edilmiş ve V5 sürümünde bu açıklar kapatılmıştır.
 >
 > **İlişkili:** `plans/mobil-app-yeniden-kurulum-plani.md` (★ aktif) ·
 > `archive/planlar/mobil-web-yapi-kararlari-KARARLAR-ALINDI-2026-08-07.md`

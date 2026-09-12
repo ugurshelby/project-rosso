@@ -73,7 +73,7 @@ MSYS_NO_PATHCONV=1 node scripts/sayfa-goruntusu.mjs --rota /journey,/playlists
 
 - Cihazlar: desktop 1920×1080 · tablet 1024×1366 · mobil 430×932 (zoom %100)
 - Kimlik `.env.local` → `ROSSO_EMAIL` / `ROSSO_PASSWORD`
-- Çıktı `ekran-goruntuleri/<tarih>/` (`.gitignore`'da)
+- Çıktı `scripts/` klasörü altına atılır ve test bitiminde temizlenir (`.gitignore` kapsamındaydı)
 - ⚠ Git Bash'te `MSYS_NO_PATHCONV=1` şart — yoksa `/journey` Windows
   yoluna çevrilir
 

@@ -102,7 +102,7 @@ Oturumsuz istek dashboard rotalarını `/login`'e yönlendiriyor:
 Bu sayılar **gerçek dashboard'ı ölçmüyor** — hepsi giriş sayfasının süresi.
 Hafızadaki ders birebir geçerli: *"kimliksiz ölçüm yanıltır."*
 
-**Gerekli:** Efendim'in tarayıcısında, oturum açıkken, Lighthouse ile
+**Gerekli:** Efendim'in tarayıcısında, oturum açıkken, performans araçları ile
 4x CPU + Slow 4G. Ajan bu turu koşamaz.
 
 ---

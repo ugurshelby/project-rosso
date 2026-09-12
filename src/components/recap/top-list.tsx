@@ -115,7 +115,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                 )}
                 <div className={styles.trackInfo}>
                   {track.track_id ? (
-                    <Link href={`/track/${track.track_id}`} className={`${styles.trackName} entity-link`}>
+                    <Link href={`/track/${track.track_id}`} prefetch={false} className={`${styles.trackName} entity-link`}>
                       {track.raw_track_name ?? '---'}
                     </Link>
                   ) : (
@@ -124,6 +124,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                   {track.raw_artist_name ? (
                     <Link
                       href={`/artist/${encodeURIComponent(track.raw_artist_name)}`}
+                      prefetch={false}
                       className={`${styles.trackArtist} entity-link`}
                     >
                       {track.raw_artist_name}
@@ -170,6 +171,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                 <div className={styles.trackInfo}>
                   <Link
                     href={`/artist/${encodeURIComponent(artist.artist_name)}`}
+                    prefetch={false}
                     className={`${styles.trackName} entity-link`}
                   >
                     {artist.artist_name}

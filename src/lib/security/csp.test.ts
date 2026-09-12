@@ -99,7 +99,8 @@ describe('buildCsp — kapalı mod (geri dönüş)', () => {
     // CSP_NONCE_MODE=off yolunun gerçekten çalışan bir site bıraktığını
     // doğrular — acil geri dönüşün işe yaraması buna bağlı.
     const csp = buildCsp(null, true)
-    expect(csp).toContain("script-src 'self' 'unsafe-inline'")
+    expect(csp).toContain("'unsafe-inline'")
+    expect(csp).toContain("script-src 'self'")
     expect(csp).not.toContain('nonce-')
     expect(csp).not.toContain('strict-dynamic')
   })

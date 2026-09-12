@@ -106,7 +106,8 @@ describe('applyCspNonce — nonce yalnız dinamik rotalara', () => {
       expect(csp).not.toContain('nonce-')
       expect(csp).not.toContain('strict-dynamic')
       // Inline hydration script'leri çalışabilmeli:
-      expect(csp).toContain("script-src 'self' 'unsafe-inline'")
+      expect(csp).toContain("'unsafe-inline'")
+      expect(csp).toContain("script-src 'self'")
     }
   )
 

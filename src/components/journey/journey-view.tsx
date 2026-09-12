@@ -2,9 +2,7 @@
 
 import { useCallback, useMemo, useState, useEffect, useRef, type CSSProperties } from 'react'
 import Link from 'next/link'
-import { motion, useScroll, useSpring, useTransform } from 'motion/react'
 import { Music } from 'lucide-react'
-import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import {
   getJourneyYearColors,
@@ -13,7 +11,6 @@ import {
   characterAngle,
   characterFocusX,
 } from '@/lib/journey/palette'
-import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
 import {
   yilSahnesi,
   yolculukUclari,
@@ -31,11 +28,8 @@ import {
 } from '@/lib/journey/types'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
 import { journeyAudio } from '@/lib/journey/journey-audio'
-import { LockedPreview } from '@/components/ui/locked-preview'
-import { GravitationalOrbit } from './gravitational-orbit'
-import { DaylightHorizon } from './daylight-horizon'
+import { CoverConstellation } from './cover-constellation'
 import { TectonicSplit } from './tectonic-split'
-import { ObsessionTopologyWidget } from './obsession-topology-widget'
 import { JourneyHero } from './journey-hero'
 import { JourneyOrigin } from './journey-origin'
 import { JourneyChapterRail } from './journey-chapter-rail'
@@ -74,10 +68,9 @@ export function JourneyView({
   covers,
   vibeCardId,
   userId,
-  hasL3,
+  hasL3: _hasL3,
   carSessionsNode,
 }: JourneyViewProps) {
-  const reduced = usePrefersReducedMotion()
   const [audioActive, setAudioActive] = useState(false)
   
   // Track active chapter for the floating compass and background color interpolation
@@ -363,38 +356,14 @@ export function JourneyView({
                     )}
                   </div>
 
-                  {/* Right Column: Unified Bento Constellation */}
+                  {/* Right Column: Unified Bento Constellation & Latent Indicators */}
                   <div className={styles.yearCanvasCol}>
-                    <div className={styles.constellationBento}>
-                      <div className={styles.bentoPrimary}>
-                        <GravitationalOrbit
-                          year={y.year}
-                          covers={yearCovers}
-                          discoveryRate={y.discoveryRate}
-                          totalMinutes={y.totalMinutes}
-                          playCount={y.playCount}
-                          palette={yearPalette}
-                        />
-                      </div>
-                      <div className={styles.bentoSecondary}>
-                        <DaylightHorizon
-                          year={y.year}
-                          circadian={latent.circadianDrift}
-                          intentionality={latent.intentionality}
-                          rejection={latent.rejectionSignature}
-                          palette={yearPalette}
-                        />
-                      </div>
-                      <div className={styles.bentoTertiary}>
-                        <ObsessionTopologyWidget
-                          year={y.year}
-                          obsession={latent.obsessionTopology}
-                          rejection={latent.rejectionSignature}
-                          palette={yearPalette}
-                          covers={yearCovers}
-                        />
-                      </div>
-                    </div>
+                    <CoverConstellation
+                      year={y.year}
+                      covers={yearCovers}
+                      palette={yearPalette}
+                      latent={latent}
+                    />
                   </div>
                 </div>
               </section>

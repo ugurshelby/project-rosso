@@ -26,11 +26,8 @@
 .odysseyRoot {
   position: relative;
   width: 100%;
-  height: 100dvh;
-  overflow-y: auto;
-  overflow-x: clip;
-  scroll-behavior: smooth;
-  scroll-snap-type: y proximity;
+  min-height: 100dvh;
+  min-height: 100svh;
   color: #fff;
   background-color: var(--j-active-deep);
 }
@@ -170,7 +167,9 @@
   z-index: 50;
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
+  max-width: calc(100vw - 20px);
+  width: max-content;
   pointer-events: auto;
 }
 
@@ -530,23 +529,18 @@
 }
 
 .mansetDeger {
-  font-family: var(--font-journey-sans);
+  font-family: var(--font-barlow-sc), sans-serif;
   font-weight: 900;
-  /* Ölçek sahneden; `min()` ile dar ekranda taşmayı keser. */
-  font-size: min(var(--y-manset, 4rem), 22vw);
-  /*
-   * apple-design §15: metin büyüdükçe tracking NEGATİFE, leading
-   * SIKIYA gider. Tek bir sabit değer her boyutta yanlıştır — bu
-   * yüzden ölçekle birlikte değişiyor.
-   */
+  /* Manşet rakamı yıl rakamından belirgin şekilde büyük basılır */
+  font-size: min(calc(var(--y-manset, 4.5rem) * 1.35), 26vw);
   line-height: 0.82;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   color: #fff;
   /* Işığın metnin üstüne düşmesi — sessiz lüks, düz beyaz değil. */
   background: linear-gradient(
     175deg,
     #fff 0%,
-    color-mix(in srgb, var(--y-accent) 22%, #fff) 78%
+    color-mix(in srgb, var(--y-accent) 24%, #fff) 78%
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -748,11 +742,12 @@
 
 /* Swiss: devasa yıl */
 .yearNum {
-  font-family: var(--font-journey-sans);
-  font-weight: 900;
-  font-size: clamp(3.2rem, 15vw, 7rem);
-  line-height: 0.9;
-  letter-spacing: -0.05em;
+  font-family: var(--font-journey-serif), 'Bodoni Moda', serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(3rem, 11vw, 5.8rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
   color: #fff;
 }
 

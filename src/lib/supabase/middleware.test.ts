@@ -47,12 +47,11 @@ beforeEach(() => {
 })
 
 describe('middleware çerez kapısı — kazanç', () => {
-  it('çerez YOKSA kök login’e gider, Supabase’e HİÇ gitmez', async () => {
+  it('çerez YOKSA kök sayfası normal (200) açılır, Supabase’e HİÇ gitmez', async () => {
     const res = await updateSession(makeRequest('/'))
 
     expect(getUserSpy).not.toHaveBeenCalled()
-    expect(res.status).toBe(307)
-    expect(new URL(res.headers.get('location')!).pathname).toBe('/login')
+    expect(res.status).toBe(200)
   })
 
   it('çerez YOKSA yasal metinde Supabase’e gitmez', async () => {
@@ -64,12 +63,12 @@ describe('middleware çerez kapısı — kazanç', () => {
     }
   })
 
-  it('çerez YOKSA fiyat/blog login’e düşer', async () => {
+  it('çerez YOKSA fiyat/blog normal (200) açılır', async () => {
     for (const path of ['/pricing', '/blog', '/blog/bir-yazi']) {
       getUserSpy.mockReset()
       const res = await updateSession(makeRequest(path))
       expect(getUserSpy, `${path} için çağrı yapılmamalı`).not.toHaveBeenCalled()
-      expect(new URL(res.headers.get('location')!).pathname).toBe('/login')
+      expect(res.status, path).toBe(200)
     }
   })
 

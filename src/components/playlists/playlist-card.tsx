@@ -167,7 +167,7 @@ export function PlaylistCard({
           {body}
         </button>
       ) : (
-        <Link href={href ?? `/playlists/${playlist.id}`} className={cardClass} aria-label={playlist.name}>
+        <Link href={href ?? `/playlists/${playlist.id}`} prefetch={false} className={cardClass} aria-label={playlist.name}>
           {body}
         </Link>
       )}

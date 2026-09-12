@@ -248,3 +248,128 @@ issue 4 devam görevi:
 - `npm run type-check`, `npm run lint`, `npm run test` ve `npm run build` hatasız tamamlanmalıdır.
 
 ---
+
+FINAL ISSUE (jarvis bu kompleks bir problem o yüzden tamamen incele ve bir implementation plan yazıp öyle uygula.)
+
+### TEŞHİS: `taste-page-load.har` (Taste Sayfası Yükleme & Scroll)
+
+1. **5 Saniyelik Streaming/Receive Felaketi:**
+   - `GET /taste?_rsc=gmsgWysCtbPp0woS` isteği tam **5.068 ms (5 saniye)** sürmüştür!
+   - Wait (TTFB) süresi yalnızca 181 ms iken, **Receive (veri indirme/stream) süresi tam 4.880 ms'dir**.
+   - **Kök Neden:** `taste/page.tsx` içinde `getTopStrips` (son 60 günün dinleme agregasyonu) ve L3 analizleri (`getInferencesComparison`, `getCuratorBehavior`) tek bir stream akışına bağlanmış; sunucu tarafındaki ağır RPC veya hesaplama bitene kadar HTTP stream'i 4.8 saniye boyunca açık kalarak tarayıcının ilk boyamasını (FCP/LCP) felç etmiştir.
+
+2. **Gereksiz Çoklu Track & Artist Görsel İstekleri:**
+   - Sayfa scroll edildikçe onlarca bağımsız `/api/images/tracks?ids=...` isteği (656 ms, 1.157 ms, 1.151 ms) tetiklenmiştir.
+   - İki şerit (TwoStrips) ve liste bileşenlerine `image_url` sunucudan hazır aktarılmadığı için istemci her satırda görsel çözmeye çalışmaktadır.
+
+3. **Agresif Sanatçı/Şarkı Prefetch Patlaması:**
+   - Ekranda görünen sanatçılar (`Chef Bi`, `Mavi Gri`, `Elyas & Taha`, `Kavinsky`, `Kiofly`, `Sade`, `Madrigal`, `Harry Styles`) için anında 10'dan fazla `GET /artist/[name].rsc` prefetch isteği açılmış ve bir kısmı `net::ERR_ABORTED` ile yarıda kalmıştır.
+
+   ### TEŞHİS: `gecmis-all-clicked.har` (Geçmiş Sayfası & Toggle Değişimleri)
+
+1. **Aynı Şarkı İçin Çift/Üçlü RSC Prefetch Dalgası:**
+   - Kullanıcı sayfada gezinirken ve sekmelere tıklarken, aynı şarkı ID'si (`0b4ca8f0...`, `e56cd540...`, `d1da9ce7...`, `47344312...`, `7c1b2e6e...`) 100-200 ms arayla **farklı `_rsc` token'larıyla 2'şer kez talep edilmiştir**.
+   - Örneğin `e56cd540...` parçası önce `16:00:20`'de (`_rsc=T53U...`), ardından `16:00:21`'de (`_rsc=RatE...`) tekrar istenmiştir.
+   - Tek bir sayfada 15'ten fazla şarkı için 30+ adet RSC prefetch isteği açılmış, HTTP/2 multiplexing sınırına takılarak asıl tıklama isteklerini sırada bekletmiştir (`blocked_queueing`).
+
+2. **İptal Edilen İstekler (`net::ERR_ABORTED`):**
+   - Kullanıcı sekmeler arasında geçiş yaparken tarayıcı 10'un üzerinde prefetch isteğini zorla iptal etmek zorunda kalmıştır. Ağ trafiği sürekli yarış (race condition) halindedir.
+
+3. **Ana Sayfa Render Süresi:**
+   - `GET /gecmis.rsc` isteği 877 ms sürmüş; bunun 398 ms'si TTFB, 476 ms'si veri transferiyle geçmiştir.
+
+   ### TEŞHİS: `playlists.har` (Playlists Listesi, Sort Toggle & Detay Sayfası)
+
+1. **1.8 Saniyelik Sayfa Boyutu ve Stream Yükü (`/playlists.rsc`):**
+   - `GET /playlists?_rsc=Tk9CubUsmxQXIl4-` isteği **1.832 ms** sürmüştür (Wait: 191 ms, Receive: 1.637 ms).
+   - Transfer boyutu 43.244 byte (43 KB sıkıştırılmış RSC JSON'ı).
+   - Tüm playlist'lerin DOM ağacı ve alt verileri tek bir devasa Server Component payload'ında stream edildiği için sayfa geçişi anlık olamamaktadır.
+
+2. **Görünmeyen Playlist Detaylarının Agresif Prefetch Edilmesi:**
+   - Kullanıcı henüz listedeyken Next.js arka arkaya sistemdeki tüm playlist detay rotalarını prefetch etmiştir:
+     - `/playlists/liked`
+     - `/playlists/mood`
+     - `/playlists/create`
+     - `/playlists/b73a59b6...` (2 kez!)
+     - `/playlists/f5e5e28a...` (2 kez!)
+     - `/playlists/2b61bfb9...` (2 kez!)
+     - `/playlists/935d59a1...` (2 kez!)
+     - `/playlists/19067667...` (2 kez!)
+     - `/playlists/1356dcba...` (2 kez!)
+     - `/playlists/7bf63ef4...` (2 kez!)
+     - `/playlists/6081f03e...` (2 kez!)
+     - `/playlists/d01b017a...` (2 kez!)
+     - `/playlists/af2fbd44...` (2 kez!)
+     - `/playlists/e77bc9d2...` (2 kez!)
+     - `/playlists/06f993b7...` (2 kez!)
+     - `/playlists/d15d75d0...` (2 kez!)
+     - `/playlists/5f748929...` (2 kez!)
+   - **Sonuç:** Kullanıcı bir listeye tıklayana kadar tarayıcı arka planda 25'ten fazla playlist detay RSC'si çekmeye çalışmış, hat kilitlendiği için 12'si `net::ERR_ABORTED` ile patlamıştır.
+
+BÖLÜM 2: DÜZENLEME VE ÇÖZÜM BLOKLARI
+
+# GÖREV 1: Taste Sayfası 5s Stream Blokajının ve Görsel Waterfall'unun Çözümü
+
+## 1. Kök Neden & Amaç
+`taste-page-load.har` analizi, `/taste` sayfasının yüklenmesinin 5 saniye sürdüğünü (4.88s receive) ve alt bileşenlerin onlarca gecikmeli `/api/images/...` isteği attığını göstermiştir:
+- Ağır L3 Bento kartları (`inferences`, `curator`) ve `getTopStrips` analizi ana sayfa stream'ini kilitlemektedir.
+- Şeritlerdeki parçalara `image_url` sunucuda bağlanmadığı için istemci 1.1 saniyelik görsel istekleri yapmaktadır.
+
+## 2. Yapılacak Değişiklikler
+1. **`src/app/(dashboard)/taste/page.tsx`:**
+   - `getInferencesComparison` ve `getCuratorBehavior` çağrılarını ana `Promise.all` havuzundan çıkar.
+   - Bu iki bölümü ayrı bir async bileşene taşıyarak `<Suspense fallback={<L3BentoSkeleton />}>` ile sar.
+   - İlk boyamada yalnızca `IdentityHero`, `VibeCardArt` ve temel tür/kronotip verisini gönder; ana HTTP akışının <500 ms içinde sonlanmasını sağla.
+2. **`src/lib/analytics/taste-profile.ts` (`getTopStrips`):**
+   - `materialize_user_top_strips` veya strip sorgusu dönerken `tracks` tablosundaki `image_url` alanını hazır join et. `TwoStrips` içindeki `CoverArt` bileşenlerine `src` hazır gitsin; harici fetch döngüsü engellensin.
+3. **`src/components/taste/` (Link Optimizasyonu):**
+   - Sayfa içindeki sanatçı ve şarkı linklerine `prefetch={false}` ekle; sayfa açılır açılmaz 10 sanatçının birden arka planda çekilmesini durdur.
+
+## 3. Doğrulama Kriterleri
+- Taste sayfası DCL/Receive süresi <800 ms olmalıdır.
+- Sayfa açılışında arka arkaya açılan `/api/images/tracks` istekleri kesilmelidir.
+
+# GÖREV 2: Geçmiş (/gecmis) Sayfası Çift Prefetch ve Sekme Geçişi Optimizasyonu
+
+## 1. Kök Neden & Amaç
+`gecmis-all-clicked.har` analizi, Geçmiş sayfasında her şarkı satırı için 200 ms arayla 2'şer kez `/track/[id].rsc` prefetch'i yapıldığını ve 10'dan fazla isteğin `ERR_ABORTED` ile iptal edildiğini kanıtlamıştır:
+- Liste elemanlarındaki `<Link>` etiketleri kontrolsüz viewport prefetch yapmaktadır.
+- Sekme değişimlerinde (Tracks/Artists/Albums) tüm sayfa sunucudan yeniden istenmekte, istemci önbelleği bulunmamaktadır.
+
+## 2. Yapılacak Değişiklikler
+1. **`src/app/(dashboard)/gecmis/` ve Liste Bileşenleri:**
+   - Şarkı ve sanatçı satırlarındaki tüm `<Link href="/track/...">` ve `<Link href="/artist/...">` bileşenlerine `prefetch={false}` ver.
+   - Prefetch yalnızca kullanıcının imleci ilgili satırın üzerine getirdiği an (hover) tetiklensin.
+2. **Sekme Durumu Yönetimi:**
+   - Zaman aralığı ve sekme (Tracks/Artists/Albums) geçişlerinde sayfanın gereksiz kısımlarının yeniden render olmasını önle; veri geçişlerini izole tut.
+
+## 3. Doğrulama Kriterleri
+- Network sekmesinde mükerrer (duplicate) `_rsc` istekleri sıfırlanmalıdır.
+- Sekme geçişleri akıcı hale gelmeli, hiçbir istek `ERR_ABORTED` vermemelidir.
+
+# GÖREV 3: Playlists Sayfası Ağ Tıkanıklığı ve Aşırı Prefetch Engellemesi
+
+## 1. Kök Neden & Amaç
+`playlists.har` analizi, `/playlists` sayfasına girildiği anda sistemdeki 17 playlist detayının (`/playlists/[id].rsc`), `/playlists/liked`, `/playlists/mood` ve `/playlists/create` rotalarının eşzamanlı olarak 2'şer kez prefetch edildiğini göstermiştir:
+- 25+ adet paralel RSC isteği tarayıcı hattını tıkamakta, 12 istek `ERR_ABORTED` olmakta ve sayfa yüklemesi 1.8 saniyeye uzamaktadır.
+
+## 2. Yapılacak Değişiklikler
+1. **`src/components/playlists/playlist-card.tsx` & Grid Bileşenleri:**
+   - Playlist kartlarındaki `<Link href={`/playlists/${playlist.id}`}>` etiketlerine `prefetch={false}` ekle.
+   - Sadece kullanıcının imleçle üzerine geldiği kartın detay verisi prefetch edilsin; görünürdeki 20 kartın tamamı aynı anda ağa saldırmasın.
+2. **`src/app/(dashboard)/playlists/page.tsx`:**
+   - 43 KB'lık devasa RSC payload'ını küçült; ilk liste gösteriminde sadece kart için zorunlu alanları (`id, title, track_count, image_url, updated_at`) taşı.
+
+## 3. Doğrulama Kriterleri
+- `/playlists` açıldığında arka planda onlarca `playlists/[id].rsc` isteği tetiklenmemelidir.
+- Sayfa ilk yükleme transfer süresi <400 ms seviyesine inmelidir.
+
+BÖLÜM 3: AGENT İÇİN BAĞLAM VE YÖNLENDİRME METNİ
+> **Agent İçin Ek Bilgi ve Kök Dizin Yönlendirmesi:**
+>
+> Yukarıdaki 3 ayrı teşhis ve çözüm görevine temel oluşturan canlı tarayıcı ağ kayıtları (`taste-page-load.har`, `gecmis-all-clicked.har` ve `playlists.har`) projenin yerel dosya sistemindeki şu konuma eklenmiştir:
+> `C:\Users\ts\Desktop\Coding\project-rosso\project-rosso\docs\plans\`
+>
+> Lütfen görevleri icra ederken bu 3 `.har` dosyasını kendi ortamında doğrudan oku ve genel kod bağlamıyla (context) çapraz kontrole tabi tut. Bizim gözümüzden kaçmış olabilecek ek waterfall darboğazları, Vercel edge fonksiyon gecikmeleri veya Supabase bağlantı anomalileri varsa bunları da tespit edip gerekli optimizasyonları eksiksiz uygula.
+>
+> Çalışmalar tamamlandığında `npm run type-check`, `npm run lint`, `npm run test` ve `npm run build` kontrollerinin hatasız (0 hata) geçtiğini doğrula.

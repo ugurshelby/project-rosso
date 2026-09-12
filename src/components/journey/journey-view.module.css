@@ -243,7 +243,7 @@
 @media (max-width: 1024px) {
   .yearSpread {
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto;
     gap: var(--space-6);
   }
 }
@@ -257,8 +257,7 @@
 .yearCanvasCol {
   position: relative;
   width: 100%;
-  height: 100%;
-  min-height: 50vh;
+  height: auto;
 }
 
 /* Adaptive Constellation Bento */
@@ -2211,7 +2210,7 @@
 .yearCanvasCol {
   position: relative;
   width: 100%;
-  min-height: 480px;
+  height: auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -2568,250 +2567,6 @@
 }
 
 
-
-/* ══════════════════════════════════════════════════════════════════════════
-   CINEMATIC CHAPTER DECK (Option A)
-   ══════════════════════════════════════════════════════════════════════════ */
-
-.deckRoot {
-  position: relative;
-  height: 100dvh;
-  width: 100vw;
-  overflow: hidden; /* No scroll at root */
-  display: flex;
-  flex-direction: column;
-  background-color: var(--j-deep, #050508);
-  color: #fff;
-}
-
-.deckHeader {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 56px;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--space-4);
-  background: linear-gradient(180deg, rgba(5,6,13,0.8) 0%, transparent 100%);
-  pointer-events: none; /* Let clicks pass through except for interactive children */
-}
-
-.deckHeader > * {
-  pointer-events: auto;
-}
-
-.deckExit {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: rgba(255,255,255,0.7);
-  text-decoration: none;
-  font-size: 12px;
-  font-weight: 500;
-  transition: color 0.2s;
-}
-.deckExit:hover { color: #fff; }
-
-.deckRailWrap {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  /* the rail component handles its own styling */
-}
-
-.deckHeaderRight {
-  display: flex;
-  align-items: center;
-}
-.deckChapterBadge {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  color: rgba(255,255,255,0.5);
-  text-transform: uppercase;
-}
-
-.deckViewport {
-  flex: 1;
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  z-index: 10;
-  outline: none; /* remove focus outline for tabIndex=0 */
-}
-
-.chapterSlide {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  /* overflow-y: auto on mobile handles internal scrolling */
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* For desktop, we might want the stage to be vertically centered and not scrollable */
-@media (min-width: 1024px) {
-  .chapterSlide {
-    overflow: hidden;
-    justify-content: center;
-  }
-}
-
-.yearStage {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-8);
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 80px var(--space-4) 100px;
-  flex: 1;
-  align-content: center;
-}
-
-@media (min-width: 1024px) {
-  .yearStage {
-    grid-template-columns: 380px 1fr;
-    align-items: center;
-    padding: 0 var(--space-6);
-  }
-}
-
-.yearInfoCol {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  z-index: 2;
-}
-
-.yearCanvasCol {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  max-height: 70vh;
-  z-index: 1;
-}
-
-@media (min-width: 1024px) {
-  .yearCanvasCol {
-    height: 100%;
-    max-height: none;
-    aspect-ratio: auto;
-  }
-}
-
-.breakBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-top: -8px;
-}
-
-.originStage, .todayStage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 80px var(--space-4) 100px;
-  text-align: center;
-}
-
-.deckFooter {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 64px;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--space-4);
-  background: linear-gradient(0deg, rgba(5,6,13,0.9) 0%, transparent 100%);
-  pointer-events: none;
-}
-.deckFooter > * {
-  pointer-events: auto;
-}
-
-.deckNavBtn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 999px;
-  padding: 8px 16px;
-  color: rgba(255,255,255,0.8);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.deckNavBtn:hover:not(:disabled) {
-  background: rgba(255,255,255,0.1);
-  color: #fff;
-}
-.deckNavBtn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
-.deckProgress {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-.deckProgressCount {
-  font-size: 12px;
-  font-weight: 600;
-  color: rgba(255,255,255,0.7);
-}
-.deckProgressHint {
-  font-size: 10px;
-  color: rgba(255,255,255,0.4);
-}
-
-.tectonicToggleBtn {
-  margin-top: var(--space-4);
-  padding: 10px 16px;
-  border-radius: 8px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.1);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.tectonicToggleBtn:hover {
-  background: rgba(255,255,255,0.1);
-}
-.tectonicToggleBtnActive {
-  background: rgba(255,255,255,0.15);
-  border-color: rgba(255,255,255,0.3);
-}
 
 /* Today Stage Extras */
 .todayTopRow {

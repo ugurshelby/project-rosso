@@ -5,9 +5,10 @@ import { getPhaseState } from '@/lib/phase/read'
 import { LockedPreview } from '@/components/ui/locked-preview'
 import { JourneyPreviewBackdrop } from '@/components/journey/journey-preview-backdrop'
 import { getJourneyArc, getJourneyYearsPackage } from '@/lib/journey/read'
-import { getCarSessionsSummary } from '@/lib/journey/car-sessions'
 import { getTasteProfile } from '@/lib/analytics/taste-profile'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
+import { CarSessionsBento } from './car-sessions-bento'
+import { Suspense } from 'react'
 import styles from './journey.module.css'
 
 const JourneyView = dynamic(
@@ -41,11 +42,10 @@ export default async function JourneyPage() {
     )
   }
 
-  const [arc, pkg, tasteProfile, carSessions] = await Promise.all([
+  const [arc, pkg, tasteProfile] = await Promise.all([
     getJourneyArc(user.id),
     getJourneyYearsPackage(user.id, COVERS_PER_YEAR),
     getTasteProfile(user.id),
-    getCarSessionsSummary(user.id),
   ])
 
   if (!pkg) {
@@ -81,8 +81,12 @@ export default async function JourneyPage() {
       covers={covers}
       vibeCardId={matchVibeCard(tasteProfile, user.id)}
       userId={user.id}
-      carSessions={carSessions}
       hasL3={tasteProfile.hasL3}
+      carSessionsNode={
+        <Suspense fallback={null}>
+          <CarSessionsBento userId={user.id} hasL3={tasteProfile.hasL3} />
+        </Suspense>
+      }
     />
   )
 }

@@ -27,7 +27,10 @@ export default async function DashboardLayout({
 }) {
   const user = await requireAuth()
 
-  await recoverIfSelfDeleted(user.id)
+  // Fire-and-forget: do not block dashboard layout render
+  void recoverIfSelfDeleted(user.id).catch((err) => {
+    console.error('[dashboard-layout] recoverIfSelfDeleted error:', err)
+  })
 
   const displayName =
     (user.user_metadata?.display_name as string | undefined) ??

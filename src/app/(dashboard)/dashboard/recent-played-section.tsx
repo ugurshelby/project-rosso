@@ -74,7 +74,7 @@ export function RecentPlayedSection({ plays }: { plays: RecentPlay[] }) {
             )}
             <div className={styles.recentInfo}>
               {play.track_id ? (
-                <Link href={`/track/${play.track_id}`} className={`${styles.recentTrack} entity-link`}>
+                <Link href={`/track/${play.track_id}`} prefetch={false} className={`${styles.recentTrack} entity-link`}>
                   {play.raw_track_name ?? '—'}
                 </Link>
               ) : (
@@ -83,6 +83,7 @@ export function RecentPlayedSection({ plays }: { plays: RecentPlay[] }) {
               {play.raw_artist_name ? (
                 <Link
                   href={`/artist/${encodeURIComponent(play.raw_artist_name)}`}
+                  prefetch={false}
                   className={`${styles.recentArtist} entity-link`}
                 >
                   {play.raw_artist_name}

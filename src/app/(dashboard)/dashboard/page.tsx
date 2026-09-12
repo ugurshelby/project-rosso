@@ -159,16 +159,13 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   // çıkarıldı — artık InsightsRow içinde <Suspense> ile ayrıca akıyor, sayfanın
   // üst bölümleri onları beklemiyor.
   const [
-    dashStats, recentPlays, summary, topTracks, topArtists,
-    lastMonthlyRecap, lastYearlyRecap, platformConnections, playlistCountResp,
+    dashStats, recentPlays, lastMonthlyRecap, lastYearlyRecap, platformConnections, playlistCountResp,
     tasteProfile,
+    ...periodDataResults
   ] =
     await Promise.all([
       getDashboardStats(user.id, source),
       getRecentActivity(user.id, 5, source),
-      getTotalListeningTime(user.id, period, source),
-      getTopTracks(user.id, period, 5, source),
-      getTopArtists(user.id, period, 5, source),
       getLatestMonthlyRecap(user.id),
       getLatestYearlyRecap(user.id),
       supabase
@@ -181,7 +178,21 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id),
       getTasteProfile(user.id),
+      ...allowedPeriods.map(async (p) => {
+        const [summary, topTracks, topArtists] = await Promise.all([
+          getTotalListeningTime(user.id, p, source),
+          getTopTracks(user.id, p, 5, source),
+          getTopArtists(user.id, p, 5, source),
+        ])
+        return { period: p, summary, topTracks, topArtists }
+      })
     ])
+
+  const initialDataByPeriod = periodDataResults.reduce((acc, data) => {
+    acc[data.period] = data
+    return acc
+  }, {} as Record<Period, { summary: { total_ms: number; total_tracks: number; total_artists: number }, topTracks: { track_id?: string | null; raw_track_name: string | null; raw_artist_name: string | null; play_count: number; total_ms: number; album_image_url?: string | null; image_url?: string | null }[], topArtists: { artist_name: string; play_count: number; total_ms: number; image_url?: string | null }[] }>)
+
 
   const playlistCount = playlistCountResp.count ?? 0
 
@@ -310,7 +321,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         <section className={styles.quickStartSection}>
           <h2 className={styles.sectionLabel}>Quick start</h2>
           <div className={styles.actionsBento} style={{ marginTop: 'var(--space-4)' }}>
-            <Link href="/data" className={`${styles.actionCard} ${styles.actionCardLarge}`}>
+            <Link href="/data" prefetch={false} className={`${styles.actionCard} ${styles.actionCardLarge}`}>
               <div className={styles.actionIcon}>
                 <Upload size={18} strokeWidth={1.5} />
               </div>
@@ -327,7 +338,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             <div className={styles.actionsBentoRight}>
               {/* Spotify zaten bağlıysa bu kart anlamsız — Faz 2'de gizlenir. */}
               {!caps.canSeePlaylists && (
-                <Link href="/data" className={styles.actionCard}>
+                <Link href="/data" prefetch={false} className={styles.actionCard}>
                   <div className={styles.actionIcon}><Link2 size={16} strokeWidth={1.5} /></div>
                   <div className={styles.actionBody}>
                     <span className={styles.actionTitle}>Connect a platform</span>
@@ -338,7 +349,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               )}
               {/* Faz 2'de playlist'ler zaten açık — kullanıcıyı oraya yönlendir. */}
               {caps.canSeePlaylists && (
-                <Link href="/playlists" className={styles.actionCard}>
+                <Link href="/playlists" prefetch={false} className={styles.actionCard}>
                   <div className={styles.actionIcon}><Disc3 size={16} strokeWidth={1.5} /></div>
                   <div className={styles.actionBody}>
                     <span className={styles.actionTitle}>Your playlists</span>
@@ -390,19 +401,10 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             gerçekten ZIP ister, o ikisi Faz 3'te açılıyor. */}
       {hasData && (
         <section className={styles.listeningsSection}>
-          <div className={styles.listeningSectionHeader}>
-            {/* <span> → <h2>: görünüm aynı (sınıf değişmedi) ama ekran okuyucu
-                başlıklar arasında gezinebiliyor. Sayfada yalnız H1 vardı
-                (2026-08-14 kullanıcı testi, Ş-14). */}
-            <h2 className={styles.sectionLabel}>Your listening</h2>
-            <PeriodSelector value={period} basePath="/dashboard" periods={allowedPeriods} />
-          </div>
-
           <ListeningsContent
-            period={period}
-            summary={summary}
-            topTracks={topTracks}
-            topArtists={topArtists}
+            defaultPeriod={period}
+            allowedPeriods={allowedPeriods}
+            initialDataByPeriod={initialDataByPeriod}
           />
         </section>
       )}
@@ -434,6 +436,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           {lastMonthlyRecap ? (
             <Link
               href={`/recap/${lastMonthlyRecap.period_label}`}
+              prefetch={false}
               className={styles.recapQuickCard}
               onMouseMove={handleCardGlow}
             >
@@ -466,6 +469,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           {lastYearlyRecap ? (
             <Link
               href={`/recap/${lastYearlyRecap.period_label}`}
+              prefetch={false}
               className={styles.recapQuickCard}
               onMouseMove={handleCardGlow}
             >
@@ -506,6 +510,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         {phaseState.capabilities.canSeeTaste && (
           <Link
             href="/taste"
+            prefetch={false}
             className={`${styles.ctaCard} ${styles.ctaCardAccent}`}
             onMouseMove={handleCardGlow}
           >

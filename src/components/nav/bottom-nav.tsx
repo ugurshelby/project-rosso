@@ -41,6 +41,7 @@ export function BottomNav({
           <Link
             key={href}
             href={href}
+            prefetch={false}
             className={cn(
               styles.bottomItem,
               active && styles.bottomItemActive,

@@ -2,6 +2,7 @@ import 'server-only'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { spotifyKimlikDurumu } from '@/lib/auth/spotify-kimlik'
 import type { DashboardAlert } from './dashboard-alerts.types'
+import { cache } from 'react'
 
 export type { DashboardAlert } from './dashboard-alerts.types'
 
@@ -54,7 +55,7 @@ async function getSyncDelayHours(userId: string): Promise<number | null> {
  *    olur (geride değil, hiç yok).
  * 3. **Senkron gecikmesi** — veri var, sadece tazeliği düşük.
  */
-export async function getDashboardAlerts(userId: string): Promise<DashboardAlert[]> {
+export const getDashboardAlerts = cache(async (userId: string): Promise<DashboardAlert[]> => {
   const remaining = await getSpotifyCooldownRemaining()
   if (remaining > 0) {
     return [{ kind: 'spotify_cooldown', remainingSeconds: remaining }]
@@ -71,4 +72,4 @@ export async function getDashboardAlerts(userId: string): Promise<DashboardAlert
   }
 
   return []
-}
+})

@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Disc3, Mic2 } from 'lucide-react'
-import { LayoutGroup, motion, useReducedMotion } from 'motion/react'
-import { SPRING_UI } from '@/lib/motion/apple-spring'
+import { motion } from 'motion/react'
 import { CoverArt } from '@/components/media/cover-art'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
@@ -42,7 +41,6 @@ function formatRank(index: number): string {
 
 export function TopList({ tracks, artists }: TopListProps) {
   const [mode, setMode] = useState<'tracks' | 'artists'>('tracks')
-  const reduced = useReducedMotion()
   const showToggle = artists && artists.length > 0
 
   return (
@@ -84,14 +82,18 @@ export function TopList({ tracks, artists }: TopListProps) {
       </div>
 
       {mode === 'tracks' ? (
-        <LayoutGroup>
+        <motion.div
+          key="tracks-view"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+        >
           <ol className={styles.trackList}>
             {tracks.map((track, i) => (
-              <motion.li
+              <li
                 key={track.track_id ?? `${track.raw_track_name}-${i}`}
                 className={styles.trackRow}
-                layout={!reduced}
-                transition={reduced ? { duration: 0 } : SPRING_UI}
               >
                 <span className={styles.trackRank} role="img" aria-label={`Rank ${formatRank(i)}`}>
                   {formatRank(i)}
@@ -133,19 +135,23 @@ export function TopList({ tracks, artists }: TopListProps) {
                 <span className={styles.trackDuration}>
                   {track.play_count.toLocaleString('en-US')} {track.play_count === 1 ? 'play' : 'plays'}
                 </span>
-              </motion.li>
+              </li>
             ))}
           </ol>
-        </LayoutGroup>
+        </motion.div>
       ) : (
-        <LayoutGroup>
+        <motion.div
+          key="artists-view"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+        >
           <ol className={styles.trackList}>
             {(artists ?? []).map((artist, i) => (
-              <motion.li
+              <li
                 key={artist.artist_name}
                 className={styles.trackRow}
-                layout={!reduced}
-                transition={reduced ? { duration: 0 } : SPRING_UI}
               >
                 <span className={styles.trackRank} role="img" aria-label={`Rank ${formatRank(i)}`}>
                   {formatRank(i)}
@@ -172,10 +178,10 @@ export function TopList({ tracks, artists }: TopListProps) {
                 <span className={styles.trackDuration}>
                   {artist.play_count.toLocaleString('en-US')} {artist.play_count === 1 ? 'play' : 'plays'}
                 </span>
-              </motion.li>
+              </li>
             ))}
           </ol>
-        </LayoutGroup>
+        </motion.div>
       )}
     </section>
   )

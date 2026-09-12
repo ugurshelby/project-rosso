@@ -2,17 +2,16 @@
 
 import { Fragment, useEffect, useRef } from 'react'
 import type { JourneyYear } from '@/lib/journey/types'
-import type { ChapterId } from './use-journey-deck'
 import styles from './journey-chapter-rail.module.css'
 
 interface JourneyChapterRailProps {
   years: JourneyYear[]
-  activeChapterId: ChapterId
-  onChapterSelect: (id: ChapterId) => void
+  activeChapterId: string
+  onChapterSelect: (id: string) => void
 }
 
 /**
- * Journey Chapter Rail — Fixed glass capsule navigation bar.
+ * Journey Chapter Rail — Floating glass capsule navigation bar.
  * Connects Origin -> Years (with breakpoint indicators) -> Today.
  * Smoothly auto-centers the active chapter on mobile viewports.
  */
@@ -24,8 +23,7 @@ export function JourneyChapterRail({
   const btnRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
 
   useEffect(() => {
-    const key = String(activeChapterId)
-    const btn = btnRefs.current.get(key)
+    const btn = btnRefs.current.get(activeChapterId)
     if (btn) {
       btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
     }
@@ -60,22 +58,22 @@ export function JourneyChapterRail({
 
             {/* Annual Chapters */}
             {years.map((y, i) => {
-              const isActive = activeChapterId === y.year
+              const id = `year-${y.year}`
+              const isActive = activeChapterId === id
               const isBreak = y.isBreakpoint
-              const key = String(y.year)
 
               return (
                 <Fragment key={y.year}>
                   <button
                     ref={(el) => {
-                      if (el) btnRefs.current.set(key, el)
-                      else btnRefs.current.delete(key)
+                      if (el) btnRefs.current.set(id, el)
+                      else btnRefs.current.delete(id)
                     }}
                     type="button"
                     role="tab"
                     aria-selected={isActive}
                     className={`${styles.chapter} ${isActive ? styles.chapterOn : ''} ${isBreak ? styles.chapterBreak : ''}`}
-                    onClick={() => onChapterSelect(y.year)}
+                    onClick={() => onChapterSelect(id)}
                     aria-label={`Go to chapter ${y.year}${isBreak ? ' (Break year)' : ''}`}
                   >
                     <span className={styles.chapterYear}>{y.year}</span>

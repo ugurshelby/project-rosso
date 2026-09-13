@@ -54,6 +54,14 @@ interface CoverArtProps {
    * playlist ekranları hâlâ bunu kullanıyor).
    */
   src?: string | null
+  /**
+   * Sayfa katlanma çizgisi (above-the-fold / viewport içi kritik LCP) için
+   * eager + high priority + sync decoding.
+   * - true: loading="eager", fetchPriority="high", decoding="sync"
+   * - false: loading="lazy", fetchPriority="auto", decoding="async" (ağ ve main-thread darboğazını önler)
+   * - undefined: geriye dönük uyumluluk (src != null ise eager)
+   */
+  priority?: boolean
 }
 
 interface SpotifyImage {
@@ -185,6 +193,7 @@ export function CoverArt({
   className,
   rounded,
   src,
+  priority,
 }: CoverArtProps) {
   const cacheKey = `${kind}:${id}`
   const [url, setUrl] = useState<string | null>(() => src ?? _cache.get(cacheKey) ?? null)
@@ -287,12 +296,11 @@ export function CoverArt({
               src != null ? styles.imgInstant : loaded ? styles.imgLoaded : ''
             }`}
             onLoad={() => setLoaded(true)}
-            // src sunucudan hazır geldiyse tarayıcı da ERTELEMEMELİ. Aksi
-            // hâlde ağ isteğini kaldırmış olur ama görsel yine geç boyanırdı
-            // — Efendim'in "tak diye gelsin" isteği yarım kalırdı.
-            loading={src != null ? 'eager' : 'lazy'}
-            fetchPriority={src != null ? 'high' : 'auto'}
-            decoding={src != null ? 'sync' : 'async'}
+            // Sayfa başı/LCP (priority=true) anında boyanmalı. Aşağıdaki kapaklar
+            // ise (priority=false) lazy + async decode ile ağ ve CPU'yu rahatlatır.
+            loading={priority !== undefined ? (priority ? 'eager' : 'lazy') : (src != null ? 'eager' : 'lazy')}
+            fetchPriority={priority !== undefined ? (priority ? 'high' : 'auto') : (src != null ? 'high' : 'auto')}
+            decoding={priority !== undefined ? (priority ? 'sync' : 'async') : (src != null ? 'sync' : 'async')}
             draggable={false}
           />
           {/* Görsel decode edilene kadar shimmer.

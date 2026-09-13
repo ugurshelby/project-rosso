@@ -22,13 +22,15 @@
 .railCapsule {
   display: flex;
   max-width: 100%;
-  padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(12, 10, 22, 0.76);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 8px 24px rgba(0, 0, 0, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 16px 36px -4px rgba(0, 0, 0, 0.5);
 }
 
 .railTrack {
@@ -149,6 +151,39 @@
 .chapter:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+.audioBtn {
+  opacity: 0.65;
+}
+
+.audioBtn:hover {
+  opacity: 1;
+}
+
+.audioBtnOn {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.audioIconOn {
+  color: var(--y-accent, #ec4899);
+}
+
+.audioIconOff {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.audioLabel {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.audioBtnOn .audioLabel {
+  color: #fff;
 }
 
 @media (max-width: 640px) {

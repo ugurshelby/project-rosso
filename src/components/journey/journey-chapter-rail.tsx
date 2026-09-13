@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useEffect, useRef } from 'react'
+import { Volume2, VolumeX } from 'lucide-react'
 import type { JourneyYear } from '@/lib/journey/types'
 import styles from './journey-chapter-rail.module.css'
 
@@ -8,6 +9,8 @@ interface JourneyChapterRailProps {
   years: JourneyYear[]
   activeChapterId: string
   onChapterSelect: (id: string) => void
+  audioActive?: boolean
+  onToggleAudio?: () => void
 }
 
 /**
@@ -19,17 +22,20 @@ export function JourneyChapterRail({
   years,
   activeChapterId,
   onChapterSelect,
+  audioActive = false,
+  onToggleAudio,
 }: JourneyChapterRailProps) {
   const btnRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
 
   useEffect(() => {
-    const btn = btnRefs.current.get(activeChapterId)
+    const key = activeChapterId === 'hero' ? 'origin' : activeChapterId
+    const btn = btnRefs.current.get(key)
     if (btn) {
       btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
     }
   }, [activeChapterId])
 
-  const isOriginActive = activeChapterId === 'origin'
+  const isOriginActive = activeChapterId === 'origin' || activeChapterId === 'hero'
   const isTodayActive = activeChapterId === 'today'
 
   return (
@@ -47,7 +53,7 @@ export function JourneyChapterRail({
               role="tab"
               aria-selected={isOriginActive}
               className={`${styles.chapter} ${isOriginActive ? styles.chapterOn : ''}`}
-              onClick={() => onChapterSelect('origin')}
+              onClick={() => onChapterSelect(activeChapterId === 'origin' ? 'hero' : 'origin')}
               aria-label="Go to Origin: The Beginning"
             >
               <span className={styles.chapterSpecialIcon} aria-hidden>✧</span>
@@ -106,6 +112,27 @@ export function JourneyChapterRail({
               <span className={styles.chapterYear}>Today</span>
               <span className={styles.chapterPulseDot} aria-hidden />
             </button>
+
+            {/* Ambient Acoustic Resonance Toggle (55Hz drone) */}
+            {onToggleAudio && (
+              <>
+                <span className={styles.chapterSpine} aria-hidden />
+                <button
+                  type="button"
+                  className={`${styles.chapter} ${audioActive ? styles.audioBtnOn : styles.audioBtn}`}
+                  onClick={onToggleAudio}
+                  aria-label={audioActive ? 'Ambient akustiği kapat' : 'Ambient 55Hz akustiği aç'}
+                  title={audioActive ? 'Akustik rezonans: Açık' : 'Akustik rezonans: Kapalı'}
+                >
+                  {audioActive ? (
+                    <Volume2 size={13} className={styles.audioIconOn} aria-hidden />
+                  ) : (
+                    <VolumeX size={13} className={styles.audioIconOff} aria-hidden />
+                  )}
+                  <span className={styles.audioLabel}>55Hz</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

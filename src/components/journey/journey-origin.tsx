@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { memo, useRef } from 'react'
 import { Music } from 'lucide-react'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
@@ -36,7 +36,7 @@ function parseOriginDate(iso: string): { day: number; month: string; year: numbe
  * İlk dinleme — hero ile yıl arşivi arasında tam viewport köprü sahnesi.
  * Metin ve kapak ayrı sütunlarda; kapak üzerine metin bindirilmez.
  */
-export function JourneyOrigin({
+export const JourneyOrigin = memo(function JourneyOrigin({
   arc,
   totalPlays,
   journeyStartYear,
@@ -108,6 +108,7 @@ export function JourneyOrigin({
                 id={coverTrackId ?? 'journey-origin'}
                 src={artSrc}
                 size={640}
+                priority={true}
                 alt=""
                 className={styles.artCover}
                 fallback={<Music size={40} aria-hidden />}
@@ -125,4 +126,5 @@ export function JourneyOrigin({
       <div className={styles.originSpine} aria-hidden />
     </section>
   )
-}
+})
+

@@ -53,7 +53,7 @@ export async function GET(req: Request) {
   if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
     return NextResponse.json(
       { images: [{ url: cached.url, width: 640, height: 640 }] },
-      { headers: { 'Cache-Control': 'public, max-age=3600' } },
+      { headers: { 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800' } },
     )
   }
 
@@ -66,7 +66,7 @@ export async function GET(req: Request) {
   if (artistRow?.image_url) {
     return NextResponse.json(
       { images: [{ url: artistRow.image_url, width: 640, height: 640 }] },
-      { headers: { 'Cache-Control': 'public, max-age=86400, immutable' } },
+      { headers: { 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800' } },
     )
   }
 
@@ -163,6 +163,6 @@ export async function GET(req: Request) {
 
   return NextResponse.json(
     { images },
-    { headers: { 'Cache-Control': 'private, max-age=3600' } },
+    { headers: { 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800' } },
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { motion } from 'motion/react'
 import { Heart, Inbox, MessageCircle } from 'lucide-react'
 import type { DiscoverCandidate, MatchSlot } from '@/lib/social/discover'
@@ -53,9 +54,20 @@ export function SocialClient({
   const bekleyenIstek = matchRequests.length + comments.length
   const okunmamis = conversations.reduce((n, c) => n + (c.unreadCount ?? 0), 0)
 
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const urlTab = searchParams.get('tab') as Tab | null
+
   // Bekleyen istek varsa o sekmeyle aç — kullanıcı gelen isteği kaçırmasın.
   // (Efendim testte "gelen istek yok" sanmıştı; veri vardı, görünmüyordu.)
-  const [tab, setTab] = useState<Tab>(bekleyenIstek > 0 ? 'requests' : 'match')
+  const defaultTab: Tab = bekleyenIstek > 0 ? 'requests' : 'match'
+  const activeTab: Tab = urlTab && ['match', 'requests', 'chats'].includes(urlTab)
+    ? urlTab
+    : defaultTab
+
+  const handleTabChange = (newTab: Tab) => {
+    router.replace(`/social?tab=${newTab}`, { scroll: false })
+  }
 
   return (
     <main className={styles.page}>
@@ -66,30 +78,30 @@ export function SocialClient({
       <div className={styles.tabs} role="tablist" aria-label="Social tabs">
         <TabButton
           id="match"
-          active={tab === 'match'}
-          onClick={() => setTab('match')}
+          active={activeTab === 'match'}
+          onClick={() => handleTabChange('match')}
           icon={<Heart size={15} strokeWidth={1.75} aria-hidden />}
           label="Match"
         />
         <TabButton
           id="requests"
-          active={tab === 'requests'}
-          onClick={() => setTab('requests')}
+          active={activeTab === 'requests'}
+          onClick={() => handleTabChange('requests')}
           icon={<Inbox size={15} strokeWidth={1.75} aria-hidden />}
           label="Requests"
           badge={bekleyenIstek}
         />
         <TabButton
           id="chats"
-          active={tab === 'chats'}
-          onClick={() => setTab('chats')}
+          active={activeTab === 'chats'}
+          onClick={() => handleTabChange('chats')}
           icon={<MessageCircle size={15} strokeWidth={1.75} aria-hidden />}
           label="Chats"
           badge={okunmamis}
         />
       </div>
 
-      {tab === 'match' && (
+      {activeTab === 'match' && (
         <section id="panel-match" role="tabpanel" aria-labelledby="tab-match">
           <MatchTab
             initialSlots={initialSlots}
@@ -98,13 +110,13 @@ export function SocialClient({
         </section>
       )}
 
-      {tab === 'requests' && (
+      {activeTab === 'requests' && (
         <section id="panel-requests" role="tabpanel" aria-labelledby="tab-requests">
           <RequestsTab comments={comments} matchRequests={matchRequests} />
         </section>
       )}
 
-      {tab === 'chats' && (
+      {activeTab === 'chats' && (
         <section id="panel-chats" role="tabpanel" aria-labelledby="tab-chats">
           <ChatsTab conversations={conversations} />
         </section>

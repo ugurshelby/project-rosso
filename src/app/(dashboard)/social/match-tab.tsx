@@ -176,7 +176,7 @@ export function MatchTab({
           <strong>
             {onayBekleyen?.displayName ?? onayBekleyen?.username ?? 'This person'}
           </strong>{' '}
-          won't be shown in your suggestions again. This won't affect your matches.
+          won&apos;t be shown in your suggestions again. This won&apos;t affect your matches.
         </p>
         <div className={styles.actions}>
           <Button variant="ghost" onClick={() => setOnayBekleyen(null)}>

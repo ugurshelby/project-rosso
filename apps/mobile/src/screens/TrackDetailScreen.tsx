@@ -16,7 +16,6 @@ import {
   CinematicCard,
   EmptyState,
   FadeIn,
-  PressableCard,
   Screen,
   ScreenScroll,
   SectionHeader,
@@ -39,6 +38,11 @@ export function TrackDetailScreen({ route }: Props) {
   const q = useTrackDetail(trackId)
   const isOffline = useOnlineStatus()
 
+
+  const t = q.data
+  const isLikedQuery = useIsTrackLiked(t?.spotifyId ?? null)
+  const toggleLike = useToggleTrackLike(t?.spotifyId ?? null)
+  const isLiked = isLikedQuery.data ?? false
 
   if (q.isLoading) {
     return (
@@ -63,11 +67,6 @@ export function TrackDetailScreen({ route }: Props) {
       </Screen>
     )
   }
-
-  const t = q.data
-  const isLikedQuery = useIsTrackLiked(t?.spotifyId ?? null)
-  const toggleLike = useToggleTrackLike(t?.spotifyId ?? null)
-  const isLiked = isLikedQuery.data ?? false
 
   if (!t) {
     return (
@@ -96,7 +95,7 @@ export function TrackDetailScreen({ route }: Props) {
         {/* ── Kimlik ── */}
         <FadeIn>
           <View style={styles.hero}>
-            <CoverArt url={t.imageUrl} title={t.title} subtitle={artist} size={140} />
+            <CoverArt url={t.imageUrl} title={t.title} subtitle={artist} trackId={trackId} size={140} />
             <Text variant="title" style={styles.title} numberOfLines={3}>
               {t.title}
             </Text>

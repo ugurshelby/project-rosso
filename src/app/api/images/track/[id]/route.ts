@@ -51,7 +51,7 @@ export async function GET(
   if (track.image_url) {
     return NextResponse.json(
       { images: [{ url: track.image_url, width: 640, height: 640 }] },
-      { headers: { 'Cache-Control': 'public, max-age=86400, immutable' } },
+      { headers: { 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800' } },
     )
   }
 
@@ -90,8 +90,7 @@ export async function GET(
   return NextResponse.json(
     { images },
     {
-      // Spotify görsel URL'leri kısa ömürlü — istemci kısa süre cache'lesin.
-      headers: { 'Cache-Control': 'private, max-age=3600' },
+      headers: { 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800' },
     },
   )
 }

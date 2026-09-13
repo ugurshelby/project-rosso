@@ -29,6 +29,7 @@ export interface CatalogRowProps {
   index?: number
   title: string
   subtitle?: string | null
+  trackId?: string
   /** Kapak URL'i; yoksa deterministik gradyan (CoverArt halleder). */
   imageUrl?: string | null
   /** Sağdaki değer — "249" gibi. */
@@ -44,6 +45,7 @@ function Govde({
   index,
   title,
   subtitle,
+  trackId,
   imageUrl,
   value,
   valueHint,
@@ -63,6 +65,7 @@ function Govde({
         url={imageUrl}
         title={title}
         subtitle={subtitle}
+        trackId={trackId}
         size={44}
         radius={round ? radius.full : radius.sm}
       />

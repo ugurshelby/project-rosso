@@ -102,6 +102,46 @@ export function useTastePackage() {
   })
 }
 
+// ── Şeritler (Right Now & Constants) (`user_top_strips`) ──
+
+export interface TopStripTrack {
+  strip: string
+  rank: number
+  track_id: string
+  title: string
+  artist: string
+  weight: number
+}
+
+/**
+ * Kullanıcının "Right Now" (now) ve "Constants" (evergreen) şeritlerini getirir.
+ */
+export function useTopStrips() {
+  return useQuery({
+    queryKey: ['top-strips'],
+    queryFn: async (): Promise<{ now: TopStripTrack[]; evergreen: TopStripTrack[] }> => {
+      const userId = await currentUserId()
+      if (!userId) return { now: [], evergreen: [] }
+
+      const { data, error } = await supabase
+        .from('user_top_strips')
+        .select('strip, rank, track_id, title, artist, weight')
+        .eq('user_id', userId)
+        .eq('is_hidden', false)
+        .order('rank', { ascending: true })
+
+      if (error) throw error
+
+      const now = (data ?? []).filter((d) => d.strip === 'now')
+      const evergreen = (data ?? []).filter((d) => d.strip === 'evergreen')
+
+      return { now, evergreen }
+    },
+    staleTime: cacheFor('daily').staleTime,
+    gcTime: cacheFor('daily').gcTime,
+  })
+}
+
 // ── Dönem paketi (`user_period_pkg`) ──
 
 export interface PeriodTopTrack {

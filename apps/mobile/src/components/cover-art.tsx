@@ -4,6 +4,7 @@ import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Text } from '@/components/ui'
 import { coverFallback } from '@/lib/cover-fallback'
+import { useImageResolver } from '@/lib/image-resolver'
 import { colors, radius as radiusToken } from '@/theme/tokens'
 
 /**
@@ -36,6 +37,8 @@ export const CoverArt = React.memo(function CoverArt({
   url,
   title,
   subtitle,
+  trackId,
+  isArtistCard,
   size = 48,
   radius = radiusToken.sm,
   style,
@@ -43,6 +46,8 @@ export const CoverArt = React.memo(function CoverArt({
   url?: string | null
   title: string
   subtitle?: string | null
+  trackId?: string
+  isArtistCard?: boolean
   size?: number
   radius?: number
   /**
@@ -53,8 +58,16 @@ export const CoverArt = React.memo(function CoverArt({
   style?: ViewStyle & ImageStyle
 }) {
   const [failed, setFailed] = useState(false)
+  const artistNameToResolve = isArtistCard ? title : subtitle
+  const { resolvedUrl } = useImageResolver(
+    !url ? trackId : undefined,
+    !url ? (artistNameToResolve ?? undefined) : undefined,
+    isArtistCard
+  )
+
+  const finalUrl = url || resolvedUrl
   const fallback = coverFallback(title, subtitle ?? '')
-  const showFallback = !url || failed
+  const showFallback = !finalUrl || failed
 
   const box = { width: size, height: size, borderRadius: radius }
 
@@ -86,12 +99,12 @@ export const CoverArt = React.memo(function CoverArt({
 
   return (
     <Image
-      source={{ uri: url }}
+      source={{ uri: finalUrl }}
       style={[styles.base, box, style]}
       contentFit="cover"
       transition={140}
       // Liste geri dönüşümünde yanlış kapak gösterilmesini engeller.
-      recyclingKey={url}
+      recyclingKey={finalUrl}
       cachePolicy="memory-disk"
       onError={() => setFailed(true)}
       /**

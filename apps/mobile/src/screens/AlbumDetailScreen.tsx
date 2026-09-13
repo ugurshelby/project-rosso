@@ -123,6 +123,7 @@ export function AlbumDetailScreen({ route }: Props) {
             index={index + 1}
             title={item.title}
             subtitle={item.artists[0] ?? a.artistName}
+            trackId={item.trackId}
             imageUrl={item.imageUrl}
             onPress={() =>
               navigation.navigate('TrackDetail', { trackId: item.trackId, title: item.title })

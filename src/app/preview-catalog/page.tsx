@@ -145,17 +145,16 @@ const mockAlbum = {
 }
 
 export default function PreviewCatalogPage() {
-  const [activeTab, setActiveTab] = useState<'artist' | 'track' | 'album'>('artist')
-
-  useEffect(() => {
+  const [activeTab, setActiveTab] = useState<'artist' | 'track' | 'album'>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
       const tab = params.get('tab')
       if (tab === 'artist' || tab === 'track' || tab === 'album') {
-        setActiveTab(tab)
+        return tab
       }
     }
-  }, [])
+    return 'artist'
+  })
 
   return (
     <div style={{ minHeight: '100vh', background: '#090812', color: '#f3f4f6', padding: '16px' }}>

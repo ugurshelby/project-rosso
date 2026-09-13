@@ -79,6 +79,7 @@ export function ArtistDetailScreen({ route }: Props) {
             <CoverArt
               url={a.imageUrl}
               title={a.name}
+              isArtistCard={true}
               size={132}
               radius={radius.full}
             />
@@ -115,7 +116,7 @@ export function ArtistDetailScreen({ route }: Props) {
                     <ListRow
                       index={i + 1}
                       leading={
-                        <CoverArt url={t.imageUrl} title={t.title} subtitle={a.name} size={44} />
+                        <CoverArt url={t.imageUrl} title={t.title} subtitle={a.name} trackId={t.trackId} size={44} />
                       }
                       title={t.title}
                       onPress={() =>

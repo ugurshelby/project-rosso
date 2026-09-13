@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
@@ -15,20 +15,36 @@ export function FreshnessBar({ lastSyncLabel }: FreshnessBarProps) {
   const reduced = usePrefersReducedMotion()
   const [isPending, startTransition] = useTransition()
   const [cooldown, setCooldown] = useState(false)
+  const [localLabel, setLocalLabel] = useState<string | null>(null)
+
+  const displayLabel = localLabel ?? lastSyncLabel
 
   const busy = isPending || cooldown
 
   async function handleRefresh() {
     if (busy) return
     setCooldown(true)
+    let hasNewEvents = false
     try {
-      await fetch('/api/spotify/sync', { method: 'POST' })
+      const res = await fetch('/api/spotify/sync', { method: 'POST' })
+      if (res.ok) {
+        const data = await res.json()
+        if (data.eventsWritten > 0) {
+          hasNewEvents = true
+        } else {
+          const timeStr = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+          setLocalLabel(`Checked at ${timeStr}`)
+        }
+      }
     } catch {
-      // Hata durumunda da router.refresh() çalışsın
+      hasNewEvents = true
     }
-    startTransition(() => {
-      router.refresh()
-    })
+    
+    if (hasNewEvents) {
+      startTransition(() => {
+        router.refresh()
+      })
+    }
     window.setTimeout(() => setCooldown(false), 5000)
   }
 
@@ -40,8 +56,8 @@ export function FreshnessBar({ lastSyncLabel }: FreshnessBarProps) {
           aria-hidden
         />
         <span className={styles.label}>
-          {lastSyncLabel
-            ? `Last updated: ${lastSyncLabel}`
+          {displayLabel
+            ? `Last updated: ${displayLabel}`
             : 'No update yet'}
         </span>
       </span>

@@ -261,20 +261,34 @@ export async function getTopTracks(
 
     // Yeni şema: RPC `title`/`artist_name` döndürür (eski `raw_track_name` kaldırıldı).
     // UI sözleşmesi raw_track_name/raw_artist_name bekliyor → burada map ederiz.
-    return (data as Array<{
+    const rows = data as Array<{
       track_id: string | null
       title: string | null
       artist_name: string | null
       play_count: number
       total_ms: number
       skip_count: number
-    }>).map((row) => ({
+    }>
+
+    const trackIds = rows.map((r) => r.track_id).filter((id): id is string => id !== null)
+    const imageMap = new Map<string, string>()
+    if (trackIds.length > 0) {
+      const { data: trackImages } = await supabase.from('tracks').select('id, image_url').in('id', trackIds)
+      if (trackImages) {
+        trackImages.forEach(t => {
+          if (t.image_url) imageMap.set(t.id, t.image_url)
+        })
+      }
+    }
+
+    return rows.map((row) => ({
       track_id: row.track_id ?? null,
       raw_track_name: row.title ?? null,
       raw_artist_name: row.artist_name ?? null,
       play_count: Number(row.play_count),
       total_ms: Number(row.total_ms),
       skip_count: Number(row.skip_count),
+      image_url: row.track_id ? (imageMap.get(row.track_id) ?? null) : null,
     }))
   } catch (err) {
     // S4: hata yutulmasın — Vercel loglarında görünür olsun
@@ -316,11 +330,24 @@ export async function getTopArtists(
 
     if (error || !data) return []
 
-    return (data as Array<{ artist_name: string; play_count: number; total_ms: number; image_url: string | null }>).map((row) => ({
+    const rows = data as Array<{ artist_name: string; play_count: number; total_ms: number; image_url?: string | null }>
+    
+    const names = rows.map(r => r.artist_name.toLocaleLowerCase('tr'))
+    const imageMap = new Map<string, string>()
+    if (names.length > 0) {
+      const { data: artistImages } = await supabase.from('artists').select('name_normalized, image_url').in('name_normalized', names)
+      if (artistImages) {
+        artistImages.forEach(a => {
+          if (a.image_url) imageMap.set(a.name_normalized, a.image_url)
+        })
+      }
+    }
+
+    return rows.map((row) => ({
       artist_name: row.artist_name,
       play_count: Number(row.play_count),
       total_ms: Number(row.total_ms),
-      image_url: row.image_url ?? null,
+      image_url: imageMap.get(row.artist_name.toLocaleLowerCase('tr')) ?? row.image_url ?? null,
     }))
   } catch (err) {
     // S4: hata yutulmasın — Vercel loglarında görünür olsun

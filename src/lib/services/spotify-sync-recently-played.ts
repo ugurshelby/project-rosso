@@ -3,6 +3,7 @@ import 'server-only'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
+import { after } from 'next/server'
 
 export interface SyncRecentlyPlayedResult {
   outcome: 'success' | 'no_token' | 'rate_limited' | 'error' | 'skipped_debounced'
@@ -251,8 +252,12 @@ export async function syncRecentlyPlayed(
 
     // Yeni şarkılar yazıldıysa çekirdek paketleri ve taste "Right now" şeridini arka planda tazele
     if (eventsWritten > 0) {
-      void refreshUserCorePackages(userId).catch((refreshErr) => {
-        console.warn('[sync-recently-played] refreshUserCorePackages hatası:', refreshErr)
+      after(async () => {
+        try {
+          await refreshUserCorePackages(userId)
+        } catch (refreshErr) {
+          console.warn('[sync-recently-played] refreshUserCorePackages hatası:', refreshErr)
+        }
       })
     }
 

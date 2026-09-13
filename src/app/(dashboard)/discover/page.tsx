@@ -5,5 +5,5 @@ import { permanentRedirect } from 'next/navigation'
  * Keşif ve Mesajlar `/social` altında birleşti.
  */
 export default function DiscoverRedirect() {
-  permanentRedirect('/social')
+  permanentRedirect('/social?tab=match')
 }

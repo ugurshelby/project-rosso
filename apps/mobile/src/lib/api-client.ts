@@ -477,3 +477,36 @@ export class ApiClient {
 
 /** Varsayılan singleton apiClient */
 export const apiClient = new ApiClient()
+
+const WEB_BASE_URL = process.env.EXPO_PUBLIC_APP_URL || 'https://project-rosso.vercel.app'
+
+/**
+ * Web backend'e (Next.js Route Handlers) yetkilendirilmiş istek atar.
+ */
+export async function fetchWeb<T>(path: string, options?: RequestInit): Promise<T> {
+  const sb = resolveSupabaseClient()
+  const { data } = await sb.auth.getSession()
+  const token = data?.session?.access_token
+  const url = `${WEB_BASE_URL}${path}`
+
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      ...options?.headers,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  })
+
+  if (!res.ok) {
+    throw new Error(`Web API failed: ${res.status} ${res.statusText}`)
+  }
+
+  return res.json() as Promise<T>
+}
+
+/**
+ * Kullanıcının Spotify hesabını senkronize eder. (Web'deki POST /api/spotify/sync)
+ */
+export async function syncSpotifyNow(): Promise<void> {
+  await fetchWeb('/api/spotify/sync', { method: 'POST' })
+}

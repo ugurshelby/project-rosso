@@ -78,6 +78,7 @@ describe('/api/cron/sync-spotify', () => {
         }),
       }),
     }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     vi.mocked(createServiceClient).mockResolvedValue(mockSupabase as any)
     vi.mocked(syncRecentlyPlayed)
       .mockResolvedValueOnce({
@@ -149,6 +150,7 @@ describe('/api/cron/sync-spotify', () => {
       },
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     vi.mocked(createServiceClient).mockResolvedValue(mockSupabase as any)
     vi.mocked(syncRecentlyPlayed).mockResolvedValue({
       outcome: 'success',

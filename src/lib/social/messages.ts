@@ -261,7 +261,8 @@ export async function getConversations(): Promise<ConversationSummary[]> {
     )
 
     return summaries
-  } catch {
+  } catch (error) {
+    console.error('[Social:Messages] getConversations error:', error)
     return []
   }
 }
@@ -320,7 +321,8 @@ export async function getConversation(
       otherAvatarUrl: prof?.avatarUrl ?? null,
       messages,
     }
-  } catch {
+  } catch (error) {
+    console.error('[Social:Messages] getConversation error:', error)
     return null
   }
 }
@@ -360,7 +362,8 @@ export async function getCommentInbox(): Promise<CommentInboxItem[]> {
         senderAvatarUrl: prof?.avatarUrl ?? null,
       }
     })
-  } catch {
+  } catch (error) {
+    console.error('[Social:Messages] getCommentInbox error:', error)
     return []
   }
 }
@@ -431,7 +434,8 @@ export async function getMatchRequestInbox(): Promise<MatchRequestInboxItem[]> {
       sharedArtistCount: r.shared_artist_count ?? 0,
       sharedTrackCount: r.shared_track_count ?? 0,
     }))
-  } catch {
+  } catch (error) {
+    console.error('[Social:Messages] getMatchRequestInbox error:', error)
     return []
   }
 }

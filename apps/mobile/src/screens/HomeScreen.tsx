@@ -44,6 +44,7 @@ import { useNotifications } from '@/lib/notifications'
 import { useProfilePhoto } from '@/lib/profile-photos'
 import { findPeakHour, peakRangeLabel } from '@/lib/chart-scale'
 import { formatHours, formatNumber, formatRelativeTime } from '@/lib/format'
+import { syncSpotifyNow } from '@/lib/api-client'
 
 import { ALL_PERIODS, type Period } from '@/lib/period'
 import type { HomeStackParams } from '@/navigation/HomeNavigator'
@@ -122,7 +123,12 @@ export function HomeScreen() {
   const loading = stats.isLoading || period.isLoading
   const failed = stats.isError || period.isError
 
-  const onRefresh = () => {
+  const onRefresh = async () => {
+    try {
+      await syncSpotifyNow()
+    } catch (e) {
+      console.warn('Sync failed in background:', e)
+    }
     void stats.refetch()
     void period.refetch()
     void pattern.refetch()
@@ -352,6 +358,7 @@ export function HomeScreen() {
                               url={play.imageUrl}
                               title={play.title}
                               subtitle={play.artist}
+                              trackId={play.trackId ?? undefined}
                               size={44}
                             />
                             <View style={styles.recentBody}>
@@ -485,6 +492,7 @@ export function HomeScreen() {
                                 url={t.image_url}
                                 title={t.title}
                                 subtitle={t.artist_name}
+                                trackId={t.track_id}
                                 size={44}
                               />
                               <View style={styles.recentBody}>
@@ -533,6 +541,7 @@ export function HomeScreen() {
                             <CoverArt
                               url={a.image_url}
                               title={a.artist_name}
+                              isArtistCard={true}
                               size={44}
                               radius={22}
                             />

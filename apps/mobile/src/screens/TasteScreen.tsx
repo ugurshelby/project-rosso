@@ -1,5 +1,5 @@
 import React from 'react'
-import { RefreshControl, StyleSheet, View } from 'react-native'
+import { RefreshControl, StyleSheet, View, ScrollView } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Ionicons } from '@expo/vector-icons'
@@ -17,6 +17,7 @@ import {
   StatTile,
   Text,
 } from '@/components/ui'
+import { CoverArt } from '@/components/cover-art'
 // FAZ 14.6: saatlik grafik ORTAK bileşenden — bu ekranın yerel kopyası silindi.
 // FAZ FRONTEND-PREMIUM madde 9: Tür DNA satırı da ortak bileşenden.
 import { GenreDnaBar, HourlyBarChart } from '@/components/charts'
@@ -29,6 +30,9 @@ import {
 } from '@/lib/packages'
 import { formatNumber, titleCaseGenre } from '@/lib/format'
 import { getGenreColor } from '@/lib/genre-colors'
+import { useTopStrips } from '@/lib/packages'
+import { matchVibeCard } from '@/lib/vibe-cards/match'
+import { getWebBase } from '@/lib/web-base'
 import type { HomeStackParams } from '@/navigation/HomeNavigator'
 import { colors, radius, space } from '@/theme/tokens'
 import { goToJourneyImmersive, goToJourneyYears } from '@/navigation/cross-tab'
@@ -43,13 +47,15 @@ export function TasteScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParams>>()
   const taste = useTastePackage()
   const pattern = usePatternPackage()
+  const strips = useTopStrips()
 
-  const loading = taste.isLoading || pattern.isLoading
-  const failed = taste.isError || pattern.isError
+  const loading = taste.isLoading || pattern.isLoading || strips.isLoading
+  const failed = taste.isError || pattern.isError || strips.isError
 
   const onRefresh = () => {
     void taste.refetch()
     void pattern.refetch()
+    void strips.refetch()
   }
 
   if (failed) {
@@ -73,6 +79,12 @@ export function TasteScreen() {
   const dominant = genres[0]
   const genreTotal = genres.reduce((sum, g) => sum + Number(g.play_count), 0)
   const topGenres = genres.slice(0, 8)
+  
+  const dominantGenreName = dominant?.genre ?? 'default'
+  const vibeCardId = matchVibeCard(null, dominantGenreName)
+  const webBase = getWebBase() || 'https://project-rosso.vercel.app'
+  const vibeCardUrl = `${webBase}/vibe-cards/${vibeCardId}.webp`
+
   // ⚠ FAZ 15.3: `pattern.data.platforms` ARTIK OKUNMUYOR — "Nereden
   //   dinliyorsun" kartı kaldırıldı. `pattern` hâlâ `hourly` için gerekli.
 
@@ -113,6 +125,14 @@ export function TasteScreen() {
               {/* Kimlik kartı — bu sayfanın "kim olduğun" anı. `emphasis`
                   ile zeminden en çok ayrışan yüzey (§19.2). */}
               <CinematicCard emphasis style={styles.identity}>
+                <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: radius.xl }]}>
+                  <CoverArt
+                    url={vibeCardUrl}
+                    title="Vibe Card"
+                    size={0} // Fill style
+                    style={{ width: '100%', height: '100%', opacity: 0.15 }}
+                  />
+                </View>
                 <Text variant="eyebrow">Who you are</Text>
                 <Text variant="title" style={styles.identityName}>
                   {chronotype ? CHRONOTYPE_LABEL[chronotype] : 'Listener'}
@@ -170,6 +190,69 @@ export function TasteScreen() {
                 </Card>
               </View>
             </FadeIn>
+
+            {/* ── Right Now (now) ve Constants (evergreen) Şeritleri ── */}
+            {strips.data?.now && strips.data.now.length > 0 ? (
+              <FadeIn delay={140}>
+                <View style={styles.section}>
+                  <SectionHeader title="Right Now" />
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.stripScroll}
+                  >
+                    {strips.data.now.map((track) => (
+                      <View key={track.track_id} style={styles.stripItem}>
+                        <CoverArt
+                          title={track.title}
+                          subtitle={track.artist}
+                          trackId={track.track_id}
+                          size={112}
+                          radius={radius.md}
+                        />
+                        <Text variant="label" numberOfLines={1} style={styles.stripTitle}>
+                          {track.title}
+                        </Text>
+                        <Text variant="eyebrow" color={colors.textSecondary} numberOfLines={1}>
+                          {track.artist}
+                        </Text>
+                      </View>
+                    ))}
+                  </ScrollView>
+                </View>
+              </FadeIn>
+            ) : null}
+
+            {strips.data?.evergreen && strips.data.evergreen.length > 0 ? (
+              <FadeIn delay={150}>
+                <View style={styles.section}>
+                  <SectionHeader title="Constants" />
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.stripScroll}
+                  >
+                    {strips.data.evergreen.map((track) => (
+                      <View key={track.track_id} style={styles.stripItem}>
+                        <CoverArt
+                          title={track.title}
+                          subtitle={track.artist}
+                          trackId={track.track_id}
+                          size={112}
+                          radius={radius.md}
+                        />
+                        <Text variant="label" numberOfLines={1} style={styles.stripTitle}>
+                          {track.title}
+                        </Text>
+                        <Text variant="eyebrow" color={colors.textSecondary} numberOfLines={1}>
+                          {track.artist}
+                        </Text>
+                      </View>
+                    ))}
+                  </ScrollView>
+                </View>
+              </FadeIn>
+            ) : null}
 
             {/* ── Saatlik ritim (kronotip ısı çubuğu) ── */}
             {hourly.length > 0 ? (
@@ -287,6 +370,9 @@ const styles = StyleSheet.create({
   tile: { flex: 1 },
 
   section: { marginTop: space[8] },
+  stripScroll: { gap: space[3], paddingRight: space[5] },
+  stripItem: { width: 112 },
+  stripTitle: { marginTop: space[2], marginBottom: 2 },
 
   genreRowSpaced: { marginTop: space[4] },
 

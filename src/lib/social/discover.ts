@@ -171,7 +171,8 @@ export async function getMatchSlots(): Promise<MatchSlotsResult> {
     }))
 
     return { available: true, slots }
-  } catch {
+  } catch (error) {
+    console.error('[Social:Discover] getMatchSlots error:', error)
     return { available: false, slots: [] }
   }
 }
@@ -214,7 +215,8 @@ export async function getSuggestions(limit = 12): Promise<SuggestionsResult> {
     }))
 
     return { available: true, suggestions }
-  } catch {
+  } catch (error) {
+    console.error('[Social:Discover] getSuggestions error:', error)
     return { available: false, suggestions: [] }
   }
 }

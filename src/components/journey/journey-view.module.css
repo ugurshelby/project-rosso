@@ -554,12 +554,12 @@
 }
 
 .mansetDeger {
-  font-family: var(--font-barlow-sc), sans-serif;
-  font-weight: 900;
-  /* Manşet rakamı yıl rakamından belirgin şekilde büyük basılır */
-  font-size: min(calc(var(--y-manset, 4.5rem) * 1.35), 26vw);
-  line-height: 0.82;
-  letter-spacing: -0.04em;
+  font-family: var(--font-journey-serif), 'Bodoni Moda', serif;
+  font-weight: 400;
+  font-style: italic;
+  font-size: clamp(3rem, 10vw, 7rem);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
   color: #fff;
   /* Işığın metnin üstüne düşmesi — sessiz lüks, düz beyaz değil. */
   background: linear-gradient(
@@ -573,14 +573,13 @@
 }
 
 .mansetEtiket {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--y-accent) 45%, rgba(255, 255, 255, 0.62));
+  color: color-mix(in srgb, var(--y-accent) 45%, rgba(255, 255, 255, 0.75));
   white-space: nowrap;
-  /* Rakamın sol kenarına hizalı dursun — optik düzeltme. */
   padding-left: 0.06em;
 }
 
@@ -766,14 +765,15 @@
 }
 
 /* Swiss: devasa yıl */
+/* Swiss: devasa yıl */
 .yearNum {
   font-family: var(--font-journey-serif), 'Bodoni Moda', serif;
   font-style: italic;
-  font-weight: 700;
-  font-size: clamp(2.5rem, 8vw, 4.5rem);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  color: rgba(255, 255, 255, 0.7);
+  font-weight: 400;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.5);
 }
 
 /* ── Bento ───────────────────────────────────────────────────────────────── */
@@ -1840,17 +1840,13 @@
 .microMilestone {
   display: inline-flex;
   align-items: center;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  line-height: 1.3;
-  color: #fff;
-  padding: 6px 10px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--y-accent) 22%, rgba(255, 255, 255, 0.04));
-  border: 1px solid color-mix(in srgb, var(--y-accent) 55%, rgba(255, 255, 255, 0.16));
-  box-shadow: 0 0 24px -8px color-mix(in srgb, var(--y-accent) 60%, transparent);
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.7);
+  padding: 4px 0;
 }
 
 /* ── Kırılma geçiş işareti (spec §1.7) — timeline üzerinde bir "iz". ────── */

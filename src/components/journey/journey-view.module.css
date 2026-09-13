@@ -26,6 +26,8 @@
 .odysseyRoot {
   position: relative;
   width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
   min-height: 100dvh;
   min-height: 100svh;
   color: #fff;
@@ -173,6 +175,20 @@
   pointer-events: auto;
 }
 
+@media (max-width: 768px) {
+  .floatingCompassWrap {
+    width: 100%;
+    justify-content: space-between;
+    top: max(8px, env(safe-area-inset-top, 0px));
+  }
+  .deckExitLabel {
+    display: none;
+  }
+  .deckExit {
+    padding: 0 12px;
+  }
+}
+
 .deckExit {
   display: flex;
   align-items: center;
@@ -233,7 +249,7 @@
 
 .yearSpread {
   display: grid;
-  grid-template-columns: minmax(320px, 1fr) minmax(0, 2fr);
+  grid-template-columns: 4fr 6fr;
   gap: var(--space-8);
   width: 100%;
   max-width: 1400px;
@@ -252,6 +268,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  position: sticky;
+  top: 15vh;
+  height: fit-content;
+}
+
+@media (max-width: 1024px) {
+  .yearInfoCol {
+    position: static;
+    height: auto;
+  }
 }
 
 .yearCanvasCol {
@@ -744,10 +770,10 @@
   font-family: var(--font-journey-serif), 'Bodoni Moda', serif;
   font-style: italic;
   font-weight: 700;
-  font-size: clamp(3rem, 11vw, 5.8rem);
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
   line-height: 0.95;
   letter-spacing: -0.03em;
-  color: #fff;
+  color: rgba(255, 255, 255, 0.7);
 }
 
 /* ── Bento ───────────────────────────────────────────────────────────────── */

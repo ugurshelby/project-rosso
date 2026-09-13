@@ -76,7 +76,7 @@
   font-family: var(--font-journey-serif), 'Bodoni Moda', Didot, Georgia, serif;
   font-style: italic;
   font-weight: 700;
-  font-size: clamp(2rem, 5.5vw, 3.25rem);
+  font-size: clamp(1.8rem, 4.5vw, 2.75rem);
   line-height: 1.05;
   color: #fff;
   text-wrap: balance;
@@ -203,7 +203,7 @@
 .artFrame img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
 }
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import type { JourneyYear, YearPalette } from '@/lib/journey/types'
 import styles from './tectonic-split.module.css'
 
@@ -16,7 +17,7 @@ function pct(v: number): string {
 
 const nf = new Intl.NumberFormat('en-US')
 
-export function TectonicSplit({
+export const TectonicSplit = memo(function TectonicSplit({
   prevYear,
   breakpointYear,
   prevPalette,
@@ -95,4 +96,4 @@ export function TectonicSplit({
       </div>
     </section>
   )
-}
+})

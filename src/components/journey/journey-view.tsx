@@ -84,7 +84,14 @@ export function JourneyView({
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            setActiveChapterId(entry.target.id)
+            const newId = entry.target.id
+            setActiveChapterId((prev) => {
+              if (prev !== newId) {
+                journeyAudio.pulseBoundary()
+                return newId
+              }
+              return prev
+            })
           }
         })
       },
@@ -164,7 +171,7 @@ export function JourneyView({
 
   // Active palette based on scroll spy
   const activePalette = useMemo(() => {
-    if (activeChapterId === 'origin') {
+    if (activeChapterId === 'hero' || activeChapterId === 'origin') {
       const firstY = years[0]
       return firstY ? getYearPalette(firstY) : { primary: '#1e1b4b', glow: '#6366f1', accent: '#ec4899', deep: '#050508' }
     }
@@ -178,7 +185,7 @@ export function JourneyView({
   }, [activeChapterId, years, extractedPalettes])
 
   const activeColors = useMemo(() => {
-    if (activeChapterId === 'origin') {
+    if (activeChapterId === 'hero' || activeChapterId === 'origin') {
       return getJourneyYearColors(0, years.length)
     }
     if (activeChapterId === 'today') {
@@ -196,6 +203,11 @@ export function JourneyView({
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' })
     }
+  }, [])
+
+  const handleToggleAudio = useCallback(async () => {
+    const active = await journeyAudio.toggle()
+    setAudioActive(active)
   }, [])
 
   return (
@@ -230,6 +242,8 @@ export function JourneyView({
           years={years}
           activeChapterId={activeChapterId}
           onChapterSelect={handleCompassSelect}
+          audioActive={audioActive}
+          onToggleAudio={handleToggleAudio}
         />
         <Link href="/recap" className={styles.deckExit} aria-label="Recap arşivine dön">
           <span className={styles.deckExitArrow} aria-hidden>←</span>
@@ -239,35 +253,35 @@ export function JourneyView({
 
       <main className={styles.odysseyStream}>
         
-        {/* ══ Chapter 0: Origin (The Beginning) ══════════════════════ */}
-        <section id="origin" data-journey-section className={styles.odysseySection}>
-          <div className={styles.originStage}>
-            <div className={styles.originHeroWrap}>
-              <JourneyHero
-                vibeCardId={vibeCardId}
-                userSeed={userId}
-                hideExit
-                hideScrollCue={false}
-              />
-            </div>
-            <div className={styles.originDetailsWrap}>
-              <JourneyOrigin
-                arc={originArc}
-                totalPlays={totalPlays}
-                journeyStartYear={journeyStartYear}
-                journeyEndYear={journeyEndYear}
-              />
-              <div className={styles.originActionRow}>
-                <button
-                  type="button"
-                  className={styles.startJourneyCta}
-                  onClick={() => handleCompassSelect(`year-${years[0]?.year}`)}
-                  aria-label={`Yolculuğa başla`}
-                >
-                  <span className={styles.startJourneyText}>Aşağı Kaydır</span>
-                  <span className={styles.startJourneyArrow} aria-hidden>↓</span>
-                </button>
-              </div>
+        {/* ══ Chapter 0: Overture (Hero Identity) ════════════════════ */}
+        <section id="hero" data-journey-section className={styles.heroSection}>
+          <JourneyHero
+            vibeCardId={vibeCardId}
+            userSeed={userId}
+            hideExit
+            hideScrollCue={false}
+          />
+        </section>
+
+        {/* ══ Genesis: The First Listen (Origin) ══════════════════════ */}
+        <section id="origin" data-journey-section className={styles.originSection}>
+          <div className={styles.originContainer}>
+            <JourneyOrigin
+              arc={originArc}
+              totalPlays={totalPlays}
+              journeyStartYear={journeyStartYear}
+              journeyEndYear={journeyEndYear}
+            />
+            <div className={styles.originActionRow}>
+              <button
+                type="button"
+                className={styles.startJourneyCta}
+                onClick={() => handleCompassSelect(`year-${years[0]?.year}`)}
+                aria-label="Yolculuğa başla"
+              >
+                <span className={styles.startJourneyText}>Yolculuğa Başla</span>
+                <span className={styles.startJourneyArrow} aria-hidden>↓</span>
+              </button>
             </div>
           </div>
         </section>
@@ -363,6 +377,7 @@ export function JourneyView({
                       covers={yearCovers}
                       palette={yearPalette}
                       latent={latent}
+                      isFirstYear={yearIdx === 0}
                     />
                   </div>
                 </div>
@@ -382,6 +397,7 @@ export function JourneyView({
                     id={arc.lastTrack.trackId}
                     src={arc.lastTrack.imageUrl ? sizedUrl(arc.lastTrack.imageUrl, 160) : null}
                     size={160}
+                    priority={false}
                     alt={`${arc.lastTrack.artist} — ${arc.lastTrack.title}`}
                     className={styles.todayCover}
                     fallback={<Music size={32} aria-hidden />}
@@ -419,14 +435,15 @@ export function JourneyView({
                   <button
                     type="button"
                     className={styles.finaleRestartBtn}
-                    onClick={() => handleCompassSelect('origin')}
+                    onClick={() => handleCompassSelect('hero')}
+                    aria-label="En Başa Dön"
                   >
                     <span aria-hidden>↑</span>
                     <span>Başa Dön</span>
                   </button>
 
                   <Link href="/recap" className={styles.finaleCta}>
-                    Recap arşivine dön
+                    Recap Arşivine Dön
                   </Link>
                 </div>
               </div>
@@ -435,20 +452,6 @@ export function JourneyView({
         </section>
 
       </main>
-
-      {/* Floating Acoustic Control */}
-      <button
-        type="button"
-        className={styles.sonicResonanceToggle}
-        onClick={async () => {
-          const nextState = await journeyAudio.toggle()
-          setAudioActive(nextState)
-        }}
-        aria-label="Toggle 55Hz Sub-resonance acoustic engine"
-      >
-        <span className={styles.sonicDot} data-active={audioActive} />
-        <span>{audioActive ? '55Hz Active' : '55Hz: Opt-in'}</span>
-      </button>
     </div>
   )
 }

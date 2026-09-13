@@ -27,7 +27,7 @@
   position: relative;
   width: 100%;
   max-width: 100vw;
-  overflow-x: hidden;
+  overflow-x: clip;
   min-height: 100dvh;
   min-height: 100svh;
   color: #fff;
@@ -269,8 +269,9 @@
   flex-direction: column;
   gap: var(--space-4);
   position: sticky;
-  top: 15vh;
+  top: 16vh;
   height: fit-content;
+  align-self: start;
 }
 
 @media (max-width: 1024px) {
@@ -2590,231 +2591,320 @@
 
 
 
-/* Today Stage Extras */
+/* ── Hero, Origin & Today Sections (Odyssey Architecture) ─────────────── */
+.heroSection {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  scroll-snap-align: start;
+  overflow: hidden;
+}
+
+.originSection {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: start;
+  padding: var(--space-12) var(--space-4);
+}
+
+.originContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  gap: var(--space-8);
+}
+
+.originActionRow {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.startJourneyCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 30px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 12px 28px -4px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  transition:
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.startJourneyCta:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.26);
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 36px -4px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.startJourneyCta:active {
+  transform: scale(0.96);
+  transition-duration: 60ms;
+}
+
+.startJourneyText {
+  color: #fff;
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.startJourneyArrow {
+  color: var(--j-accent, #ec4899);
+  font-size: 15px;
+  line-height: 1;
+  transition: transform 180ms ease;
+}
+
+.startJourneyCta:hover .startJourneyArrow {
+  transform: translateY(2px);
+}
+
+/* ── Today Chapter & Finale ───────────────────────────────────────────── */
+.todaySection {
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: start;
+  padding: var(--space-12) var(--space-4);
+}
+
+.todayStage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
 .todayTopRow {
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
   gap: var(--space-6);
   margin-bottom: var(--space-8);
 }
+
 .todayCoverFrame {
   position: relative;
-  width: 160px;
-  height: 160px;
-  border-radius: 8px;
+  width: 180px;
+  height: 180px;
+  aspect-ratio: 1 / 1;
+  border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 16px 32px rgba(0,0,0,0.4);
+  box-shadow:
+    0 24px 48px -10px rgba(0, 0, 0, 0.65),
+    0 0 36px -6px var(--j-accent, rgba(236, 72, 153, 0.3));
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
+
 .todayCover {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+
+.todayCoverGlow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+
 .todayPlaque {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
+
 .todayEyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: rgba(255,255,255,0.5);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-bottom: 8px;
-}
-.todayArtist {
-  font-size: 16px;
-  font-weight: 500;
-  color: rgba(255,255,255,0.8);
-}
-.todayTrack {
-  font-size: 24px;
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
   font-weight: 700;
-  color: #fff;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--j-accent, #ec4899);
+  margin-bottom: var(--space-1);
 }
+
+.todayArtist {
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.7);
+  text-transform: uppercase;
+  margin: 2px 0 0;
+}
+
+.todayTrack {
+  font-family: var(--font-journey-serif, serif);
+  font-style: italic;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: #fff;
+  margin: 0;
+  text-wrap: balance;
+}
+
 .todayStamp {
-  font-size: 13px;
-  color: rgba(255,255,255,0.5);
-  margin-top: 8px;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+  letter-spacing: 0.04em;
+  margin-top: var(--space-2);
 }
 
 .carBentoContainer {
   width: 100%;
-  max-width: 600px;
+  max-width: 640px;
   margin: 0 auto;
-}
-.carBentoCard {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 16px;
-  padding: var(--space-5);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  text-align: left;
-}
-.carBentoHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid rgba(255,255,255,0.05);
-}
-.carBentoTitle {
-  font-size: 18px;
-  font-weight: 600;
-  color: #fff;
-  margin: 0;
-}
-.carBentoStat {
-  font-size: 13px;
-  color: rgba(255,255,255,0.6);
-}
-.carBentoTracks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.carBentoTrackItem {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.carBentoTrackInfo {
-  display: flex;
-  flex-direction: column;
-}
-.carBentoTrackTitle {
-  font-size: 14px;
-  font-weight: 500;
-  color: #fff;
-}
-.carBentoTrackArtist {
-  font-size: 12px;
-  color: rgba(255,255,255,0.5);
-}
-.carBentoTrackPlays {
-  font-size: 13px;
-  color: rgba(255,255,255,0.7);
-  font-variant-numeric: tabular-nums;
-}
-.carBentoEmpty {
-  font-size: 14px;
-  color: rgba(255,255,255,0.4);
-  text-align: center;
-  padding: var(--space-4) 0;
 }
 
 .finale {
-  margin-top: 100px;
+  margin-top: var(--space-12);
   position: relative;
   width: 100%;
-}
-.finaleHorizon {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 1px;
-  height: 40px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.2) 0%, transparent 100%);
-}
-.finaleBody {
-  padding-top: 60px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
+  text-align: center;
 }
+
+.finaleHorizon {
+  width: 1px;
+  height: 48px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, transparent 100%);
+  margin-bottom: var(--space-5);
+}
+
+.finaleBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .finaleEyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: rgba(255,255,255,0.5);
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  color: var(--j-accent, #ec4899);
 }
+
 .finaleLine {
-  font-family: var(--font-journey-serif), serif;
-  font-size: 24px;
+  font-family: var(--font-journey-serif, serif);
   font-style: italic;
-  color: rgba(255,255,255,0.9);
-  line-height: 1.4;
+  font-size: clamp(1.3rem, 3.5vw, 1.85rem);
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.92);
+  max-width: 32ch;
   margin: 0;
 }
+
 .finaleActionRow {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-4);
-  margin-top: var(--space-4);
+  margin-top: var(--space-6);
+  flex-wrap: wrap;
 }
+
 .finaleRestartBtn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: transparent;
-  border: none;
-  color: rgba(255,255,255,0.6);
-  font-size: 14px;
-  cursor: pointer;
-  padding: 8px;
-}
-.finaleRestartBtn:hover {
+  padding: 12px 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
   color: #fff;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 160ms ease,
+    border-color 160ms ease;
+  touch-action: manipulation;
+  user-select: none;
 }
+
+.finaleRestartBtn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+.finaleRestartBtn:active {
+  transform: scale(0.96);
+}
+
 .finaleCta {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  background: #fff;
-  color: #000;
+  gap: 8px;
+  padding: 12px 26px;
   border-radius: 999px;
-  padding: 10px 24px;
-  font-size: 14px;
-  font-weight: 600;
+  background: #fff;
+  color: #050508;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   text-decoration: none;
-  transition: transform 0.2s;
-}
-.finaleCta:hover {
-  transform: scale(1.05);
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.2);
+  transition:
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 160ms ease;
+  touch-action: manipulation;
+  user-select: none;
 }
 
-.originHeroWrap {
-  margin-bottom: var(--space-6);
-  width: 100%;
+.finaleCta:hover {
+  background: color-mix(in srgb, var(--j-accent, #ec4899) 18%, #fff);
+  transform: translateY(-1px);
 }
-.originDetailsWrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-6);
-  width: 100%;
-}
-.originActionRow {
-  margin-top: var(--space-4);
-}
-.startJourneyCta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(255,255,255,0.1);
-  border: 1px solid rgba(255,255,255,0.2);
-  border-radius: 999px;
-  padding: 12px 24px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.startJourneyCta:hover {
-  background: rgba(255,255,255,0.15);
-  border-color: rgba(255,255,255,0.4);
-}
-.startJourneyText {
-  color: #fff;
-  font-size: 15px;
-  font-weight: 500;
-}
-.startJourneyArrow {
-  color: rgba(255,255,255,0.6);
+
+.finaleCta:active {
+  transform: scale(0.96);
 }

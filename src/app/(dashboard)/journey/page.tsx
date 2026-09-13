@@ -24,9 +24,16 @@ const COVERS_PER_YEAR = 12
 export default async function JourneyPage() {
   const user = await requireAuth('/journey')
 
+  // Tüm veritabanı ve durum sorgularını tek bir paralel turda çek (TTFB optimizasyonu)
+  const [phaseState, arc, pkg, tasteProfile] = await Promise.all([
+    getPhaseState(user.id),
+    getJourneyArc(user.id),
+    getJourneyYearsPackage(user.id, COVERS_PER_YEAR),
+    getTasteProfile(user.id),
+  ])
+
   // Katman 2 (L2 — Streaming History) kilit kontrolü:
   // L1 kullanıcısına arayüzü asla boş bırakma; zengin Journey sahnesini blurlu göster.
-  const phaseState = await getPhaseState(user.id)
   if (!phaseState.capabilities.canSeeJourney) {
     return (
       <LockedPreview
@@ -41,12 +48,6 @@ export default async function JourneyPage() {
       </LockedPreview>
     )
   }
-
-  const [arc, pkg, tasteProfile] = await Promise.all([
-    getJourneyArc(user.id),
-    getJourneyYearsPackage(user.id, COVERS_PER_YEAR),
-    getTasteProfile(user.id),
-  ])
 
   if (!pkg) {
     return (

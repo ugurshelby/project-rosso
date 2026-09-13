@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef } from 'react'
+import { memo, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { useSectionScrollProgress } from '@/lib/journey/use-section-scroll-progress'
@@ -27,7 +27,7 @@ interface JourneyHeroProps {
 /**
  * Journey açılış — kimlik vibe kartı + 8 eşlik kartı, tam viewport.
  */
-export function JourneyHero({
+export const JourneyHero = memo(function JourneyHero({
   vibeCardId,
   userSeed,
   hideExit = false,
@@ -110,4 +110,4 @@ export function JourneyHero({
       )}
     </section>
   )
-}
+})

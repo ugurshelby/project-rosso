@@ -5,10 +5,10 @@
   gap: clamp(var(--space-8), 6vw, var(--space-16));
   width: 100%;
   min-width: 0;
-  padding: var(--space-6) 0;
+  padding: var(--space-4) 0;
 }
 
-/* ── Cinematic Focus: Top Tracks ───────────────────────────── */
+/* ── Cinematic Focus: Top 3 Tracks ───────────────────────────── */
 .cinematicGallery {
   display: flex;
   flex-direction: column;
@@ -24,17 +24,28 @@
   text-align: center;
   gap: var(--space-4);
   width: 100%;
-  max-width: 600px;
-  animation: cinematicFadeIn both linear;
-  animation-timeline: view();
-  animation-range: entry 10% cover 40%;
+  max-width: 580px;
+  cursor: default;
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cinematicCard {
+      animation: cinematicFadeIn both linear;
+      animation-timeline: view();
+      animation-range: entry 5% cover 35%;
+    }
+  }
 }
 
 @keyframes cinematicFadeIn {
   from {
     opacity: 0;
-    transform: translateY(40px) scale(0.96);
-    filter: blur(10px);
+    transform: translateY(32px) scale(0.96);
+    filter: blur(8px);
   }
   to {
     opacity: 1;
@@ -47,37 +58,64 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: var(--radius-lg);
+  border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 32px 64px -12px rgba(0, 0, 0, 0.5),
-              0 0 40px -10px var(--y-glow, rgba(255, 255, 255, 0.1));
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s ease;
+  box-shadow:
+    0 24px 48px -12px rgba(0, 0, 0, 0.65),
+    0 0 36px -8px var(--y-glow, rgba(255, 255, 255, 0.12));
+  transition:
+    transform 450ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 450ms ease;
+  will-change: transform;
 }
 
-.cinematicCard:hover .cinematicCoverWrap {
-  transform: translateY(-8px) scale(1.02);
-  box-shadow: 0 40px 80px -12px rgba(0, 0, 0, 0.6),
-              0 0 60px -10px var(--y-accent, rgba(255, 255, 255, 0.2));
+/* 1px inner rim highlight catches the light like physical glass */
+.coverInnerRim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  z-index: 2;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cinematicCard:hover .cinematicCoverWrap {
+    transform: translateY(-6px) scale(1.018);
+    box-shadow:
+      0 36px 72px -12px rgba(0, 0, 0, 0.75),
+      0 0 54px -6px var(--y-accent, rgba(255, 255, 255, 0.25));
+  }
+}
+
+.cinematicCard:active .cinematicCoverWrap {
+  transform: scale(0.98);
+  transition-duration: 100ms;
 }
 
 .cinematicImage {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.01);
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: scale(1.005);
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.cinematicCard:hover .cinematicImage {
-  transform: scale(1.05);
+@media (hover: hover) and (pointer: fine) {
+  .cinematicCard:hover .cinematicImage {
+    transform: scale(1.04);
+  }
 }
 
 .cardApex .cinematicCoverWrap {
-  max-width: 480px;
+  max-width: 460px;
+  border-radius: 24px;
 }
 
 .cardSecondary .cinematicCoverWrap {
-  max-width: 280px;
+  max-width: 270px;
+  border-radius: 16px;
 }
 
 .cinematicMeta {
@@ -89,67 +127,241 @@
 
 .cinematicRank {
   font-family: var(--font-mono, monospace);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--y-accent, #ec4899);
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .cinematicTitle {
   font-family: var(--font-journey-serif), 'Bodoni Moda', serif;
   font-style: italic;
-  font-size: clamp(1.5rem, 4vw, 2.5rem);
-  font-weight: 700;
-  line-height: 1.1;
+  font-size: clamp(1.4rem, 3.8vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
   color: #fff;
   text-wrap: balance;
 }
 
 .cardApex .cinematicTitle {
-  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-size: clamp(1.85rem, 5vw, 3.2rem);
+  letter-spacing: -0.025em;
+  line-height: 1.06;
 }
 
 .cinematicArtist {
   font-family: var(--font-geist-sans), sans-serif;
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.05em;
-  color: rgba(255, 255, 255, 0.6);
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.65);
   text-transform: uppercase;
-  margin-top: var(--space-1);
+  margin-top: 2px;
 }
 
-/* ── Story-First Latent Insights ────────────────────────────── */
+/* ── Orbit Shelf: Tracks 4-10 (Curated Archive) ──────────────── */
+.orbitShelf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 600px;
+  margin: var(--space-2) auto 0;
+  padding: var(--space-5);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.35);
+}
+
+.orbitHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.orbitEyebrow {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.orbitSub {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.45);
+  letter-spacing: 0.04em;
+}
+
+.orbitGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 520px) {
+  .orbitGrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-2);
+  }
+}
+
+.orbitItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .orbitItem:hover {
+    transform: translateY(-3px);
+  }
+}
+
+.orbitThumbWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+
+.orbitThumbRim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.orbitRankBadge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  z-index: 3;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(10, 8, 16, 0.75);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  line-height: 1;
+}
+
+.orbitMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 0 2px;
+}
+
+.orbitTitle {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.orbitArtist {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Story-First Latent Insights (Field Notes) ────────────────── */
 .storyRow {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  margin-top: var(--space-12);
-  padding-top: var(--space-12);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 600px;
+  margin: var(--space-6) auto 0;
 }
 
 .storyCard {
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
-  max-width: 540px;
-  margin: 0 auto;
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 12px 28px -6px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 240ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .storyCard:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+    transform: translateY(-2px);
+  }
+}
+
+.storyIconBadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--y-accent, #ec4899) 18%, rgba(255, 255, 255, 0.06));
+  border: 1px solid color-mix(in srgb, var(--y-accent, #ec4899) 35%, transparent);
+  flex-shrink: 0;
 }
 
 .storyIcon {
   color: var(--y-accent, #ec4899);
-  flex-shrink: 0;
-  margin-top: 4px;
+}
+
+.storyContent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.storyLabel {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--y-accent, #ec4899);
 }
 
 .storyText {
   font-family: var(--font-geist-sans), sans-serif;
-  font-size: 15px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.8);
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.82);
   margin: 0;
   text-wrap: pretty;
 }

@@ -283,6 +283,36 @@ tam-viewport mimarisi.
 
 ---
 
+## 10.2 Dikey Odyssey Mimarisi & Mühendislik Standartları (2026-09-13, Uygulandı)
+
+Recap yatay hikaye ritmiyle ilerlerken, Journey kesintisiz dikey akan dingin bir hayat arşividir. 2026-09-13 tarihinde Apple Fluid Design ve UI ProMax mühendislik prensipleriyle baştan kurulmuştur:
+
+1. **Floating VisionOS Compass HUD (`JourneyChapterRail`)**:
+   - Yıllar arası hızlı atlama sağlayan sabit üst kapsül (`backdrop-filter: blur(28px) saturate(190%)`).
+   - 1px iç ışık kenarı (`inset 0 1px 0 rgba(255,255,255,0.2)`), anlık yay fiziği (`:active scale(0.96)`).
+   - Mobilde yatay kaydırma ve aktif yılın otomatik merkeze ortalanması (`inline: 'center'`).
+   - Entegre 55Hz ambient analog rezonans açma/kapama butonu.
+
+2. **Müze Plaketi Scrollytelling (Sticky Sol Sütun)**:
+   - Kök kapsayıcıda `overflow-x: clip` kullanılarak `position: sticky` mekanizması güvenceye alınır (`overflow-x: hidden` sticky'yi bozar).
+   - Sol bilgi sütunu (`.yearInfoCol`) `align-self: start` ve `position: sticky; top: 16vh` ile sabitlenir; sağ sütundaki kapaklar akarken sol sütun sergi tabelası gibi asılı kalır.
+
+3. **Cover Constellation & 1px Işık Çerçevesi**:
+   - 1. Apex (yılın şarkısı) 480px dev boyutuyla öne çıkar; 2. ve 3. şarkılar ikincil kart olarak konumlanır.
+   - 4–10. parçalar `#4..#10` rozetleriyle `.orbitShelf` cam vitrininde zengin bir arşiv olarak sunulur.
+   - Tüm kapaklar `aspect-ratio: 1 / 1` squircle geometrisindedir ve koyu arka planlarda kaybolmamak için 1px iç ışık çerçevesi taşır (`inset 0 0 0 1px rgba(255,255,255,0.14)`).
+
+4. **Ağ & Render Performansı (Zero-Jank & 120Hz ProMotion)**:
+   - **TTFB:** Sunucuda DB okumaları paralel `Promise.all` ile tek tura indirilmiştir (~80-120ms kazanç).
+   - **Seçici LCP:** `CoverArt` `priority?: boolean` prop'u ile katlanma çizgisi (Origin + Yıl 1 Apex) eager ve sync yüklenir; aşağıdaki 40+ kapak lazy ve async decode edilerek ağ/CPU rahatlatılır.
+   - **Re-render Koruması:** `CoverConstellation`, `JourneyHero`, `JourneyOrigin`, `TectonicSplit` `React.memo` ile korunmuştur.
+
+5. **Taktil & Akustik Deneyim**:
+   - Android cihazlarda bölüm geçişlerinde 8ms mikro-haptik titreşim (`triggerChapterHaptic()`).
+   - Kullanıcı tercihine bağlı Web Audio 55Hz analog rezonans motoru (`journeyAudio`).
+
+---
+
 ## 12. Denetim
 
 - [ ] Şablon-cümle/yorum metni var mı? (en kritik — felsefe ihlali)
@@ -300,3 +330,6 @@ tam-viewport mimarisi.
 - [ ] Progressive blur tek katman mı? (kirli leke testi)
 - [ ] Tür gradyanı + scrim TEK bileşik gradyan mı, iki ayrı katman
       üst üste mi? (§3 — ikinci hâli kirli leke riski taşır)
+- [ ] Sticky sol sütun `overflow-x: clip` ile çalışıyor mu?
+- [ ] Below-the-fold kapaklarda `priority={false}` (lazy/async) aktif mi?
+

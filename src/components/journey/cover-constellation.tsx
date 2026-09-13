@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, type CSSProperties } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { Music, Anchor, Moon, Flame } from 'lucide-react'
 import type { JourneyCover, YearPalette, JourneyLatentDimensions } from '@/lib/journey/types'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
@@ -14,13 +14,6 @@ interface CoverConstellationProps {
   latent: JourneyLatentDimensions
 }
 
-function formatCentroid(hourFloat: number): string {
-  const totalMin = Math.round(hourFloat * 60)
-  const h = Math.floor(totalMin / 60) % 24
-  const m = totalMin % 60
-  const pad = (n: number) => n.toString().padStart(2, '0')
-  return `${pad(h)}:${pad(m)}`
-}
 
 export function CoverConstellation({
   year,
@@ -29,13 +22,6 @@ export function CoverConstellation({
   latent,
 }: CoverConstellationProps) {
   const displayCovers = useMemo(() => covers.slice(0, 10), [covers])
-  const [selectedTrackId, setSelectedTrackId] = useState<string | null>(
-    displayCovers[0]?.trackId ?? null
-  )
-
-  const selectedCover = useMemo(() => {
-    return displayCovers.find((c) => c.trackId === selectedTrackId) ?? displayCovers[0] ?? null
-  }, [displayCovers, selectedTrackId])
 
   // Latent insights
   const comet = latent.obsessionTopology.comets?.[0] ?? null
@@ -55,126 +41,69 @@ export function CoverConstellation({
         } as CSSProperties
       }
     >
-      {/* ── Adaptive Mosaic Grid ─────────────────────────────────── */}
-      <div className={styles.mosaicGrid} role="region" aria-label={`${year} En Çok Dinlenen Şarkılar`}>
-        {displayCovers.map((cover, idx) => {
-          const isHero = idx === 0
-          const isSelected = selectedCover?.trackId === cover.trackId
-          const rank = idx + 1
-
+      {/* ── Cinematic Focus: Top 3 Tracks ───────────────────────────── */}
+      <div className={styles.cinematicGallery} role="region" aria-label={`${year} Öne Çıkan Şarkılar`}>
+        {displayCovers.slice(0, 3).map((cover, idx) => {
+          const isApex = idx === 0
           return (
-            <button
-              key={`${year}-track-${cover.trackId || idx}`}
-              type="button"
-              className={`${styles.mosaicCell} ${isHero ? styles.cellHero : idx < 4 ? styles.cellMedium : styles.cellCompact} ${isSelected ? styles.cellActive : ''}`}
-              onClick={() => setSelectedTrackId(cover.trackId)}
-              aria-label={`#${rank} ${cover.title} — ${cover.artist} (${cover.plays} dinleme)`}
+            <div
+              key={`${year}-track-${cover.trackId}`}
+              className={`${styles.cinematicCard} ${isApex ? styles.cardApex : styles.cardSecondary}`}
             >
-              <div className={styles.cellImageWrap}>
+              <div className={styles.cinematicCoverWrap}>
                 <CoverArt
                   kind="track"
                   id={cover.trackId}
-                  src={cover.imageUrl ? sizedUrl(cover.imageUrl, isHero ? 320 : 160) : null}
-                  size={isHero ? 320 : 160}
+                  src={cover.imageUrl ? sizedUrl(cover.imageUrl, isApex ? 400 : 200) : null}
+                  size={isApex ? 400 : 200}
                   alt={`${cover.artist} — ${cover.title}`}
-                  className={styles.cellImage}
-                  fallback={<Music size={isHero ? 32 : 18} aria-hidden />}
+                  className={styles.cinematicImage}
+                  fallback={<Music size={isApex ? 40 : 24} aria-hidden />}
                 />
               </div>
-              <div className={styles.cellScrim} aria-hidden />
-
-              <span className={styles.cellBadgeRank}>
-                {isHero ? 'APEX #1' : `#${rank}`}
-              </span>
-
-              <div className={styles.cellInfo}>
-                <span className={styles.cellTitle} title={cover.title}>
+              <div className={styles.cinematicMeta}>
+                <span className={styles.cinematicRank}>{isApex ? 'YILIN ŞARKISI' : `#${idx + 1}`}</span>
+                <span className={styles.cinematicTitle} title={cover.title}>
                   {displayTrackTitle(cover.title)}
                 </span>
-                <span className={styles.cellArtist} title={cover.artist}>
+                <span className={styles.cinematicArtist} title={cover.artist}>
                   {cover.artist}
                 </span>
-                <span className={styles.cellPlays}>
-                  {cover.plays.toLocaleString('tr-TR')} dinleme
-                </span>
               </div>
-            </button>
+            </div>
           )
         })}
       </div>
 
-      {/* ── Active Track Details (Tap / Click Feedback) ───────────── */}
-      {selectedCover && (
-        <div className={styles.activeDetailPlaque}>
-          <div className={styles.activeDetailMeta}>
-            <span className={styles.activeDetailTitle}>
-              {displayTrackTitle(selectedCover.title)}
-            </span>
-            <span className={styles.activeDetailArtist}>
-              {selectedCover.artist}
-            </span>
-          </div>
-          <div className={styles.activeDetailBadge}>
-            <span>{selectedCover.plays.toLocaleString('tr-TR')} plays</span>
-          </div>
-        </div>
-      )}
-
-      {/* ── Integrated Micro Latent Indicators ───────────────────── */}
-      <div className={styles.latentRow}>
-        {/* Circadian Indicator */}
-        <div className={styles.latentCard}>
-          <div className={styles.latentHeader}>
-            <Moon size={13} className={styles.latentIcon} aria-hidden />
-            <span>24S Sirkadiyen Ritim</span>
-          </div>
-          <div className={styles.latentContent}>
-            <span className={styles.latentPrimaryText}>
-              Ağırlık: {formatCentroid(circadian.centroidHour)} (Pik {circadian.peakHour}:00)
-            </span>
-            <span className={styles.latentSecondaryText}>
-              Gece %{nightPercent} · Gündüz %{dayPercent}
-            </span>
-            <div className={styles.circadianMiniBar} aria-hidden>
-              <div className={styles.circadianNightSegment} style={{ width: `${nightPercent}%` }} />
-              <div className={styles.circadianDaySegment} style={{ width: `${dayPercent}%` }} />
-            </div>
-          </div>
+      {/* ── Story-First Latent Insights ────────────────────────────── */}
+      <div className={styles.storyRow}>
+        {/* Gece/Gündüz (Circadian) */}
+        <div className={styles.storyCard}>
+          <Moon size={16} className={styles.storyIcon} aria-hidden />
+          <p className={styles.storyText}>
+            {nightPercent > 60 
+              ? `Geceleri senin zamanındı. Dinlemelerinin büyük kısmı karanlık çöktüğünde (%${nightPercent}) gerçekleşti. Özellikle saat ${circadian.peakHour}:00 suları favorindi.`
+              : `Güneşin altındaydın. Gündüz ritmine ayak uydurdun (%${dayPercent}). En çok saat ${circadian.peakHour}:00 civarında dinledin.`}
+          </p>
         </div>
 
-        {/* Comet Flash Obsession */}
+        {/* Takıntı (Comet) */}
         {comet && (
-          <div className={styles.latentCard}>
-            <div className={styles.latentHeader}>
-              <Flame size={13} className={styles.latentIcon} aria-hidden />
-              <span>Comet · Ani Takıntı</span>
-            </div>
-            <div className={styles.latentContent}>
-              <span className={styles.latentPrimaryText} title={comet.title}>
-                {displayTrackTitle(comet.title)}
-              </span>
-              <span className={styles.latentSecondaryText}>
-                {comet.artist} · {comet.plays} dinleme {comet.spanDays ? `(${comet.spanDays} günde)` : ''}
-              </span>
-            </div>
+          <div className={styles.storyCard}>
+            <Flame size={16} className={styles.storyIcon} aria-hidden />
+            <p className={styles.storyText}>
+              Bazen bir şarkıya takılıp kalırsın. <strong>{displayTrackTitle(comet.title)}</strong> tam böyleydi. Sadece {comet.spanDays} gün içinde tam {comet.plays} kez başa sardın.
+            </p>
           </div>
         )}
 
-        {/* Pillar Enduring Anchor */}
+        {/* Omurga (Pillar) */}
         {pillar && (
-          <div className={styles.latentCard}>
-            <div className={styles.latentHeader}>
-              <Anchor size={13} className={styles.latentIcon} aria-hidden />
-              <span>Pillar · Yıllık Omurga</span>
-            </div>
-            <div className={styles.latentContent}>
-              <span className={styles.latentPrimaryText} title={pillar.title}>
-                {displayTrackTitle(pillar.title)}
-              </span>
-              <span className={styles.latentSecondaryText}>
-                {pillar.artist} · {pillar.plays} dinleme {pillar.activeMonths ? `(${pillar.activeMonths} ay aktif)` : ''}
-              </span>
-            </div>
+          <div className={styles.storyCard}>
+            <Anchor size={16} className={styles.storyIcon} aria-hidden />
+            <p className={styles.storyText}>
+              Yıl boyu seni terk etmeyen bir sığınak: <strong>{displayTrackTitle(pillar.title)}</strong>. {pillar.activeMonths} ay boyunca {pillar.plays} kez bu şarkıya döndün.
+            </p>
           </div>
         )}
       </div>

@@ -48,13 +48,13 @@ export function buildMicroMilestones(year: JourneyYear, peaks: JourneyPeaks): st
 
   // Yalnız GERÇEK rekorlar — ve rekorun anlamlı olması için alt taban.
   if (year.newArtistCount > 0 && year.newArtistCount === peaks.newArtists) {
-    out.push(`TÜM ZAMANLARIN KEŞİF REKORU · ${year.newArtistCount} YENİ SANATÇI`)
+    out.push(`En çok yeni ses keşfettiğin yıl (${year.newArtistCount} sanatçı)`)
   }
   if (year.playCount > 0 && year.playCount === peaks.plays) {
-    out.push(`EN YOĞUN YILIN`)
+    out.push(`Müzikle en iç içe olduğun yıl`)
   }
   if (year.genreVariety > 0 && year.genreVariety === peaks.variety && year.genreVariety >= 20) {
-    out.push(`EN ÇEŞİTLİ YILIN · ${year.genreVariety} TÜR`)
+    out.push(`En zengin müzikal paletin (${year.genreVariety} farklı tür)`)
   }
 
   // En fazla 2 rozet — üçü birden bir yıla düşerse ekran şişer.

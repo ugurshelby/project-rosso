@@ -82,6 +82,7 @@ export interface AlbumTrackItem {
   id: string
   number: number
   title: string
+  imageUrl?: string | null
   playCount: number
   minutes: number
   durationMs: number | null

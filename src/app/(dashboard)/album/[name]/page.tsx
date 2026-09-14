@@ -184,7 +184,7 @@ export default async function AlbumDetailPage({ params, searchParams }: PageProp
             <span className={styles.sectionEyebrow}>Parça Listesi</span>
             Kişisel Dinleme Geçmişi
           </h2>
-          <AlbumTracklistTable tracks={album.tracks} />
+          <AlbumTracklistTable tracks={album.tracks} albumImageUrl={album.imageUrl} />
         </>
       )}
 

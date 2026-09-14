@@ -481,7 +481,7 @@ export default function PreviewCatalogPage() {
               <span className={styles.sectionEyebrow}>Parça Listesi</span>
               Kişisel Dinleme Geçmişi
             </h2>
-            <AlbumTracklistTable tracks={mockAlbum.tracks} />
+            <AlbumTracklistTable tracks={mockAlbum.tracks} albumImageUrl={mockAlbum.imageUrl} />
           </div>
         )}
       </main>

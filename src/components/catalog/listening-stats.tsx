@@ -187,50 +187,65 @@ export function ListeningTimeline({ points }: TimelineProps) {
 
 export function AlbumTracklistTable({
   tracks,
+  albumImageUrl,
 }: {
   tracks: AlbumTrackItem[]
+  albumImageUrl?: string | null
 }) {
   if (!tracks || tracks.length === 0) return null
 
   return (
     <div className={styles.insetGroupContainer}>
       <div className={styles.trackList}>
-        {tracks.map((t) => (
-          <Link
-            href={`/track/${t.id}`}
-            className={styles.trackRow}
-            key={t.id}
-          >
-            <span className={styles.trackRank}>{String(t.number).padStart(2, '0')}</span>
-            <div
-              className={styles.trackThumb}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: 'rgba(255,255,255,0.06)',
-              }}
+        {tracks.map((t) => {
+          const cover = t.imageUrl || albumImageUrl
+          return (
+            <Link
+              href={`/track/${t.id}`}
+              className={styles.trackRow}
+              key={t.id}
             >
-              <Disc3 size={18} strokeWidth={1.5} />
-            </div>
-            <div className={styles.trackMetaCol}>
-              <span className={styles.trackName}>
-                {t.title}
-                {t.isTalisman && (
-                  <span className={styles.trackBadgeTalisman}>
-                    <Star size={10} fill="currentColor" /> Talisman
-                  </span>
-                )}
-              </span>
-              <span className={styles.trackSubDetails}>
-                {t.playCount > 0 ? `${NF.format(t.playCount)} plays` : 'Unplayed in Rosso'}
-              </span>
-            </div>
-            <div className={styles.trackPlaysCol}>
-              <span className={styles.trackPlays}>{t.durationFormatted}</span>
-            </div>
-          </Link>
-        ))}
+              <span className={styles.trackRank}>{String(t.number).padStart(2, '0')}</span>
+              {cover ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={cover}
+                  alt={t.title}
+                  className={styles.trackThumb}
+                  loading="lazy"
+                />
+              ) : (
+                <div
+                  className={styles.trackThumb}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'rgba(255,255,255,0.06)',
+                  }}
+                >
+                  <Disc3 size={18} strokeWidth={1.5} />
+                </div>
+              )}
+              <div className={styles.trackMetaCol}>
+                <span className={styles.trackName}>
+                  {t.title}
+                  {t.isTalisman && (
+                    <span className={styles.trackBadgeTalisman}>
+                      <Star size={10} fill="currentColor" /> Talisman
+                    </span>
+                  )}
+                </span>
+                <span className={styles.trackSubDetails}>
+                  {t.playCount > 0 ? `${NF.format(t.playCount)} plays` : 'Unplayed in Rosso'}
+                </span>
+              </div>
+              <div className={styles.trackPlaysCol}>
+                <span className={styles.trackPlays}>{t.durationFormatted}</span>
+              </div>
+            </Link>
+          )
+        })}
       </div>
     </div>
   )

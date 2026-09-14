@@ -78,7 +78,7 @@ export async function getHistoryTopTracks(
       p_sort: sort,
     })
     if (error || !data) return []
-    return (data as HistoryTopTrack[]).map((r) => ({
+    const rows = (data as HistoryTopTrack[]).map((r) => ({
       track_id: r.track_id ?? null,
       title: r.title ?? '',
       artist_name: r.artist_name ?? null,
@@ -87,6 +87,26 @@ export async function getHistoryTopTracks(
       play_count: Number(r.play_count),
       total_ms: Number(r.total_ms),
     }))
+
+    const missingIds = rows
+      .filter((r) => !r.image_url && r.track_id)
+      .map((r) => r.track_id as string)
+
+    if (missingIds.length > 0) {
+      const { data: trackImages } = await supabase
+        .from('tracks')
+        .select('id, image_url')
+        .in('id', missingIds)
+      if (trackImages && trackImages.length > 0) {
+        const map = new Map(trackImages.map((t) => [t.id, t.image_url]))
+        return rows.map((r) => ({
+          ...r,
+          image_url: r.image_url || (r.track_id ? map.get(r.track_id) ?? null : null),
+        }))
+      }
+    }
+
+    return rows
   } catch (err) {
     console.error('[history] getHistoryTopTracks başarısız:', err)
     return []
@@ -108,12 +128,32 @@ export async function getHistoryTopArtists(
       p_sort: sort,
     })
     if (error || !data) return []
-    return (data as HistoryTopArtist[]).map((r) => ({
+    const rows = (data as HistoryTopArtist[]).map((r) => ({
       artist_name: r.artist_name ?? '',
       image_url: r.image_url ?? null,
       play_count: Number(r.play_count),
       total_ms: Number(r.total_ms),
     }))
+
+    const missingNames = rows
+      .filter((r) => !r.image_url && r.artist_name)
+      .map((r) => r.artist_name.toLocaleLowerCase('tr'))
+
+    if (missingNames.length > 0) {
+      const { data: artistImages } = await supabase
+        .from('artists')
+        .select('name_normalized, image_url')
+        .in('name_normalized', missingNames)
+      if (artistImages && artistImages.length > 0) {
+        const map = new Map(artistImages.map((a) => [a.name_normalized, a.image_url]))
+        return rows.map((r) => ({
+          ...r,
+          image_url: r.image_url || map.get(r.artist_name.toLocaleLowerCase('tr')) || null,
+        }))
+      }
+    }
+
+    return rows
   } catch (err) {
     console.error('[history] getHistoryTopArtists başarısız:', err)
     return []

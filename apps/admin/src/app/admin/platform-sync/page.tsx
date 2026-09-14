@@ -4,16 +4,14 @@ import { getAdminStats } from '@/lib/admin/stats'
 export const dynamic = 'force-dynamic'
 
 const CRON_LABELS: Record<string, string> = {
-  spotifyRecentlyPlayed: 'Spotify — Recently played',
-  playlistRefresh: 'Spotify — Playlist refresh',
-  ytmusicLiked: 'YT Music — Liked videos',
-  ytmusicHistory: 'YT Music — Listening history',
+  spotifyRecentlyPlayed: 'Spotify — Recently Played Stream',
+  playlistRefresh: 'Spotify — Playlist Refresh / Sync',
 }
 
 const OUTCOME_LABELS: Record<string, string> = {
   success: 'Success',
   blocked: 'Blocked',
-  empty: 'No data',
+  empty: 'No new data',
   error: 'Error',
 }
 
@@ -27,7 +25,7 @@ const OUTCOME_COLOR: Record<string, string> = {
 const PLATFORM_LABELS: Record<string, string> = {
   spotify: 'Spotify',
   apple_music: 'Apple Music',
-  yt_music: 'YT Music',
+  yt_music: 'YouTube Music',
 }
 
 export default async function AdminPlatformSyncPage() {
@@ -47,22 +45,50 @@ export default async function AdminPlatformSyncPage() {
 
   return (
     <div style={{ maxWidth: '900px' }}>
-      <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px' }}>Platform sync</h1>
+      <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px' }}>Platform synchronization</h1>
       <p style={{ fontSize: '13px', color: 'var(--admin-text-dim)', marginBottom: '24px' }}>
-        Live status for Spotify recently-played, playlist refresh/CRUD, and YT Music
-        crons. If none are set up on Railway yet, every row below shows
-        &quot;Never ran&quot;.
+        Live state of Spotify listening history streaming, token lifecycle, playlist synchronization, and connected accounts.
       </p>
+
+      {/* Platform bağlantıları */}
+      <section style={{ marginBottom: '36px' }}>
+        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
+          Connected platform accounts (DB)
+        </h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>
+          {Object.entries(PLATFORM_LABELS).map(([platform, label]) => {
+            const bucket = connectionsByPlatform[platform] ?? { total: 0, active: 0 }
+            return (
+              <div
+                key={platform}
+                style={{
+                  border: '1px solid var(--admin-border)',
+                  borderRadius: '6px',
+                  padding: '14px 16px',
+                  backgroundColor: 'var(--admin-surface)',
+                }}
+              >
+                <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {label}
+                </div>
+                <div style={{ fontSize: '20px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                  {bucket.active} <span style={{ fontSize: '12px', fontWeight: 400, color: 'var(--admin-text-dim)' }}>active</span> / {bucket.total} <span style={{ fontSize: '12px', fontWeight: 400, color: 'var(--admin-text-dim)' }}>total</span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
 
       {/* Cron durumları */}
       <section style={{ marginBottom: '36px' }}>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Cron status (last run)
+          Core sync pipeline status
         </h2>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
           <thead>
             <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-              {['Cron', 'Status', 'Last run'].map((h) => (
+              {['Sync Pipeline', 'Status', 'Last Run'].map((h) => (
                 <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
               ))}
             </tr>
@@ -73,10 +99,10 @@ export default async function AdminPlatformSyncPage() {
                 const run = stats.platformSyncRuns[key]
                 return (
                   <tr key={key} style={{ borderBottom: '1px solid var(--admin-border)' }}>
-                    <td style={{ padding: '8px' }}>{label}</td>
+                    <td style={{ padding: '8px', fontWeight: 500 }}>{label}</td>
                     <td style={{ padding: '8px' }}>
                       {run ? (
-                        <span style={{ color: OUTCOME_COLOR[run.outcome] ?? 'var(--admin-text)' }}>
+                        <span style={{ color: OUTCOME_COLOR[run.outcome] ?? 'var(--admin-text)', fontWeight: 600 }}>
                           {OUTCOME_LABELS[run.outcome] ?? run.outcome}
                         </span>
                       ) : (
@@ -94,113 +120,62 @@ export default async function AdminPlatformSyncPage() {
         </table>
       </section>
 
-      {/* TÜM cron türleri — plan 00 admin görünürlüğü v2.
-          Yukarıdaki tablo SEÇKİ (5 platform senkronu); bu tablo tam envanter.
-          ⚠ Neden gerekli: panel 7 tür izliyordu, canlıda 22 tür var (ölçüldü
-          2026-08-06). Görünmeyenler arasında 7 paket cron'u, `recap_refresh`,
-          `match_batch`, `account_purge` vardı — biri ölse iz kalmazdı. */}
+      {/* TÜM cron türleri — plan 00 admin görünürlüğü v2 */}
       <section style={{ marginBottom: '36px' }}>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '4px' }}>
-          All cron types ({stats.cronDurumlari.length})
+          All recorded background jobs ({stats.cronDurumlari.length})
         </h2>
         <p style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Every type that ran in the last 14 days. Freshest first. If &quot;Last error&quot; is
-          filled, that type is failing in between — even if the last run succeeded.
+          Real pipeline execution history from <code>pipeline_runs</code> in the last 14 days. Sorted from newest to oldest.
         </p>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-          <thead>
-            <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-              {['Cron', 'Status', 'Last run', 'Last error'].map((h) => (
-                <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {stats.cronDurumlari.map((c) => (
-              <tr key={c.runType} style={{ borderBottom: '1px solid var(--admin-border)' }}>
-                <td style={{ padding: '8px', fontFamily: 'var(--font-geist-mono), monospace' }}>
-                  {c.runType}
-                </td>
-                <td style={{ padding: '8px' }}>
-                  <span style={{ color: OUTCOME_COLOR[c.outcome] ?? 'var(--admin-text)' }}>
-                    {OUTCOME_LABELS[c.outcome] ?? c.outcome}
-                  </span>
-                </td>
-                <td style={{ padding: '8px', color: 'var(--admin-text-dim)' }}>
-                  {/* Bayatlık saat olarak da yazılır: "3 gün önce" demek yerine
-                      sayıyı göstermek, beklenen tur aralığıyla karşılaştırmayı
-                      kolaylaştırır. */}
-                  {new Date(c.createdAt).toLocaleString('en-US')}
-                  {' · '}
-                  {c.saatOnce < 1
-                    ? '<1 sa'
-                    : c.saatOnce < 48
-                      ? `${Math.round(c.saatOnce)}h ago`
-                      : `${Math.round(c.saatOnce / 24)}d ago`}
-                </td>
-                <td
-                  style={{
-                    padding: '8px',
-                    color: c.sonHata ? 'var(--admin-error, #f87171)' : 'var(--admin-text-dim)',
-                    maxWidth: '280px',
-                    overflowWrap: 'anywhere',
-                  }}
-                >
-                  {c.sonHata ?? '—'}
-                </td>
+        {stats.cronDurumlari.length === 0 ? (
+          <div style={{ color: 'var(--admin-text-dim)', fontSize: '13px', padding: '16px', backgroundColor: 'var(--admin-surface)', borderRadius: '6px' }}>
+            No background job executions recorded in the last 14 days.
+          </div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <thead>
+              <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
+                {['Job Type', 'Outcome', 'Last Run', 'Last Error'].map((h) => (
+                  <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      {/* Platform bağlantıları */}
-      <section style={{ marginBottom: '36px' }}>
-        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Platform connections
-        </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-          {(['spotify', 'apple_music', 'yt_music'] as const).map((platform) => {
-            const bucket = connectionsByPlatform[platform] ?? { total: 0, active: 0 }
-            return (
-              <div
-                key={platform}
-                style={{
-                  border: '1px solid var(--admin-border)',
-                  borderRadius: '4px',
-                  padding: '10px 12px',
-                  backgroundColor: 'var(--admin-surface)',
-                }}
-              >
-                <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginBottom: '4px' }}>
-                  {PLATFORM_LABELS[platform]}
-                </div>
-                <div style={{ fontVariantNumeric: 'tabular-nums' }}>
-                  {bucket.active} aktif / {bucket.total} toplam
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* 🗑 "Otomatik Senkron Kuralları (sync_rules)" bölümü + nightly_sync
-          cron'u KALDIRILDI (2026-08-26) — Rosso saf Spotify olduğundan beri
-          işlevsizdi (kaynak=hedef=aynı playlist, fark her zaman boş). Detay:
-          worker/RAILWAY.md §6. Tablo duruyor, yalnız kod/UI kaldırıldı. */}
-
-      {/* Railway kurulum hatırlatması */}
-      <section>
-        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Railway setup (manual)
-        </h2>
-        <div style={{ fontSize: '13px', color: 'var(--admin-text-dim)', lineHeight: 1.6 }}>
-          4 of 7 worker services are platform-sync crons — none of them
-          are set up on Railway yet (see <code>worker/RAILWAY.md</code>). Suggested order
-          from the plan&apos;s risk ranking: Spotify recently-played →
-          playlist refresh → playlist CRUD (code, no separate cron) → YT Music likes →
-          YT Music history.
-        </div>
+            </thead>
+            <tbody>
+              {stats.cronDurumlari.map((c) => (
+                <tr key={c.runType} style={{ borderBottom: '1px solid var(--admin-border)' }}>
+                  <td style={{ padding: '8px', fontFamily: 'monospace', fontWeight: 500 }}>
+                    {c.runType}
+                  </td>
+                  <td style={{ padding: '8px' }}>
+                    <span style={{ color: OUTCOME_COLOR[c.outcome] ?? 'var(--admin-text)', fontWeight: 600 }}>
+                      {OUTCOME_LABELS[c.outcome] ?? c.outcome}
+                    </span>
+                  </td>
+                  <td style={{ padding: '8px', color: 'var(--admin-text-dim)' }}>
+                    {new Date(c.createdAt).toLocaleString('en-US')}
+                    {' · '}
+                    {c.saatOnce < 1
+                      ? '<1h ago'
+                      : c.saatOnce < 48
+                        ? `${Math.round(c.saatOnce)}h ago`
+                        : `${Math.round(c.saatOnce / 24)}d ago`}
+                  </td>
+                  <td
+                    style={{
+                      padding: '8px',
+                      color: c.sonHata ? 'var(--admin-err, #f87171)' : 'var(--admin-text-dim)',
+                      maxWidth: '280px',
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    {c.sonHata ?? '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
     </div>
   )

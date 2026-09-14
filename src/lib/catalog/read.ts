@@ -66,6 +66,7 @@ export interface ArtistTopTrack {
   title: string
   playCount: number
   minutes: number
+  imageUrl?: string | null
 }
 
 export interface ArtistAlbumItem {
@@ -311,14 +312,26 @@ export async function getArtistDetail(
   const activeMonths = Number(row.active_months ?? 0)
   const firstPlayed = row.first_played
 
-  // Get artist avatar if available from tracks
-  const { data: trkWithImg } = await supabase
-    .from('tracks')
+  // Get artist avatar: canonical artists table first, fallback to tracks
+  let artistImageUrl: string | null = null
+  const { data: artistImgRow } = await supabase
+    .from('artists')
     .select('image_url')
-    .contains('artists', [name])
-    .not('image_url', 'is', null)
-    .limit(1)
+    .eq('name_normalized', name.toLocaleLowerCase('tr'))
     .maybeSingle()
+
+  if (artistImgRow?.image_url) {
+    artistImageUrl = artistImgRow.image_url
+  } else {
+    const { data: trkWithImg } = await supabase
+      .from('tracks')
+      .select('image_url')
+      .contains('artists', [name])
+      .not('image_url', 'is', null)
+      .limit(1)
+      .maybeSingle()
+    artistImageUrl = trkWithImg?.image_url ?? null
+  }
 
   // Derive relationship archetype
   let archetype: ArtistRelationshipArchetype = 'casual_explorer'
@@ -345,7 +358,7 @@ export async function getArtistDetail(
   return {
     name: row.name,
     genres: row.genres ?? [],
-    imageUrl: trkWithImg?.image_url ?? null,
+    imageUrl: artistImageUrl,
     playCount,
     totalMinutes: Number(row.total_minutes ?? 0),
     trackCount: Number(row.track_count ?? 0),
@@ -369,56 +382,81 @@ export async function getArtistTopTracks(
     p_name: name,
     p_limit: limit,
   })
+
+  let list: ArtistTopTrack[] = []
   if (!error && data && data.length > 0) {
-    return data.map((r) => ({
+    list = data.map((r) => ({
       trackId: r.track_id,
       title: r.title,
       playCount: Number(r.play_count ?? 0),
       minutes: Number(r.minutes ?? 0),
     }))
-  }
+  } else {
+    // Fallback if RPC returned empty (e.g. featured/secondary artist)
+    try {
+      const { data: tracks } = await supabase
+        .from('tracks')
+        .select('id, title, image_url')
+        .contains('artists', [name])
+        .limit(50)
 
-  // Fallback if RPC returned empty (e.g. featured/secondary artist)
-  try {
-    const { data: tracks } = await supabase
-      .from('tracks')
-      .select('id, title')
-      .contains('artists', [name])
-      .limit(50)
+      if (tracks && tracks.length > 0) {
+        const trackIds = tracks.map((t) => t.id)
+        const { data: plays } = await supabase
+          .from('play_events')
+          .select('track_id, ms_played')
+          .eq('user_id', userId)
+          .in('track_id', trackIds)
 
-    if (!tracks || tracks.length === 0) return []
+        const map = new Map<string, { count: number; ms: number }>()
+        for (const p of plays ?? []) {
+          const cur = map.get(p.track_id) ?? { count: 0, ms: 0 }
+          cur.count++
+          cur.ms += p.ms_played || 0
+          map.set(p.track_id, cur)
+        }
 
-    const trackIds = tracks.map((t) => t.id)
-    const { data: plays } = await supabase
-      .from('play_events')
-      .select('track_id, ms_played')
-      .eq('user_id', userId)
-      .in('track_id', trackIds)
-
-    const map = new Map<string, { count: number; ms: number }>()
-    for (const p of plays ?? []) {
-      const cur = map.get(p.track_id) ?? { count: 0, ms: 0 }
-      cur.count++
-      cur.ms += p.ms_played || 0
-      map.set(p.track_id, cur)
-    }
-
-    const res: ArtistTopTrack[] = []
-    for (const t of tracks) {
-      const st = map.get(t.id)
-      if (st && st.count > 0) {
-        res.push({
-          trackId: t.id,
-          title: t.title,
-          playCount: st.count,
-          minutes: Math.round(st.ms / 60000),
-        })
+        const res: ArtistTopTrack[] = []
+        for (const t of tracks) {
+          const st = map.get(t.id)
+          if (st && st.count > 0) {
+            res.push({
+              trackId: t.id,
+              title: t.title,
+              playCount: st.count,
+              minutes: Math.round(st.ms / 60000),
+              imageUrl: t.image_url ?? null,
+            })
+          }
+        }
+        list = res.sort((a, b) => b.playCount - a.playCount).slice(0, limit)
       }
+    } catch {
+      list = []
     }
-    return res.sort((a, b) => b.playCount - a.playCount).slice(0, limit)
-  } catch {
-    return []
   }
+
+  // Batch-fetch image_url for RPC tracks if missing
+  const missingIds = list.filter((t) => !t.imageUrl && t.trackId).map((t) => t.trackId)
+  if (missingIds.length > 0) {
+    try {
+      const { data: trkImgs } = await supabase
+        .from('tracks')
+        .select('id, image_url')
+        .in('id', missingIds)
+      if (trkImgs && trkImgs.length > 0) {
+        const imgMap = new Map(trkImgs.map((t) => [t.id, t.image_url]))
+        return list.map((t) => ({
+          ...t,
+          imageUrl: t.imageUrl || imgMap.get(t.trackId) || null,
+        }))
+      }
+    } catch {
+      // non-blocking
+    }
+  }
+
+  return list
 }
 
 export async function getArtistAlbums(

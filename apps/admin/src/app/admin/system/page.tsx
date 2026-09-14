@@ -8,6 +8,11 @@ import {
   CRON_STATE_LABEL,
   type CronWatchSummary,
 } from '@/lib/admin/cron-watch'
+import {
+  getWorkerHealth,
+  WORKER_STATE_COLOR,
+  WORKER_STATE_LABEL,
+} from '@/lib/admin/worker-health'
 import { CooldownDeleteButton } from './cooldown-delete-button'
 
 /** "3 saat önce" — mutlak zaman yanında tazelik hissi. */
@@ -74,11 +79,12 @@ function SectionError({ message }: { message: string }) {
 export default async function AdminSystemPage() {
   const client = await createServiceClient()
 
-  const [statsRes, logsRes, coverageRes, cron] = await Promise.all([
+  const [statsRes, logsRes, coverageRes, cron, workerHealthRes] = await Promise.all([
     settle(getAdminStats(client), 'Stats'),
     settle(getSystemLogsSummary(client, { windowDays: 7 }), 'Error stream'),
     settle(getImportCoverage(client), 'Import coverage'),
     settle(getCronWatch(client, { windowDays: 7 }), 'Cron watch'),
+    settle(getWorkerHealth(), 'Worker health'),
   ])
 
   /*
@@ -358,20 +364,48 @@ export default async function AdminSystemPage() {
         )}
       </section>
 
-      {/* Railway kısayolları */}
+      {/* Service & Worker Diagnostics */}
       <section>
-        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>Railway</h2>
-        <div style={{ fontSize: '13px', color: 'var(--admin-text-dim)' }}>
-          Railway dashboard:{' '}
-          <a
-            href="https://railway.app/dashboard"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ color: 'var(--admin-accent)' }}
+        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>Worker & Service Health</h2>
+        {workerHealthRes.data && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              padding: '14px 16px',
+              borderLeft: `3px solid ${WORKER_STATE_COLOR[workerHealthRes.data.state]}`,
+              backgroundColor: 'var(--admin-surface)',
+              borderRadius: '6px',
+              fontSize: '13px',
+            }}
           >
-            railway.app/dashboard ↗
-          </a>
-        </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  color: WORKER_STATE_COLOR[workerHealthRes.data.state],
+                  border: `1px solid ${WORKER_STATE_COLOR[workerHealthRes.data.state]}`,
+                  borderRadius: '2px',
+                  padding: '2px 6px',
+                }}
+              >
+                {WORKER_STATE_LABEL[workerHealthRes.data.state]}
+              </span>
+              <span style={{ color: 'var(--admin-text)' }}>
+                {workerHealthRes.data.reason}
+              </span>
+            </div>
+            {workerHealthRes.data.latencyMs !== null && (
+              <span style={{ fontSize: '12px', fontFamily: 'monospace', color: 'var(--admin-text-dim)' }}>
+                {workerHealthRes.data.latencyMs}ms
+              </span>
+            )}
+          </div>
+        )}
       </section>
     </div>
   )

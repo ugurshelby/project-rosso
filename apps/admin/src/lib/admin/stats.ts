@@ -117,6 +117,9 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
   // tutulmasa da, filtre + geniş limit her izlenenin son kaydını garanti eder).
   const TRACKED_RUN_TYPES = [
     'export', 'enrichment', 'spotify_recently_played', 'playlist_refresh',
+    'isrc_backfill', 'recap_refresh', 'taste_refresh', 'journey_pkg',
+    'taste_pkg', 'pattern_pkg', 'stats_pkg', 'period_pkg', 'mood_pkg',
+    'auto_playlist', 'account_purge',
     'ytmusic_liked', 'ytmusic_history',
   ]
   const runsResult = await client
@@ -124,7 +127,7 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
     .select('run_type, outcome, created_at')
     .in('run_type', TRACKED_RUN_TYPES)
     .order('created_at', { ascending: false })
-    .limit(400)
+    .limit(500)
   const runList = (runsResult.data ?? []) as Array<{ run_type: string; outcome: string; created_at: string }>
   // runList created_at DESC sıralı → her run_type için ilk bulunan = en son kayıt.
   const lastExportRun = runList.find((r) => r.run_type === 'export') ?? null

@@ -7,6 +7,7 @@ import {
   Button,
   CinematicCard,
   EmptyState,
+  PressableScale,
   RowPressable,
   Screen,
   SectionHeader,
@@ -456,7 +457,7 @@ const PersonCard = React.memo(function PersonCard({
   affinityPct,
   sharedRare,
   meta,
-  requested = false,
+  requested,
   busy,
   onRequest,
   onPass,
@@ -480,71 +481,75 @@ const PersonCard = React.memo(function PersonCard({
   onPass: () => void
 }) {
   return (
-    <CinematicCard style={styles.personCard}>
-      <View style={styles.personHead}>
-        <UserAvatar url={avatarUrl} name={name} size={48} />
-        <View style={styles.personIdentity}>
-          <Text variant="body" style={styles.personName} numberOfLines={1}>
-            {name}
-            {age ? <Text variant="body" color={colors.textTertiary}>{`  ${age}`}</Text> : null}
-          </Text>
-          {username ? (
-            <Text variant="eyebrow" numberOfLines={1}>
-              @{username}
+    <PressableScale weight="card" haptic="selection">
+      <CinematicCard style={styles.personCard}>
+        <View style={styles.personHead}>
+          <UserAvatar url={avatarUrl} name={name} size={50} />
+          <View style={styles.personIdentity}>
+            <Text variant="body" style={styles.personName} numberOfLines={1}>
+              {name}
+              {age ? <Text variant="body" color={colors.textTertiary}>{`  ${age}`}</Text> : null}
             </Text>
-          ) : null}
-        </View>
-        {/* Yüzde: istatistik → accent ALMAZ.
-            ⚠ null ise blok hiç basılmaz — "0" göstermek yalan olurdu. */}
-        {affinityPct != null ? (
-          <View style={styles.affinity}>
-            <Text variant="num" style={styles.affinityValue}>
-              {affinityPct}
-            </Text>
-            <Text variant="eyebrow">% uyum</Text>
+            {username ? (
+              <Text variant="eyebrow" color={colors.textTertiary} numberOfLines={1}>
+                @{username}
+              </Text>
+            ) : null}
           </View>
-        ) : null}
-      </View>
-
-      {bio ? (
-        <Text variant="body" color={colors.textSecondary} numberOfLines={2} style={styles.personBio}>
-          {bio}
-        </Text>
-      ) : null}
-
-      <Text variant="eyebrow" style={styles.personMeta}>
-        {meta}
-      </Text>
-
-      {sharedRare.length > 0 ? (
-        <View style={styles.chips}>
-          {sharedRare.slice(0, 3).map((r) => (
-            <View key={r} style={styles.chip}>
-              <Text variant="eyebrow" color={colors.textSecondary}>
-                {r}
+          {/* Yüzde: istatistik → accent almaz.
+              ⚠ null ise blok hiç basılmaz — "0" göstermek yalan olurdu. */}
+          {affinityPct != null ? (
+            <View style={styles.affinity}>
+              <Text variant="num" style={styles.affinityBigValue}>
+                {affinityPct}%
+              </Text>
+              <Text variant="eyebrow" color={colors.textTertiary}>
+                match
               </Text>
             </View>
-          ))}
+          ) : null}
         </View>
-      ) : null}
 
-      {/* Aksiyonlar — başparmak bölgesi (§6.2) */}
-      <View style={styles.actions}>
-        {requested ? (
-          <View style={styles.requestedBadge}>
-            <Ionicons name="checkmark" size={15} color={colors.textSecondary} />
-            <Text variant="label" color={colors.textSecondary}>
-              Request sent
-            </Text>
+        {bio ? (
+          <Text variant="body" color={colors.textSecondary} numberOfLines={2} style={styles.personBio}>
+            {bio}
+          </Text>
+        ) : null}
+
+        <Text variant="eyebrow" color={colors.textTertiary} style={styles.personMeta}>
+          {meta}
+        </Text>
+
+        {sharedRare.length > 0 ? (
+          <View style={styles.chips}>
+            {sharedRare.slice(0, 3).map((r) => (
+              <View key={r} style={styles.chip}>
+                <Text variant="eyebrow" color={colors.textSecondary}>
+                  {r}
+                </Text>
+              </View>
+            ))}
           </View>
-        ) : (
-          <>
-            <Button label="Say hello" onPress={onRequest} disabled={busy} style={styles.actionPrimary} />
-            <Button label="Pass" variant="ghost" onPress={onPass} disabled={busy} />
-          </>
-        )}
-      </View>
-    </CinematicCard>
+        ) : null}
+
+        {/* Aksiyonlar — başparmak bölgesi (§6.2) */}
+        <View style={styles.actions}>
+          {requested ? (
+            <View style={styles.requestedBadge}>
+              <Ionicons name="checkmark-circle" size={18} color={colors.accent} />
+              <Text variant="label" color={colors.textSecondary}>
+                Request sent
+              </Text>
+            </View>
+          ) : (
+            <>
+              <Button label="Say hello" onPress={onRequest} disabled={busy} style={styles.actionPrimary} />
+              <Button label="Pass" variant="ghost" onPress={onPass} disabled={busy} style={styles.passBtn} />
+            </>
+          )}
+        </View>
+      </CinematicCard>
+    </PressableScale>
   )
 })
 
@@ -578,42 +583,44 @@ const RequestCard = React.memo(function RequestCard({
   onReject: () => void
 }) {
   return (
-    <CinematicCard style={styles.personCard}>
-      <View style={styles.personHead}>
-        <UserAvatar url={avatarUrl} name={name} size={44} />
-        <View style={styles.personIdentity}>
-          <Text variant="body" style={styles.personName} numberOfLines={1}>
-            {name}
-            {age ? <Text variant="body" color={colors.textTertiary}>{`, ${age}`}</Text> : null}
-          </Text>
-          <Text variant="eyebrow">{formatRelativeTime(time) ?? ''}</Text>
-        </View>
-        {typeof affinityPct === 'number' ? (
-          <View style={styles.affinityChip}>
-            <Text variant="eyebrow" color={colors.accent}>
-              %{affinityPct}
+    <PressableScale weight="card" haptic="selection">
+      <CinematicCard style={styles.personCard}>
+        <View style={styles.personHead}>
+          <UserAvatar url={avatarUrl} name={name} size={48} />
+          <View style={styles.personIdentity}>
+            <Text variant="body" style={styles.personName} numberOfLines={1}>
+              {name}
+              {age ? <Text variant="body" color={colors.textTertiary}>{`, ${age}`}</Text> : null}
             </Text>
+            <Text variant="eyebrow">{formatRelativeTime(time) ?? ''}</Text>
           </View>
+          {typeof affinityPct === 'number' ? (
+            <View style={styles.affinity}>
+              <Text variant="num" style={styles.affinityBigValue}>
+                %{affinityPct}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        {meta ? (
+          <Text variant="eyebrow" style={styles.personMeta}>
+            {meta}
+          </Text>
         ) : null}
-      </View>
 
-      {meta ? (
-        <Text variant="eyebrow" style={styles.personMeta}>
-          {meta}
-        </Text>
-      ) : null}
+        {body ? (
+          <Text variant="body" color={colors.textSecondary} numberOfLines={3} style={styles.personBio}>
+            {body}
+          </Text>
+        ) : null}
 
-      {body ? (
-        <Text variant="body" color={colors.textSecondary} numberOfLines={3} style={styles.personBio}>
-          {body}
-        </Text>
-      ) : null}
-
-      <View style={styles.actions}>
-        <Button label="Accept" onPress={onAccept} disabled={busy} style={styles.actionPrimary} />
-        <Button label="Decline" variant="ghost" onPress={onReject} disabled={busy} />
-      </View>
-    </CinematicCard>
+        <View style={styles.actions}>
+          <Button label="Accept" onPress={onAccept} disabled={busy} style={styles.actionPrimary} />
+          <Button label="Decline" variant="ghost" onPress={onReject} disabled={busy} style={styles.passBtn} />
+        </View>
+      </CinematicCard>
+    </PressableScale>
   )
 })
 
@@ -670,29 +677,35 @@ const styles = StyleSheet.create({
   personBio: { marginTop: space[1] },
   personMeta: { marginTop: space[1] },
 
-  /** §4: uyum yüzdesi bir İSTATİSTİK — accent almaz. */
-  affinity: { alignItems: 'flex-end' },
-  affinityValue: { fontSize: 22 },
+  /** §4: uyum yüzdesi — Bebas Neue büyük ve tabular (§5) */
+  affinity: { alignItems: 'flex-end', justifyContent: 'center' },
+  affinityBigValue: { fontSize: 28, lineHeight: 30, fontVariant: ['tabular-nums'] },
   affinityChip: {
     paddingHorizontal: space[2],
     paddingVertical: 2,
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[2] },
   chip: {
     paddingHorizontal: space[3],
-    paddingVertical: space[1],
+    paddingVertical: 5,
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
   },
 
   actions: { flexDirection: 'row', gap: space[2], marginTop: space[3] },
-  actionPrimary: { flex: 1 },
+  actionPrimary: { flex: 1, borderRadius: radius.md },
+  passBtn: {
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    backgroundColor: 'transparent',
+  },
   requestedBadge: {
     flexDirection: 'row',
     alignItems: 'center',

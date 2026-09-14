@@ -42,6 +42,10 @@ export function JourneyYearSection({
   const microMilestones = buildMicroMilestones(year, peaks)
   const topShare = year.genreBreakdown[0]?.share ?? 1
 
+  const milestoneHeadline = year.isBreakpoint
+    ? 'THE BREAKPOINT'
+    : eraLabel || (year.dominantShare >= 0.4 && year.genreLabel ? `${year.genreLabel.toUpperCase()} ERA` : '')
+
   const podiumCovers =
     covers.length >= 3
       ? ([covers[0], covers[1], covers[2]] as [JourneyCover, JourneyCover, JourneyCover])
@@ -50,22 +54,44 @@ export function JourneyYearSection({
   return (
     <View style={styles.block} onLayout={onLayout}>
       <View style={styles.yearCover}>
-        <View style={styles.yearHead}>
-          <Text variant="num" style={styles.yearNum}>{year.year}</Text>
-          {eraLabel ? (
-            <Text variant="eyebrow" color={accentColor} style={styles.eraChapter}>
-              {formatEraChapter(eraLabel)}
-            </Text>
-          ) : null}
+        {/* Büyük Tipografik Manşet — Bodoni Moda İtalik + Barlow SC Manşet */}
+        <View style={styles.yearHeroRow}>
+          <Text style={styles.yearSerifItalic}>{year.year}</Text>
+          <View style={styles.headlineStack}>
+            {milestoneHeadline ? (
+              <Text
+                style={[styles.milestoneHeadline, { color: accentColor }]}
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
+                {milestoneHeadline}
+              </Text>
+            ) : null}
+            {eraLabel && eraLabel !== milestoneHeadline ? (
+              <Text variant="eyebrow" color={colors.textTertiary} style={styles.eraChapter}>
+                {formatEraChapter(eraLabel)}
+              </Text>
+            ) : null}
+          </View>
         </View>
 
-        {(year.isBreakpoint || microMilestones.length > 0) && (
+        {/* Kırılma Yılı Tektonik Geçiş Işığı */}
+        {year.isBreakpoint ? (
+          <View style={[styles.tectonicBanner, { borderColor: `${accentColor}60` }]}>
+            <View style={[styles.tectonicDot, { backgroundColor: accentColor }]} />
+            <Text variant="eyebrow" color="#FFFFFF" style={styles.tectonicText}>
+              TECTONIC SHIFT · MUSICAL BREAKPOINT
+            </Text>
+          </View>
+        ) : null}
+
+        {microMilestones.length > 0 && (
           <View style={styles.milestones}>
-            {year.isBreakpoint ? (
-              <Text variant="eyebrow" color={accentColor}>Breakpoint year</Text>
-            ) : null}
             {microMilestones.map((m) => (
-              <Text key={m} variant="label" color={colors.textTertiary}>{m}</Text>
+              <Text key={m} variant="label" color={colors.textTertiary}>
+                {m}
+              </Text>
             ))}
           </View>
         )}
@@ -75,10 +101,6 @@ export function JourneyYearSection({
         {/* Tür hero */}
         <View style={styles.cell}>
           <Text variant="eyebrow" color={colors.textTertiary}>Genres you played</Text>
-          {/* ⚠ §19.6 denetim boşluğu (2026-08-09 gözden geçirme): bu stil
-              28px — kural "≥28px zorunlu koruma" diyor — ama `variant="heading"`
-              otomatik ölçeklenen üçlüye (display/title/num) girmiyordu. Uzun
-              tür adları 360px'te kırpılırdı. Ölçekleme açıkça verildi. */}
           <Text
             variant="heading"
             style={styles.genreHero}
@@ -180,27 +202,76 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
     paddingVertical: space[6],
   },
-  yearCover: { marginBottom: space[4] },
-  yearHead: { gap: space[1] },
-  yearNum: {
-    fontFamily: fontFamily.analytics, fontSize: 48, lineHeight: 52, letterSpacing: -1 },
-  eraChapter: { letterSpacing: 1.2 },
-  milestones: { marginTop: space[2], gap: space[1] },
+  yearCover: { marginBottom: space[4], gap: space[2] },
+  yearHeroRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: space[3],
+    flexWrap: 'wrap',
+  },
+  yearSerifItalic: {
+    fontFamily: fontFamily.serifBoldItalic,
+    fontSize: 54,
+    lineHeight: 58,
+    color: '#FFFFFF',
+    letterSpacing: -1,
+  },
+  headlineStack: {
+    flex: 1,
+    minWidth: 160,
+    justifyContent: 'center',
+    gap: 2,
+  },
+  milestoneHeadline: {
+    fontFamily: fontFamily.socialBold,
+    fontSize: 22,
+    lineHeight: 26,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  eraChapter: {
+    letterSpacing: 1.2,
+    fontSize: 10,
+    textTransform: 'uppercase',
+  },
+  tectonicBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    paddingHorizontal: space[3],
+    paddingVertical: 6,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    marginTop: space[1],
+    alignSelf: 'flex-start',
+  },
+  tectonicDot: {
+    width: 6,
+    height: 6,
+    borderRadius: radius.full,
+  },
+  tectonicText: {
+    fontSize: 10,
+    letterSpacing: 1.2,
+    fontWeight: '700',
+  },
+  milestones: { marginTop: space[1], gap: space[1] },
   bento: { gap: space[3] },
   cell: {
     padding: space[4],
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    backgroundColor: colors.bgElevated,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(22, 20, 31, 0.72)',
     gap: space[2],
   },
   cellMosaic: {
     padding: space[4],
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    backgroundColor: colors.bgElevated,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(22, 20, 31, 0.72)',
     gap: space[2],
   },
   genreHero: {
@@ -212,7 +283,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 8,
     borderRadius: radius.full,
-    backgroundColor: colors.border,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     overflow: 'hidden',
   },
   barFill: { height: 8, borderRadius: radius.full },

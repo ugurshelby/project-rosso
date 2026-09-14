@@ -6,9 +6,12 @@ import { podiumTitleLineClamp } from '@/lib/journey-immersive-scroll'
 import { displayTrackTitle } from '@/lib/journey-display-title'
 import type { JourneyCover } from '@/lib/journey-types'
 import { colors, radius, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 /**
- * Top-3 podyum — #1 merkez kahraman (I-FAZ 1 kuralları).
+ * Hiyerarşik Kapak Konstelasyonu (That Year's Faces) — recap-journey-design.md §10.2.
+ * 1. Parça (Apex) önde ve büyük (1:1 squircle, 1px ışık kenarı, ortam ışıması).
+ * 2. ve 3. parçalar arkada asimetrik basamaklanır.
  */
 export function JourneyPodium({
   covers,
@@ -20,32 +23,36 @@ export function JourneyPodium({
   const { width: windowWidth } = useWindowDimensions()
   const [first, second, third] = covers
 
-  // Account for parent horizontal paddings (block space[5]=20, cellMosaic space[5]=20 -> 80 total)
-  const availableWidth = Math.max(250, windowWidth - 88)
-  const sideSize = Math.max(68, Math.min(84, Math.floor(availableWidth * 0.28)))
-  const centerSize = Math.max(94, Math.min(114, Math.floor(availableWidth * 0.38)))
+  const availableWidth = Math.max(260, windowWidth - 72)
+  const sideSize = Math.max(72, Math.min(84, Math.floor(availableWidth * 0.25)))
+  const apexSize = Math.max(118, Math.min(134, Math.floor(availableWidth * 0.40)))
 
   return (
-    <View style={styles.podium} accessibilityLabel="The year’s three most played songs">
+    <View style={styles.constellation} accessibilityLabel="That year's top tracks constellation">
+      {/* 2. Parça — Sol basamak */}
       <PodiumSlot
         rank={2}
         cover={second}
         size={sideSize}
-        side
+        side="left"
         accentColor={accentColor}
       />
+
+      {/* 1. Parça (Apex) — Merkez Kahraman */}
       <PodiumSlot
         rank={1}
         cover={first}
-        size={centerSize}
-        center
+        size={apexSize}
+        isApex
         accentColor={accentColor}
       />
+
+      {/* 3. Parça — Sağ basamak (Asimetrik) */}
       <PodiumSlot
         rank={3}
         cover={third}
         size={sideSize}
-        side
+        side="right"
         accentColor={accentColor}
       />
     </View>
@@ -56,25 +63,43 @@ function PodiumSlot({
   rank,
   cover,
   size,
-  center,
+  isApex,
   side,
   accentColor,
 }: {
   rank: number
   cover: JourneyCover
   size: number
-  center?: boolean
-  side?: boolean
+  isApex?: boolean
+  side?: 'left' | 'right'
   accentColor: string
 }) {
   const titleClamp = podiumTitleLineClamp()
   const title = displayTrackTitle(cover.title)
+
   return (
-    <View style={[styles.slot, side && styles.slotSide, center && styles.slotCenter, { minWidth: titleClamp.minWidth }]}>
+    <View
+      style={[
+        styles.slot,
+        side === 'left' && styles.slotLeft,
+        side === 'right' && styles.slotRight,
+        isApex && styles.slotApex,
+        { minWidth: titleClamp.minWidth },
+      ]}
+    >
       <View
         style={[
-          styles.artWrap,
-          center && { shadowColor: accentColor, ...styles.artGlow },
+          styles.artFrame,
+          { width: size, height: size },
+          isApex
+            ? [
+                styles.artApexFrame,
+                {
+                  shadowColor: accentColor,
+                  borderColor: 'rgba(255, 255, 255, 0.25)',
+                },
+              ]
+            : styles.artSideFrame,
         ]}
       >
         <CoverArt
@@ -83,20 +108,45 @@ function PodiumSlot({
           title={cover.title}
           subtitle={cover.artist}
           size={size}
-          radius={radius.md}
+          radius={isApex ? radius.lg : radius.md}
         />
-        <View style={[styles.rankBadge, center && styles.rankBadgeCenter]}>
-          <Text variant="eyebrow" color={colors.textPrimary}>#{rank}</Text>
+
+        {/* 1px Üst Işık Kenarı (Apex için) */}
+        {isApex ? <View style={styles.apexLightRim} /> : null}
+
+        {/* Sıralama Rozeti */}
+        <View
+          style={[
+            styles.rankBadge,
+            isApex
+              ? [styles.rankBadgeApex, { backgroundColor: accentColor }]
+              : styles.rankBadgeSide,
+          ]}
+        >
+          <Text
+            variant="eyebrow"
+            color={isApex ? '#FFFFFF' : colors.textPrimary}
+            style={isApex ? styles.rankTextApex : styles.rankTextSide}
+          >
+            #{rank}
+          </Text>
         </View>
       </View>
+
       <Text
-        variant={center ? 'heading' : 'label'}
+        variant={isApex ? 'heading' : 'label'}
         numberOfLines={titleClamp.numberOfLines}
-        style={[styles.title, center && styles.titleCenter]}
+        style={[styles.trackTitle, isApex && styles.titleApex]}
       >
         {title}
       </Text>
-      <Text variant="eyebrow" color={colors.textTertiary} numberOfLines={1}>
+
+      <Text
+        variant="eyebrow"
+        color={colors.textTertiary}
+        numberOfLines={1}
+        style={styles.artistName}
+      >
         {cover.artist}
       </Text>
     </View>
@@ -104,13 +154,13 @@ function PodiumSlot({
 }
 
 const styles = StyleSheet.create({
-  podium: {
+  constellation: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'center',
     gap: space[2],
-    marginTop: space[3],
-    paddingBottom: space[4], // Compensates for translateY: 12 on side slots
+    marginTop: space[4],
+    paddingBottom: space[3],
   },
   slot: {
     flex: 1,
@@ -118,20 +168,46 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: space[2],
   },
-  slotSide: {
-    transform: [{ translateY: 12 }],
+  slotLeft: {
+    transform: [{ translateY: 14 }],
+    zIndex: 1,
+    opacity: 0.9,
   },
-  slotCenter: {
-    flex: 1.18,
+  slotRight: {
+    transform: [{ translateY: 22 }], // Asimetrik basamaklama
+    zIndex: 2,
+    opacity: 0.88,
   },
-  artWrap: {
+  slotApex: {
+    flex: 1.25,
+    zIndex: 5,
+  },
+  artFrame: {
     position: 'relative',
+    borderRadius: radius.md,
+    overflow: 'hidden',
   },
-  artGlow: {
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
-    elevation: 8,
+  artApexFrame: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  artSideFrame: {
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  apexLightRim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+    zIndex: 3,
   },
   rankBadge: {
     position: 'absolute',
@@ -140,19 +216,38 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[2],
     paddingVertical: 2,
     borderRadius: radius.sm,
-    backgroundColor: colors.scrim,
+    zIndex: 4,
   },
-  rankBadgeCenter: {
-    backgroundColor: colors.accentSubtle,
+  rankBadgeApex: {
+    paddingHorizontal: space[2] + 2,
+    paddingVertical: 3,
+    borderRadius: radius.md,
   },
-  title: {
+  rankBadgeSide: {
+    backgroundColor: 'rgba(10, 9, 16, 0.75)',
+  },
+  rankTextApex: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  rankTextSide: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  trackTitle: {
     textAlign: 'center',
     lineHeight: 18,
+    marginTop: 2,
   },
-  titleCenter: {
+  titleApex: {
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: '700',
+    fontFamily: fontFamily.socialBold,
+  },
+  artistName: {
+    textAlign: 'center',
+    fontSize: 11,
   },
 })
 

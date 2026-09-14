@@ -24,7 +24,7 @@ import { CoverArt } from '@/components/cover-art'
 import { useAlbumDetail } from '@/lib/catalog'
 import { formatNumber } from '@/lib/format'
 import type { SharedDetailParams } from '@/navigation/shared-routes'
-import { colors, space } from '@/theme/tokens'
+import { colors, radius, space } from '@/theme/tokens'
 
 type Props = NativeStackScreenProps<SharedDetailParams, 'AlbumDetail'>
 
@@ -81,17 +81,32 @@ export function AlbumDetailScreen({ route }: Props) {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View style={styles.hero}>
-            <CoverArt url={a.imageUrl} title={a.name} subtitle={a.artistName} size={148} />
+            <View style={styles.coverWrapper}>
+              <CoverArt
+                url={a.imageUrl}
+                title={a.name}
+                subtitle={a.artistName}
+                size={156}
+                radius={24}
+              />
+            </View>
             <Text variant="eyebrow" style={{ marginTop: space[5] }}>
               ALBUM
             </Text>
             {/* `title` varyantı §19.6 gereği kendiliğinden ölçekleniyor;
                 iki satıra izin veriyoruz çünkü albüm adları uzun olabilir. */}
-            <Text variant="title" style={{ marginTop: space[1] }} numberOfLines={2}>
+            <Text variant="title" style={{ marginTop: space[1], textAlign: 'center' }} numberOfLines={2}>
               {a.name}
             </Text>
             {a.artistName ? (
-              <Text variant="body" color={colors.textSecondary} style={{ marginTop: space[1] }}>
+              <Text
+                variant="body"
+                color={colors.accent}
+                style={{ marginTop: space[1] }}
+                onPress={() => navigation.navigate('ArtistDetail', { artistName: a.artistName! })}
+                accessibilityRole="link"
+                accessibilityHint="Open artist details"
+              >
                 {a.artistName}
               </Text>
             ) : null}
@@ -107,14 +122,15 @@ export function AlbumDetailScreen({ route }: Props) {
             </Text>
 
             {a.genres.length > 0 ? (
-              <Text
-                variant="label"
-                color={colors.textTertiary}
-                style={{ marginTop: space[2] }}
-                numberOfLines={2}
-              >
-                {a.genres.join(' · ')}
-              </Text>
+              <View style={styles.genreRow}>
+                {a.genres.map((g) => (
+                  <View key={g} style={styles.genreChip}>
+                    <Text variant="label" color={colors.textSecondary} style={{ fontSize: 12 }}>
+                      {g}
+                    </Text>
+                  </View>
+                ))}
+              </View>
             ) : null}
           </View>
         }
@@ -142,4 +158,30 @@ export function AlbumDetailScreen({ route }: Props) {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: space[5], paddingBottom: space[16] },
   hero: { alignItems: 'center', paddingTop: space[6], paddingBottom: space[8] },
+  coverWrapper: {
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    padding: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.5,
+    shadowRadius: 24,
+    elevation: 8,
+  },
+  genreRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: space[2],
+    marginTop: space[3],
+  },
+  genreChip: {
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    paddingHorizontal: space[3],
+    paddingVertical: space[1],
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
 })

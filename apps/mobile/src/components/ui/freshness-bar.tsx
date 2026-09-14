@@ -129,9 +129,9 @@ const styles = StyleSheet.create({
     gap: space[2],
     minHeight: sizing.touchTarget,
     paddingHorizontal: space[3],
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
   },
   /** Pasif: soluk ama GÖRÜNÜR — gizlemek "özellik yok" sanılırdı (§10). */
   buttonDisabled: { opacity: 0.45 },
-  pressed: { opacity: 0.72 },
+  pressed: { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
 })

@@ -67,6 +67,8 @@ export function useRecentPlays(limit = 5) {
   })
 }
 
+import type { HourlyPoint } from './chart-scale'
+
 // ── Şarkı detayı ───────────────────────────────────────────────────────────
 
 export interface TrackDetail {
@@ -81,6 +83,8 @@ export interface TrackDetail {
   playCount: number
   firstPlayedAt: string | null
   lastPlayedAt: string | null
+  hourlyPoints: HourlyPoint[]
+  albumTracks: Array<{ trackId: string; title: string; imageUrl: string | null }>
 }
 
 /**
@@ -113,6 +117,40 @@ export function useTrackDetail(trackId: string | null) {
 
       const satirlar = (plays ?? []) as Array<{ played_at: string }>
 
+      // 24 saatlik dinleme dağılımı (circadian)
+      const hourlyPoints: HourlyPoint[] = Array.from({ length: 24 }, (_, hour) => ({
+        hour,
+        play_count: 0,
+      }))
+      for (const play of satirlar) {
+        if (play.played_at) {
+          const d = new Date(play.played_at)
+          const h = d.getHours()
+          if (h >= 0 && h < 24) {
+            hourlyPoints[h].play_count += 1
+          }
+        }
+      }
+
+      // Albümdeki diğer parçalar
+      let albumTracks: Array<{ trackId: string; title: string; imageUrl: string | null }> = []
+      if (track.album) {
+        const { data: others } = await supabase
+          .from('tracks')
+          .select('id, title, image_url')
+          .eq('album', track.album)
+          .neq('id', trackId)
+          .limit(8)
+
+        if (others) {
+          albumTracks = others.map((o) => ({
+            trackId: o.id,
+            title: o.title ?? 'Bilinmeyen',
+            imageUrl: o.image_url ?? null,
+          }))
+        }
+      }
+
       return {
         id: track.id,
         title: track.title ?? 'Bilinmeyen',
@@ -125,6 +163,8 @@ export function useTrackDetail(trackId: string | null) {
         playCount: satirlar.length,
         firstPlayedAt: satirlar[0]?.played_at ?? null,
         lastPlayedAt: satirlar[satirlar.length - 1]?.played_at ?? null,
+        hourlyPoints,
+        albumTracks,
       }
     },
     // Katalog satırı donmuş; kullanıcı istatistiği günlük değişir → daily.
@@ -309,6 +349,7 @@ export interface ArtistDetail {
   trackCount: number
   playCount: number
   topTracks: Array<{ trackId: string; title: string; playCount: number; imageUrl: string | null }>
+  albums: Array<{ name: string; imageUrl: string | null; releaseYear: number | null }>
 }
 
 /**
@@ -342,18 +383,69 @@ export function useArtistDetail(artistName: string | null) {
         image_url: string | null
       }>
 
+      // Bu parçaların kullanıcı tarafından çalınma sayıları (RLS ile sınırlı)
+      const trackIds = trackRows.map((t) => t.id)
+      const playCountMap: Record<string, number> = {}
+      let totalPlays = 0
+
+      if (trackIds.length > 0) {
+        const { data: plays } = await supabase
+          .from('play_events')
+          .select('track_id')
+          .in('track_id', trackIds)
+
+        if (plays) {
+          totalPlays = plays.length
+          for (const p of plays) {
+            if (p.track_id) {
+              playCountMap[p.track_id] = (playCountMap[p.track_id] ?? 0) + 1
+            }
+          }
+        }
+      }
+
+      const sortedTracks = trackRows
+        .map((t) => ({
+          trackId: t.id,
+          title: t.title ?? 'Bilinmeyen',
+          playCount: playCountMap[t.id] ?? 0,
+          imageUrl: t.image_url,
+        }))
+        .sort((a, b) => b.playCount - a.playCount)
+
+      // Sanatçının albüm diskografisi
+      const { data: albumTracks } = await supabase
+        .from('tracks')
+        .select('album, image_url, release_year')
+        .contains('artists', [artistName])
+        .not('album', 'is', null)
+        .limit(60)
+
+      const seenAlbums = new Set<string>()
+      const albums: Array<{ name: string; imageUrl: string | null; releaseYear: number | null }> = []
+      for (const r of (albumTracks ?? []) as Array<{
+        album: string | null
+        image_url: string | null
+        release_year: number | null
+      }>) {
+        if (r.album && !seenAlbums.has(r.album)) {
+          seenAlbums.add(r.album)
+          albums.push({
+            name: r.album,
+            imageUrl: r.image_url,
+            releaseYear: r.release_year,
+          })
+        }
+      }
+
       return {
         name: artistName,
         imageUrl: artist?.image_url ?? null,
         genres: artist?.genres ?? [],
         trackCount: trackRows.length,
-        playCount: 0, // FAZ 7'de `user_period_pkg`'den beslenecek
-        topTracks: trackRows.slice(0, 10).map((t) => ({
-          trackId: t.id,
-          title: t.title ?? 'Bilinmeyen',
-          playCount: 0,
-          imageUrl: t.image_url,
-        })),
+        playCount: totalPlays,
+        topTracks: sortedTracks.slice(0, 5),
+        albums,
       }
     },
     ...cacheFor('daily'),

@@ -9,6 +9,7 @@
 
 
 import { StyleSheet } from 'react-native'
+import { fontFamily } from '@/theme/fonts'
 import { colors, fontSize, radius, shadow, sizing, space } from '@/theme/tokens'
 
 /** Basili hâl — §8: yalnız `opacity` (layout animasyonu YASAK). */
@@ -158,10 +159,10 @@ export const sharedStyles = StyleSheet.create({
     flexDirection: 'row',
     gap: 0,
     padding: 3,
-    backgroundColor: colors.elev0,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.edge1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
   },
   segmentBtn: {
     flex: 1,
@@ -172,36 +173,39 @@ export const sharedStyles = StyleSheet.create({
     paddingHorizontal: space[2],
   },
   /*
-   * 🔴 K2 (2026-08-14) — KAYAN PILL. Eskiden bu stil `segmentBtnActive`
-   *    adıyla seçili DÜĞMEYE uygulanıyordu: pill A'da söner, B'de belirirdi.
-   *    Artık tek bir `Animated.View` olarak rayın içinde **kayıyor**
-   *    (`controls.tsx`). Seçimin nereden nereye gittiği görünür oluyor —
-   *    `apple-design` §7 (spatial consistency) + §8 (hint in the direction).
-   *
-   * ⚠ `position: absolute` + `top/bottom: RAY_PADDING`: pill rayın iç
-   *   boşluğuna oturur. Genişliği `controls.tsx` ölçer ve verir.
+   * Apple Design akışkan yaylı kayan pill — #1F1C2C zemin, üstten 1px ışık,
+   * fiziksel alt gölge.
    */
   segmentPill: {
     position: 'absolute',
     left: 3,
     top: 3,
     bottom: 3,
-    backgroundColor: colors.elev3,
+    backgroundColor: '#1F1C2C',
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.edge3,
-    // Yüzen pill: rayın üstünde gerçek gölge (§9 — ışık üstten, gölge alta).
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.12)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
     shadowColor: '#000000',
-    shadowOpacity: 0.45,
-    shadowRadius: 6,
+    shadowOpacity: 0.38,
+    shadowRadius: 5,
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
 
   // İstatistik
   statTile: { justifyContent: 'center' },
-  statValueMd: { fontSize: fontSize['2xl'] },
-  statValueLg: { fontSize: fontSize['3xl'] },
+  statValueMd: {
+    fontFamily: fontFamily.analytics,
+    fontSize: fontSize['2xl'],
+    letterSpacing: 0.5,
+  },
+  statValueLg: {
+    fontFamily: fontFamily.analytics,
+    fontSize: fontSize['3xl'],
+    letterSpacing: 0.5,
+  },
 
   ratioTrack: { width: '100%', backgroundColor: colors.surfaceHi, overflow: 'hidden' },
 

@@ -165,32 +165,39 @@ export function CinematicBackground({ variant = 'default' }: { variant?: 'defaul
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Animated.View
-        style={[
-          styles.glow,
-          styles.glowTopRight,
-          { backgroundColor: variant === 'warm' ? WARM_PRIMARY : atmosphere.primary },
-          accentStyle,
-        ]}
-      />
-      <Animated.View
-        style={[
-          styles.glow,
-          styles.glowMidLeft,
-          { backgroundColor: atmosphere.secondary },
-          warmStyle,
-        ]}
-      />
+      {/* 1 — Üst-sağ yumuşak radyal accent ışığı (maksimum %14-16 opaklık, keskin daire yok) */}
+      <Animated.View style={[StyleSheet.absoluteFill, accentStyle]}>
+        <LinearGradient
+          colors={
+            variant === 'warm'
+              ? ['rgba(255, 122, 46, 0.12)', 'rgba(255, 122, 46, 0.03)', 'transparent']
+              : ['rgba(124, 92, 255, 0.14)', 'rgba(124, 92, 255, 0.04)', 'transparent']
+          }
+          locations={[0, 0.45, 1]}
+          start={{ x: 1, y: 0 }}
+          end={{ x: 0.15, y: 0.7 }}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
 
-      {/* 3 — grain: gradyanın "ucuz" görünmesini kıran doku */}
+      {/* 2 — Sol-orta derin zayıf mavi ışıma (%8 opaklık) */}
+      <Animated.View style={[StyleSheet.absoluteFill, warmStyle]}>
+        <LinearGradient
+          colors={['rgba(59, 130, 246, 0.08)', 'rgba(59, 130, 246, 0.02)', 'transparent']}
+          locations={[0, 0.4, 1]}
+          start={{ x: 0, y: 0.35 }}
+          end={{ x: 0.65, y: 0.75 }}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
+
+      {/* 3 — grain: %3.5 film dokusu */}
       <Grain />
 
-      {/* 4 — vignette. Web elips kullanıyor; RN'de radyal gradyan yok, bu
-          yüzden alttan yukarı lineer bir karartma + üstten hafif kapanış.
-          Amaç aynı: kenarları içeri toplamak, merkezi öne çıkarmak. */}
+      {/* 4 — vignette: kenarlara doğru hafif koyulaşma */}
       <LinearGradient
-        colors={['rgba(6,5,12,0.35)', 'transparent', 'rgba(6,5,12,0.55)']}
-        locations={[0, 0.42, 1]}
+        colors={['rgba(6, 5, 12, 0.35)', 'transparent', 'rgba(6, 5, 12, 0.60)']}
+        locations={[0, 0.4, 1]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={StyleSheet.absoluteFill}
@@ -280,35 +287,38 @@ export function CinematicCard({
  * ⚠ Kapak yoksa bileşen **hiçbir şey çizmez** ve `CinematicBackground`
  *   devreye girer — boş bulanık kutu bırakmaz.
  */
-export function ArtworkAtmosphere({ url, height = 420 }: { url?: string | null; height?: number }) {
+export function ArtworkAtmosphere({ url, height = 460 }: { url?: string | null; height?: number }) {
   if (!url) return <CinematicBackground />
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {/* 1 — artwork */}
+      {/* 1 — artwork: derin ve pürüzsüz bulanıklık */}
       <Image
         source={{ uri: url }}
-        style={[StyleSheet.absoluteFill, { height }]}
+        style={[StyleSheet.absoluteFill, { height, transform: [{ scale: 1.15 }] }]}
         contentFit="cover"
-        /* `blurRadius` yerine expo-image'ın kendi bulanıklığı: native tarafta
-           işlenir, JS köprüsünü meşgul etmez (§13 performans). */
-        blurRadius={40}
+        blurRadius={65}
         cachePolicy="memory-disk"
         transition={200}
         accessible={false}
         alt=""
       />
-      {/* 2 — scrim: artwork'ün ÜSTÜNDE, içeriğin ALTINDA */}
-      <View style={[StyleSheet.absoluteFill, styles.artworkScrim]} />
-      {/* Kapaktan sayfa zeminine yumuşak geçiş — sert kesim olmasın */}
+      {/* 2 — kademeli scrim: üstten şeffaf, alta doğru derin #0A0910 geçiş */}
       <LinearGradient
-        colors={['transparent', colors.bg]}
+        colors={['rgba(10, 9, 16, 0.45)', 'rgba(10, 9, 16, 0.78)', colors.bg]}
+        locations={[0, 0.55, 1]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
-        style={[StyleSheet.absoluteFill, { height }]}
+        style={[StyleSheet.absoluteFill, { height: height + 60 }]}
       />
-      {/* 3 — atmosfer ışığı + grain (kapak üstünde de doku sürsün) */}
-      <View style={[styles.glow, styles.glowTopRight, { backgroundColor: atmosphere.primary }]} />
+      {/* 3 — vignette & grain: sert daireler YOK */}
+      <LinearGradient
+        colors={['rgba(6, 5, 12, 0.4)', 'transparent', 'rgba(6, 5, 12, 0.6)']}
+        locations={[0, 0.4, 1]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
       <Grain />
     </View>
   )

@@ -24,15 +24,27 @@ export function JourneyVibeTile({
     <View
       style={[
         styles.frame,
-        { width: size, height: size, borderRadius: variant === 'hero' ? radius.lg : radius.md },
+        {
+          width: size,
+          height: size,
+          aspectRatio: 1,
+          borderRadius: variant === 'hero' ? radius.xl : radius.md,
+          borderWidth: variant === 'hero' ? 1 : 0,
+          borderColor: variant === 'hero' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+        },
       ]}
     >
       {uri ? (
-        <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" alt="" />
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          contentFit={variant === 'hero' ? 'cover' : 'cover'}
+          cachePolicy="memory-disk"
+          alt=""
+        />
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.fallback]} />
       )}
-      {variant === 'hero' ? <View style={styles.heroScrim} /> : null}
     </View>
   )
 }
@@ -44,9 +56,5 @@ const styles = StyleSheet.create({
   },
   fallback: {
     backgroundColor: colors.surfaceHi,
-  },
-  heroScrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(10, 9, 16, 0.35)',
   },
 })

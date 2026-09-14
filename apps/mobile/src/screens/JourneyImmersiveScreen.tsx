@@ -38,7 +38,11 @@ import {
   shouldRenderJourneyShift,
 } from '@/lib/journey-immersive-scroll'
 import { enrichArcFirstTrack, findJourneyBreakpointPair } from '@/lib/journey-parse'
-import { getJourneyYearColors } from '@/lib/journey-palette'
+import {
+  applyYearCharacter,
+  getJourneyYearColors,
+  type YearCharacter,
+} from '@/lib/journey-palette'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
 import type { JourneyYear } from '@/lib/journey-types'
 import {
@@ -122,10 +126,18 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
 
   const showShift = shouldRenderJourneyShift(breakpointYear, prevOfBreak, breakPalettes)
 
-  const paletteArray = useMemo(
-    () => years.map((_, i) => getJourneyYearColors(i, years.length || 1)),
-    [years],
-  )
+  /** Her yıl için dinamik karakterli palet (yoğunluk, keşif sıcaklığı, tür dağılımı). */
+  const paletteArray = useMemo(() => {
+    return years.map((y, i) => {
+      const base = getJourneyYearColors(i, years.length || 1)
+      const ch: YearCharacter = {
+        intensity: peakPlayCount > 0 ? y.playCount / peakPlayCount : 0.5,
+        discovery: y.discoveryRate,
+        spread: Math.min(1, y.genreVariety / 40),
+      }
+      return applyYearCharacter(base, ch)
+    })
+  }, [years, peakPlayCount])
 
   /** Üst chrome (hero, origin, rail) — scroll renk geçişinde titremesin. */
   const headerAccent = paletteArray[0]?.accent ?? colors.accent
@@ -146,7 +158,28 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
   const listRef = useRef<FlatList<YearListItem>>(null)
   const viewportHeight = useRef(0)
   const scrollY = useRef(0)
+  const lastScrollY = useRef(0)
   const viewableIndexRef = useRef(0)
+
+  /** Scroll-Aware Floating HUD animasyonu */
+  const hudTranslateY = useRef(new Animated.Value(0)).current
+  const isHudHidden = useRef(false)
+
+  const animateHud = useCallback(
+    (hidden: boolean) => {
+      if (reduced) return
+      if (isHudHidden.current === hidden) return
+      isHudHidden.current = hidden
+      Animated.spring(hudTranslateY, {
+        toValue: hidden ? -100 : 0,
+        damping: 20,
+        stiffness: 220,
+        mass: 0.8,
+        useNativeDriver: true,
+      }).start()
+    },
+    [hudTranslateY, reduced],
+  )
 
   const vibeCardId = useMemo(
     () => matchVibeCard(null, userId || 'journey'),
@@ -224,11 +257,31 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
 
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      scrollY.current = e.nativeEvent.contentOffset.y
-      syncScrollState(scrollY.current)
+      const currentY = e.nativeEvent.contentOffset.y
+      const diff = currentY - lastScrollY.current
+      scrollY.current = currentY
+
+      if (currentY > 120 && diff > 10) {
+        // Aşağı kaydırma — HUD yumuşakça ekran dışına çekilir
+        animateHud(true)
+      } else if (diff < -8 || currentY < 60) {
+        // Yukarı kaydırma veya zirve — yay fiziğiyle geri döner
+        animateHud(false)
+      }
+
+      lastScrollY.current = currentY
+      syncScrollState(currentY)
     },
-    [syncScrollState],
+    [animateHud, syncScrollState],
   )
+
+  const onScrollEndDrag = useCallback(() => {
+    animateHud(false)
+  }, [animateHud])
+
+  const onMomentumScrollEnd = useCallback(() => {
+    animateHud(false)
+  }, [animateHud])
 
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<YearListItem>[] }) => {
@@ -293,6 +346,8 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
           vibeCardId={vibeCardId}
           userSeed={userId}
           accentColor={headerAccent}
+          startYear={journeyStartYear}
+          endYear={journeyEndYear}
         />
         <JourneyOrigin
           arc={arcData}
@@ -428,18 +483,31 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
         style={StyleSheet.absoluteFill}
       />
 
-      <View style={[styles.headerContainer, { paddingTop: insets.top }]}>
+      {/* Sabit Minimal Üst Chrome (Geri ve Arşiv Butonları) */}
+      <View style={[styles.chromeContainer, { paddingTop: insets.top }]} pointerEvents="box-none">
         <JourneyImmersiveChrome
           onClose={() => navigation.goBack()}
           onRecapArchive={goRecapArchive}
         />
+      </View>
+
+      {/* Yüzen Scroll-Aware Liquid Glass Yıl Barı (HUD) */}
+      <Animated.View
+        style={[
+          styles.floatingHud,
+          {
+            top: insets.top + 48,
+            transform: [{ translateY: hudTranslateY }],
+          },
+        ]}
+      >
         <JourneyChapterRail
           years={years}
           activeYear={activeYear}
           accentColor={headerAccent}
           onYearSelect={scrollToYear}
         />
-      </View>
+      </Animated.View>
 
       <Animated.FlatList
         ref={listRef}
@@ -450,6 +518,8 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
         ListFooterComponent={listFooter}
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
+        onScrollEndDrag={onScrollEndDrag}
+        onMomentumScrollEnd={onMomentumScrollEnd}
         scrollEventThrottle={16}
         contentContainerStyle={{
           paddingTop: listPadding.paddingTop,
@@ -475,15 +545,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space[5],
   },
-  headerContainer: {
+  chromeContainer: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
+    zIndex: 30,
+  },
+  floatingHud: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
     zIndex: 20,
-    backgroundColor: 'rgba(10, 9, 16, 0.90)',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
 })
 

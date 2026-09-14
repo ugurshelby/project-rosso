@@ -96,6 +96,7 @@ export function HistoryScreen() {
       ) : null}
 
       <View style={styles.controls}>
+        {/* 1. Öncelik: Ana İçerik Tipi */}
         <SegmentedControl
           label="Content type"
           value={tab}
@@ -106,22 +107,10 @@ export function HistoryScreen() {
             { value: 'albums', label: 'Album' },
           ]}
         />
-        {/*
-          🔴 FAZ 15.8 — Efendim: *"3 büyük toggle → kompakt süzgeç."*
 
-          ⚠ KIRMIZI ÇİZGİ: *"Geçmiş süzgeçleri DOĞRU ÇALIŞIYOR"* — Efendim
-            üçünü de iyi buldu. Bu yüzden **hiçbir süzgeç kaldırılmadı,
-            davranış değişmedi**. Değişen tek şey YERLEŞİM: dönem ve sıralama
-            üst üste iki tam genişlik şeridi yerine YAN YANA tek satır.
-            Üç şerit dikeyde ~150px yiyordu; listenin ilk satırı katlamanın
-            altında kalıyordu.
-
-          Etiketler de kısaldı ("Süreye göre" → "Süre") çünkü yarım genişlikte
-          uzun etiket ölçeklenip küçülürdü; §19.6 ölçekleme son çare, ilk
-          çare doğru kelimeyi seçmek.
-        */}
-        <View style={[styles.controlRow, styles.controlSplit]}>
-          <View style={styles.controlHalf}>
+        {/* 2. Öncelik: Kompakt Çiftli Filtre Şeridi (Zaman Aralığı & Sıralama) */}
+        <View style={styles.compactFilterRow}>
+          <View style={styles.compactFilterItem}>
             <SegmentedControl
               label="Period"
               value={period}
@@ -131,9 +120,10 @@ export function HistoryScreen() {
                 { value: 'year', label: 'Year' },
                 { value: 'alltime', label: 'All' },
               ]}
+              style={styles.compactSegment}
             />
           </View>
-          <View style={styles.controlHalf}>
+          <View style={styles.compactFilterItem}>
             <SegmentedControl
               label="Sort"
               value={sort}
@@ -142,14 +132,28 @@ export function HistoryScreen() {
                 { value: 'time', label: 'Time' },
                 { value: 'count', label: 'Plays' },
               ]}
+              style={styles.compactSegment}
             />
           </View>
         </View>
       </View>
 
       {isLoading ? (
-        <View style={styles.loadingWrap}>
-          <SkeletonList rows={8} />
+        <View style={styles.gridSkeletonWrap}>
+          {[1, 2, 3].map((row) => (
+            <View key={row} style={styles.gridSkeletonRow}>
+              <View style={styles.cell}>
+                <View style={styles.skeletonCover} />
+                <View style={styles.skeletonTitle} />
+                <View style={styles.skeletonSub} />
+              </View>
+              <View style={styles.cell}>
+                <View style={styles.skeletonCover} />
+                <View style={styles.skeletonTitle} />
+                <View style={styles.skeletonSub} />
+              </View>
+            </View>
+          ))}
         </View>
       ) : isError ? (
         <EmptyState
@@ -173,10 +177,10 @@ export function HistoryScreen() {
           columnWrapperStyle={styles.gridRow}
           contentContainerStyle={[styles.gridContent, { paddingBottom: space[12] + insets.bottom }]}
           showsVerticalScrollIndicator={false}
-          initialNumToRender={10}
-          maxToRenderPerBatch={10}
-          windowSize={7}
-          removeClippedSubviews
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={5}
+          removeClippedSubviews={true}
           refreshControl={
             <RefreshControl
               refreshing={isLoading && items.length > 0}
@@ -295,12 +299,48 @@ export function HistoryScreen() {
 const COVER_SIZE = 160
 
 const styles = StyleSheet.create({
-  controls: { paddingHorizontal: space[5], paddingTop: space[4], paddingBottom: space[4] },
-  controlRow: { marginTop: space[3] },
-  /** Dönem + sıralama yan yana — dikey yoğunluk yarıya iner (15.8). */
-  controlSplit: { flexDirection: 'row', gap: space[3] },
-  controlHalf: { flex: 1, minWidth: 0 },
-  loadingWrap: { paddingHorizontal: space[5] },
+  controls: { paddingHorizontal: space[5], paddingTop: space[4], paddingBottom: space[3] },
+  compactFilterRow: {
+    flexDirection: 'row',
+    gap: space[2],
+    marginTop: space[3],
+    alignItems: 'center',
+  },
+  compactFilterItem: {
+    flex: 1,
+    minWidth: 0,
+  },
+  compactSegment: {
+    padding: 2,
+  },
+  gridSkeletonWrap: {
+    paddingHorizontal: space[5],
+    paddingTop: space[2],
+  },
+  gridSkeletonRow: {
+    flexDirection: 'row',
+    gap: space[3],
+  },
+  skeletonCover: {
+    width: '100%',
+    aspectRatio: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: radius.md,
+  },
+  skeletonTitle: {
+    width: '75%',
+    height: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: radius.sm,
+    marginTop: space[2],
+  },
+  skeletonSub: {
+    width: '45%',
+    height: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    borderRadius: radius.sm,
+    marginTop: 4,
+  },
   gridContent: { paddingHorizontal: space[5], paddingTop: space[2] },
   gridRow: { gap: space[3] },
   cell: { flex: 1, marginBottom: space[5], minWidth: 0 },

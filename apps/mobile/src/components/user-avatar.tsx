@@ -81,11 +81,15 @@ export const UserAvatar = React.memo(function UserAvatar({
         end={{ x: 1, y: 1 }}
         style={[StyleSheet.absoluteFill, { borderRadius: radiusToken.full }]}
       />
-      {/* §4: baş harf DEKORATİFtir — accent almaz. */}
+      {/* §4: baş harf deterministik gradyan üstünde zarif ve okunaklı */}
       <Text
         variant="label"
         color={colors.textPrimary}
-        style={{ fontSize: Math.max(12, size * 0.38) }}
+        style={{
+          fontSize: Math.max(13, size * 0.42),
+          fontWeight: '700',
+          letterSpacing: 0.5,
+        }}
       >
         {fallback.initial}
       </Text>
@@ -94,6 +98,10 @@ export const UserAvatar = React.memo(function UserAvatar({
 })
 
 const styles = StyleSheet.create({
-  border: { borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  border: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    overflow: 'hidden',
+  },
   center: { alignItems: 'center', justifyContent: 'center' },
 })

@@ -103,7 +103,6 @@
   transition-duration: 100ms;
 }
 
-.cinematicCoverWrap > span,
 .cinematicCoverWrap .cinematicImage {
   display: flex !important;
   width: 100% !important;
@@ -276,7 +275,6 @@
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
 }
 
-.orbitThumbWrap > span,
 .orbitThumbWrap .orbitImage {
   display: flex !important;
   width: 100% !important;
@@ -310,19 +308,29 @@
 
 .orbitRankBadge {
   position: absolute;
-  top: 5px;
-  left: 5px;
+  top: 6px;
+  left: 6px;
   z-index: 3;
-  padding: 2px 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  padding: 2px 6px;
   border-radius: 999px;
-  background: rgba(10, 8, 16, 0.75);
+  background: rgba(10, 8, 16, 0.78);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   font-family: var(--font-mono, monospace);
   font-size: 9px;
   font-weight: 700;
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   line-height: 1;
+  pointer-events: none;
 }
 
 .orbitMeta {

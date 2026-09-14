@@ -48,6 +48,10 @@ import {
   BarlowSemiCondensed_600SemiBold,
   BarlowSemiCondensed_700Bold,
 } from '@expo-google-fonts/barlow-semi-condensed'
+import {
+  BodoniModa_400Regular_Italic,
+  BodoniModa_700Bold_Italic,
+} from '@expo-google-fonts/bodoni-moda'
 
 /**
  * Font ailesi adları — `fontFamily` değerleri.
@@ -65,6 +69,9 @@ export const fontFamily = {
   social: 'BarlowSemiCondensed_400Regular',
   socialSemibold: 'BarlowSemiCondensed_600SemiBold',
   socialBold: 'BarlowSemiCondensed_700Bold',
+  /** Journey editoryal başlık ve yıl manşetleri — zarif serif italic. */
+  serifItalic: 'BodoniModa_400Regular_Italic',
+  serifBoldItalic: 'BodoniModa_700Bold_Italic',
 } as const
 
 /** `useFonts()` haritası — tek kaynak; `App.tsx` bunu yükler. */
@@ -74,6 +81,8 @@ export const FONT_MAP = {
   BarlowSemiCondensed_400Regular,
   BarlowSemiCondensed_600SemiBold,
   BarlowSemiCondensed_700Bold,
+  BodoniModa_400Regular_Italic,
+  BodoniModa_700Bold_Italic,
 }
 
 /** Fontları yükler; `[loaded, error]` döner. */

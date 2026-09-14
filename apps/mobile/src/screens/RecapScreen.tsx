@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react'
 import {
+  Animated,
+  Pressable,
   RefreshControl,
   SectionList,
   StyleSheet,
@@ -9,10 +11,12 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
 import { PhaseLockedScreen } from '@/components/phase/phase-locked'
 import { RecapCoverThumb } from '@/components/recap/recap-cover-thumb'
 import { RecapFeaturedCard } from '@/components/recap/recap-featured-card'
 import {
+  BlurView,
   EmptyState,
   FadeIn,
   Loading,
@@ -21,6 +25,7 @@ import {
   SectionHeader,
   SkeletonCard,
   Text,
+  usePressPhysics,
 } from '@/components/ui'
 import { CoverArt } from '@/components/cover-art'
 import { useAuth } from '@/lib/auth'
@@ -137,62 +142,13 @@ export function RecapScreen({ navigation }: Props) {
         </Text>
       </FadeIn>
 
-      {/* ── Journey hero — İMZA ÜRÜN, EN ÜSTTE ──
-          Efendim kararı (2026-08-07): *"Journey her iki yerde de en üstte
-          hero section olarak olacak; journey bizim imzamız, onu
-          parlatacağız."* Web'de de aynı konumda (recap/page.tsx).
-          Journey eskiden Zevkin sekmesindeydi; o sekme kalktı. */}
-      <FadeIn delay={40}>
-        <PressableCard
-          style={styles.journeyHero}
-          onPress={() => navigation.navigate('JourneyYears')}
-          accessibilityLabel={
-            journeyOzet
-              ? `Open Journey — from ${journeyOzet.ilk} to ${journeyOzet.son}`
-              : "Open Journey"
-          }
-          accessibilityHint="Your listening story, year by year"
-        >
-          <Text variant="eyebrow" color={colors.accent}>
-            Musical Journey
-          </Text>
-          <Text variant="title" style={styles.journeyTitle}>
-            {/* FAZ 13.6 — kart artık ÖNİZLEME. Eskiden üç satır sabit metindi
-                ve içeride ne olduğuna dair hiçbir ipucu vermiyordu; "imza
-                ürün" böyle parlamaz. Başlık kullanıcının kendi yıl aralığını
-                söylüyor — genel bir slogan değil, ona ait bir sayı. */}
-            {journeyOzet ? `${journeyOzet.ilk} — ${journeyOzet.son}` : 'Year by year, you'}
-          </Text>
-          <Text variant="label" color={colors.textSecondary}>
-            {journeyOzet
-              ? `${formatNumber(journeyOzet.yilSayisi)} years · ${formatNumber(journeyOzet.toplamCalma)} plays`
-              : 'The full story of your listening history'}
-          </Text>
-
-          {/* Kapak mozaiği — yolculuğun "yüzü". Kapak yoksa hiç çizilmez;
-              boş bir şerit, dolu bir şeritten daha kötü görünürdü. */}
-          {journeyKapaklar.length > 0 ? (
-            <View style={styles.journeyCovers}>
-              {journeyKapaklar.map((c, i) => (
-                <CoverArt
-                  key={c.track_id ?? `${c.title}-${i}`}
-                  url={c.image_url}
-                  title={c.title}
-                  subtitle={c.artist}
-                  size={44}
-                />
-              ))}
-            </View>
-          ) : null}
-
-          <View style={styles.journeyAction}>
-            <Text variant="label" color={colors.accent}>
-              Start Journey
-            </Text>
-            <Ionicons name="arrow-forward" size={15} color={colors.accent} />
-          </View>
-        </PressableCard>
-      </FadeIn>
+      {/* ── Journey hero — İMZA ÜRÜN, EN ÜSTTE LIQUID GLASS KART ── */}
+      <JourneyHeroCard
+        journeyOzet={journeyOzet}
+        journeyKapaklar={journeyKapaklar}
+        onOpenImmersive={() => navigation.navigate('JourneyImmersive')}
+        onOpenYears={() => navigation.navigate('JourneyYears')}
+      />
 
       {phase.data?.processing && !phase.data.capabilities.canSeeRecap ? (
         <View style={styles.processingBand}>
@@ -414,17 +370,228 @@ const ArchiveRowItem = React.memo(function ArchiveRowItem({
   )
 })
 
+/**
+ * Liquid Glass JourneyHeroCard — recap-journey-design.md felsefesine uygun,
+ * cam efektli, iç ışık yansımalı ve arkada dönemsel renk ışıması olan imza kart.
+ * Karta basıldığında doğrudan tam ekran JourneyImmersive sahnesine girilir.
+ */
+function JourneyHeroCard({
+  journeyOzet,
+  journeyKapaklar,
+  onOpenImmersive,
+  onOpenYears,
+}: {
+  journeyOzet: { ilk: number; son: number; yilSayisi: number; toplamCalma: number } | null
+  journeyKapaklar: Array<{ image_url?: string | null; title?: string | null; artist?: string | null; track_id?: string | null }>
+  onOpenImmersive: () => void
+  onOpenYears: () => void
+}) {
+  const bas = usePressPhysics('card')
+
+  return (
+    <FadeIn delay={40}>
+      <Pressable
+        onPress={onOpenImmersive}
+        onPressIn={bas.handlers.onPressIn}
+        onPressOut={bas.handlers.onPressOut}
+        accessibilityRole="button"
+        accessibilityLabel="Musical Journey — The full story of your listening history"
+        style={styles.journeyHeroContainer}
+      >
+        <Animated.View style={[styles.journeyGlassCard, bas.style]}>
+          {/* Arkada dönemsel renk ışıması (ambient flare) */}
+          <LinearGradient
+            colors={['rgba(124, 92, 255, 0.22)', 'rgba(255, 122, 46, 0.10)', 'transparent']}
+            start={{ x: 0.95, y: 0 }}
+            end={{ x: 0.1, y: 0.85 }}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+
+          {/* Liquid Glass BlurView */}
+          <BlurView
+            intensity={28}
+            tint="dark"
+            style={StyleSheet.absoluteFill}
+            sheen={false}
+          />
+
+          {/* 1px ince üst iç ışık kenarı */}
+          <LinearGradient
+            colors={['rgba(255, 255, 255, 0.15)', 'rgba(255, 255, 255, 0.01)']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={styles.glassSheen}
+            pointerEvents="none"
+          />
+
+          <View style={styles.journeyCardBody}>
+            <View style={styles.journeyBadgeRow}>
+              <View style={styles.journeyGlassBadge}>
+                <Ionicons name="sparkles" size={12} color={colors.accent} />
+                <Text variant="eyebrow" color={colors.accent}>
+                  MUSICAL JOURNEY
+                </Text>
+              </View>
+              {journeyOzet ? (
+                <Text variant="eyebrow" color={colors.textTertiary}>
+                  {journeyOzet.yilSayisi} YEARS
+                </Text>
+              ) : null}
+            </View>
+
+            <Text variant="display" style={styles.journeyBigTitle}>
+              {journeyOzet ? `${journeyOzet.ilk} — ${journeyOzet.son}` : 'Your Musical Journey'}
+            </Text>
+
+            <Text variant="body" color={colors.textSecondary} style={styles.journeySub}>
+              {journeyOzet
+                ? `${formatNumber(journeyOzet.toplamCalma)} plays across your timeline. Experience your music story in one continuous cinematic scene.`
+                : 'The complete cinematic narrative of your listening history.'}
+            </Text>
+
+            {/* Kapak önizleme minyatürleri */}
+            {journeyKapaklar.length > 0 ? (
+              <View style={styles.journeyCoversRow}>
+                {journeyKapaklar.slice(0, 5).map((c, i) => (
+                  <View
+                    key={c.track_id ?? `${c.title}-${i}`}
+                    style={[
+                      styles.journeyMiniCoverWrap,
+                      { marginLeft: i > 0 ? -12 : 0, zIndex: 10 - i },
+                    ]}
+                  >
+                    <CoverArt
+                      url={c.image_url}
+                      title={c.title ?? 'Song'}
+                      subtitle={c.artist}
+                      size={44}
+                      radius={12}
+                    />
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {/* Aksiyon butonları */}
+            <View style={styles.journeyBottomRow}>
+              <View style={styles.journeyStartPill}>
+                <Text variant="label" color={colors.accentFg} style={{ fontWeight: '700' }}>
+                  Start Journey
+                </Text>
+                <Ionicons name="play" size={12} color={colors.accentFg} style={{ marginLeft: 4 }} />
+              </View>
+
+              <Pressable
+                hitSlop={12}
+                onPress={(e) => {
+                  e.stopPropagation?.()
+                  onOpenYears()
+                }}
+                style={styles.journeyArchiveLink}
+              >
+                <Text variant="label" color={colors.textSecondary}>
+                  View years
+                </Text>
+                <Ionicons name="chevron-forward" size={14} color={colors.textTertiary} />
+              </Pressable>
+            </View>
+          </View>
+        </Animated.View>
+      </Pressable>
+    </FadeIn>
+  )
+}
+
 const styles = StyleSheet.create({
-  journeyHero: { marginTop: space[6] },
-  journeyTitle: { marginTop: space[1], marginBottom: space[1] },
-  /** Önizleme kapak mozaiği (13.6) — sarmalayan satır, yatay scroll YOK. */
-  journeyCovers: { flexDirection: 'row', gap: space[2], marginTop: space[4] },
-  journeyAction: {
+  journeyHeroContainer: {
+    marginTop: space[6],
+  },
+  journeyGlassCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    overflow: 'hidden',
+    backgroundColor: 'rgba(22, 20, 31, 0.65)',
+    shadowColor: '#000000',
+    shadowOpacity: 0.45,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+  glassSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  journeyCardBody: {
+    padding: space[5],
+  },
+  journeyBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[2],
+    justifyContent: 'space-between',
+    marginBottom: space[2],
+  },
+  journeyGlassBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(124, 92, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(124, 92, 255, 0.25)',
+  },
+  journeyBigTitle: {
+    marginTop: space[1],
+    fontSize: 32,
+    lineHeight: 36,
+  },
+  journeySub: {
+    marginTop: space[2],
+    lineHeight: 20,
+    fontSize: 14,
+  },
+  journeyCoversRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginTop: space[4],
-    minHeight: 44,
+    marginBottom: space[2],
+  },
+  journeyMiniCoverWrap: {
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  journeyBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: space[5],
+  },
+  journeyStartPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.accent,
+    paddingHorizontal: space[4],
+    paddingVertical: 10,
+    borderRadius: radius.md,
+  },
+  journeyArchiveLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 8,
   },
   title: { marginTop: space[1] },
   subtitle: { marginTop: space[2], lineHeight: 22 },

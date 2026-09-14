@@ -1,11 +1,14 @@
 import React, { useEffect, useRef } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { BlurView } from '@/components/ui/blur-view'
 import { Text } from '@/components/ui'
 import type { JourneyYear } from '@/lib/journey-types'
 import { colors, radius, space } from '@/theme/tokens'
+import { haptics } from '@/theme/physics'
 
 /**
- * Yıl şeridi — tıklanınca ilgili bölüme scroll (web JourneyChapterRail).
+ * Liquid Glass Yüzen HUD — Floating Year Navigation Capsule.
+ * Apple HIG cam katmanı (BlurView + rgba(16, 14, 26, 0.70) + StyleSheet.hairlineWidth).
  */
 export function JourneyChapterRail({
   years,
@@ -24,17 +27,22 @@ export function JourneyChapterRail({
   useEffect(() => {
     const layout = itemLayouts.current.get(activeYear)
     if (layout && scrollRef.current) {
-      // Center the active pill horizontally
+      // Center the active year pill horizontally within the capsule
       scrollRef.current.scrollTo({
-        x: Math.max(0, layout.x - 120),
+        x: Math.max(0, layout.x - 130),
         animated: true,
       })
     }
   }, [activeYear])
 
   return (
-    <View style={styles.rail} accessibilityRole="tablist" accessibilityLabel="Years">
-      <View style={styles.capsule}>
+    <View style={styles.hudWrapper} accessibilityRole="tablist" accessibilityLabel="Years HUD">
+      <BlurView
+        intensity={24}
+        tint="dark"
+        fallbackColor="rgba(16, 14, 26, 0.85)"
+        style={styles.capsuleBlur}
+      >
         <ScrollView
           ref={scrollRef}
           horizontal
@@ -50,6 +58,9 @@ export function JourneyChapterRail({
                   accessibilityRole="tab"
                   accessibilityLabel={`Go to ${y.year}`}
                   accessibilityState={{ selected: isActive }}
+                  onPressIn={() => {
+                    if (!isActive) haptics.selection()
+                  }}
                   onPress={() => onYearSelect(y.year)}
                   onLayout={(e) => {
                     itemLayouts.current.set(y.year, {
@@ -59,14 +70,23 @@ export function JourneyChapterRail({
                   }}
                   style={[
                     styles.chapter,
-                    isActive && { borderColor: accentColor, backgroundColor: colors.accentSubtle },
+                    isActive && [
+                      styles.chapterActive,
+                      {
+                        backgroundColor: 'rgba(255, 255, 255, 0.10)',
+                        borderColor: `${accentColor}80`,
+                      },
+                    ],
                     isBreak && styles.chapterBreak,
                   ]}
                 >
                   <Text
                     variant="eyebrow"
-                    color={isActive ? accentColor : colors.textSecondary}
-                    style={styles.chapterYear}
+                    color={isActive ? '#FFFFFF' : colors.textSecondary}
+                    style={[
+                      styles.chapterYear,
+                      isActive && { fontWeight: '700', color: accentColor },
+                    ]}
                   >
                     {y.year}
                   </Text>
@@ -79,52 +99,61 @@ export function JourneyChapterRail({
             )
           })}
         </ScrollView>
-      </View>
+      </BlurView>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  rail: {
-    paddingVertical: space[2],
-    paddingHorizontal: space[3],
+  hudWrapper: {
+    marginHorizontal: space[4],
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    elevation: 8,
   },
-  capsule: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
+  capsuleBlur: {
     borderRadius: radius.full,
-    backgroundColor: colors.surfaceHi,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
     overflow: 'hidden',
+    backgroundColor: 'rgba(16, 14, 26, 0.70)',
   },
   track: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: space[2],
-    paddingVertical: 3,
-    gap: 0,
+    paddingVertical: 4,
   },
   chapter: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[1],
-    minHeight: 36,
-    minWidth: 40,
+    gap: 4,
+    minHeight: 34,
+    minWidth: 46,
     paddingHorizontal: space[3],
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: 'transparent',
   },
+  chapterActive: {
+    borderWidth: 1,
+  },
   chapterBreak: {},
-  chapterYear: { letterSpacing: 0.5, fontSize: 11 },
+  chapterYear: {
+    letterSpacing: 0.8,
+    fontSize: 12,
+  },
   breakDot: {
     width: 5,
     height: 5,
     borderRadius: radius.full,
   },
   spine: {
-    width: 8,
+    width: 6,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
   },
 })
 

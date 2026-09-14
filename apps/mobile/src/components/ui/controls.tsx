@@ -139,11 +139,13 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   label,
+  style,
 }: {
   options: { value: T; label: string }[]
   value: T
   onChange: (value: T) => void
   label?: string
+  style?: ViewStyle
 }) {
   const aktifIndex = Math.max(0, options.findIndex((o) => o.value === value))
   /* ⚠ `useState` — gerekçe `use-press-physics.ts` (`react-hooks/refs`). */
@@ -166,26 +168,20 @@ export function SegmentedControl<T extends string>({
       return
     }
     /*
-     * ⚠ `springs.move` (damping 1.0) — taşma YOK. Zıplayan bir segment
-     *   göstergesi oyuncak gibi okunur; `apple-design` §4: bounce yalnız
-     *   kullanıcının kendi momentumunu taşıyan hareketlerde meşru. Burada
-     *   momentum yok, bir dokunuş var.
+     * ⚠ `springs.move` (damping 1.0, response 0.35) — taşma YOK.
      */
     Animated.spring(kayma, { ...springs.move, toValue: aktifIndex }).start()
   }, [aktifIndex, kayma, reduceMotion])
 
   return (
     <View
-      style={styles.segment}
+      style={[styles.segment, style]}
       onLayout={olc}
       accessibilityRole="tablist"
       accessibilityLabel={label}
     >
       {/*
-        Kayan pill — seçili segmentin zemini. Segmentlerin ALTINDA çizilir
-        (RN'de önceki kardeş altta kalır) ki etiketler üstünde okunsun.
-        ⚠ Genişlik ölçülene kadar çizilmez: 0 genişlikli bir pill, ilk
-          karede rayın solunda ince bir çizgi olarak görünürdü.
+        Kayan pill — seçili segmentin zemini. Segmentlerin ALTINDA çizilir.
       */}
       {segmentGenislik > 0 ? (
         <Animated.View
@@ -207,39 +203,59 @@ export function SegmentedControl<T extends string>({
         />
       ) : null}
 
-      {options.map((opt) => {
-        const active = opt.value === value
-        return (
-          <Pressable
-            key={opt.value}
-            onPress={() => onChange(opt.value)}
-            /*
-             * ① SEÇİM DEĞİŞTİ haptiği (`physics.ts` Utility kuralı) — ama
-             *   yalnız GERÇEKTEN değiştiyse. Zaten seçili segmente basmak
-             *   bir değişim değildir; titreşim vermek "bir şey oldu" yalanı
-             *   söyler (§13.1 Causality).
-             */
-            onPressIn={() => {
-              if (!active) haptics.selection()
-            }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={opt.label}
-            style={styles.segmentBtn}
-          >
-            <Text
-              variant="label"
-              color={active ? colors.textPrimary : colors.textSecondary}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-            >
-              {opt.label}
-            </Text>
-          </Pressable>
-        )
-      })}
+      {options.map((opt) => (
+        <SegmentItem
+          key={opt.value}
+          label={opt.label}
+          active={opt.value === value}
+          onPress={() => onChange(opt.value)}
+        />
+      ))}
     </View>
+  )
+}
+
+function SegmentItem({
+  label,
+  active,
+  onPress,
+}: {
+  label: string
+  active: boolean
+  onPress: () => void
+}) {
+  const bas = usePressPhysics('control')
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => {
+        if (!active) haptics.selection()
+        bas.handlers.onPressIn()
+      }}
+      onPressOut={bas.handlers.onPressOut}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={label}
+      style={styles.segmentBtn}
+    >
+      <Animated.View
+        style={[
+          { width: '100%', alignItems: 'center', justifyContent: 'center' },
+          bas.style,
+        ]}
+      >
+        <Text
+          variant="label"
+          color={active ? colors.textPrimary : colors.textSecondary}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+        >
+          {label}
+        </Text>
+      </Animated.View>
+    </Pressable>
   )
 }
 

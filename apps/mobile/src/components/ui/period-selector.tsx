@@ -14,10 +14,18 @@
  *   metin `adjustsFontSizeToFit` ile küçülür. Yatay scroll YASAK (§18).
  */
 
-import React from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import React, { useState, useEffect } from 'react'
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, radius, sizing, space } from '@/theme/tokens'
+import { haptics, springs } from '@/theme/physics'
+import { usePressPhysics } from './use-press-physics'
 import {
   ALL_PERIODS,
   PERIOD_LABELS,
@@ -26,6 +34,8 @@ import {
   type Period,
 } from '@/lib/period'
 import { Text } from './text'
+
+const RAY_PADDING = 3
 
 export function PeriodSelector({
   value,
@@ -43,50 +53,65 @@ export function PeriodSelector({
   showSubLabel?: boolean
 }) {
   const alt = showSubLabel ? periodSubLabel(value) : null
+  const aktifIndex = Math.max(0, ALL_PERIODS.indexOf(value))
+  const [kayma] = useState(() => new Animated.Value(aktifIndex))
+  const [segmentGenislik, setSegmentGenislik] = useState(0)
+  const reduceMotion = usePressPhysics('control').reduceMotion
+
+  const olc = (e: LayoutChangeEvent) => {
+    const ic = e.nativeEvent.layout.width - RAY_PADDING * 2
+    if (ic > 0) setSegmentGenislik(ic / ALL_PERIODS.length)
+  }
+
+  useEffect(() => {
+    if (reduceMotion) {
+      kayma.setValue(aktifIndex)
+      return
+    }
+    Animated.spring(kayma, { ...springs.move, toValue: aktifIndex }).start()
+  }, [aktifIndex, kayma, reduceMotion])
 
   return (
     <View>
-      <View style={styles.bar} accessibilityRole="tablist" accessibilityLabel="Period">
+      <View
+        style={styles.bar}
+        onLayout={olc}
+        accessibilityRole="tablist"
+        accessibilityLabel="Period"
+      >
+        {/* Kayan pill — Apple Design akışkan yay fiziği */}
+        {segmentGenislik > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.segmentPill,
+              {
+                width: segmentGenislik,
+                transform: [
+                  {
+                    translateX: kayma.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0, segmentGenislik],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          />
+        ) : null}
+
         {ALL_PERIODS.map((p) => {
           const aktif = p === value
           const kilitli = isPeriodLocked(p, allowed)
 
           return (
-            <Pressable
+            <PeriodButton
               key={p}
+              period={p}
+              active={aktif}
+              locked={kilitli}
               onPress={() => (kilitli ? onLockedPress?.(p) : onChange(p))}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: aktif, disabled: kilitli }}
-              accessibilityLabel={
-                kilitli ? `${PERIOD_LABELS[p]} — kilitli` : PERIOD_LABELS[p]
-              }
-              style={({ pressed }) => [
-                styles.segment,
-                aktif && styles.segmentActive,
-                kilitli && styles.segmentLocked,
-                pressed && styles.pressed,
-              ]}
-            >
-              {kilitli ? (
-                <Ionicons
-                  name="lock-closed"
-                  size={11}
-                  color={colors.textTertiary}
-                  style={styles.lockIcon}
-                />
-              ) : null}
-              <Text
-                variant="label"
-                color={
-                  aktif ? colors.accentFg : kilitli ? colors.textTertiary : colors.textSecondary
-                }
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
-              >
-                {PERIOD_LABELS[p]}
-              </Text>
-            </Pressable>
+            />
           )
         })}
       </View>
@@ -100,30 +125,111 @@ export function PeriodSelector({
   )
 }
 
+function PeriodButton({
+  period,
+  active,
+  locked,
+  onPress,
+}: {
+  period: Period
+  active: boolean
+  locked: boolean
+  onPress: () => void
+}) {
+  const bas = usePressPhysics('control')
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => {
+        if (!active && !locked) haptics.selection()
+        bas.handlers.onPressIn()
+      }}
+      onPressOut={bas.handlers.onPressOut}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active, disabled: locked }}
+      accessibilityLabel={
+        locked ? `${PERIOD_LABELS[period]} — kilitli` : PERIOD_LABELS[period]
+      }
+      style={[styles.segment, locked && styles.segmentLocked]}
+    >
+      <Animated.View
+        style={[
+          styles.segmentInner,
+          bas.style,
+        ]}
+      >
+        {locked ? (
+          <Ionicons
+            name="lock-closed"
+            size={11}
+            color={colors.textTertiary}
+            style={styles.lockIcon}
+          />
+        ) : null}
+        <Text
+          variant="label"
+          color={
+            active
+              ? colors.textPrimary
+              : locked
+                ? colors.textTertiary
+                : colors.textSecondary
+          }
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
+          {PERIOD_LABELS[period]}
+        </Text>
+      </Animated.View>
+    </Pressable>
+  )
+}
+
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    gap: space[1],
-    padding: space[1],
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    gap: 0,
+    padding: RAY_PADDING,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  segmentPill: {
+    position: 'absolute',
+    left: RAY_PADDING,
+    top: RAY_PADDING,
+    bottom: RAY_PADDING,
+    backgroundColor: '#1F1C2C',
+    borderRadius: radius.full,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.12)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    shadowColor: '#000000',
+    shadowOpacity: 0.38,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   segment: {
     flex: 1,
     minHeight: sizing.touchTarget,
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 3,
     paddingHorizontal: space[1],
   },
-  segmentActive: { backgroundColor: colors.accent },
-  /** Kilitli: soluk ama GÖRÜNÜR — gizlemek düzeni bozardı (§7). */
+  segmentInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    gap: 3,
+  },
   segmentLocked: { opacity: 0.55 },
-  lockIcon: { marginRight: 1 },
-  pressed: { opacity: 0.72 },
-  sub: { marginTop: space[2] },
+  lockIcon: { marginRight: 2 },
+  sub: { marginTop: space[2], textAlign: 'center' },
 })

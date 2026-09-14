@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Ionicons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
 import {
   BentoRow,
   Card,
@@ -48,6 +49,7 @@ import { syncSpotifyNow } from '@/lib/api-client'
 
 import { ALL_PERIODS, type Period } from '@/lib/period'
 import type { HomeStackParams } from '@/navigation/HomeNavigator'
+import { fontFamily } from '@/theme/fonts'
 import { colors, radius, space } from '@/theme/tokens'
 import { goToHistory, goToRecap } from '@/navigation/cross-tab'
 
@@ -334,7 +336,7 @@ export function HomeScreen() {
               <FadeIn delay={140}>
                 <View style={styles.section}>
                   <SectionHeader title="Recently played" />
-                  <Card>
+                  <CinematicCard>
                     {recent.data.map((play, i) => (
                       <React.Fragment key={`${play.trackId ?? 'x'}-${play.playedAt}`}>
                         {i > 0 ? <Divider /> : null}
@@ -376,7 +378,7 @@ export function HomeScreen() {
                         </RowPressable>
                       </React.Fragment>
                     ))}
-                  </Card>
+                  </CinematicCard>
                 </View>
               </FadeIn>
             ) : null}
@@ -467,7 +469,7 @@ export function HomeScreen() {
                       body="No recorded plays in the range you picked. Try a wider period."
                     />
                   ) : (
-                    <Card>
+                    <CinematicCard>
                       {topTracks.map((t, i) => (
                         <React.Fragment key={t.track_id || `${t.title}-${i}`}>
                           {i > 0 ? <Divider /> : null}
@@ -513,7 +515,7 @@ export function HomeScreen() {
                           </RowPressable>
                         </React.Fragment>
                       ))}
-                    </Card>
+                    </CinematicCard>
                   )
                 ) : topArtists.length === 0 ? (
                   <EmptyState
@@ -521,7 +523,7 @@ export function HomeScreen() {
                     body="No recorded plays in the range you picked. Try a wider period."
                   />
                 ) : (
-                  <Card>
+                  <CinematicCard>
                     {topArtists.map((a, i) => (
                       <React.Fragment key={`${a.artist_name}-${i}`}>
                         {i > 0 ? <Divider /> : null}
@@ -560,7 +562,7 @@ export function HomeScreen() {
                         </RowPressable>
                       </React.Fragment>
                     ))}
-                  </Card>
+                  </CinematicCard>
                 )}
               </View>
             </FadeIn>
@@ -570,7 +572,7 @@ export function HomeScreen() {
               <FadeIn delay={230}>
                 <View style={styles.section}>
                   <SectionHeader title="Listening pattern" />
-                  <Card>
+                  <CinematicCard>
                     {peakHour !== null && peak ? (
                       <PeakRow
                         label="Peak hour"
@@ -579,57 +581,83 @@ export function HomeScreen() {
                       />
                     ) : null}
                     <HourlyBarChart data={hourly} />
-                  </Card>
+                  </CinematicCard>
                 </View>
               </FadeIn>
             ) : null}
 
-            {/* ── 8. Taste CTA — S1: Taste YALNIZ burada (sekme değil) ── */}
+            {/* ── 8. Taste CTA — Yaşayan Gradyanlı Asimetrik Bento Kartı ── */}
             <FadeIn delay={260}>
-              <PressableCard
-                style={styles.ctaCard}
+              <PressableScale
+                weight="card"
+                haptic="tap"
                 onPress={() => navigation.navigate('Taste')}
                 accessibilityLabel="Open Taste"
                 accessibilityHint="A map of your taste, made for you"
+                style={styles.ctaWrapper}
               >
-                <Text variant="eyebrow">Your Taste</Text>
-                <Text variant="display" style={styles.ctaHero}>
-                  TASTE
-                </Text>
-                <Text variant="label" color={colors.textSecondary}>
-                  A taste map made for you
-                </Text>
-                <View style={styles.ctaAction}>
-                  <Text variant="label" color={colors.accent}>
-                    Explore
+                <CinematicCard style={styles.tasteCtaCard}>
+                  <LinearGradient
+                    colors={['rgba(124, 92, 255, 0.22)', 'rgba(236, 72, 153, 0.1)', 'transparent']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                    pointerEvents="none"
+                  />
+                  <Text variant="eyebrow" color="rgba(255,255,255,0.7)">
+                    YOUR TASTE
                   </Text>
-                  <Ionicons name="arrow-forward" size={15} color={colors.accent} />
-                </View>
-              </PressableCard>
+                  <Text variant="display" style={styles.ctaHero}>
+                    TASTE
+                  </Text>
+                  <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[1] }}>
+                    A taste map made for you
+                  </Text>
+                  <View style={styles.ctaPillButton}>
+                    <Text variant="label" color={colors.accent} style={{ fontWeight: '700' }}>
+                      Explore
+                    </Text>
+                    <Ionicons name="arrow-forward" size={15} color={colors.accent} />
+                  </View>
+                </CinematicCard>
+              </PressableScale>
             </FadeIn>
 
-            {/* ── 9. Sosyal Keşif CTA ── */}
+            {/* ── 9. Sosyal Keşif CTA — Mavi-Mor Yaşayan Gradyan ── */}
             <FadeIn delay={290}>
-              <PressableCard
-                style={styles.ctaCard}
+              <PressableScale
+                weight="card"
+                haptic="tap"
                 onPress={() => navigation.navigate('SocialMain')}
                 accessibilityLabel="Sosyal Keşif"
                 accessibilityHint="Zevk ikizlerini bul"
+                style={styles.ctaWrapper}
               >
-                <Text variant="eyebrow">Keşif</Text>
-                <Text variant="heading" style={{ marginTop: space[1] }}>
-                  Zevk İkizleri & Keşif
-                </Text>
-                <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[1] }}>
-                  Şu an seninle aynı şeyi dinleyenler var.
-                </Text>
-                <View style={styles.ctaAction}>
-                  <Text variant="label" color={colors.accent}>
-                    Keşfet
+                <CinematicCard style={styles.socialCtaCard}>
+                  <LinearGradient
+                    colors={['rgba(59, 130, 246, 0.22)', 'rgba(124, 92, 255, 0.14)', 'transparent']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                    pointerEvents="none"
+                  />
+                  <Text variant="eyebrow" color="rgba(255,255,255,0.7)">
+                    KEŞİF
                   </Text>
-                  <Ionicons name="arrow-forward" size={15} color={colors.accent} />
-                </View>
-              </PressableCard>
+                  <Text variant="heading" style={styles.socialCtaTitle}>
+                    Zevk İkizleri & Keşif
+                  </Text>
+                  <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[1] }}>
+                    Şu an seninle aynı şeyi dinleyenler var.
+                  </Text>
+                  <View style={styles.ctaPillButton}>
+                    <Text variant="label" color={colors.accent} style={{ fontWeight: '700' }}>
+                      Keşfet
+                    </Text>
+                    <Ionicons name="arrow-forward" size={15} color={colors.accent} />
+                  </View>
+                </CinematicCard>
+              </PressableScale>
             </FadeIn>
           </>
         )}
@@ -681,13 +709,19 @@ function RecapQuickCard({
   )
 
   if (!onPress) {
-    return <Card style={styles.recapCard}>{icerik}</Card>
+    return <CinematicCard style={styles.recapCard}>{icerik}</CinematicCard>
   }
 
   return (
-    <PressableCard style={styles.recapCard} onPress={onPress} accessibilityLabel={`${eyebrow}: ${label}`}>
-      {icerik}
-    </PressableCard>
+    <PressableScale
+      weight="card"
+      haptic="tap"
+      style={styles.recapCardWrapper}
+      onPress={onPress}
+      accessibilityLabel={`${eyebrow}: ${label}`}
+    >
+      <CinematicCard style={styles.recapCard}>{icerik}</CinematicCard>
+    </PressableScale>
   )
 }
 
@@ -714,8 +748,14 @@ const styles = StyleSheet.create({
 
   hero: { marginTop: space[6] },
   heroValueRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: space[2] },
-  /** Kimlik anı — büyük sayı (§5: display yalnız kimlik anlarında). */
-  heroValue: { fontSize: 52, lineHeight: 58 },
+  /** Kimlik anı — büyük sayı (Bebas Neue analytics font). */
+  heroValue: {
+    fontFamily: fontFamily.analytics,
+    fontSize: 56,
+    lineHeight: 60,
+    letterSpacing: 0.5,
+    color: colors.textPrimary,
+  },
   heroUnit: { marginLeft: space[2] },
 
   tileRow: { flexDirection: 'row', gap: space[3], marginTop: space[3] },
@@ -735,28 +775,36 @@ const styles = StyleSheet.create({
   rank: { fontSize: 14, width: 20, textAlign: 'right' },
   rowValue: { alignItems: 'flex-end' },
   rowValueText: { fontSize: 14 },
-  /*
-   * 🔴 K2 (2026-08-14): satır basma dili — SOLMA değil, zemin AYDINLANMASI.
-   *
-   * Eskiden `opacity: 0.72` idi: dokunulan satır soluyordu ("pasifleşti"
-   * mesajı). iOS'un liste idiomu bunun tersi — dokunulan satırın arkası bir
-   * kademe açılır. Gerekçe `components/ui/list.tsx` → `RowPressable`.
-   *
-   * ⚠ Buradaki üç satır (`recentRow`) koşullu tıklanabilir (trackId yoksa
-   *   `disabled`), bu yüzden `RowPressable`'a sarılmak yerine aynı görsel
-   *   dil stil düzeyinde uygulandı — dokunma dili aynı kalır.
-   */
   pressed: { backgroundColor: colors.elev1, borderRadius: radius.md },
 
+  recapCardWrapper: { flex: 1 },
   recapCard: { minHeight: 92, justifyContent: 'center' },
 
-  ctaCard: { marginTop: space[8] },
+  ctaWrapper: { marginTop: space[8] },
+  tasteCtaCard: {
+    padding: space[5],
+    borderColor: 'rgba(124, 92, 255, 0.28)',
+    borderWidth: 1,
+  },
+  socialCtaCard: {
+    padding: space[5],
+    borderColor: 'rgba(59, 130, 246, 0.28)',
+    borderWidth: 1,
+  },
+  socialCtaTitle: { marginTop: space[1], fontSize: 22 },
   ctaHero: { fontSize: 40, lineHeight: 46, marginTop: space[1] },
-  ctaAction: {
+  ctaPillButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
     gap: space[2],
     marginTop: space[4],
+    paddingHorizontal: space[4],
+    paddingVertical: space[2],
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(124, 92, 255, 0.15)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(124, 92, 255, 0.35)',
     minHeight: 44,
   },
 })

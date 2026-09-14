@@ -89,15 +89,11 @@ export function JourneyYearsScreen() {
         keyExtractor={(item) => String(item.year)}
         ListHeaderComponent={
           <View style={styles.immersiveBand}>
-            <Text variant="eyebrow" color={colors.accent}>Full Journey</Text>
+            <Text variant="eyebrow" color={colors.accent}>Musical Timeline</Text>
+            <Text variant="heading" style={{ marginTop: space[1] }}>Year by Year Archive</Text>
             <Text variant="body" color={colors.textSecondary} style={styles.immersiveBody}>
-              Years, the break, and today in one long scene — the full form of your listening story.
+              Your musical history broken down by year — plays, time, discoveries and dominant genres.
             </Text>
-            <Button
-              label="Open the full Journey"
-              onPress={() => navigation.navigate('JourneyImmersive')}
-              style={styles.immersiveBtn}
-            />
           </View>
         }
         contentContainerStyle={[styles.listContent, { paddingBottom: space[16] + insets.bottom }]}

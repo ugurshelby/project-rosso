@@ -13,6 +13,8 @@ import React, { useState } from 'react'
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { Ionicons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
 import {
   EmptyState,
   Screen,
@@ -25,7 +27,8 @@ import { useLikedSongs, LIKED_SORT_LABEL, type LikedSort } from '@/lib/liked-son
 import { formatNumber, formatRelativeTime } from '@/lib/format'
 import { useOnlineStatus } from '@/lib/hooks/use-online-status'
 import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
-import { colors, radius, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
+import { colors, radius, shadow, space } from '@/theme/tokens'
 
 const SIRALAMALAR: LikedSort[] = ['liked_desc', 'liked_asc', 'plays_desc', 'title_asc']
 
@@ -37,7 +40,6 @@ export function LikedSongsScreen() {
 
   const items = (q.data?.pages ?? []).flatMap((p) => p.items)
   const toplam = q.data?.pages[0]?.total ?? 0
-
 
   if (q.isError) {
     return (
@@ -62,15 +64,29 @@ export function LikedSongsScreen() {
           </Text>
         </View>
       ) : null}
-      <Text variant="eyebrow">YOUR LIBRARY</Text>
-      <Text variant="title" style={{ marginTop: space[1] }}>
-        Liked songs
-      </Text>
-      {/* Toplam DB'den gelir (`total_count`), listenin uzunluğundan değil —
-          sayfalamada ikisi farklıdır ve `items.length` yalan söylerdi. */}
-      <Text variant="eyebrow" style={{ marginTop: space[2] }}>
-        {formatNumber(toplam)} songs
-      </Text>
+
+      {/* ── 1. Hero Section: 1:1 Liked Songs Artwork ── */}
+      <View style={styles.heroSection}>
+        <View style={styles.artFrame}>
+          <LinearGradient
+            colors={['#4A154B', '#7C5CFF']}
+            start={{ x: 0, y: 1 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <View pointerEvents="none" style={styles.artTopLight} />
+          <Ionicons name="heart" size={62} color="#FFFFFF" style={styles.heartIcon} />
+        </View>
+
+        <Text variant="display" style={styles.heroTitle}>
+          Liked Songs
+        </Text>
+        <Text variant="num" color={colors.textSecondary} style={styles.heroSubtitle}>
+          {formatNumber(toplam)} songs
+        </Text>
+      </View>
+
+      {/* ── 2. 4'lü Segmented Control ── */}
       <View style={styles.sortWrap}>
         <SegmentedControl
           label="Sort"
@@ -160,7 +176,50 @@ export function LikedSongsScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: space[5], paddingBottom: space[16] },
   header: { paddingTop: space[4], paddingBottom: space[4] },
-  sortWrap: { marginTop: space[4] },
+  heroSection: {
+    alignItems: 'center',
+    paddingTop: space[4],
+    paddingBottom: space[6],
+  },
+  artFrame: {
+    width: 148,
+    height: 148,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    ...shadow.card,
+  },
+  artTopLight: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+  },
+  heartIcon: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+  },
+  heroTitle: {
+    fontFamily: fontFamily.display,
+    fontSize: 28,
+    lineHeight: 34,
+    color: colors.textPrimary,
+    marginTop: space[4],
+    textAlign: 'center',
+  },
+  heroSubtitle: {
+    fontSize: 16,
+    letterSpacing: 0.5,
+    marginTop: space[1],
+  },
+  sortWrap: { marginTop: space[2] },
   footer: { paddingVertical: space[6] },
   offlineBanner: {
     backgroundColor: 'rgba(255, 255, 255, 0.06)',

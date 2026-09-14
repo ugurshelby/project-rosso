@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { eraLabelFromYear, getJourneyYearColors, blendJourneyYearColors } from './journey-palette'
+import {
+  applyYearCharacter,
+  blendJourneyYearColors,
+  eraLabelFromYear,
+  getJourneyYearColors,
+} from './journey-palette'
 import type { JourneyYear } from './journey-types'
 
 function mkYear(over: Partial<JourneyYear>): JourneyYear {
@@ -58,5 +63,22 @@ describe('blendJourneyYearColors', () => {
 describe('eraLabelFromYear', () => {
   it('en yoğun yıla MAKSİMUM HACİM der', () => {
     expect(eraLabelFromYear(mkYear({ playCount: 30_000 }), 30_000)).toBe('PEAK VOLUME')
+  })
+})
+
+describe('applyYearCharacter', () => {
+  it('farklı keşif ve yoğunluk sinyalleriyle WCAG AA kontrastını korur', () => {
+    for (let i = 0; i < 5; i++) {
+      const base = getJourneyYearColors(i, 5)
+      const testCases = [
+        { intensity: 1.0, discovery: 0.9, spread: 0.8 },
+        { intensity: 0.2, discovery: 0.1, spread: 0.2 },
+        { intensity: 0.5, discovery: 0.5, spread: 0.5 },
+      ]
+      for (const tc of testCases) {
+        const charColors = applyYearCharacter(base, tc)
+        expect(contrast('#FFFFFF', charColors.accent)).toBeGreaterThanOrEqual(4.5)
+      }
+    }
   })
 })

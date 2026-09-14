@@ -79,8 +79,8 @@ export const springs = {
    * zıplayan bir düğme oyuncak gibi okunur.
    */
   press: spring(1.0, 0.22),
-  /** Yeniden konumlanma (kart, pill, gösterge) — Apple'ın PiP değeri. */
-  move: spring(1.0, 0.4),
+  /** Yeniden konumlanma (kart, pill, gösterge) — Apple Design damping: 1.0, response: 0.35 */
+  move: spring(1.0, 0.35),
   /**
    * Jest momentumu taşıyan hareket — hafif taşma MEŞRU, çünkü kullanıcının
    * kendi hızı devrediliyor (`apple-design` §4: bounce yalnız fırlatma

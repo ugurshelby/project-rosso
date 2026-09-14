@@ -9,7 +9,7 @@ import { useReduceMotion } from '@/components/ui'
 import { LibraryNavigator } from '@/navigation/LibraryNavigator'
 import { RecapNavigator } from '@/navigation/RecapNavigator'
 import { HomeNavigator } from '@/navigation/HomeNavigator'
-import { JourneyNavigator } from '@/navigation/JourneyNavigator'
+import { SocialNavigator } from '@/navigation/SocialNavigator'
 import { HistoryNavigator } from '@/navigation/HistoryNavigator'
 import { tabBarStyles } from '@/navigation/tab-bar-styles'
 import { TabBarBackground } from '@/navigation/tab-bar-background'
@@ -18,32 +18,12 @@ import { OfflineBanner } from '@/components/offline-banner'
 /**
  * Kök gezinme — Bottom Navigation, TAM 5 sekme (mobil-design.md §2.1).
  *
- * ## V3 yapısı (Efendim kararı, 2026-08-07)
- *
- * ```
- * Playlists · Recap · [Dashboard] · Journey · History
- * ```
- *
- * | Değişiklik | Gerekçe |
- * |---|---|
- * | **Dashboard MERKEZDE** ve her zaman vurgulu | Efendim: *"dashboard kısmı vurgulu olmalı"* |
- * | **Date/Music toggle KALDIRILDI** | Social birleşmesi yer açtı; iki mod aynı konumda farklı sayfa demekti — Jakob's Law ve Consistency'yi birden deliyordu |
- * | **Taste sekmesi YOK** | S1 kararı: Dashboard'da CTA kartı olarak açılır |
- * | **Profil sekmesi YOK** | Üst şeritteki **avatar**'dan açılır |
- * | **History sekme OLDU** | Efendim: *"geçmiş sayfası kendine ait bir sayfayı hak ediyor"* |
- * | **Social sekme YOK** | Kişisel Rosso — Journey 4. sırada |
- *
- * 6. sekme YASAK — sınır aşılmaz.
+ * Sıralama:
+ * Playlists · Recap · [Home] (Merkez) · Social · History
  */
 
 const Tab = createBottomTabNavigator()
 
-/**
- * Sekme kimlikleri: etiket + ikon çifti (dolu = aktif, outline = pasif).
- *
- * ⚠ Sıra ÖNEMLİ: `Home` ortada (3. sırada) — başparmağın en rahat ulaştığı
- *   nokta ve görsel merkez. Aşağıdaki `Tab.Screen` sırası bunu uygular.
- */
 const TABS: Record<
   string,
   { label: string; icon: keyof typeof Ionicons.glyphMap; iconActive: keyof typeof Ionicons.glyphMap }
@@ -51,7 +31,7 @@ const TABS: Record<
   Library: { label: 'Playlists', icon: 'list-outline', iconActive: 'list' },
   Recap: { label: 'Recap', icon: 'albums-outline', iconActive: 'albums' },
   Home: { label: 'Home', icon: 'home-outline', iconActive: 'home' },
-  Journey: { label: 'Journey', icon: 'compass-outline', iconActive: 'compass' },
+  Social: { label: 'Social', icon: 'people-outline', iconActive: 'people' },
   History: { label: 'History', icon: 'time-outline', iconActive: 'time' },
 }
 
@@ -227,7 +207,7 @@ export function RootNavigator() {
             <Tab.Screen name="Library" component={LibraryNavigator} />
             <Tab.Screen name="Recap" component={RecapNavigator} />
             <Tab.Screen name="Home" component={HomeNavigator} />
-            <Tab.Screen name="Journey" component={JourneyNavigator} />
+            <Tab.Screen name="Social" component={SocialNavigator} />
             <Tab.Screen name="History" component={HistoryNavigator} />
           </Tab.Navigator>
         </View>

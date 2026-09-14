@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation'
 import { UserAvatar } from '@/components/user-avatar'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS } from './nav-config'
-import { useSidebar } from '@/lib/sidebar-context'
 import styles from './nav.module.css'
 
 function isActive(pathname: string, href: string) {
@@ -29,34 +28,16 @@ export function Sidebar({
   lockedHrefs = [],
 }: SidebarProps) {
   const pathname = usePathname()
-  const { collapsed, setCollapsed } = useSidebar()
   const items = NAV_ITEMS.filter((item) => !lockedHrefs.includes(item.href))
   return (
-    <aside className={cn(styles.sidebar, collapsed && styles.sidebarCollapsed)}>
-      {/* Hamburger toggle */}
-      <button
-        type="button"
-        className={styles.hamburger}
-        aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
-        aria-expanded={!collapsed}
-        onClick={() => setCollapsed(!collapsed)}
-      >
-        <span className={cn(styles.hLine, styles.hLine1, collapsed && styles.hLine1Open)} />
-        <span className={cn(styles.hLine, styles.hLine2, collapsed && styles.hLine2Open)} />
-        <span className={cn(styles.hLine, styles.hLine3, collapsed && styles.hLine3Open)} />
-      </button>
-
+    <aside className={styles.sidebar}>
       <Link
         href="/dashboard"
         prefetch={false}
         className={styles.logo}
         aria-label="Rosso — Ana sayfa"
       >
-        {collapsed ? (
-          <span className={styles.logoMark} aria-hidden>R</span>
-        ) : (
-          <span className={styles.logoWordmark}>Rosso</span>
-        )}
+        <span className={styles.logoWordmark}>Rosso</span>
       </Link>
 
       <nav className={styles.nav} aria-label="Main menu">
@@ -69,12 +50,11 @@ export function Sidebar({
               prefetch={false}
               className={cn(styles.navItem, active && styles.navItemActive)}
               aria-current={active ? 'page' : undefined}
-              title={collapsed ? label : undefined}
             >
               <span className={styles.navIconWrap}>
                 <Icon size={17} aria-hidden />
               </span>
-              {!collapsed && label}
+              {label}
             </Link>
           )
         })}
@@ -91,7 +71,6 @@ export function Sidebar({
             isActive(pathname, '/profile') && styles.navItemActive
           )}
           aria-current={isActive(pathname, '/profile') ? 'page' : undefined}
-          title={collapsed ? displayName : undefined}
         >
           <span className={styles.avatar} aria-hidden>
             <UserAvatar
@@ -101,9 +80,7 @@ export function Sidebar({
               imgClassName={styles.avatarImg}
             />
           </span>
-          {!collapsed && (
-            <span className={styles.profileName}>{displayName}</span>
-          )}
+          <span className={styles.profileName}>{displayName}</span>
         </Link>
       </div>
     </aside>

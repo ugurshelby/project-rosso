@@ -14,6 +14,8 @@
   align-items: center;
   contain: layout style;
   isolation: isolate;
+  box-sizing: border-box;
+  overflow-x: hidden;
 }
 
 .faultHeader {
@@ -180,11 +182,16 @@
   .fractureChasm {
     height: 48px;
     width: 100%;
+    max-width: 100%;
+    overflow: hidden;
   }
 
   .fractureSvg {
+    width: 180px;
     height: 48px;
+    max-width: 100%;
     transform: rotate(90deg);
+    overflow: hidden;
   }
 
   .chasmGlow {

@@ -242,7 +242,31 @@ export async function getTopTracks(
 ): Promise<TopTrack[]> {
   if (period === 'alltime' && !source) {
     const pkg = await getPeriodPackage(userId)
-    return pkg ? pkg.topTracks.slice(0, limit) : []
+    if (!pkg) return []
+    const list = pkg.topTracks.slice(0, limit)
+    const missingIds = list
+      .filter((t) => !t.image_url && t.track_id)
+      .map((t) => t.track_id as string)
+
+    if (missingIds.length > 0) {
+      try {
+        const supabase = await createClient()
+        const { data: trackImages } = await supabase
+          .from('tracks')
+          .select('id, image_url')
+          .in('id', missingIds)
+        if (trackImages && trackImages.length > 0) {
+          const map = new Map(trackImages.map((t) => [t.id, t.image_url]))
+          return list.map((t) => ({
+            ...t,
+            image_url: t.image_url || (t.track_id ? map.get(t.track_id) ?? null : null),
+          }))
+        }
+      } catch {
+        // non-blocking fallback
+      }
+    }
+    return list
   }
 
   try {
@@ -313,7 +337,31 @@ export async function getTopArtists(
 ): Promise<TopArtist[]> {
   if (period === 'alltime' && !source) {
     const pkg = await getPeriodPackage(userId)
-    return pkg ? pkg.topArtists.slice(0, limit) : []
+    if (!pkg) return []
+    const list = pkg.topArtists.slice(0, limit)
+    const missingNames = list
+      .filter((a) => !a.image_url && a.artist_name)
+      .map((a) => a.artist_name.toLocaleLowerCase('tr'))
+
+    if (missingNames.length > 0) {
+      try {
+        const supabase = await createClient()
+        const { data: artistImages } = await supabase
+          .from('artists')
+          .select('name_normalized, image_url')
+          .in('name_normalized', missingNames)
+        if (artistImages && artistImages.length > 0) {
+          const map = new Map(artistImages.map((a) => [a.name_normalized, a.image_url]))
+          return list.map((a) => ({
+            ...a,
+            image_url: a.image_url || map.get(a.artist_name.toLocaleLowerCase('tr')) || null,
+          }))
+        }
+      } catch {
+        // non-blocking fallback
+      }
+    }
+    return list
   }
 
   try {

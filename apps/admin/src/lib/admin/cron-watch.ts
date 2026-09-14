@@ -98,7 +98,7 @@ export const CRON_EXPECTATIONS: readonly CronExpectation[] = [
   { runType: 'playlist_refresh', label: 'Playlist refresh', periodHours: 12 },
   // Gecelik paket üretimi
   { runType: 'recap_refresh', label: 'Recap refresh', periodHours: 24 },
-  { runType: 'taste_refresh', label: 'Taste refresh', periodHours: 24 },
+  { runType: 'taste_refresh', label: 'Taste refresh (weekly)', periodHours: 168 },
   { runType: 'match_batch', label: 'Match package', periodHours: 24 },
   { runType: 'stats_pkg', label: 'Stats package', periodHours: 24 },
   { runType: 'period_pkg', label: 'Period package', periodHours: 24 },
@@ -116,37 +116,15 @@ export const CRON_EXPECTATIONS: readonly CronExpectation[] = [
  * Bir cron periyodunun tam katında koşmaz; kuyruk, deploy, saat kayması
  * birkaç dakika oynatır. Ölçülen p90 değerleri medyanın ~%5 üstündeydi.
  *
- * `2.5×` seçildi: bir koşunun tamamen atlanması (2×) hâlâ tolere edilir
- * ama iki ardışık atlama (3×) alarm üretir. Böylece tek seferlik bir
- * gecikme paneli kirletmez, gerçek bir durma ise saklanmaz.
- *
- * Kısa periyotlu (5 dk) işlerde 2.5× = 12 dk — çok hassas olurdu; onlara
- * ayrıca **en az 1 saat** taban tanınır (aşağıda `MIN_GRACE_HOURS`).
+ * `2×` seçildi: bir koşunun tamamen atlanması (2×) tolere edilir.
+ * Kısa periyotlu (5 dk) işlerde en az 1 saat taban tanınır.
  */
 export const STALE_MULTIPLIER = 2
 
 /** Kısa periyotlu işler için en düşük tolerans (saat). */
 export const MIN_GRACE_HOURS = 1
 
-/**
- * Uzun periyotlu işler için en yüksek tolerans (saat).
- *
- * ⚠ Bu tavan, testlerin yakaladığı gerçek bir kusurdan doğdu.
- *
- * İlk kurulumda yalnız `periodHours × çarpan` vardı. 24 saatlik bir cron
- * için 2.5× = **60 saat** eşiği çıkıyordu — ve canlıdaki asıl arıza
- * (`playlist_reco_pkg`, **52 saattir ölü**) bu eşiğin ALTINDA kalıp
- * `ok` görünüyordu. Yani nöbetçi, var olma sebebi olan olayı kaçırıyordu.
- *
- * Düzeltme iki parçalı:
- *   • çarpan 2.5 → **2** (bir koşunun atlanması tolere edilir, ikisi hayır)
- *   • günlük işler için **36 saat** tavanı — 24 saatlik bir iş 36 saati
- *     geçtiyse bir koşuyu tamamen kaçırmış ve ikincisi de gecikmiş
- *     demektir; bu her durumda bakılmaya değer.
- *
- * Ders: eşik "makul görünen" bir sayı değil, **yakalaması gereken gerçek
- * olayla** sınanarak seçilir.
- */
+/** Uzun periyotlu işler için en yüksek tolerans (saat). */
 export const MAX_GRACE_HOURS = 36
 
 /** `outcome` değerlerinden hangileri "sorunsuz" sayılır. */
@@ -154,7 +132,10 @@ const HEALTHY_OUTCOMES = new Set(['success', 'empty', 'skipped'])
 
 export function staleThresholdHours(periodHours: number): number {
   const scaled = periodHours * STALE_MULTIPLIER
-  return Math.min(Math.max(scaled, MIN_GRACE_HOURS), MAX_GRACE_HOURS)
+  if (periodHours <= 24) {
+    return Math.min(Math.max(scaled, MIN_GRACE_HOURS), MAX_GRACE_HOURS)
+  }
+  return Math.max(scaled, MAX_GRACE_HOURS)
 }
 
 interface RunRow {

@@ -6,7 +6,7 @@ import { RecapBigText } from './recap-big-text'
 import { RecapImage } from './recap-image'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatNumber } from '@/lib/format'
-import { colors, fontSize, space } from '@/theme/tokens'
+import { colors, fontSize, radius, space } from '@/theme/tokens'
 
 export interface RecapRankRowProps {
   rank: number
@@ -14,6 +14,7 @@ export interface RecapRankRowProps {
   title: string
   subtitle?: string | null
   plays: number
+  shape?: 'circle' | 'square'
   animateDelay?: number
   animateFrom?: 'up' | 'down'
 }
@@ -24,6 +25,7 @@ export function RecapRankRow({
   title,
   subtitle,
   plays,
+  shape = 'square',
   animateDelay = 0,
   animateFrom = 'down',
 }: RecapRankRowProps) {
@@ -37,6 +39,7 @@ export function RecapRankRow({
         title={title}
         subtitle={subtitle}
         plays={plays}
+        shape={shape}
       />
     )
   }
@@ -48,6 +51,7 @@ export function RecapRankRow({
       title={title}
       subtitle={subtitle}
       plays={plays}
+      shape={shape}
       delay={animateDelay}
       animateFrom={animateFrom}
     />
@@ -60,6 +64,7 @@ function RankRowContent({
   title,
   subtitle,
   plays,
+  shape,
 }: Omit<RecapRankRowProps, 'animateDelay' | 'animateFrom'>) {
   return (
     <View style={styles.row}>
@@ -78,8 +83,8 @@ function RankRowContent({
         pointerEvents="none"
       />
 
-      <View style={styles.thumb}>
-        <RecapImage uri={imageUrl} style={styles.thumbImg} contentFit="contain" />
+      <View style={[styles.thumb, shape === 'circle' ? styles.thumbCircle : styles.thumbSquare]}>
+        <RecapImage uri={imageUrl} style={styles.thumbImg} contentFit="cover" />
       </View>
 
       <View style={styles.text}>
@@ -105,6 +110,7 @@ function AnimatedRankRow({
   title,
   subtitle,
   plays,
+  shape,
   delay,
   animateFrom,
 }: RecapRankRowProps & { delay: number }) {
@@ -144,8 +150,8 @@ function AnimatedRankRow({
         pointerEvents="none"
       />
 
-      <View style={styles.thumb}>
-        <RecapImage uri={imageUrl} style={styles.thumbImg} contentFit="contain" />
+      <View style={[styles.thumb, shape === 'circle' ? styles.thumbCircle : styles.thumbSquare]}>
+        <RecapImage uri={imageUrl} style={styles.thumbImg} contentFit="cover" />
       </View>
 
       <View style={styles.text}>
@@ -184,9 +190,16 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     backgroundColor: colors.surface,
-    borderRadius: 2,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
     zIndex: 2,
+  },
+  thumbCircle: {
+    borderRadius: radius.full,
+  },
+  thumbSquare: {
+    borderRadius: radius.md,
   },
   thumbImg: {
     width: '100%',

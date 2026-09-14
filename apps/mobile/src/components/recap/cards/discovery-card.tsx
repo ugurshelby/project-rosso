@@ -1,100 +1,175 @@
 import React, { useEffect, useMemo } from 'react'
-import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native'
+import {
+  Animated,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { Text } from '@/components/ui'
-import { RecapBigText } from '../recap-big-text'
-import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
+import { LinearGradient } from 'expo-linear-gradient'
+import { RecapCardFrame } from '../recap-card-frame'
 import { RecapImage } from '../recap-image'
 import type { RecapDiscovery } from '@/lib/recap-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatRecapMonthLabel } from '@/lib/recap-parse'
 import { formatNumber } from '@/lib/format'
 import { trUpper } from '@/lib/tr-case'
-import { colors, fontSize, space } from '@/theme/tokens'
+import { colors, radius, shadow, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
 
+/**
+ * Kart 5 — En Çok Keşif Ekranı (Discovery Hero).
+ *
+ * 1. Keşif ayı: Archivo Black ile devasa poster manşeti.
+ * 2. Üst veri: 34 Artists / 103 Tracks kompakt, Geist Mono etiketler.
+ * 3. Cam ayıraç: Üst veri ile alt kart arasında görsel bağ.
+ * 4. 1:1 Kare kapak (radius.md, 12px) + arkasında dışarı taşan yumuşak ambient renk halesi.
+ * 5. Sanatçı varsa 1:1 tam daire (radius.full).
+ * 6. Gerçek kapak yoksa tür gradyanlı cover-fallback (asla gri placeholder yok).
+ */
 export function RecapDiscoveryCard({ data }: { data: RecapDiscovery }) {
   const reduced = usePrefersReducedMotion()
   const ay = formatRecapMonthLabel(data.month_start)
   const { width } = useWindowDimensions()
-  const sampleSize = Math.min(Math.floor((width - space[5] * 2 - space[4]) / 2), 140)
+  const hasBoth = Boolean(data.top_track && data.top_artist)
+  const sampleSize = hasBoth
+    ? Math.min(Math.floor((width - space[5] * 2 - space[4]) / 2), 136)
+    : Math.min(width * 0.46, 172)
 
   return (
-    <RecapCardFrame backgroundColor={colors.bg}>
-      <RecapCardGlow />
+    <RecapCardFrame backgroundColor={colors.bg} glowColor={colors.accent}>
       <FadeIn reduced={reduced}>
         <View style={styles.content}>
+          {/* 1. Poster Başlığı & Ay */}
           <View style={styles.hero}>
-            <Text style={styles.eyebrow}>{trUpper('month you discovered the most')}</Text>
-            <RecapBigText style={styles.month} minScale={0.55}>
+            <Text style={styles.eyebrow}>
+              {trUpper('the month you discovered most')}
+            </Text>
+            <Text
+              style={styles.month}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
               {ay}
-            </RecapBigText>
+            </Text>
 
-            <View style={styles.stats}>
-              <View style={styles.stat}>
-                <RecapBigText style={styles.statValue}>{formatNumber(data.new_artists)}</RecapBigText>
-                <Text style={styles.statLabel}>{trUpper('new artists')}</Text>
+            {/* Üst Metrikler: Bebas Neue sayılar + Geist Mono etiketler */}
+            <View style={styles.statsRow}>
+              <View style={styles.statChip}>
+                <Text style={styles.statValue}>
+                  {formatNumber(data.new_artists)}
+                </Text>
+                <Text style={styles.statLabel}>{trUpper('artists')}</Text>
               </View>
-              <View style={styles.stat}>
-                <RecapBigText style={styles.statValueSub}>{formatNumber(data.new_tracks)}</RecapBigText>
-                <Text style={styles.statLabel}>{trUpper('new songs')}</Text>
+              <View style={styles.statDot} />
+              <View style={styles.statChip}>
+                <Text style={styles.statValue}>
+                  {formatNumber(data.new_tracks)}
+                </Text>
+                <Text style={styles.statLabel}>{trUpper('songs')}</Text>
               </View>
             </View>
           </View>
 
-          {(data.top_track || data.top_artist) ? (
-            <View style={styles.samples}>
+          {/* 2. Hafif Cam Ayıraç (Visual Bridge) */}
+          <View style={styles.dividerContainer}>
+            <LinearGradient
+              colors={[
+                'transparent',
+                'rgba(255, 255, 255, 0.28)',
+                'transparent',
+              ]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={styles.dividerLine}
+            />
+          </View>
+
+          {/* 3. Keşif Kartı / Numuneleri */}
+          {data.top_track || data.top_artist ? (
+            <View style={[styles.samples, !hasBoth && styles.samplesSingle]}>
               {data.top_track ? (
-                <DiscoverySample
-                  label="song you discovered"
-                  name={data.top_track.title}
-                  uri={data.top_track.image_url}
-                  size={sampleSize}
-                />
+                <View style={[styles.sample, { width: sampleSize }]}>
+                  {/* Kapak arkasından taşan yumuşak ambient renk halesi */}
+                  <View style={styles.haloGlow} pointerEvents="none" />
+                  <View style={[styles.trackCoverWrap, { width: sampleSize, height: sampleSize }]}>
+                    {data.top_track.image_url ? (
+                      <RecapImage
+                        uri={data.top_track.image_url}
+                        style={styles.mediaImg}
+                        contentFit="cover"
+                      />
+                    ) : (
+                      /* Tür gradyanlı cover-fallback (asla gri placeholder yok) */
+                      <LinearGradient
+                        colors={['#7C5CFF', '#4F46E5']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.fallbackFill}
+                      >
+                        <Ionicons name="musical-notes" size={sampleSize * 0.32} color="#FFFFFF" />
+                      </LinearGradient>
+                    )}
+                  </View>
+                  <Text style={styles.sampleLabel}>
+                    {trUpper('a track you discovered')}
+                  </Text>
+                  <Text
+                    style={styles.sampleTitle}
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                  >
+                    {data.top_track.title}
+                  </Text>
+                  {data.top_track.artist ? (
+                    <Text style={styles.sampleArtist} numberOfLines={1}>
+                      {data.top_track.artist}
+                    </Text>
+                  ) : null}
+                </View>
               ) : null}
+
               {data.top_artist ? (
-                <DiscoverySample
-                  label="artist you discovered"
-                  name={data.top_artist.name}
-                  uri={data.top_artist.image_url}
-                  size={sampleSize}
-                />
+                <View style={[styles.sample, { width: sampleSize }]}>
+                  <View style={styles.artistHaloGlow} pointerEvents="none" />
+                  {/* Sanatçı: 1:1 tam daire (radius.full) */}
+                  <View style={[styles.artistAvatarWrap, { width: sampleSize, height: sampleSize }]}>
+                    {data.top_artist.image_url ? (
+                      <RecapImage
+                        uri={data.top_artist.image_url}
+                        style={styles.mediaImg}
+                        contentFit="cover"
+                      />
+                    ) : (
+                      <LinearGradient
+                        colors={['#9D84FF', '#EC4899']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.fallbackFill}
+                      >
+                        <Ionicons name="person" size={sampleSize * 0.32} color="#FFFFFF" />
+                      </LinearGradient>
+                    )}
+                  </View>
+                  <Text style={styles.sampleLabel}>
+                    {trUpper('an artist you discovered')}
+                  </Text>
+                  <Text
+                    style={styles.sampleTitle}
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                  >
+                    {data.top_artist.name}
+                  </Text>
+                </View>
               ) : null}
             </View>
           ) : null}
         </View>
       </FadeIn>
     </RecapCardFrame>
-  )
-}
-
-function DiscoverySample({
-  label,
-  name,
-  uri,
-  size,
-}: {
-  label: string
-  name: string
-  uri: string | null
-  size: number
-}) {
-  return (
-    <View style={[styles.sample, { width: size }]}>
-      <View style={[styles.square, { width: size, height: size }]}>
-        {uri ? (
-          <RecapImage uri={uri} style={styles.squareImg} contentFit="contain" />
-        ) : (
-          <View style={styles.squareFallback}>
-            <Ionicons name="musical-notes" size={18} color={colors.textTertiary} />
-          </View>
-        )}
-      </View>
-      <Text style={styles.sampleLabel}>{trUpper(label)}</Text>
-      <RecapBigText style={styles.sampleName} lines={2} minScale={0.7}>
-        {name}
-      </RecapBigText>
-    </View>
   )
 }
 
@@ -138,63 +213,77 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingHorizontal: space[5],
+    paddingHorizontal: space[4],
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: space[6],
+    justifyContent: 'center',
+    gap: space[4],
   },
   hero: {
     alignItems: 'center',
-    gap: space[4],
+    gap: space[2],
     width: '100%',
     maxWidth: 360,
   },
   eyebrow: {
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
     fontSize: 10,
     fontWeight: '600',
-    letterSpacing: 1.6,
+    letterSpacing: 2,
     color: colors.textTertiary,
     textAlign: 'center',
   },
   month: {
     fontFamily: fontFamily.display,
-    fontSize: 42,
+    fontSize: 46,
+    lineHeight: 52,
     color: colors.textPrimary,
     letterSpacing: -1,
     textAlign: 'center',
     width: '100%',
   },
-  stats: {
+  statsRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: space[3],
-    width: '100%',
+    marginTop: space[1],
   },
-  stat: {
-    alignItems: 'center',
-    gap: 2,
+  statChip: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: space[1],
   },
   statValue: {
-    fontFamily: fontFamily.display,
-    fontSize: 32,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    letterSpacing: -0.5,
-    textAlign: 'center',
-  },
-  statValueSub: {
-    fontFamily: fontFamily.display,
+    fontFamily: fontFamily.analytics,
     fontSize: 26,
-    fontWeight: '800',
-    color: colors.textSecondary,
-    letterSpacing: -0.5,
-    textAlign: 'center',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
   statLabel: {
-    fontSize: 9,
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 10,
     fontWeight: '600',
-    letterSpacing: 1.4,
-    color: 'rgba(255,255,255,0.45)',
-    textAlign: 'center',
+    letterSpacing: 1.2,
+    color: colors.textTertiary,
+    textTransform: 'uppercase',
+  },
+  statDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+  },
+  dividerContainer: {
+    width: '64%',
+    maxWidth: 240,
+    height: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: space[1],
+  },
+  dividerLine: {
+    width: '100%',
+    height: 1,
   },
   samples: {
     flexDirection: 'row',
@@ -202,41 +291,95 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: space[4],
     width: '100%',
-    maxWidth: 320,
+    maxWidth: 340,
+  },
+  samplesSingle: {
+    maxWidth: 220,
   },
   sample: {
     alignItems: 'center',
-    gap: space[2],
-    flex: 1,
-    maxWidth: 140,
+    gap: space[1],
+    position: 'relative',
   },
-  square: {
-    backgroundColor: colors.surface,
-    borderRadius: 2,
+  /* 1:1 Kare Kapak (radius.md, 12px) */
+  trackCoverWrap: {
+    borderRadius: radius.md,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderTopColor: 'rgba(255, 255, 255, 0.3)',
+    backgroundColor: colors.surface,
+    ...shadow.card,
   },
-  squareImg: {
+  /* Sanatçı için 1:1 Tam Daire (radius.full) */
+  artistAvatarWrap: {
+    borderRadius: radius.full,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    backgroundColor: colors.surface,
+    ...shadow.card,
+  },
+  mediaImg: {
     width: '100%',
     height: '100%',
   },
-  squareFallback: {
+  haloGlow: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    right: 6,
+    bottom: 30,
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+    opacity: 0.38,
+    shadowColor: colors.accent,
+    shadowOpacity: 0.75,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
+  artistHaloGlow: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    right: 6,
+    bottom: 30,
+    borderRadius: radius.full,
+    backgroundColor: '#9D84FF',
+    opacity: 0.38,
+    shadowColor: '#9D84FF',
+    shadowOpacity: 0.75,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
+  fallbackFill: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sampleLabel: {
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
     fontSize: 9,
     fontWeight: '600',
     letterSpacing: 1.2,
     color: colors.textTertiary,
     textAlign: 'center',
+    marginTop: space[2],
   },
-  sampleName: {
-    fontSize: fontSize.sm,
-    fontWeight: '700',
+  sampleTitle: {
+    fontFamily: fontFamily.display,
+    fontSize: 14,
+    lineHeight: 18,
     color: colors.textPrimary,
+    textAlign: 'center',
+    maxWidth: '100%',
+  },
+  sampleArtist: {
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 10,
+    color: colors.textSecondary,
     textAlign: 'center',
   },
 })

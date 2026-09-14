@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Animated, Platform, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
 import { RecapBigAnimatedText, RecapBigText } from '../recap-big-text'
 import { RecapStatGrid } from '../recap-stat-grid'
@@ -176,18 +176,18 @@ function FadeInAnimated({
 const styles = StyleSheet.create({
   content: {
     flex: 1,
-    paddingHorizontal: space[5],
+    paddingHorizontal: space[4],
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: space[6],
+    justifyContent: 'center',
+    paddingVertical: space[2],
   },
   poster: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space[5],
+    justifyContent: 'center',
+    gap: space[3],
     width: '100%',
-    maxWidth: 400,
+    maxWidth: 380,
   },
   eyebrowRow: {
     flexDirection: 'row',
@@ -198,13 +198,14 @@ const styles = StyleSheet.create({
   eyebrowRule: {
     flex: 1,
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.22)',
+    backgroundColor: 'rgba(255,255,255,0.18)',
   },
   eyebrow: {
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
     fontSize: fontSize.xs,
     fontWeight: '600',
-    letterSpacing: 2.4,
-    color: 'rgba(244,244,245,0.5)',
+    letterSpacing: 2,
+    color: colors.textTertiary,
   },
   heroStack: {
     alignItems: 'center',
@@ -213,30 +214,31 @@ const styles = StyleSheet.create({
   },
   hero: {
     alignItems: 'center',
-    gap: space[1],
+    gap: 2,
     width: '100%',
   },
   heroValue: {
-    fontFamily: fontFamily.display,
+    fontFamily: fontFamily.analytics,
     color: colors.textPrimary,
-    letterSpacing: -2.5,
+    letterSpacing: 0.5,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
     width: '100%',
   },
   heroUnit: {
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
     fontSize: fontSize.xs,
     fontWeight: '600',
-    letterSpacing: 3,
-    color: 'rgba(244,244,245,0.42)',
+    letterSpacing: 2.5,
+    color: colors.textTertiary,
   },
   heroHorizon: {
-    width: 72,
-    height: 2,
-    marginTop: space[4],
-    backgroundColor: 'rgba(255,255,255,0.55)',
+    width: 64,
+    height: 1.5,
+    marginTop: space[2],
+    backgroundColor: 'rgba(255,255,255,0.35)',
     shadowColor: colors.glowWhite,
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
   },
 })

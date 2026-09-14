@@ -38,6 +38,7 @@ export function TopArtistsCard({
             imageUrl={artist.image_url}
             title={artist.name}
             plays={artist.plays}
+            shape="circle"
             imageAlt={`${artist.name} — artist`}
             animateDelay={i * 0.05}
             animateFrom="up"

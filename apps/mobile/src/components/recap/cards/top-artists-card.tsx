@@ -21,6 +21,7 @@ export function RecapTopArtistsCard({ artists }: { artists: RecapArtist[] }) {
             imageUrl={artist.image_url}
             title={artist.name}
             plays={artist.plays}
+            shape="circle"
             animateDelay={i * 50}
             animateFrom="up"
           />

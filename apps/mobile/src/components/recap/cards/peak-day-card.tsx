@@ -1,7 +1,13 @@
 import React, { useEffect, useMemo } from 'react'
-import { Animated, StyleSheet, View } from 'react-native'
-import { Text } from '@/components/ui'
-import { RecapBigText } from '../recap-big-text'
+import {
+  Animated,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
 import { RecapCardFrame } from '../recap-card-frame'
 import { RecapImage } from '../recap-image'
 import type { RecapPeakDay } from '@/lib/recap-types'
@@ -10,49 +16,96 @@ import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatRecapBigDate } from '@/lib/recap-parse'
 import { formatNumber } from '@/lib/format'
 import { trUpper } from '@/lib/tr-case'
-import { colors, fontSize, space } from '@/theme/tokens'
+import { colors, radius, shadow, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
 
+/**
+ * Kart 7 — En Yoğun Gün/Ay (Busiest Day).
+ *
+ * 1. Üst bölüm: Tarih Archivo Black devasa, dinleme süresi Geist Mono ile rozet kapsülünde.
+ * 2. Alt bölüm: Dağınık satırlar yerine tek bir şık Liquid Glass cam panel.
+ * 3. Şarkı kapakları: Tam 1:1 kare (radius.md, 12px) ve 1px kenar ışığı.
+ */
 export function RecapPeakDayCard({ data }: { data: RecapPeakDay }) {
   const reduced = usePrefersReducedMotion()
   const tracks = data.tracks.slice(0, 3)
 
   return (
-    <RecapCardFrame backgroundColor={colors.bg}>
+    <RecapCardFrame backgroundColor={colors.bg} glowColor={colors.accent}>
       <FadeIn reduced={reduced}>
         <View style={styles.content}>
+          {/* 1. Üst Bölüm: Eyebrow + Archivo Black Tarih + Rozet Süre */}
           <View style={styles.hero}>
             <Text style={styles.eyebrow}>{trUpper('busiest day')}</Text>
-            <View style={styles.signature}>
-              <RecapBigText style={styles.datePart} minScale={0.55}>
-                {formatRecapBigDate(data.day)}
-              </RecapBigText>
-              <View style={styles.sep} />
-              <RecapBigText style={styles.minutesPart} minScale={0.5}>
-                {`${formatNumber(data.minutes)} `}
-                <Text style={styles.minutesUnit}>MINUTES</Text>
-              </RecapBigText>
+            <Text
+              style={styles.datePart}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {formatRecapBigDate(data.day)}
+            </Text>
+
+            {/* Dinleme Süresi: Geist Mono Rozet Kapsülü */}
+            <View style={styles.minutesBadge}>
+              <View pointerEvents="none" style={styles.badgeSheen} />
+              <Ionicons name="time-outline" size={14} color={colors.accentHover} />
+              <Text style={styles.minutesValue}>
+                {formatNumber(data.minutes)}
+              </Text>
+              <Text style={styles.minutesUnit}>MINUTES</Text>
             </View>
           </View>
 
-          <View style={styles.listSection}>
+          {/* 2. Alt Bölüm: Tek Bir Şık Liquid Glass Cam Panel */}
+          <View style={styles.liquidGlassCard}>
+            <View pointerEvents="none" style={styles.cardTopSheen} />
             <Text style={styles.listTitle}>{trUpper("that day's top 3")}</Text>
-            {tracks.map((t, i) => (
-              <View key={`${t.title}-${i}`} style={styles.row}>
-                <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>
-                <RecapImage uri={t.image_url} style={styles.thumb} contentFit="cover" />
-                <View style={styles.trackMeta}>
-                  <RecapBigText style={styles.trackTitle} lines={2} minScale={0.7}>
-                    {cleanTrackTitle(t.title)}
-                  </RecapBigText>
-                  {t.artist ? (
-                    <Text style={styles.trackArtist} numberOfLines={1}>
-                      {t.artist}
+
+            <View style={styles.trackList}>
+              {tracks.map((t, i) => (
+                <View
+                  key={`${t.title}-${i}`}
+                  style={[
+                    styles.row,
+                    i < tracks.length - 1 && styles.rowDivider,
+                  ]}
+                >
+                  {/* Sıra Numarası (Geist Mono tabular) */}
+                  <Text style={styles.rank}>
+                    {String(i + 1).padStart(2, '0')}
+                  </Text>
+
+                  {/* 1:1 Kare Kapak (radius.md, 12px) + 1px Kenar Işığı */}
+                  <View style={styles.thumbWrapper}>
+                    {t.image_url ? (
+                      <RecapImage
+                        uri={t.image_url}
+                        style={styles.thumb}
+                        contentFit="cover"
+                      />
+                    ) : (
+                      <LinearGradient
+                        colors={['#7C5CFF', '#3B82F6']}
+                        style={styles.fallbackThumb}
+                      >
+                        <Ionicons name="musical-notes" size={18} color="#FFFFFF" />
+                      </LinearGradient>
+                    )}
+                  </View>
+
+                  <View style={styles.trackMeta}>
+                    <Text style={styles.trackTitle} numberOfLines={1}>
+                      {cleanTrackTitle(t.title)}
                     </Text>
-                  ) : null}
+                    {t.artist ? (
+                      <Text style={styles.trackArtist} numberOfLines={1}>
+                        {t.artist}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
-              </View>
-            ))}
+              ))}
+            </View>
           </View>
         </View>
       </FadeIn>
@@ -98,105 +151,160 @@ const styles = StyleSheet.create({
   fadeWrap: { flex: 1 },
   content: {
     flex: 1,
-    paddingHorizontal: space[5],
-    paddingVertical: space[6],
+    paddingHorizontal: space[4],
+    paddingVertical: space[4],
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    gap: space[5],
   },
   hero: {
     alignItems: 'center',
-    gap: space[4],
+    gap: space[2],
     width: '100%',
     maxWidth: 360,
   },
   eyebrow: {
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
     fontSize: 10,
     fontWeight: '600',
-    letterSpacing: 1.6,
+    letterSpacing: 2,
     color: colors.textTertiary,
     textAlign: 'center',
-  },
-  signature: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: space[4],
-    width: '100%',
   },
   datePart: {
     fontFamily: fontFamily.display,
-    fontSize: 32,
+    fontSize: 40,
+    lineHeight: 46,
     color: colors.textPrimary,
     letterSpacing: -1,
     textAlign: 'center',
+    width: '100%',
   },
-  sep: {
-    width: 48,
+  minutesBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    backgroundColor: 'rgba(124, 92, 255, 0.16)',
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: 'rgba(124, 92, 255, 0.35)',
+    borderTopColor: 'rgba(255, 255, 255, 0.4)',
+    paddingHorizontal: space[4],
+    paddingVertical: space[1],
+    marginTop: space[1],
+    ...shadow.card,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  badgeSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.28)',
+    backgroundColor: 'rgba(255, 255, 255, 0.4)',
   },
-  minutesPart: {
-    fontFamily: fontFamily.display,
-    fontSize: 20,
-    fontWeight: '700',
-    color: 'rgba(255,255,255,0.78)',
-    letterSpacing: -0.3,
-    textAlign: 'center',
+  minutesValue: {
+    fontFamily: fontFamily.analytics,
+    fontSize: 22,
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
   minutesUnit: {
-    fontSize: fontSize.xs,
-    fontWeight: '600',
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 10,
+    fontWeight: '700',
     letterSpacing: 1.4,
-    color: 'rgba(255,255,255,0.45)',
+    color: colors.accentHover,
   },
-  listSection: {
+  /* Tek Bir Şık Liquid Glass Cam Kart Paneli */
+  liquidGlassCard: {
     width: '100%',
-    maxWidth: 320,
-    gap: space[4],
-    flex: 1,
-    justifyContent: 'center',
+    maxWidth: 340,
+    backgroundColor: 'rgba(22, 20, 31, 0.72)',
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderTopColor: 'rgba(255, 255, 255, 0.22)',
+    padding: space[3],
+    ...shadow.card,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  cardTopSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
   },
   listTitle: {
-    fontSize: 9,
-    fontWeight: '600',
-    letterSpacing: 1.4,
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.6,
     color: colors.textTertiary,
     textAlign: 'center',
     marginBottom: space[2],
+  },
+  trackList: {
+    width: '100%',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    marginBottom: space[3],
+    paddingVertical: space[2],
     width: '100%',
-    maxWidth: 300,
-    alignSelf: 'center',
+  },
+  rowDivider: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
   },
   rank: {
-    fontSize: fontSize.sm,
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 0.08,
     color: colors.accentHover,
-    width: 20,
+    fontVariant: ['tabular-nums'],
+    width: 22,
+  },
+  /* 1:1 Kare Kapak (radius.md, 12px) + 1px Kenar Işığı */
+  thumbWrapper: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderTopColor: 'rgba(255, 255, 255, 0.32)',
+    backgroundColor: colors.surfaceHi,
+    ...shadow.card,
   },
   thumb: {
-    width: 40,
-    height: 40,
-    borderRadius: 4,
-    backgroundColor: colors.surfaceHi,
+    width: '100%',
+    height: '100%',
+  },
+  fallbackThumb: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   trackMeta: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 1,
   },
   trackTitle: {
-    fontSize: fontSize.base,
-    fontWeight: '800',
+    fontFamily: fontFamily.display,
+    fontSize: 14,
+    lineHeight: 18,
     color: colors.textPrimary,
   },
   trackArtist: {
-    fontSize: fontSize.xs,
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 11,
     color: colors.textSecondary,
   },
 })

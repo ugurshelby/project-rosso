@@ -13,6 +13,7 @@ export interface RecapRankRowProps {
   title: string
   subtitle?: string | null
   plays: number
+  shape?: 'circle' | 'square'
   imageAlt?: string
   animateDelay?: number
   /** Sanatçı satırında yukarı animasyon, şarkıda aşağıdan */
@@ -25,6 +26,7 @@ export function RecapRankRow({
   title,
   subtitle,
   plays,
+  shape = 'square',
   imageAlt = '',
   animateDelay = 0,
   animateFrom = 'down',
@@ -46,7 +48,7 @@ export function RecapRankRow({
       ) : null}
       <div className={styles.glass} aria-hidden />
 
-      <div className={styles.thumb}>
+      <div className={`${styles.thumb} ${shape === 'circle' ? styles.thumbCircle : styles.thumbSquare}`}>
         <RecapImage src={imageUrl} alt={imageAlt} />
       </div>
 

@@ -22,6 +22,7 @@ export function RecapTopTracksCard({ tracks }: { tracks: RecapTrack[] }) {
             title={cleanTrackTitle(track.title)}
             subtitle={track.artist}
             plays={track.plays}
+            shape="square"
             animateDelay={i * 45}
             animateFrom="down"
           />

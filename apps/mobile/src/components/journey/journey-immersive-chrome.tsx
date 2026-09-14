@@ -10,20 +10,20 @@ const HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 }
  * Journey immersive üst chrome — web `journey-hero` çıkış bandı karşılığı.
  */
 export function JourneyImmersiveChrome({
-  topInset,
+  topInset = 0,
   onClose,
   onRecapArchive,
 }: {
-  topInset: number
+  topInset?: number
   onClose: () => void
   onRecapArchive: () => void
 }) {
   return (
-    <View style={[styles.bar, { paddingTop: topInset + space[2] }]} pointerEvents="box-none">
+    <View style={[styles.bar, topInset > 0 ? { paddingTop: topInset } : null]} pointerEvents="box-none">
       <Pressable
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="Geri"
+        accessibilityLabel="Back"
         hitSlop={HIT_SLOP}
         style={styles.iconBtn}
       >
@@ -44,16 +44,11 @@ export function JourneyImmersiveChrome({
 
 const styles = StyleSheet.create({
   bar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 20,
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: space[4],
-    paddingBottom: space[2],
   },
   iconBtn: {
     minWidth: 44,
@@ -68,3 +63,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[2],
   },
 })
+

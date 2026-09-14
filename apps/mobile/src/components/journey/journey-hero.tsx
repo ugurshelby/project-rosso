@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import { Dimensions, StyleSheet, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Text } from '@/components/ui'
 import { VIBE_CARDS, type VibeCardId } from '@/lib/vibe-cards/data'
 import {
@@ -8,8 +8,6 @@ import {
 } from '@/lib/vibe-cards/journey-hero-picks'
 import { JourneyVibeTile } from './journey-vibe-tile'
 import { colors, space } from '@/theme/tokens'
-
-const { height: WINDOW_HEIGHT } = Dimensions.get('window')
 
 /**
  * Journey açılış — vibe kimlik kartı + eşlik mozaiği (web JourneyHero).
@@ -23,14 +21,22 @@ export function JourneyHero({
   userSeed: string
   accentColor: string
 }) {
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions()
   const vibeCard = VIBE_CARDS[vibeCardId]
   const companions = useMemo(
     () => pickJourneyHeroCompanions(vibeCardId, userSeed),
     [vibeCardId, userSeed],
   )
 
+  const isSmallDevice = windowHeight < 720 || windowWidth < 380
+  const heroTileSize = isSmallDevice ? 160 : 192
+  const heroMinHeight = Math.max(380, Math.min(560, windowHeight - 140))
+
   return (
-    <View style={styles.hero} accessibilityLabel="Journey opening">
+    <View
+      style={[styles.hero, { minHeight: heroMinHeight }]}
+      accessibilityLabel="Journey opening"
+    >
       <View style={styles.companionField} pointerEvents="none">
         {companions.map((slug, i) => (
           <View
@@ -38,36 +44,21 @@ export function JourneyHero({
             style={[
               styles.companionSlot,
               {
-                top: `${12 + (i % 3) * 22}%`,
-                left: `${8 + (i % 4) * 20}%`,
-                opacity: 0.35 + (i % 3) * 0.08,
+                top: `${14 + (i % 3) * 20}%`,
+                left: `${6 + (i % 4) * 22}%`,
+                opacity: 0.32 + (i % 3) * 0.08,
               },
             ]}
           >
-            <JourneyVibeTile slug={slug as JourneyVibeArtSlug} variant="companion" size={56} />
+            <JourneyVibeTile slug={slug as JourneyVibeArtSlug} variant="companion" size={isSmallDevice ? 48 : 54} />
           </View>
         ))}
       </View>
 
-      {/*
-        🔴 FAZ 13.2 — §19.3 SCRIM SIRASI (ölçülmüş hata).
-
-        Bu `scrim` eskiden `styles.stage`'DEN SONRA geliyordu. RN'de sonraki
-        kardeş ÜSTTE boyanır → perde, korumak istediği sahneyi bastırıyordu:
-        kimlik kartı ve başlık %42 karartmanın altında kalıyordu.
-
-        Doğru katman sırası (§19.3):
-          1. companion mozaiği (arka plan)
-          2. scrim (karartma)            ← BURADA
-          3. içerik (kimlik kartı + başlık)   ← EN ÜSTTE
-
-        Denetim sorusu: *"Scrim'i sildiğimde içerik daha mı iyi görünüyor?"*
-        Cevap evetse sıra yanlıştır — eskiden evetti.
-      */}
       <View pointerEvents="none" style={styles.scrim} />
 
       <View style={styles.stage}>
-        <JourneyVibeTile slug={vibeCardId as JourneyVibeArtSlug} variant="hero" size={200} />
+        <JourneyVibeTile slug={vibeCardId as JourneyVibeArtSlug} variant="hero" size={heroTileSize} />
         <View style={styles.titlePlaque}>
           <Text variant="eyebrow" color={accentColor}>Your identity card</Text>
           <Text variant="label" color={colors.textSecondary} style={styles.vibeName}>
@@ -87,9 +78,9 @@ export function JourneyHero({
 
 const styles = StyleSheet.create({
   hero: {
-    minHeight: Math.max(420, WINDOW_HEIGHT * 0.72),
     paddingHorizontal: space[5],
-    paddingBottom: space[8],
+    paddingTop: space[4],
+    paddingBottom: space[10],
     justifyContent: 'center',
     overflow: 'hidden',
   },
@@ -101,28 +92,29 @@ const styles = StyleSheet.create({
   },
   stage: {
     alignItems: 'center',
-    gap: space[5],
+    gap: space[4],
   },
   titlePlaque: {
     alignItems: 'center',
     gap: space[1],
   },
   vibeName: { letterSpacing: 1 },
-  title: { marginTop: space[2] },
+  title: { marginTop: space[1] },
   scrim: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(10, 9, 16, 0.42)',
   },
   scrollCue: {
     position: 'absolute',
-    bottom: space[6],
+    bottom: space[3],
     alignSelf: 'center',
     alignItems: 'center',
-    gap: space[2],
+    gap: space[1],
   },
   scrollLine: {
     width: 1,
-    height: 28,
+    height: 22,
     opacity: 0.6,
   },
 })
+

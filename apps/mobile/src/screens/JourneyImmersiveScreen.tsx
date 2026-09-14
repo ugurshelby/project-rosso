@@ -32,8 +32,6 @@ import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { computeJourneyPeaks } from '@/lib/journey-covers'
 import {
   averageMeasuredHeight,
-  journeyChromeOffset,
-  journeyImmersivePadding,
   JOURNEY_YEAR_LIST_PERF,
   journeyLayoutsFromHeights,
   resolveJourneyScrollColors,
@@ -56,9 +54,8 @@ import { haptics } from '@/theme/physics'
 
 type Props = NativeStackScreenProps<RecapStackParams, 'JourneyImmersive'>
 
-const RAIL_OFFSET = 52
-
 type YearListItem = { year: JourneyYear; index: number }
+
 
 /**
  * Musical Journey immersive — web `/journey` tek uzun sahne.
@@ -169,8 +166,11 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
 
   const journeyEndYear = years[years.length - 1]?.year ?? new Date().getFullYear()
 
-  const chromeTop = insets.top + space[12]
-  const chromeOffset = journeyChromeOffset(insets.top, RAIL_OFFSET, space[4])
+  const chromeOffset = insets.top + 96
+  const listPadding = {
+    paddingTop: insets.top + 104,
+    paddingBottom: insets.bottom + space[16],
+  }
 
   const syncScrollState = useCallback(
     (offsetY: number) => {
@@ -237,18 +237,6 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
         viewableIndexRef.current = primary.index
         const y = years[primary.index]?.year
         if (y) {
-          /*
-           * 🔴 K4 (2026-08-14) — YIL EŞİĞİ. Journey'de yıl değişimi
-           *    anlatının bölüm geçişidir (`physics.ts` ② sınıfı: eşik).
-           *    Kullanıcı kaydırırken ekrana bakıyor olsa bile, dokunsal
-           *    işaret "bir dönemi geride bıraktın" der — Journey'nin
-           *    çekirdek fikri tam olarak budur
-           *    ([[rosso-journey-pattern-recognition-cekirdek]]).
-           *
-           * ⚠ Yalnız GERÇEKTEN değiştiğinde: `onViewableItemsChanged` aynı
-           *   yıl için tekrar tekrar tetiklenebilir; her çağrıda titretmek
-           *   kaydırma boyunca sürekli titreşim üretirdi (§13.3 Utility).
-           */
           setActiveYear((onceki) => {
             if (onceki !== y) haptics.selection()
             return y
@@ -258,7 +246,6 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
     },
     [years],
   )
-
 
   const scrollToYear = useCallback(
     (year: number) => {
@@ -298,8 +285,6 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
     void pkg.refetch()
   }
 
-  const listPadding = journeyImmersivePadding(chromeTop, RAIL_OFFSET, insets.bottom, space[16])
-
   const listHeader = useMemo(() => {
     if (!arcData) return null
     return (
@@ -323,7 +308,6 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
     journeyEndYear,
     journeyStartYear,
     onHeaderLayout,
-    scrollColors.accent,
     headerAccent,
     totalPlays,
     userId,
@@ -444,13 +428,11 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
         style={StyleSheet.absoluteFill}
       />
 
-      <JourneyImmersiveChrome
-        topInset={insets.top}
-        onClose={() => navigation.goBack()}
-        onRecapArchive={goRecapArchive}
-      />
-
-      <View style={[styles.railWrap, { top: chromeTop }]}>
+      <View style={[styles.headerContainer, { paddingTop: insets.top }]}>
+        <JourneyImmersiveChrome
+          onClose={() => navigation.goBack()}
+          onRecapArchive={goRecapArchive}
+        />
         <JourneyChapterRail
           years={years}
           activeYear={activeYear}
@@ -493,10 +475,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space[5],
   },
-  railWrap: {
+  headerContainer: {
     position: 'absolute',
+    top: 0,
     left: 0,
     right: 0,
-    zIndex: 15,
+    zIndex: 20,
+    backgroundColor: 'rgba(10, 9, 16, 0.90)',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
 })
+

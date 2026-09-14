@@ -1,5 +1,5 @@
 import React from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { CoverArt } from '@/components/cover-art'
 import { Text } from '@/components/ui'
@@ -40,33 +40,50 @@ export function JourneyOrigin({
   journeyEndYear: number
   accentColor: string
 }) {
+  const { width: windowWidth } = useWindowDimensions()
   const origin = parseOriginDate(arc.firstTrack.playedAt)
+  const artSize = Math.min(260, Math.max(190, windowWidth - space[5] * 2 - 32))
 
   return (
     <View style={styles.origin} accessibilityLabel="First listen">
       <View style={styles.storyCol}>
-        <Text variant="eyebrow" color={accentColor}>First listen</Text>
-        <Text variant="label" color={colors.textTertiary}>Where your Journey began</Text>
+        <View style={styles.headerStack}>
+          <Text variant="eyebrow" color={accentColor}>First listen</Text>
+          <Text variant="label" color={colors.textTertiary}>Where your Journey began</Text>
+        </View>
 
         {origin ? (
-          <Text variant="num" style={styles.date}>
+          <Text variant="eyebrow" style={styles.date}>
             {origin.day} {origin.month} {origin.year}
           </Text>
         ) : null}
 
-        <Text variant="display" style={styles.artist} numberOfLines={2}>
+        <Text
+          variant="display"
+          style={styles.artist}
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
           {arc.firstTrack.artist}
         </Text>
-        <Text variant="heading" color={colors.textSecondary} numberOfLines={3}>
+        <Text
+          variant="heading"
+          color={colors.textSecondary}
+          numberOfLines={2}
+          style={styles.trackTitle}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
+        >
           {arc.firstTrack.title}
         </Text>
 
         <View style={styles.metrics}>
-          <View>
+          <View style={styles.metricItem}>
             <Text variant="num" style={styles.statNum}>{nf.format(totalPlays)}</Text>
             <Text variant="eyebrow" color={colors.textTertiary}>plays · to today</Text>
           </View>
-          <View style={styles.journeyMarker}>
+          <View style={[styles.metricItem, styles.journeyMarker]}>
             <Text variant="num" style={styles.journeyYears}>
               {journeyStartYear} — {journeyEndYear}
             </Text>
@@ -76,16 +93,17 @@ export function JourneyOrigin({
       </View>
 
       <View style={styles.artCol}>
-        <View style={styles.artFrame}>
+        <View style={[styles.artFrame, { width: artSize, height: artSize }]}>
           <CoverArt
             url={arc.firstTrack.imageUrl}
+            trackId={arc.firstTrack.trackId ?? undefined}
             title={arc.firstTrack.title}
             subtitle={arc.firstTrack.artist}
-            size={280}
+            size={artSize}
             radius={radius.lg}
           />
           <View style={styles.artVignette} />
-          {!arc.firstTrack.imageUrl ? (
+          {!arc.firstTrack.imageUrl && !arc.firstTrack.trackId ? (
             <View style={styles.artIcon}>
               <Ionicons name="musical-notes" size={40} color={colors.textTertiary} />
             </View>
@@ -100,38 +118,58 @@ export function JourneyOrigin({
 
 const styles = StyleSheet.create({
   origin: {
-    minHeight: 420,
     paddingHorizontal: space[5],
-    paddingVertical: space[8],
-    gap: space[8],
+    paddingTop: space[6],
+    paddingBottom: space[8],
+    gap: space[6],
   },
   storyCol: { gap: space[3] },
+  headerStack: { gap: space[1] },
   date: {
-    fontFamily: fontFamily.display,
-    fontSize: 42,
-    lineHeight: 48,
-    letterSpacing: -1,
-    marginTop: space[2],
+    fontSize: 11,
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    color: colors.textSecondary,
+    marginTop: space[1],
   },
+
   artist: {
     fontFamily: fontFamily.display,
-    fontSize: 32,
-    lineHeight: 38,
-    marginTop: space[4],
+    fontSize: 30,
+    lineHeight: 36,
+    marginTop: space[1],
+  },
+  trackTitle: {
+    fontSize: 20,
+    lineHeight: 26,
   },
   metrics: {
-    marginTop: space[6],
-    gap: space[5],
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginTop: space[4],
+    paddingTop: space[4],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
-  statNum: { fontSize: 28, lineHeight: 32 },
-  journeyMarker: { gap: space[1] },
-  journeyYears: { fontSize: 24, lineHeight: 28 },
-  artCol: { alignItems: 'center' },
+  metricItem: { gap: space[1] },
+  statNum: { fontSize: 26, lineHeight: 30 },
+  journeyMarker: { alignItems: 'flex-end' },
+  journeyYears: { fontSize: 22, lineHeight: 26 },
+  artCol: {
+    alignItems: 'center',
+    marginTop: space[2],
+  },
   artFrame: {
-    width: 280,
-    height: 280,
     borderRadius: radius.lg,
     overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.35,
+    shadowRadius: 24,
+    elevation: 8,
   },
   artVignette: {
     ...StyleSheet.absoluteFillObject,
@@ -143,9 +181,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   spine: {
-    width: 48,
+    width: 40,
     height: 2,
     opacity: 0.5,
     marginTop: space[4],
+    alignSelf: 'center',
   },
 })
+

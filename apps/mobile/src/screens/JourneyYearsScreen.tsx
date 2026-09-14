@@ -89,7 +89,7 @@ export function JourneyYearsScreen() {
         keyExtractor={(item) => String(item.year)}
         ListHeaderComponent={
           <View style={styles.immersiveBand}>
-            <Text variant="eyebrow" color={colors.accent}>Tam yolculuk</Text>
+            <Text variant="eyebrow" color={colors.accent}>Full Journey</Text>
             <Text variant="body" color={colors.textSecondary} style={styles.immersiveBody}>
               Years, the break, and today in one long scene — the full form of your listening story.
             </Text>
@@ -199,15 +199,18 @@ function YearCovers({ covers: input, year }: { covers?: JourneyCoverRow[]; year:
         <CoverArt
           key={c.track_id ?? `${c.title}-${i}`}
           url={c.image_url}
+          trackId={c.track_id ?? undefined}
           title={c.title}
           subtitle={c.artist}
           size={64}
           radius={radius.sm}
         />
       ))}
+
     </ScrollView>
   )
 }
+
 
 const styles = StyleSheet.create({
   listContent: { paddingHorizontal: space[5], paddingTop: space[4] },

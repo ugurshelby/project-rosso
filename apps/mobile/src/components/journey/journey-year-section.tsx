@@ -135,15 +135,15 @@ export function JourneyYearSection({
 
         {/* Hacim */}
         <View style={styles.cell}>
-          <Text variant="eyebrow" color={colors.textTertiary}>Dinleme</Text>
+          <Text variant="eyebrow" color={colors.textTertiary}>Volume</Text>
           <Text variant="num" style={styles.bigNum}>
             {formatNumber(year.playCount)}
             <Text variant="label" color={colors.textSecondary}> plays</Text>
           </Text>
           <View style={styles.signalRow}>
             <SignalStat value={formatMinutesHuman(year.totalMinutes)} label="time" />
-            <SignalStat value={nf.format(year.trackCount)} label="song" />
-            <SignalStat value={nf.format(year.artistCount)} label="artist" />
+            <SignalStat value={nf.format(year.trackCount)} label="songs" />
+            <SignalStat value={nf.format(year.artistCount)} label="artists" />
           </View>
         </View>
 
@@ -177,18 +177,18 @@ function SignalStat({ value, label }: { value: string; label: string }) {
 
 const styles = StyleSheet.create({
   block: {
-    paddingHorizontal: space[5],
-    paddingVertical: space[8],
+    paddingHorizontal: space[4],
+    paddingVertical: space[6],
   },
-  yearCover: { marginBottom: space[5] },
-  yearHead: { gap: space[2] },
+  yearCover: { marginBottom: space[4] },
+  yearHead: { gap: space[1] },
   yearNum: {
-    fontFamily: fontFamily.analytics, fontSize: 52, lineHeight: 56, letterSpacing: -1 },
+    fontFamily: fontFamily.analytics, fontSize: 48, lineHeight: 52, letterSpacing: -1 },
   eraChapter: { letterSpacing: 1.2 },
-  milestones: { marginTop: space[3], gap: space[1] },
-  bento: { gap: space[4] },
+  milestones: { marginTop: space[2], gap: space[1] },
+  bento: { gap: space[3] },
   cell: {
-    padding: space[5],
+    padding: space[4],
     borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   cellMosaic: {
-    padding: space[5],
+    padding: space[4],
     borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
@@ -204,10 +204,10 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   genreHero: {
-    fontFamily: fontFamily.socialBold, fontSize: 28, lineHeight: 32, marginTop: space[1] },
+    fontFamily: fontFamily.socialBold, fontSize: 26, lineHeight: 30, marginTop: space[1] },
   bars: { marginTop: space[3], gap: space[2] },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  barName: { width: 72 },
+  barName: { width: 84, flexShrink: 0 },
   barTrack: {
     flex: 1,
     height: 8,
@@ -216,22 +216,24 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   barFill: { height: 8, borderRadius: radius.full },
-  barPct: { width: 40, textAlign: 'right' },
+  barPct: { width: 44, textAlign: 'right' },
   bigNum: {
-    fontFamily: fontFamily.analytics, fontSize: 36, lineHeight: 40, marginTop: space[1] },
+    fontFamily: fontFamily.analytics, fontSize: 34, lineHeight: 38, marginTop: space[1] },
   signalRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space[4],
     marginTop: space[3],
   },
-  signalStat: { gap: 2 },
+  signalStat: { minWidth: 64, gap: 2 },
   signalNum: { fontWeight: '700' },
   delta: { marginTop: space[2] },
   spine: {
-    width: 48,
+    width: 40,
     height: 2,
     opacity: 0.4,
     marginTop: space[6],
+    alignSelf: 'center',
   },
 })
+

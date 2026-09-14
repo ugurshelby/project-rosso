@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
 import type { JourneyYear } from '@/lib/journey-types'
@@ -18,10 +18,25 @@ export function JourneyChapterRail({
   accentColor: string
   onYearSelect: (year: number) => void
 }) {
+  const scrollRef = useRef<ScrollView>(null)
+  const itemLayouts = useRef<Map<number, { x: number; width: number }>>(new Map())
+
+  useEffect(() => {
+    const layout = itemLayouts.current.get(activeYear)
+    if (layout && scrollRef.current) {
+      // Center the active pill horizontally
+      scrollRef.current.scrollTo({
+        x: Math.max(0, layout.x - 120),
+        animated: true,
+      })
+    }
+  }, [activeYear])
+
   return (
     <View style={styles.rail} accessibilityRole="tablist" accessibilityLabel="Years">
       <View style={styles.capsule}>
         <ScrollView
+          ref={scrollRef}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.track}
@@ -36,6 +51,12 @@ export function JourneyChapterRail({
                   accessibilityLabel={`Go to ${y.year}`}
                   accessibilityState={{ selected: isActive }}
                   onPress={() => onYearSelect(y.year)}
+                  onLayout={(e) => {
+                    itemLayouts.current.set(y.year, {
+                      x: e.nativeEvent.layout.x,
+                      width: e.nativeEvent.layout.width,
+                    })
+                  }}
                   style={[
                     styles.chapter,
                     isActive && { borderColor: accentColor, backgroundColor: colors.accentSubtle },
@@ -66,45 +87,44 @@ export function JourneyChapterRail({
 const styles = StyleSheet.create({
   rail: {
     paddingVertical: space[2],
-    paddingHorizontal: space[4],
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    backgroundColor: 'rgba(10, 9, 16, 0.82)',
+    paddingHorizontal: space[3],
   },
   capsule: {
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
     borderRadius: radius.full,
     backgroundColor: colors.surfaceHi,
+    overflow: 'hidden',
   },
   track: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: space[2],
-    paddingVertical: space[1],
+    paddingVertical: 3,
     gap: 0,
   },
   chapter: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[1],
-    minHeight: 44,
-    minWidth: 44,
+    minHeight: 36,
+    minWidth: 40,
     paddingHorizontal: space[3],
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   chapterBreak: {},
-  chapterYear: { letterSpacing: 0.5 },
+  chapterYear: { letterSpacing: 0.5, fontSize: 11 },
   breakDot: {
-    width: 6,
-    height: 6,
+    width: 5,
+    height: 5,
     borderRadius: radius.full,
   },
   spine: {
-    width: 12,
+    width: 8,
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.border,
   },
 })
+

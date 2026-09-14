@@ -397,6 +397,7 @@ export function JourneyView({
                     id={arc.lastTrack.trackId}
                     src={arc.lastTrack.imageUrl ? sizedUrl(arc.lastTrack.imageUrl, 160) : null}
                     size={160}
+                    responsive
                     priority={false}
                     alt={`${arc.lastTrack.artist} — ${arc.lastTrack.title}`}
                     className={styles.todayCover}

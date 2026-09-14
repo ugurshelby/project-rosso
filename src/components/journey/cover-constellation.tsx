@@ -59,6 +59,7 @@ export const CoverConstellation = memo(function CoverConstellation({
                   id={cover.trackId}
                   src={cover.imageUrl ? sizedUrl(cover.imageUrl, isApex ? 480 : 280) : null}
                   size={isApex ? 480 : 280}
+                  responsive
                   priority={isFirstYear && isApex}
                   alt={`${cover.artist} — ${cover.title}`}
                   className={styles.cinematicImage}
@@ -96,6 +97,7 @@ export const CoverConstellation = memo(function CoverConstellation({
                     id={cover.trackId}
                     src={cover.imageUrl ? sizedUrl(cover.imageUrl, 140) : null}
                     size={140}
+                    responsive
                     priority={false}
                     alt={`${cover.artist} — ${cover.title}`}
                     className={styles.orbitImage}

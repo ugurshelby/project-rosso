@@ -62,6 +62,11 @@ interface CoverArtProps {
    * - undefined: geriye dönük uyumluluk (src != null ise eager)
    */
   priority?: boolean
+  /**
+   * Bileşenin inline `width: size, height: size` stili yerine
+   * kapsayıcısının boyutuna (100% x 100%) esnek oturmasını sağlar.
+   */
+  responsive?: boolean
 }
 
 interface SpotifyImage {
@@ -194,6 +199,7 @@ export function CoverArt({
   rounded,
   src,
   priority,
+  responsive = false,
 }: CoverArtProps) {
   const cacheKey = `${kind}:${id}`
   const [url, setUrl] = useState<string | null>(() => src ?? _cache.get(cacheKey) ?? null)
@@ -277,8 +283,10 @@ export function CoverArt({
   return (
     <span
       ref={ref}
-      className={`${styles.wrap} ${rounded ? styles.rounded : ''} ${className ?? ''}`}
-      style={{ width: size, height: size }}
+      className={`${styles.wrap} ${rounded ? styles.rounded : ''} ${
+        responsive ? styles.responsive : ''
+      } ${className ?? ''}`}
+      style={responsive ? undefined : { width: size, height: size }}
       /* `alt=""` = kapak DEKORATİF (şarkı adı/sanatçı zaten yanında yazılı).
          O hâlde sarmalayıcı da ağaçtan çıkmalı: aksi hâlde ekran okuyucu boş
          bir görsel düğümü ve içindeki iskelet/fallback metnini duyurabiliyor

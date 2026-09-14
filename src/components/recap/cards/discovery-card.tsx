@@ -100,7 +100,7 @@ export function DiscoveryCard({
 
             {data.top_artist ? (
               <figure className={styles.sample}>
-                <span className={styles.square}>
+                <span className={styles.circle}>
                   <RecapImage
                     src={data.top_artist.image_url}
                     className={styles.img}

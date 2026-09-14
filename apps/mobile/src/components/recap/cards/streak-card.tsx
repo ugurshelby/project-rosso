@@ -1,236 +1,254 @@
 import React, { useEffect, useMemo } from 'react'
-import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native'
+import {
+  Animated,
+  Easing,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
-import { Text } from '@/components/ui'
 import { RecapCardFrame } from '../recap-card-frame'
-import { RecapBigAnimatedText } from '../recap-big-text'
 import type { RecapStreak } from '@/lib/recap-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatRecapDayLabel } from '@/lib/recap-parse'
 import { trUpper } from '@/lib/tr-case'
-import { colors, fontSize, space } from '@/theme/tokens'
+import { colors, radius, shadow, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
 
-const FLOW_DOTS = 24
-
+/**
+ * Kart 6 — Streak / Kesintisiz Dinleme Ekranı (Canlı Alev Sistemi).
+ *
+ * - Statik daire ve nokta ızgarası kaldırıldı.
+ * - Apple Fitness / Duolingo ritminde taktil sıcak turuncu-mor ışıltılı Canlı Alev Rozeti.
+ * - Devasa parıldayan "122" Bebas Neue rakamı.
+ * - 2.4s yay döngüsü ile canlı nabız nefesi (scale: 1.0 -> 1.04).
+ */
 export function RecapStreakCard({ data }: { data: RecapStreak }) {
   const reduced = usePrefersReducedMotion()
-  const { width, height } = useWindowDimensions()
-  const heroSize = Math.min(width * 0.3, height * 0.2, 148)
-  const visibleDots = Math.min(data.days, FLOW_DOTS)
+  const { width } = useWindowDimensions()
+  const heroFontSize = Math.min(width * 0.44, 156)
+
+  // 2.4s canlı nabız nefes animasyonu (scale: 1.0 -> 1.04)
+  const pulse = useMemo(() => new Animated.Value(1), [])
+  const flameGlow = useMemo(() => new Animated.Value(reduced ? 0.6 : 0.4), [reduced])
+
+  useEffect(() => {
+    if (reduced) return
+
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1.04,
+          duration: 1200,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 1.0,
+          duration: 1200,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    )
+
+    const glowLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(flameGlow, {
+          toValue: 0.85,
+          duration: 1200,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(flameGlow, {
+          toValue: 0.4,
+          duration: 1200,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    )
+
+    pulseLoop.start()
+    glowLoop.start()
+
+    return () => {
+      pulseLoop.stop()
+      glowLoop.stop()
+    }
+  }, [reduced, pulse, flameGlow])
 
   return (
-    <RecapCardFrame backgroundColor={colors.bg}>
-      <ContinuityBand dotCount={visibleDots} reduced={reduced} />
-
+    <RecapCardFrame backgroundColor={colors.bg} glowColor="#FF7A2F">
       <View style={styles.content}>
-        <View style={styles.heroBlock}>
-          <View style={styles.heroGlow} pointerEvents="none" />
-          <HeroNumber value={data.days} fontSize={heroSize} reduced={reduced} />
-          <Text style={styles.label}>{trUpper('days without a break')}</Text>
-        </View>
-
-        <Text style={styles.range}>
-          {`${formatRecapDayLabel(data.start)} — ${formatRecapDayLabel(data.end)}`}
+        {/* Üst Eyebrow */}
+        <Text style={styles.eyebrow}>
+          {trUpper('the unbroken chain')}
         </Text>
+
+        {/* Merkez: Canlı Alev Rozeti + Devasa Rakam + Nefes Animasyonu */}
+        <Animated.View
+          style={[
+            styles.heroBlock,
+            { transform: [{ scale: pulse }] },
+          ]}
+        >
+          {/* Canlı Alev Rozeti (Apple Fitness / Duolingo ritmi) */}
+          <View style={styles.flameContainer}>
+            <Animated.View
+              style={[
+                styles.flameHalo,
+                { opacity: flameGlow },
+              ]}
+              pointerEvents="none"
+            />
+            <LinearGradient
+              colors={['rgba(255, 122, 46, 0.28)', 'rgba(124, 92, 255, 0.22)']}
+              start={{ x: 0.2, y: 0 }}
+              end={{ x: 0.8, y: 1 }}
+              style={styles.flameBadge}
+            >
+              <View pointerEvents="none" style={styles.flameBadgeSheen} />
+              <Ionicons name="flame" size={50} color="#FF7A2F" />
+            </LinearGradient>
+          </View>
+
+          {/* Bebas Neue Devasa Işıldayan Sayı */}
+          <Text
+            style={[styles.number, { fontSize: heroFontSize, lineHeight: heroFontSize * 0.94 }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {data.days}
+          </Text>
+
+          <Text style={styles.label}>
+            {trUpper('days without a break')}
+          </Text>
+        </Animated.View>
+
+        {/* Alt: Şık Cam Rozet Kapsülü içinde Tarih Aralığı */}
+        <View style={styles.rangePill}>
+          <View pointerEvents="none" style={styles.rangePillSheen} />
+          <Text style={styles.range}>
+            {`${formatRecapDayLabel(data.start)} — ${formatRecapDayLabel(data.end)}`}
+          </Text>
+        </View>
       </View>
     </RecapCardFrame>
   )
 }
 
-function ContinuityBand({
-  dotCount,
-  reduced,
-}: {
-  dotCount: number
-  reduced: boolean
-}) {
-  const pulse = useMemo(() => new Animated.Value(reduced ? 0.55 : 0.35), [reduced])
-
-  useEffect(() => {
-    if (reduced) return
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 0.75, duration: 2400, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.35, duration: 2400, useNativeDriver: true }),
-      ]),
-    )
-    loop.start()
-    return () => loop.stop()
-  }, [reduced, pulse])
-
-  return (
-    <View style={styles.flowBand} pointerEvents="none">
-      <LinearGradient
-        colors={[
-          'transparent',
-          'rgba(124,92,255,0.12)',
-          'rgba(124,92,255,0.35)',
-          'rgba(124,92,255,0.12)',
-          'transparent',
-        ]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={styles.flowLine}
-      />
-      <Animated.View style={[styles.flowPulse, { opacity: pulse }]}>
-        <LinearGradient
-          colors={['transparent', 'rgba(157,132,255,0.45)', 'transparent']}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
-      <View style={styles.flowDots}>
-        {Array.from({ length: dotCount }, (_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.flowDot,
-              i === 0 || i === dotCount - 1 ? styles.flowDotEnd : null,
-            ]}
-          />
-        ))}
-      </View>
-    </View>
-  )
-}
-
-function HeroNumber({
-  value,
-  fontSize: heroFontSize,
-  reduced,
-}: {
-  value: number
-  fontSize: number
-  reduced: boolean
-}) {
-  const scale = useMemo(() => new Animated.Value(reduced ? 1 : 0.92), [reduced])
-  const opacity = useMemo(() => new Animated.Value(reduced ? 1 : 0), [reduced])
-
-  useEffect(() => {
-    if (reduced) return
-    Animated.parallel([
-      Animated.spring(scale, { toValue: 1, stiffness: 380, damping: 34, useNativeDriver: true }),
-      Animated.timing(opacity, { toValue: 1, duration: 320, useNativeDriver: true }),
-    ]).start()
-  }, [reduced, scale, opacity])
-
-  return (
-    <Animated.View style={{ opacity, transform: [{ scale }] }}>
-      <RecapBigAnimatedText
-        style={[
-          styles.number,
-          {
-            fontSize: heroFontSize,
-            lineHeight: heroFontSize * 0.9,
-          },
-        ]}
-        minScale={0.42}
-      >
-        {String(value)}
-      </RecapBigAnimatedText>
-    </Animated.View>
-  )
-}
-
 const styles = StyleSheet.create({
-  flowBand: {
-    position: 'absolute',
-    left: space[4],
-    right: space[4],
-    top: '38%',
-    height: 3,
-    justifyContent: 'center',
-  },
-  flowLine: {
-    ...StyleSheet.absoluteFillObject,
-    height: 2,
-    top: '50%',
-    marginTop: -1,
-    borderRadius: 1,
-  },
-  flowPulse: {
-    ...StyleSheet.absoluteFillObject,
-    height: 2,
-    top: '50%',
-    marginTop: -1,
-  },
-  flowDots: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space[1],
-  },
-  flowDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: colors.accent,
-    opacity: 0.55,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.6,
-    shadowRadius: 4,
-  },
-  flowDotEnd: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    opacity: 0.85,
-  },
   content: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: space[8],
+    paddingVertical: space[4],
     paddingHorizontal: space[5],
   },
+  eyebrow: {
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 10,
+    fontWeight: '600',
+    letterSpacing: 2,
+    color: colors.textTertiary,
+    textAlign: 'center',
+  },
   heroBlock: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
-    minHeight: 0,
   },
-  heroGlow: {
+  flameContainer: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space[2],
+  },
+  flameHalo: {
     position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: colors.accent,
-    opacity: 0.14,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.45,
-    shadowRadius: 48,
+    width: 140,
+    height: 140,
+    borderRadius: radius.full,
+    backgroundColor: '#FF7A2F',
+    shadowColor: '#FF7A2F',
+    shadowOpacity: 0.85,
+    shadowRadius: 36,
     shadowOffset: { width: 0, height: 0 },
+    elevation: 12,
+  },
+  flameBadge: {
+    width: 80,
+    height: 80,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 157, 77, 0.45)',
+    borderTopColor: 'rgba(255, 255, 255, 0.65)',
+    ...shadow.card,
+    overflow: 'hidden',
+  },
+  flameBadgeSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.65)',
   },
   number: {
-    fontFamily: fontFamily.display,
+    fontFamily: fontFamily.analytics,
     color: colors.textPrimary,
-    letterSpacing: -3,
+    letterSpacing: 1,
     textAlign: 'center',
-    textShadowColor: 'rgba(157,132,255,0.55)',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 20,
+    fontVariant: ['tabular-nums'],
+    textShadowColor: 'rgba(255, 122, 46, 0.65)',
+    textShadowOffset: { width: 0, height: 6 },
+    textShadowRadius: 32,
+    width: '100%',
   },
   label: {
-    fontSize: fontSize.sm,
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 2.2,
+    letterSpacing: 2,
     color: colors.textSecondary,
     textAlign: 'center',
-    marginTop: space[4],
-    maxWidth: 280,
+    marginTop: space[1],
+    fontVariant: ['tabular-nums'],
+  },
+  rangePill: {
+    backgroundColor: 'rgba(22, 20, 31, 0.68)',
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderTopColor: 'rgba(255, 255, 255, 0.22)',
+    paddingHorizontal: space[4],
+    paddingVertical: space[2],
+    ...shadow.card,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  rangePillSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
   },
   range: {
-    fontSize: fontSize.xs,
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 11,
+    fontWeight: '600',
     color: colors.textTertiary,
     textAlign: 'center',
     letterSpacing: 1.2,
-    opacity: 0.72,
-    maxWidth: 300,
+    fontVariant: ['tabular-nums'],
   },
 })

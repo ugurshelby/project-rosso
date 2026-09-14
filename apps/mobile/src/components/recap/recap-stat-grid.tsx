@@ -1,9 +1,15 @@
 import React, { useEffect, useMemo } from 'react'
-import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native'
-import { RecapBigText } from './recap-big-text'
+import {
+  Animated,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import type { RecapStatCellData } from '@/lib/recap-stat-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
-import { colors, fontSize, space } from '@/theme/tokens'
+import { colors, radius, shadow, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
 import { trUpper } from '@/lib/tr-case'
 
@@ -24,18 +30,28 @@ export function RecapStatGrid({
   if (cells.length === 0) return null
 
   return (
-    <View style={[styles.grid, { gap: width >= 768 ? space[4] : space[3] }]}>
+    <View style={styles.grid}>
       {cells.map((cell, i) => {
-        const valueStyle = cell.variant === 'genre' ? styles.valueGenre : styles.value
+        const isGenre = cell.variant === 'genre'
         const inner = (
-          <>
-            <RecapBigText style={valueStyle} minScale={0.55}>
+          <View style={styles.innerContent}>
+            {/* 1px üst ışık çizgisi — ışığın değdiği üst kenar */}
+            <View pointerEvents="none" style={styles.topLightSheen} />
+            <Text
+              style={isGenre ? styles.valueGenre : styles.value}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
               {cell.value}
-            </RecapBigText>
-            <RecapBigText style={styles.label} minScale={0.7}>
+            </Text>
+            <Text
+              style={styles.label}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
               {trUpper(cell.label)}
-            </RecapBigText>
-          </>
+            </Text>
+          </View>
         )
 
         if (reduced || !animate) {
@@ -47,7 +63,7 @@ export function RecapStatGrid({
         }
 
         return (
-          <AnimatedStatCell key={`${cell.label}-${i}`} delay={i * 50} width={cellWidth}>
+          <AnimatedStatCell key={`${cell.label}-${i}`} delay={i * 45} width={cellWidth}>
             {inner}
           </AnimatedStatCell>
         )
@@ -66,11 +82,11 @@ function AnimatedStatCell({
   width: `${number}%`
 }) {
   const opacity = useMemo(() => new Animated.Value(0), [])
-  const translateY = useMemo(() => new Animated.Value(12), [])
+  const translateY = useMemo(() => new Animated.Value(10), [])
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 320, delay, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 280, delay, useNativeDriver: true }),
       Animated.spring(translateY, {
         toValue: 0,
         stiffness: 380,
@@ -95,41 +111,62 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
+    gap: space[2], // 8pt ritim
     width: '100%',
-    maxWidth: 400,
+    maxWidth: 380,
   },
   cell: {
+    /* CinematicCard cam yapısı: rgba(22, 20, 31, 0.7) + 1px üst ışık + shadow.card */
+    backgroundColor: 'rgba(22, 20, 31, 0.7)',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderTopColor: 'rgba(255, 255, 255, 0.18)',
+    ...shadow.card,
+    overflow: 'hidden',
+  },
+  innerContent: {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    paddingVertical: space[3],
-    paddingHorizontal: space[2],
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.04)',
-    marginBottom: space[2],
+    paddingVertical: space[2], // 8pt dikey ritim (sıkılaştırılmış)
+    paddingHorizontal: space[3],
+    minHeight: 58,
+  },
+  topLightSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
   },
   value: {
-    fontFamily: fontFamily.display,
-    fontSize: fontSize.lg,
-    fontWeight: '800',
+    fontFamily: fontFamily.analytics,
+    fontSize: 28,
+    lineHeight: 30,
     color: colors.textPrimary,
-    letterSpacing: -0.5,
+    letterSpacing: 0.2,
     textAlign: 'center',
+    fontVariant: ['tabular-nums'],
   },
   valueGenre: {
     fontFamily: fontFamily.display,
-    fontSize: fontSize.base,
+    fontSize: 18,
+    lineHeight: 22,
     fontWeight: '700',
-    color: 'rgba(244,244,245,0.9)',
+    color: colors.textPrimary,
     textAlign: 'center',
+    letterSpacing: -0.3,
   },
   label: {
-    fontSize: 9,
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 10,
     fontWeight: '600',
-    letterSpacing: 1.6,
-    color: 'rgba(244,244,245,0.38)',
+    letterSpacing: 1.2,
+    fontVariant: ['tabular-nums'],
+    color: colors.textTertiary,
     textAlign: 'center',
+    textTransform: 'uppercase',
   },
 })

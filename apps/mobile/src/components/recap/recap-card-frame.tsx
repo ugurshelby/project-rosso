@@ -30,26 +30,28 @@ import { colors } from '@/theme/tokens'
  *   ekranı kaplar. Bu bilinçli: sahne dışında (örneğin önizleme kartı)
  *   chrome yoktur, pay da olmamalı.
  */
+import { RecapAtmosphere } from './recap-atmosphere'
+
 export function RecapCardFrame({
   children,
-  backgroundColor = colors.bgSunken,
+  backgroundColor = colors.bg,
   style,
-  /**
-   * Chrome payını uygulama. Kapak kartı gibi **tam kanvas** isteyen
-   * kartlarda `false` verilir — orada görsel kenardan kenara akar, metin
-   * zaten scrim'in içinde durur.
-   */
   applyChromeInset = true,
+  withAtmosphere = true,
+  glowColor,
 }: {
   children: React.ReactNode
   backgroundColor?: string
   style?: ViewStyle
   applyChromeInset?: boolean
+  withAtmosphere?: boolean
+  glowColor?: string
 }) {
   const chrome = useStageChrome()
 
   return (
     <View style={[styles.frame, { backgroundColor }, style]}>
+      {withAtmosphere ? <RecapAtmosphere glowColor={glowColor} /> : null}
       {applyChromeInset ? (
         <View style={[styles.inner, { paddingTop: chrome.top, paddingBottom: chrome.bottom }]}>
           {children}

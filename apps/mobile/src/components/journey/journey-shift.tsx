@@ -61,7 +61,7 @@ export function JourneyShift({
         </View>
 
         <View style={[styles.panel, styles.panelAfter, { borderColor: `${toAccent}55` }]}>
-          <Text variant="eyebrow" color={colors.textTertiary}>Sonra</Text>
+          <Text variant="eyebrow" color={colors.textTertiary}>After</Text>
           <Text variant="num" style={[styles.panelYear, { color: toAccent }]}>
             {breakpointYear.year}
           </Text>
@@ -79,7 +79,7 @@ export function JourneyShift({
           </Text>
         </View>
         <View style={styles.signal}>
-          <Text variant="eyebrow" color={colors.textTertiary}>Dinleme</Text>
+          <Text variant="eyebrow" color={colors.textTertiary}>Plays</Text>
           <Text variant="label">
             {formatNumber(prevOfBreak.playCount)}
             <Text variant="label" color={colors.textTertiary}> → </Text>
@@ -93,34 +93,35 @@ export function JourneyShift({
 
 const styles = StyleSheet.create({
   shift: {
-    marginHorizontal: space[5],
+    marginHorizontal: space[4],
     marginTop: space[6],
-    padding: space[5],
+    padding: space[4],
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    gap: space[5],
+    gap: space[4],
   },
-  head: { gap: space[2] },
-  chapter: { marginTop: space[1] },
+  head: { gap: space[1] },
+  chapter: { marginTop: space[1], fontSize: 20, lineHeight: 26 },
   diptych: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[3],
+    gap: space[2],
   },
   panel: {
     flex: 1,
-    padding: space[4],
+    minWidth: 0,
+    padding: space[3],
     borderRadius: radius.md,
     borderWidth: 1,
-    gap: space[2],
+    gap: space[1],
     backgroundColor: 'rgba(255,255,255,0.04)',
   },
   panelAfter: {
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
   panelYear: {
-    fontSize: 28,
-    lineHeight: 32,
+    fontSize: 26,
+    lineHeight: 30,
     letterSpacing: -0.5,
   },
   fault: {
@@ -138,7 +139,10 @@ const styles = StyleSheet.create({
   },
   signals: {
     flexDirection: 'row',
-    gap: space[6],
+    justifyContent: 'space-between',
+    gap: space[4],
+    paddingTop: space[2],
   },
   signal: { gap: space[1] },
 })
+

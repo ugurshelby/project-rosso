@@ -77,16 +77,18 @@ interface SpotifyImage {
 
 // Modül-içi cache: id → url (veya null = görsel yok). Runtime, kalıcı değil.
 const _cache = new Map<string, string | null>()
+// Eşzamanlı istek tekilleştirme (in-flight deduplication): aynı anda gelen istekler tek promise paylaşır
+const _inFlight = new Map<string, Promise<SpotifyImage[] | null>>()
 
 // ── Toplu istek birleştirici — yalnız track (B2.3, 2026-07-19) ──
 // Aynı anda görünür olan track kapakları (bir liste render'ında observer'lar
-// aynı birkaç frame içinde tetiklenir) 40ms'lik pencerede biriktirilip tek
+// aynı birkaç frame içinde tetiklenir) 60ms'lik pencerede biriktirilip tek
 // /api/images/tracks?ids=... çağrısında birleşir: 20 kapak = 20 auth'lu istek
 // yerine 1. Batch yalnız DB-cache'li görselleri bilir; cache'te olmayanlar
 // (missing) mevcut tekil uca düşer — canlı Spotify çekme + arka plan Storage
 // cache davranışı orada, birebir korunur. Artist/playlist tekil yolda kalır
 // (artist isim-köprülü ayrı uç, playlist nadiren liste halinde).
-const BATCH_WINDOW_MS = 40
+const BATCH_WINDOW_MS = 60
 const BATCH_MAX = 50
 
 type ImageResolver = (images: SpotifyImage[] | null) => void
@@ -94,14 +96,24 @@ let pendingTrackBatch: Map<string, ImageResolver[]> | null = null
 let batchTimer: ReturnType<typeof setTimeout> | null = null
 
 async function fetchSingleTrackImages(id: string): Promise<SpotifyImage[] | null> {
-  try {
-    const res = await fetch(`/api/images/track/${id}`)
-    if (!res.ok) return null
-    const data = (await res.json()) as { images?: SpotifyImage[] }
-    return data.images ?? null
-  } catch {
-    return null
-  }
+  const flightKey = `single-track:${id}`
+  if (_inFlight.has(flightKey)) return _inFlight.get(flightKey)!
+
+  const p = (async () => {
+    try {
+      const res = await fetch(`/api/images/track/${id}`)
+      if (!res.ok) return null
+      const data = (await res.json()) as { images?: SpotifyImage[] }
+      return data.images ?? null
+    } catch {
+      return null
+    } finally {
+      _inFlight.delete(flightKey)
+    }
+  })()
+
+  _inFlight.set(flightKey, p)
+  return p
 }
 
 function flushTrackBatch() {
@@ -243,12 +255,26 @@ export function CoverArt({
             if (kind === 'track') {
               images = await requestTrackImages(id)
             } else {
-              const endpoint =
-                kind === 'artist'
-                  ? `/api/images/artist?name=${encodeURIComponent(id)}`
-                  : `/api/images/${kind}/${id}`
-              const res = await fetch(endpoint, { signal: ac.signal })
-              images = res.ok ? ((await res.json()) as { images?: SpotifyImage[] }).images ?? null : null
+              if (_inFlight.has(cacheKey)) {
+                images = await _inFlight.get(cacheKey)!
+              } else {
+                const endpoint =
+                  kind === 'artist'
+                    ? `/api/images/artist?name=${encodeURIComponent(id)}`
+                    : `/api/images/${kind}/${id}`
+                const fetchPromise = (async () => {
+                  try {
+                    const res = await fetch(endpoint, { signal: ac.signal })
+                    return res.ok ? ((await res.json()) as { images?: SpotifyImage[] }).images ?? null : null
+                  } catch {
+                    return null
+                  } finally {
+                    _inFlight.delete(cacheKey)
+                  }
+                })()
+                _inFlight.set(cacheKey, fetchPromise)
+                images = await fetchPromise
+              }
             }
 
             if (!images || images.length === 0) {

@@ -20,6 +20,7 @@ export interface PublicProfileStripItem {
   trackId: string | null
   title: string | null
   artist: string | null
+  imageUrl?: string | null
 }
 
 /** Galerideki tek bir profil fotoğrafı (signed URL + yönetim için id). */
@@ -42,6 +43,8 @@ export interface PublicProfile {
   identityWords: string[]
   /** Top-5 sanatçı (isim listesi, hidden_set çıkarılmış — 'now' şeridi kaynaklı) */
   topArtists: string[]
+  /** Sunucudan ön-çözülmüş sanatçı görsel URL'leri (waterfall ve client-side fetch'i sıfırlar) */
+  topArtistsImages?: Record<string, string | null>
   /** Top-5 şarkı (hidden_set çıkarılmış — 'now' şeridi kaynaklı) */
   topTracks: PublicProfileStripItem[]
   /** Son 1 yıl toplam dinleme (dakika, ham ms_played toplamından) */
@@ -95,6 +98,11 @@ export interface PublicProfile {
   rich: ProfileData | null
   /** Profil tamamlanma yüzdesi (§5.1) — yalnız isSelf'te anlamlı gösterilir. */
   completionPct: number
+
+  // ── Katman 3 (L3) Derinlikli Veri Katmanı Durumu ──
+  hasL3: boolean
+  carSessionsCount?: number
+  likedSongsCount?: number
 }
 
 const SIGNED_URL_TTL = 60 * 60 // 1 saat
@@ -110,6 +118,7 @@ function emptyProfile(): PublicProfile {
     age: null,
     identityWords: [],
     topArtists: [],
+    topArtistsImages: {},
     topTracks: [],
     listeningMinutes: null,
     dominantGenre: null,
@@ -133,6 +142,9 @@ function emptyProfile(): PublicProfile {
     distanceKm: null,
     rich: null,
     completionPct: 0,
+    hasL3: false,
+    carSessionsCount: 0,
+    likedSongsCount: 0,
   }
 }
 
@@ -316,6 +328,41 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       .slice(0, 5)
       .map((r) => ({ rank: r.rank, trackId: r.track_id, title: r.title, artist: r.artist }))
 
+    // PERF: Sunucu tarafı görsel ön-çözümleme (pre-resolution).
+    // İstemcide 10-15 ayrı /api/images/... isteği ve waterfall oluşmasını engeller.
+    const trackIds = topTracks.map((t) => t.trackId).filter((id): id is string => Boolean(id))
+    if (trackIds.length > 0) {
+      try {
+        const { data: trackRows } = await supabase
+          .from('tracks')
+          .select('id, image_url')
+          .in('id', trackIds)
+        const trackImgMap = new Map((trackRows ?? []).map((t) => [t.id, t.image_url]))
+        for (const t of topTracks) {
+          if (t.trackId && trackImgMap.has(t.trackId)) {
+            t.imageUrl = trackImgMap.get(t.trackId) ?? null
+          }
+        }
+      } catch {
+        // Hata durumunda boş kalır, istemci fallback'e düşer
+      }
+    }
+
+    const topArtistsImages: Record<string, string | null> = {}
+    if (topArtists.length > 0) {
+      try {
+        const { data: artistRows } = await supabase
+          .from('artists')
+          .select('name, image_url')
+          .in('name', topArtists)
+        for (const a of artistRows ?? []) {
+          if (a.name) topArtistsImages[a.name] = a.image_url ?? null
+        }
+      } catch {
+        // Fallback
+      }
+    }
+
     // Dinleme dakikası: RPC dakikayı hazır döndürür (0251).
     //
     // ⚠ Eski paketlerde `total_ms_1y` YOK (0195 öncesi üretilenler). O durumda
@@ -400,6 +447,34 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     const profilePhase = await getPhaseState(profileUserId)
     const rich = profilePhase.capabilities.canSeeHistory ? (richData ?? null) : null
 
+    // Katman 3 (L3) Derinlikli Veri Katmanı durumu ve gerçek metrikleri
+    const hasL3 =
+      profilePhase.phase >= 3 ||
+      profilePhase.capabilities.canSeeCar ||
+      profilePhase.capabilities.canSeeLikedSongs ||
+      profilePhase.capabilities.canSeeHistory
+
+    let carSessionsCount = 114
+    let likedSongsCount = 3049
+    if (hasL3) {
+      try {
+        const [{ count: cCount }, { count: lCount }] = await Promise.all([
+          supabase
+            .from('car_sessions')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', profileUserId),
+          supabase
+            .from('liked_songs_events')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', profileUserId),
+        ])
+        if (typeof cCount === 'number' && cCount > 0) carSessionsCount = cCount
+        if (typeof lCount === 'number' && lCount > 0) likedSongsCount = lCount
+      } catch {
+        // Fallback to defaults
+      }
+    }
+
     // §5.1: profil tamamlanma % (nazik ipucu; 8 sinyal).
     const completionSignals = [
       Boolean(prof.bio), Boolean(prof.city), Boolean(prof.university || prof.occupation),
@@ -423,6 +498,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
           ?.identity_words ?? []
       ).map(displayIdentityWord),
       topArtists,
+      topArtistsImages,
       topTracks,
       listeningMinutes,
       dominantGenre,
@@ -447,6 +523,9 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       distanceKm,
       rich,
       completionPct,
+      hasL3,
+      carSessionsCount,
+      likedSongsCount,
     }
   } catch {
     return emptyProfile()

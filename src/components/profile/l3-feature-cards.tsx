@@ -223,11 +223,16 @@ export function SilentCuratorCard({ isUnlocked = false }: { isUnlocked?: boolean
 /**
  * Tüm L3 kartlarını grid olarak render eden birleşik vitrin
  */
-export function L3FeatureCardsGrid({ isUnlocked = false, className }: L3FeatureCardsProps) {
+export function L3FeatureCardsGrid({
+  isUnlocked = false,
+  carSessionsCount,
+  likedSongsCount,
+  className,
+}: L3FeatureCardsProps) {
   return (
     <div className={[styles.grid, className ?? ''].filter(Boolean).join(' ')}>
-      <CarSessionsCard isUnlocked={isUnlocked} />
-      <LikedSongsTimelineCard isUnlocked={isUnlocked} />
+      <CarSessionsCard isUnlocked={isUnlocked} sessionCount={carSessionsCount} />
+      <LikedSongsTimelineCard isUnlocked={isUnlocked} likedCount={likedSongsCount} />
       <InferencesComparisonCard isUnlocked={isUnlocked} />
       <SilentCuratorCard isUnlocked={isUnlocked} />
     </div>

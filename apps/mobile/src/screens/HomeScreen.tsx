@@ -17,6 +17,7 @@ import {
   PressableScale,
   PreparingState,
   RowPressable,
+  SafeBlurView,
   Screen,
   ScreenScroll,
   SectionHeader,
@@ -50,7 +51,7 @@ import { syncSpotifyNow } from '@/lib/api-client'
 import { ALL_PERIODS, type Period } from '@/lib/period'
 import type { HomeStackParams } from '@/navigation/HomeNavigator'
 import { fontFamily } from '@/theme/fonts'
-import { colors, radius, space } from '@/theme/tokens'
+import { colors, radius, shadow, space } from '@/theme/tokens'
 import { goToHistory, goToRecap } from '@/navigation/cross-tab'
 
 /**
@@ -586,41 +587,62 @@ export function HomeScreen() {
               </FadeIn>
             ) : null}
 
-            {/* ── 8. Taste CTA — Yaşayan Gradyanlı Asimetrik Bento Kartı ── */}
+            {/* ── 8. Taste CTA — Liquid Glass & Living Gradient Bento Kartı ── */}
             <FadeIn delay={260}>
-              <PressableScale
-                weight="card"
-                haptic="tap"
-                onPress={() => navigation.navigate('Taste')}
-                accessibilityLabel="Open Taste"
-                accessibilityHint="A map of your taste, made for you"
-                style={styles.ctaWrapper}
-              >
-                <CinematicCard style={styles.tasteCtaCard}>
+              <View style={styles.tasteCtaWrapper}>
+                {/* Canlı arkadan vuran gradyan aurası */}
+                <View style={styles.tasteAura} pointerEvents="none">
                   <LinearGradient
-                    colors={['rgba(124, 92, 255, 0.22)', 'rgba(236, 72, 153, 0.1)', 'transparent']}
+                    colors={['rgba(124, 92, 255, 0.45)', 'rgba(236, 72, 153, 0.22)', 'transparent']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={StyleSheet.absoluteFill}
-                    pointerEvents="none"
                   />
-                  <Text variant="eyebrow" color="rgba(255,255,255,0.7)">
-                    YOUR TASTE
-                  </Text>
-                  <Text variant="display" style={styles.ctaHero}>
-                    TASTE
-                  </Text>
-                  <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[1] }}>
-                    A taste map made for you
-                  </Text>
-                  <View style={styles.ctaPillButton}>
-                    <Text variant="label" color={colors.accent} style={{ fontWeight: '700' }}>
-                      Explore
+                </View>
+
+                <PressableScale
+                  weight="card"
+                  haptic="tap"
+                  onPress={() => navigation.navigate('Taste')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open Taste - Your musical identity"
+                  accessibilityHint="Explore your taste map, archetype and musical DNA"
+                  style={styles.tastePressable}
+                >
+                  <SafeBlurView
+                    intensity={28}
+                    tint="dark"
+                    style={styles.tasteCtaCard}
+                  >
+                    <LinearGradient
+                      colors={['rgba(255, 255, 255, 0.08)', 'rgba(22, 20, 31, 0.75)', 'rgba(10, 9, 16, 0.85)']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 0.8, y: 1 }}
+                      style={StyleSheet.absoluteFill}
+                      pointerEvents="none"
+                    />
+
+                    <Text variant="eyebrow" color="rgba(255, 255, 255, 0.75)">
+                      YOUR MUSICAL IDENTITY
                     </Text>
-                    <Ionicons name="arrow-forward" size={15} color={colors.accent} />
-                  </View>
-                </CinematicCard>
-              </PressableScale>
+
+                    <Text style={styles.ctaHero}>
+                      TASTE
+                    </Text>
+
+                    <Text variant="body" color={colors.textSecondary} style={styles.ctaSub}>
+                      Your musical identity · A deep analysis of your listening habits
+                    </Text>
+
+                    <View style={styles.tasteDiscoverBtn}>
+                      <Text variant="body" style={styles.tasteDiscoverBtnText}>
+                        Discover
+                      </Text>
+                      <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+                    </View>
+                  </SafeBlurView>
+                </PressableScale>
+              </View>
             </FadeIn>
 
             {/* ── 9. Sosyal Keşif CTA — Mavi-Mor Yaşayan Gradyan ── */}
@@ -781,10 +803,27 @@ const styles = StyleSheet.create({
   recapCard: { minHeight: 92, justifyContent: 'center' },
 
   ctaWrapper: { marginTop: space[8] },
+  tasteCtaWrapper: {
+    marginTop: space[8],
+    position: 'relative',
+  },
+  tasteAura: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: radius.xl,
+    transform: [{ scale: 1.05 }],
+    opacity: 0.65,
+  },
+  tastePressable: {
+    borderRadius: radius.xl,
+  },
   tasteCtaCard: {
     padding: space[5],
-    borderColor: 'rgba(124, 92, 255, 0.28)',
+    borderRadius: radius.xl,
+    borderColor: 'rgba(124, 92, 255, 0.35)',
     borderWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.22)',
+    overflow: 'hidden',
+    ...shadow.card,
   },
   socialCtaCard: {
     padding: space[5],
@@ -792,7 +831,36 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   socialCtaTitle: { marginTop: space[1], fontSize: 22 },
-  ctaHero: { fontSize: 40, lineHeight: 46, marginTop: space[1] },
+  ctaHero: {
+    fontFamily: fontFamily.analytics,
+    fontSize: 44,
+    lineHeight: 48,
+    marginTop: space[1],
+    color: colors.textPrimary,
+    letterSpacing: 0.5,
+  },
+  ctaSub: {
+    marginTop: space[1],
+    lineHeight: 20,
+  },
+  tasteDiscoverBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: space[2],
+    marginTop: space[4],
+    paddingHorizontal: space[4],
+    paddingVertical: space[2],
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+    minHeight: 40,
+    ...shadow.card,
+  },
+  tasteDiscoverBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
+  },
   ctaPillButton: {
     flexDirection: 'row',
     alignItems: 'center',

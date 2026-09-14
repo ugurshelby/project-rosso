@@ -228,10 +228,9 @@ export function PlaylistsScreen() {
         Playlists
       </Text>
 
-      {/* ── ÜÇ KART: Create · Mood · Liked (Efendim kararı, 2026-08-07) ──
-          Web'le birebir. Üçünün YAPISI aynı; `Mood` yalnız RENK ve efektte
-          ayrışır (§4.1 Von Restorff: aynı yapı + farklı renk = göz oraya
-          gider). Başlıklar tek kelime İngilizce — Efendim'in açık isteği. */}
+      {/* ── ÜÇ KART: Create · Rosso's Picks · Liked ──
+          Tam 1:1:1 eşit genişlik ve yükseklikte simetrik Bento grid (§1:1:1).
+          `Rosso's Picks`: mor-amber ışıltısı ile öne çıkar (Von Restorff etkisi). */}
       <View style={styles.heroCards}>
         <HeroCard
           icon="add"
@@ -241,15 +240,15 @@ export function PlaylistsScreen() {
         />
         <HeroCard
           icon="sparkles"
-          title="Mood"
-          desc="Your songs of the day"
+          title="Rosso's Picks"
+          desc="Your day's vibes"
           mood
           onPress={() => navigation.navigate('Mood')}
         />
         <HeroCard
           icon="heart"
           title="Liked"
-          desc="Liked"
+          desc="Favorite tracks"
           onPress={() => navigation.navigate('LikedSongs')}
         />
       </View>
@@ -492,20 +491,25 @@ function HeroCard({
       {...bas.handlers}
       accessibilityRole="button"
       accessibilityLabel={`${title} — ${desc}`}
-      style={({ pressed }) => [bas.reduceMotion && pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.heroPressable,
+        bas.reduceMotion && pressed && styles.pressed,
+      ]}
     >
       <Animated.View
         style={[styles.heroCard, mood && styles.heroCardMood, bas.style]}
       >
         <View style={[styles.heroIcon, mood && styles.heroIconMood]}>
-          <Ionicons name={icon} size={18} color={mood ? moodHero.icon : colors.accent} />
+          <Ionicons name={icon} size={18} color={mood ? '#FFB800' : colors.accent} />
         </View>
-        <Text variant="heading" style={styles.heroTitle}>
-          {title}
-        </Text>
-        <Text variant="eyebrow" numberOfLines={2}>
-          {desc}
-        </Text>
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <Text variant="heading" numberOfLines={1} style={[styles.heroTitle, mood && styles.heroTitleMood]}>
+            {title}
+          </Text>
+          <Text variant="eyebrow" numberOfLines={2} style={styles.heroDesc}>
+            {desc}
+          </Text>
+        </View>
       </Animated.View>
     </Pressable>
   )
@@ -558,34 +562,30 @@ const YilKlasoru = React.memo(function YilKlasoru({
 
 const styles = StyleSheet.create({
   heroCards: { flexDirection: 'row', gap: space[2], marginTop: space[5] },
-  /*
-   * 🔴 FAZ 15.4 — Efendim'in en sık tekrarladığı şikâyet: *"kart zeminden
-   *    ayrışmıyor"* (Listeler · Ayarlar · Ana Sayfa). Bu kart düz `surface`
-   *    dolguydu: ışık yok, gölge yok — zeminle aynı düzlemde duruyordu.
-   *
-   * §19.2 çözümü: ayrışma renk KOYULAŞTIRARAK değil, **ışık + gölge +
-   * kenarlık** üçlüsüyle. Üstten 1px aydınlık kenar (`litHighlight`)
-   * + aşağı düşen `shadow.card`.
-   *
-   * 🚫 Accent glow eklenmedi (§19.2 yasağı) — Mood kartı zaten §4.1'in tek
-   *    bilinçli renk sapması, ikinci bir vurgu onu boğardı.
-   */
+  heroPressable: {
+    flex: 1,
+  },
   heroCard: {
     flex: 1,
-    minHeight: 96,
+    minHeight: 110,
     padding: space[3],
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     borderTopColor: colors.litHighlightStrong,
-    backgroundColor: colors.surface,
-    gap: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    justifyContent: 'space-between',
     ...shadow.card,
   },
-  /** TEK bilinçli renk sapması — sarı-turuncu-mor (§4.1). */
+  /** Rosso's Picks: Von Restorff etkisi — canlı mor-amber ışıltısı */
   heroCardMood: {
-    backgroundColor: moodHero.background,
-    borderColor: moodHero.border,
+    backgroundColor: 'rgba(124, 92, 255, 0.12)',
+    borderColor: 'rgba(255, 184, 0, 0.35)',
+    borderTopColor: 'rgba(255, 200, 80, 0.85)',
+    shadowColor: '#7C5CFF',
+    shadowOpacity: 0.32,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
   },
   heroIcon: {
     width: 32,
@@ -596,8 +596,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: space[1],
   },
-  heroIconMood: { backgroundColor: 'rgba(0,0,0,0.32)' },
+  heroIconMood: {
+    backgroundColor: 'rgba(255, 184, 0, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 184, 0, 0.4)',
+  },
   heroTitle: { letterSpacing: 0.3 },
+  heroTitleMood: { color: '#FFF8E7' },
+  heroDesc: { marginTop: 2, lineHeight: 14 },
   pressed: { opacity: 0.72 },
   title: { marginTop: space[1], marginBottom: space[2] },
   loadingWrap: { paddingHorizontal: space[5], paddingTop: space[4] },

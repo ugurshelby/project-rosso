@@ -510,3 +510,88 @@ export async function fetchWeb<T>(path: string, options?: RequestInit): Promise<
 export async function syncSpotifyNow(): Promise<void> {
   await fetchWeb('/api/spotify/sync', { method: 'POST' })
 }
+
+export interface GeneratePlaylistParams {
+  from: string
+  to: string
+  count: number
+  platforms?: ('spotify')[]
+  name?: string
+  description?: string
+  genres?: string[]
+  artists?: string[]
+  sortBy?: 'plays' | 'duration'
+  coverImage?: string
+}
+
+export interface GeneratePlaylistResult {
+  result?: {
+    ok?: boolean
+    playlistId?: string
+    playlistUrl?: string
+    trackCount?: number
+    outcomes?: Array<{
+      platform: string
+      status: string
+      playlistId?: string
+      trackCount?: number
+    }>
+  }
+  error?: string
+}
+
+/**
+ * Kullanıcı parametrelerine göre tek seferlik playlist oluşturur ve Spotify'a senkronize eder.
+ */
+export async function generateManualPlaylist(
+  params: GeneratePlaylistParams,
+): Promise<GeneratePlaylistResult> {
+  return fetchWeb<GeneratePlaylistResult>('/api/playlists/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ...params,
+      platforms: params.platforms ?? ['spotify'],
+    }),
+  })
+}
+
+export interface UpsertPlaylistRuleParams {
+  rule_type?: 'top_month' | 'top_year' | 'morning_routine' | 'nostalgia' | 'most_skipped' | 'obsession'
+  track_count?: 20 | 50 | 100
+  target_platforms?: ('spotify')[]
+  enabled?: boolean
+  sort_by?: 'plays' | 'duration'
+}
+
+/**
+ * Otomatik çalma listesi kuralı kaydeder veya günceller.
+ */
+export async function upsertPlaylistRule(
+  params: UpsertPlaylistRuleParams,
+): Promise<{ rule: unknown }> {
+  return fetchWeb<{ rule: unknown }>('/api/automations/playlist-rule', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      rule_type: params.rule_type ?? 'top_month',
+      track_count: params.track_count ?? 50,
+      target_platforms: params.target_platforms ?? ['spotify'],
+      enabled: params.enabled ?? true,
+      sort_by: params.sort_by ?? 'plays',
+    }),
+  })
+}
+
+/**
+ * Anlar (Mood) çalma listesini kullanıcının Spotify hesabına ekler.
+ */
+export async function createMoodPlaylist(
+  moodKey: string,
+): Promise<{ ok?: boolean; result?: { outcomes?: Array<{ trackCount?: number; playlistId?: string }> }; error?: string }> {
+  return fetchWeb('/api/mood/create-playlist', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ moodKey, platforms: ['spotify'] }),
+  })
+}

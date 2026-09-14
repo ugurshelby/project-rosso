@@ -280,6 +280,56 @@ async function seedRest(uid, email, social, tracks, playEvents) {
     if (fErr) throw new Error(`featured_playlist_id (${email}): ${fErr.message}`)
   }
 
+  // 4c) Profil fotoğrafları (profile-photos bucket + profile_photos tablosu)
+  const photoFiles = readdirSync(dir).filter(
+    (f) => f.endsWith('.jpg') || f.endsWith('.jpeg') || f.endsWith('.png') || f.endsWith('.webp'),
+  )
+  photoFiles.sort((a, b) => {
+    if (a.includes('-2') && !b.includes('-2')) return 1
+    if (!a.includes('-2') && b.includes('-2')) return -1
+    return a.localeCompare(b)
+  })
+
+  let photoPos = 0
+  for (const file of photoFiles) {
+    const filePath = join(dir, file)
+    const fileBuffer = readFileSync(filePath)
+    const ext = file.split('.').pop() || 'jpg'
+    const storagePath = `${uid}/${photoPos === 0 ? 'main' : `photo-${photoPos}`}.${ext}`
+
+    await supabase.storage
+      .from('profile-photos')
+      .upload(storagePath, fileBuffer, {
+        contentType: ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg',
+        upsert: true,
+      })
+
+    const isMain = photoPos === 0
+    const { data: existing } = await supabase
+      .from('profile_photos')
+      .select('id')
+      .eq('user_id', uid)
+      .eq('storage_path', storagePath)
+      .maybeSingle()
+
+    if (existing) {
+      await supabase
+        .from('profile_photos')
+        .update({ position: photoPos, is_main: isMain })
+        .eq('id', existing.id)
+    } else {
+      await supabase
+        .from('profile_photos')
+        .insert({
+          user_id: uid,
+          storage_path: storagePath,
+          position: photoPos,
+          is_main: isMain,
+        })
+    }
+    photoPos++
+  }
+
   // 5) taste zincirini tek RPC ile çalıştır (weights→behavioral→genre→mainstream→identity→strips)
   const { error: rErr } = await supabase.rpc('refresh_user_taste', { p_user_id: uid })
   if (rErr) throw new Error(`refresh_user_taste (${email}): ${rErr.message}`)

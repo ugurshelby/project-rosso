@@ -91,6 +91,7 @@ export function AvatarMenu({
 
           <Link
             href="/profile"
+            prefetch={false}
             role="menuitem"
             ref={firstItemRef}
             className={styles.item}
@@ -102,6 +103,7 @@ export function AvatarMenu({
 
           <Link
             href="/settings"
+            prefetch={false}
             role="menuitem"
             className={styles.item}
             onClick={() => setOpen(false)}

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { AutoRefreshBar } from './auto-refresh-bar'
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard' },
@@ -58,6 +59,7 @@ export default function AdminLayout({
       </nav>
 
       <main style={{ flex: 1, padding: '32px', overflowY: 'auto' }}>
+        <AutoRefreshBar />
         {children}
       </main>
     </div>

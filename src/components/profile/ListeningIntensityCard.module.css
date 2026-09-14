@@ -48,8 +48,8 @@
 .chart {
   display: flex;
   align-items: flex-end;
-  gap: 2px;
-  height: 72px;
+  gap: 4px;
+  height: 80px;
 }
 
 .barWrap {
@@ -69,9 +69,9 @@
 
 .bar {
   width: 100%;
-  min-height: 2px;
+  min-height: 3px;
   background: color-mix(in srgb, var(--color-accent) 30%, transparent);
-  border-radius: 2px 2px 0 0;
+  border-radius: 4px 4px 0 0;
   transition:
     height 600ms cubic-bezier(0.16, 1, 0.3, 1),
     background 280ms ease;
@@ -83,12 +83,14 @@
 }
 
 .barWrap:hover .barPeak {
-  background: var(--color-accent) !important;
-  box-shadow: 0 -3px 10px color-mix(in srgb, var(--color-accent) 55%, transparent);
+  background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%) !important;
+  box-shadow: 0 0 16px rgba(192, 132, 252, 0.8), 0 0 6px rgba(147, 51, 234, 0.9) !important;
 }
 
 .barPeak {
-  background: var(--color-accent);
+  background: linear-gradient(180deg, #a855f7 0%, #7c3aed 100%) !important;
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.65), 0 0 4px rgba(168, 85, 247, 0.85);
 }
 
 .barAnimate {
@@ -110,7 +112,10 @@
 .xAxis {
   display: flex;
   justify-content: space-between;
-  font-size: 0.5625rem;
-  color: var(--color-text-tertiary);
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.4);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  padding: 0 4px;
 }

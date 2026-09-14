@@ -44,6 +44,47 @@
   justify-content: center;
 }
 
+/* Tablet (768px - 1024px) — auto-collapsed icon-only mini-rail (68px) */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .sidebar {
+    width: 68px;
+    padding: var(--space-4) var(--space-2) var(--space-6);
+  }
+  .logo {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .logoWordmark {
+    display: none;
+  }
+  .logo::after {
+    content: 'R';
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--color-accent, #ff3b30);
+    font-family: var(--font-geist-mono), monospace;
+  }
+  .navLabel {
+    display: none;
+  }
+  .navItem {
+    justify-content: center;
+    padding: 10px 0;
+    gap: 0;
+  }
+  .navLabelText {
+    display: none;
+  }
+  .profile {
+    justify-content: center;
+    padding: var(--space-2) 0;
+  }
+  .profileName {
+    display: none;
+  }
+}
+
 /* ─── Logo / Brand ─── */
 .logo {
   display: flex;

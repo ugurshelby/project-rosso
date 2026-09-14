@@ -23,7 +23,10 @@ export function CarSessionsCard({ isUnlocked = false, sessionCount = 114 }: { is
           <Car size={16} className={styles.iconAccent} aria-hidden="true" />
           <span className={styles.cardTitle}>Araba Sürüş Ritüeli</span>
         </div>
-        <span className={styles.metaStat}>{sessionCount} seans kaydedildi</span>
+        <div className={styles.metaStatWrap}>
+          <span className={styles.metaStat}>{sessionCount} seans</span>
+          <Activity size={13} className={styles.topRightIcon} aria-hidden="true" />
+        </div>
       </div>
 
       <div className={styles.metricGrid}>
@@ -75,7 +78,10 @@ export function LikedSongsTimelineCard({ isUnlocked = false, likedCount = 3005 }
           <HeartHandshake size={16} className={styles.iconAccent} aria-hidden="true" />
           <span className={styles.cardTitle}>Beğeni Yolculuğu & Kütüphane</span>
         </div>
-        <span className={styles.metaStat}>{likedCount.toLocaleString('tr-TR')} beğeni olayı</span>
+        <div className={styles.metaStatWrap}>
+          <span className={styles.metaStat}>{likedCount.toLocaleString('tr-TR')} beğeni</span>
+          <Sparkles size={13} className={styles.topRightIcon} aria-hidden="true" />
+        </div>
       </div>
 
       <div className={styles.timelinePreview}>
@@ -127,7 +133,10 @@ export function InferencesComparisonCard({ isUnlocked = false }: { isUnlocked?: 
           <Compass size={16} className={styles.iconAccent} aria-hidden="true" />
           <span className={styles.cardTitle}>Spotify vs Rosso: Çıkarımlar</span>
         </div>
-        <span className={styles.metaStat}>Inferences.json Kıyası</span>
+        <div className={styles.metaStatWrap}>
+          <span className={styles.metaStat}>Inferences.json</span>
+          <Compass size={13} className={styles.topRightIcon} aria-hidden="true" />
+        </div>
       </div>
 
       <div className={styles.contrastGrid}>
@@ -179,7 +188,10 @@ export function SilentCuratorCard({ isUnlocked = false }: { isUnlocked?: boolean
           <Moon size={16} className={styles.iconAccent} aria-hidden="true" />
           <span className={styles.cardTitle}>Sessiz Küratör & Daylist İmzaları</span>
         </div>
-        <span className={styles.metaStat}>Saatlik Algoritmik İzler</span>
+        <div className={styles.metaStatWrap}>
+          <span className={styles.metaStat}>Saatlik Algoritmik İzler</span>
+          <Moon size={13} className={styles.topRightIcon} aria-hidden="true" />
+        </div>
       </div>
 
       <div className={styles.daylistGrid}>

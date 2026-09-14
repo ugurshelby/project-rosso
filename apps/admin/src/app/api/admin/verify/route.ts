@@ -38,17 +38,20 @@ export async function POST(request: NextRequest) {
 
   // Başarılı — cookie set
   clearAttempts(user.id)
-  const token = await signAdminSession()
-  const response = NextResponse.json({ ok: true })
-  response.cookies.set('admin_session', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    // 'lax' — PIN doğrulama sonrası /admin'e top-level yönlendirmede cookie taşınsın.
-    // 'strict' idi → cookie yönlendirmede gönderilmiyor, middleware göremiyor, verify'a
-    // sonsuz geri atıyordu. 'lax' auth için standart ve CSRF'e karşı yeterli.
-    sameSite: 'lax',
-    maxAge: 8 * 60 * 60,
-    path: '/',
-  })
-  return response
+  try {
+    const token = await signAdminSession()
+    const response = NextResponse.json({ ok: true })
+    response.cookies.set('admin_session', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      // 'lax' — PIN doğrulama sonrası /admin'e top-level yönlendirmede cookie taşınsın.
+      sameSite: 'lax',
+      maxAge: 8 * 60 * 60,
+      path: '/',
+    })
+    return response
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Session signing failed'
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
 }

@@ -9,7 +9,7 @@ interface ListeningIntensityCardProps {
   peakHour: number | null
 }
 
-const HOUR_LABELS = ['1S', '4S', '12Ö', '4Ö', '8Ö'] as const
+const HOUR_LABELS = ['00', '06', '12', '18', '24'] as const
 
 export function ListeningIntensityCard({ buckets, peakHour }: ListeningIntensityCardProps) {
   const reduced = usePrefersReducedMotion()

@@ -51,9 +51,11 @@ const GENIS_KAPSAYICI_ROTALARI = [
   '/playlists',
   '/playlists/mood',
   '/playlists/liked',
+  '/profile',
 ] as const
 
 function isGenisKapsayiciRoute(pathname: string): boolean {
+  if (pathname.startsWith('/u/')) return true
   return (GENIS_KAPSAYICI_ROTALARI as readonly string[]).includes(pathname)
 }
 

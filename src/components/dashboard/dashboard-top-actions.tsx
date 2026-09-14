@@ -33,7 +33,7 @@ export function DashboardTopActions({
         alerts={alerts}
       />
 
-      <Link href="/settings" className={styles.topAction} aria-label="Settings">
+      <Link href="/settings" prefetch={false} className={styles.topAction} aria-label="Settings">
         <Settings size={compact ? 17 : 18} strokeWidth={1.5} aria-hidden />
       </Link>
 

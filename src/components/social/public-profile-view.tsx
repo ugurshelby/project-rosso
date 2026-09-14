@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'motion/react'
 import {
   Music2, Users, MessageCircle, MessageSquare, UserPlus, UserCheck,
-  Send, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, GraduationCap, Briefcase,
+  Send, ChevronLeft, ChevronRight, EyeOff, MapPin, GraduationCap, Briefcase,
   Sparkles, Flame, Pencil,
 } from 'lucide-react'
 import type { PublicProfile, PublicProfileStripItem, ProfilePhoto } from '@/lib/social/profile'
@@ -46,11 +46,9 @@ const DiscoveryScoreCard = dynamic(
   { ssr: false },
 )
 import { FollowListModal } from '@/components/social/follow-list-modal'
-import { getIdentityWordMeaning, displayIdentityWord } from '@/lib/social/identity-word-meanings'
 import {
   cinsiyetEtiketi,
   interestLabel,
-  promptQuestion,
   zodiacLabel,
 } from '@/lib/social/profile-constants'
 import {
@@ -78,7 +76,6 @@ const PROFILE_TABS: { key: ProfileTab; label: string }[] = [
 export function PublicProfileView({ profile }: { profile: PublicProfile }) {
   const displayName = profile.displayName ?? profile.username
   const [followModalTab, setFollowModalTab] = useState<'followers' | 'following' | null>(null)
-  const [openWord, setOpenWord] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<ProfileTab>('ozet')
   const reducedMotion = useReducedMotion()
 
@@ -269,78 +266,38 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             .filter(Boolean)
             .join(' ')}
         >
-        {/* HERO KART — bu insanı en çok anlatan şey: kendi seçtiği kimlik
-            kelimeleri. Tam genişlik + accent yıkaması (bkz. .cardHero). */}
-        {profile.identityWords.length > 0 && (
-          <section className={`${styles.card} ${styles.cardHero}`}>
-            <h2 className={styles.cardTitle}>Musical identity</h2>
-            <p className={styles.identityHint}>Every word has a meaning — tap to open.</p>
-            <ul className={styles.identityWords}>
-              {profile.identityWords.slice(0, 5).map((w) => (
-                <li key={w}>
-                  <button
-                    type="button"
-                    className={styles.identityWord}
-                    onClick={() => setOpenWord(w)}
-                  >
-                    {displayIdentityWord(w)}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+          {/* Son Çalınan — canlı nabız (4 birim genişlik veya tekse 6) */}
+          {profile.rich?.lastPlayed && (
+            <section
+              className={`${styles.card} ${
+                profile.interests.length > 0 ? styles.cardWide : styles.cardHero
+              } ${styles.cardCalm}`}
+            >
+              <h2 className={styles.cardTitle}>Last played</h2>
+              <LastPlayedCard track={profile.rich.lastPlayed} />
+            </section>
+          )}
 
-        {/* ── Müzik prompt'ları (§5.2) — kendi cümleleri, geniş kart ── */}
-        {profile.prompts.length > 0 && (
-          <section className={`${styles.card} ${styles.cardWide}`}>
-            <h2 className={styles.cardTitle}>Words</h2>
-            <ul className={styles.prompts}>
-              {profile.prompts.map((p) => (
-                <li key={p.key} className={styles.promptRow}>
-                  <span className={styles.promptQ}>{promptQuestion(p.key)}</span>
-                  {p.trackId ? (
-                    <span className={styles.promptTrack}>
-                      <CoverArt kind="track" id={p.trackId} alt="" size={40}
-                        className={styles.promptArt}
-                        fallback={<Music2 size={16} strokeWidth={1.5} aria-hidden />} />
-                      <span className={styles.promptA}>{p.answer}</span>
-                    </span>
-                  ) : (
-                    <span className={styles.promptA}>{p.answer}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {/* ── İlgi alanları (§P3) ──
-            SATIR EŞİ: yukarıdaki "Words" (4) ile birlikte 4+2=6 eder.
-            Bu ikisi daima ardışık kalmalı — arasına kart girerse satır
-            bozulur (bkz. .grid yorumu, "satır kompozisyonu"). */}
-        {profile.interests.length > 0 && (
-          <section className={`${styles.card} ${styles.cardNarrow}`}>
-            <h2 className={styles.cardTitle}>Interests</h2>
-            <ul className={styles.interests}>
-              {profile.interests.map((key) => {
-                const it = interestLabel(key)
-                return <li key={key} className={styles.interestChip}>{it.emoji} {it.label}</li>
-              })}
-            </ul>
-          </section>
-        )}
-
-        {/* Son Çalınan — canlı nabız. Kendi satırında tam genişlik:
-            tek başına kaldığı için `cardNarrow` (2) bırakılsaydı satırda
-            4 birimlik delik açardı. Geniş yüzeyde kapak+başlık yatay
-            yayılır, kart boş görünmez. */}
-        {profile.rich?.lastPlayed && (
-          <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
-            <h2 className={styles.cardTitle}>Last played</h2>
-            <LastPlayedCard track={profile.rich.lastPlayed} />
-          </section>
-        )}
+          {/* İlgi alanları (2 birim dar kart, eğer son çalınan yoksa 6 birim) */}
+          {profile.interests.length > 0 && (
+            <section
+              className={`${styles.card} ${
+                profile.rich?.lastPlayed ? styles.cardNarrow : styles.cardHero
+              }`}
+            >
+              <h2 className={styles.cardTitle}>Interests</h2>
+              <ul className={styles.interests}>
+                {profile.interests.map((key) => {
+                  const it = interestLabel(key)
+                  return (
+                    <li key={key} className={styles.interestChip}>
+                      {it.emoji} {it.label}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
         </div>
 
         {/* ═══ MÜZİK ═══ */}
@@ -349,126 +306,85 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             .filter(Boolean)
             .join(' ')}
         >
-        <TopArtistsCard artists={profile.topArtists} canHide={profile.isSelf} />
-        <TopTracksCard tracks={profile.topTracks} canHide={profile.isSelf} />
+          <TopArtistsCard
+            artists={profile.topArtists}
+            artistsImages={profile.topArtistsImages}
+            canHide={profile.isSelf}
+          />
+          <TopTracksCard tracks={profile.topTracks} canHide={profile.isSelf} />
 
-        {/* SATIR: Sabitlenmiş Liste (4) + Tür Haritası (2) = 6.
-            İkisi ardışık — arasına kart girmemeli. */}
-        {profile.rich?.featuredPlaylist && (
-          <section className={`${styles.card} ${styles.cardWide}`}>
-            <h2 className={styles.cardTitle}>Pinned list</h2>
-            <PinnedPlaylist playlist={profile.rich.featuredPlaylist} />
-          </section>
-        )}
-
-        {/* Tür haritası — bar listesi, dar kolonda dikey akar. */}
-        {profile.topGenres.length > 0 && (
-          <section className={`${styles.card} ${styles.cardNarrow}`}>
-            <h2 className={styles.cardTitle}>Genre map</h2>
-            <div className={styles.genreBars}>
-              {profile.topGenres.map(({ genre, weight }, i) => {
-                const max = profile.topGenres[0]?.weight || 1
-                const pct = Math.round((weight / max) * 100)
-                return (
-                  <div key={genre} className={styles.genreRow}>
-                    <span className={styles.genreLabel}>{genre}</span>
-                    <span className={styles.genreTrack} aria-hidden>
-                      <span
-                        className={styles.genreFill}
-                        data-rank={i === 0 ? 'top' : undefined}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          </section>
-        )}
+          {/* Sabitlenmiş Liste — artık tam genişlik (6 birim) */}
+          {profile.rich?.featuredPlaylist && (
+            <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
+              <h2 className={styles.cardTitle}>Pinned list</h2>
+              <PinnedPlaylist playlist={profile.rich.featuredPlaylist} />
+            </section>
+          )}
         </div>
 
-        {/* ═══ İSTATİSTİK ═══
-            TAM AYNA (Efendim kararı 2026-08-06) — bu kartlar eskiden
-            `profile.isSelf` ile kilitliydi; başkasının profili kendi
-            profilimize göre çorak görünüyordu.
-
-            Efendim: "Profil sayfası şablon olur — kendi profilime bakarken
-            ekstra düzenleme yapabilirim, başkasınınkinde yapamam ama
-            section'ları ve verileri aynı zenginlikte görürüm."
-
-            ⚠ Gizlilik engeli YOK: `rich` sunucuda zaten `isSelf`'e göre değil
-            FAZ YETKİSİNE göre dolduruluyor (profile.ts §P0.3) — veri
-            görüntüleyene zaten gönderiliyordu, yalnız UI gizliyordu.
-            Sahiplik farkı **düzenleme** yetkisinde kalır (canHide vb.). */}
+        {/* ═══ İSTATİSTİK ═══ */}
         <div
           className={[styles.tabPanel, activeTab !== 'istatistik' ? styles.tabPanelHidden : '']
             .filter(Boolean)
             .join(' ')}
         >
-        {/* SATIR 1: Dinleme Yoğunluğu (4) + Dinleme dakikası (2) = 6.
-            🔴 Sıra DEĞİŞTİ (2026-08-13, Efendim'in ekran görüntüsü):
-            eskiden dizilim 2,4,4,2,2 idi — hiçbir satır 6'ya tamamlanmıyor,
-            her satır sonunda delik kalıyordu. Grafik önce geliyor çünkü
-            satırın "ağır" öğesi solda olmalı (okuma yönü). */}
-        {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
-          <section className={`${styles.card} ${styles.cardWide}`}>
-            <h2 className={styles.cardTitle}>Listening intensity</h2>
-            <ListeningIntensityCard
-              buckets={profile.rich.hourlyBuckets}
-              peakHour={profile.rich.peakHour?.hour ?? null}
+          {/* Dinleme Yoğunluğu — 24 saatlik grafik tam satır (6 birim) */}
+          {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
+            <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
+              <h2 className={styles.cardTitle}>Listening intensity</h2>
+              <ListeningIntensityCard
+                buckets={profile.rich.hourlyBuckets}
+                peakHour={profile.rich.peakHour?.hour ?? null}
+              />
+            </section>
+          )}
+
+          {profile.rich && (
+            <>
+              {/* SATIR: Seri & Tür Spektrumu (4) + Öne Çıkanlar (2) = 6 */}
+              <section className={`${styles.card} ${styles.cardWide}`}>
+                <h2 className={styles.cardTitle}>
+                  <Flame size={15} strokeWidth={1.5} /> Streak & genre spectrum
+                </h2>
+                <StreakGenreCard
+                  streak={profile.rich.streak}
+                  genreSpectrum={profile.rich.genreSpectrum}
+                />
+              </section>
+              <section className={`${styles.card} ${styles.cardNarrow}`}>
+                <h2 className={styles.cardTitle}>
+                  <Sparkles size={15} strokeWidth={1.5} /> Highlights
+                </h2>
+                <TopArtistCard
+                  topArtist={profile.rich.favorites.topArtist}
+                  topSong={profile.rich.favorites.topSong}
+                />
+              </section>
+
+              {/* Keşif Skoru — tam satır (6) */}
+              <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
+                <h2 className={styles.cardTitle}>Discovery score</h2>
+                <DiscoveryScoreCard
+                  score={profile.rich.discoveryScore}
+                  genreCount={profile.rich.genreSpectrum.length}
+                  vaultTracks={profile.rich.stats.vaultTracks}
+                />
+              </section>
+            </>
+          )}
+
+          {/* KATMAN 3 (L3) ATIL VE DERİNLİKLİ KİMLİK KARTLARI (Araba, Beğeni, Inferences, Sessiz Küratör) */}
+          <section className={`${styles.card} ${styles.cardHero}`} style={{ marginTop: 12 }}>
+            <h2 className={styles.cardTitle}>
+              <Sparkles size={15} strokeWidth={1.5} />
+              Derinlikli Veri Katmanı
+            </h2>
+            <L3FeatureCardsGrid
+              isUnlocked={profile.hasL3}
+              carSessionsCount={profile.carSessionsCount}
+              likedSongsCount={profile.likedSongsCount}
             />
           </section>
-        )}
-
-        <section className={`${styles.card} ${styles.cardNarrow}`}>
-          <h2 className={styles.cardTitle}>Listening</h2>
-          <div className={styles.metric}>
-            <Clock size={18} strokeWidth={1.5} className={styles.metricIcon} />
-            <span className={styles.metricValue}>
-              {profile.listeningMinutes != null
-                ? profile.listeningMinutes.toLocaleString('en-US')
-                : '—'}
-            </span>
-            <span className={styles.metricLabel}>minutes · last year</span>
-          </div>
-        </section>
-
-        {profile.rich && (
-          <>
-            {/* SATIR 2: Seri & Tür Spektrumu (4) + Öne Çıkanlar (2) = 6 */}
-            <section className={`${styles.card} ${styles.cardWide}`}>
-              <h2 className={styles.cardTitle}><Flame size={15} strokeWidth={1.5} /> Streak & genre spectrum</h2>
-              <StreakGenreCard streak={profile.rich.streak} genreSpectrum={profile.rich.genreSpectrum} />
-            </section>
-            <section className={`${styles.card} ${styles.cardNarrow}`}>
-              <h2 className={styles.cardTitle}><Sparkles size={15} strokeWidth={1.5} /> Highlights</h2>
-              <TopArtistCard
-                topArtist={profile.rich.favorites.topArtist}
-                topSong={profile.rich.favorites.topSong}
-              />
-            </section>
-            {/* SATIR 3: Keşif Skoru tek başına — tam satır (`cardCalm`:
-                genişliği alır, accent almaz). 2 birim bırakılsaydı yanında
-                4 birimlik delik kalırdı. */}
-            <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
-              <h2 className={styles.cardTitle}>Discovery score</h2>
-              <DiscoveryScoreCard
-                score={profile.rich.discoveryScore}
-                genreCount={profile.rich.genreSpectrum.length}
-                vaultTracks={profile.rich.stats.vaultTracks}
-              />
-            </section>
-          </>
-        )}
-
-        {/* KATMAN 3 (L3) ATIL VE DERİNLİKLİ KİMLİK KARTLARI (Araba, Beğeni, Inferences, Sessiz Küratör) */}
-        <section className={`${styles.card} ${styles.cardHero}`} style={{ marginTop: 12 }}>
-          <h2 className={styles.cardTitle}>
-            <Sparkles size={15} strokeWidth={1.5} />
-            Derinlikli Veri Katmanı
-          </h2>
-          <L3FeatureCardsGrid isUnlocked={false} />
-        </section>
         </div>
       </div>
 
@@ -481,26 +397,20 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
         followingCount={profile.followingCount}
         initialTab={followModalTab ?? 'followers'}
       />
-
-      <Modal open={openWord !== null} onClose={() => setOpenWord(null)} title={openWord ?? ''}>
-        {openWord && (() => {
-          const meaning = getIdentityWordMeaning(openWord)
-          return (
-            <div className={styles.identityPanel}>
-              {meaning && <span className={styles.identityAxis}>{meaning.axis}</span>}
-              <p className={styles.identityMeaning}>
-                {meaning?.meaning ?? 'This word’s meaning hasn’t been added yet.'}
-              </p>
-            </div>
-          )
-        })()}
-      </Modal>
     </div>
   )
 }
 
 /* ── Top sanatçılar (gizle butonlu, yalnız isSelf) ── */
-function TopArtistsCard({ artists, canHide }: { artists: string[]; canHide: boolean }) {
+function TopArtistsCard({
+  artists,
+  artistsImages,
+  canHide,
+}: {
+  artists: string[]
+  artistsImages?: Record<string, string | null>
+  canHide: boolean
+}) {
   const { toast } = useToast()
   const [items, setItems] = useState(artists)
   const [pending, startTransition] = useTransition()
@@ -523,8 +433,15 @@ function TopArtistsCard({ artists, canHide }: { artists: string[]; canHide: bool
         {items.map((artist, i) => (
           <li key={artist} className={styles.listRow}>
             <span className={styles.rank}>{String(i + 1).padStart(2, '0')}</span>
-            <CoverArt kind="artist" id={artist} size={36} rounded alt=""
-              fallback={<Music2 size={15} strokeWidth={1.5} />} />
+            <CoverArt
+              kind="artist"
+              id={artist}
+              src={artistsImages?.[artist]}
+              size={36}
+              rounded
+              alt=""
+              fallback={<Music2 size={15} strokeWidth={1.5} />}
+            />
             <Link
               href={`/artist/${encodeURIComponent(artist)}`}
               prefetch={false}
@@ -547,9 +464,16 @@ function TopArtistsCard({ artists, canHide }: { artists: string[]; canHide: bool
         {items.map((artist, i) => (
           <li key={artist}>
             <Link href={`/artist/${encodeURIComponent(artist)}`} prefetch={false} className={styles.carouselCard}>
-              <CoverArt kind="artist" id={artist} size={88} rounded alt=""
+              <CoverArt
+                kind="artist"
+                id={artist}
+                src={artistsImages?.[artist]}
+                size={88}
+                rounded
+                alt=""
                 className={styles.carouselCover}
-                fallback={<Music2 size={20} strokeWidth={1.5} />} />
+                fallback={<Music2 size={20} strokeWidth={1.5} />}
+              />
               <span className={styles.carouselRank}>{String(i + 1).padStart(2, '0')}</span>
               <span className={styles.carouselName}>{artist}</span>
             </Link>
@@ -585,8 +509,15 @@ function TopTracksCard({ tracks, canHide }: { tracks: PublicProfileStripItem[]; 
         {items.map((track) => (
           <li key={`${track.rank}-${track.title}`} className={styles.listRow}>
             <span className={styles.rank}>{String(track.rank).padStart(2, '0')}</span>
-            <CoverArt kind="track" id={track.trackId ?? track.title ?? ''} size={36} rounded alt=""
-              fallback={<Music2 size={15} strokeWidth={1.5} />} />
+            <CoverArt
+              kind="track"
+              id={track.trackId ?? track.title ?? ''}
+              src={track.imageUrl}
+              size={36}
+              rounded
+              alt=""
+              fallback={<Music2 size={15} strokeWidth={1.5} />}
+            />
             <span className={styles.listInfo}>
               {track.trackId ? (
                 <Link href={`/track/${track.trackId}`} prefetch={false} className={`${styles.listName} entity-link`}>
@@ -622,18 +553,32 @@ function TopTracksCard({ tracks, canHide }: { tracks: PublicProfileStripItem[]; 
           <li key={`${track.rank}-${track.title}`}>
             {track.trackId ? (
               <Link href={`/track/${track.trackId}`} prefetch={false} className={styles.carouselCard}>
-                <CoverArt kind="track" id={track.trackId} size={88} rounded alt=""
+                <CoverArt
+                  kind="track"
+                  id={track.trackId}
+                  src={track.imageUrl}
+                  size={88}
+                  rounded
+                  alt=""
                   className={styles.carouselCover}
-                  fallback={<Music2 size={20} strokeWidth={1.5} />} />
+                  fallback={<Music2 size={20} strokeWidth={1.5} />}
+                />
                 <span className={styles.carouselRank}>{String(track.rank).padStart(2, '0')}</span>
                 <span className={styles.carouselName}>{track.title ?? '—'}</span>
                 {track.artist && <span className={styles.carouselSub}>{track.artist}</span>}
               </Link>
             ) : (
               <div className={styles.carouselCard}>
-                <CoverArt kind="track" id={track.title ?? ''} size={88} rounded alt=""
+                <CoverArt
+                  kind="track"
+                  id={track.title ?? ''}
+                  src={track.imageUrl}
+                  size={88}
+                  rounded
+                  alt=""
                   className={styles.carouselCover}
-                  fallback={<Music2 size={20} strokeWidth={1.5} />} />
+                  fallback={<Music2 size={20} strokeWidth={1.5} />}
+                />
                 <span className={styles.carouselRank}>{String(track.rank).padStart(2, '0')}</span>
                 <span className={styles.carouselName}>{track.title ?? '—'}</span>
                 {track.artist && <span className={styles.carouselSub}>{track.artist}</span>}

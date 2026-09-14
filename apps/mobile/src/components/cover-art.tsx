@@ -41,6 +41,7 @@ export const CoverArt = React.memo(function CoverArt({
   isArtistCard,
   size = 48,
   radius = radiusToken.sm,
+  showInitial = false,
   style,
 }: {
   url?: string | null
@@ -48,6 +49,7 @@ export const CoverArt = React.memo(function CoverArt({
   subtitle?: string | null
   trackId?: string
   isArtistCard?: boolean
+  showInitial?: boolean
   size?: number
   radius?: number
   /**
@@ -86,13 +88,15 @@ export const CoverArt = React.memo(function CoverArt({
         />
         {/* Sol üstten gelen zayıf parlaklık (§3.7 reçetesi) */}
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sheen]} />
-        <Text
-          variant="title"
-          style={[styles.initial, { fontSize: Math.max(12, size * 0.38) }]}
-          numberOfLines={1}
-        >
-          {fallback.initial}
-        </Text>
+        {showInitial ? (
+          <Text
+            variant="title"
+            style={[styles.initial, { fontSize: Math.max(12, size * 0.38) }]}
+            numberOfLines={1}
+          >
+            {fallback.initial}
+          </Text>
+        ) : null}
       </View>
     )
   }

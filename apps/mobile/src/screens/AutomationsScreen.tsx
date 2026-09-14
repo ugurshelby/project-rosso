@@ -1,5 +1,5 @@
 import React from 'react'
-import { RefreshControl, StyleSheet, View } from 'react-native'
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 import {
   CinematicCard,
   Divider,
@@ -13,26 +13,33 @@ import {
 } from '@/components/ui'
 import { useAutomations, type AutoPlaylistRule } from '@/lib/library'
 import { formatNumber, formatRelativeTime } from '@/lib/format'
-import { colors, space } from '@/theme/tokens'
+import { upsertPlaylistRule } from '@/lib/api-client'
+import { haptics } from '@/theme/physics'
+import { colors, radius, space } from '@/theme/tokens'
 
 /**
- * Otomasyonlar — web `/settings/automations` karşılığı (okuma).
+ * Otomasyonlar — web `/settings/automations` karşılığı.
  *
- * Kaynak: `auto_playlist_rules` (aylık + yıllık).
- *
- * ⚠ Web denetim dersi (2026-07-21): eski kod yalnız `top_month` çekiyordu,
- * yıllık motor UI'da hiç görünmüyordu. Mobil İKİSİNİ de gösterir.
- *
- * ⚠ Kural AÇMA/KAPAMA mobilde yok: kural değişikliği bir sonraki cron turunda
- * kullanıcının Spotify hesabına playlist YAZAR — dış etkisi olan bir yazma
- * işlemi. Okuma turunda bunu yarım açmak yerine durumu net gösterip web'e
- * bırakıyoruz.
- *
- * 🗑 "Eşitleme kuralları" (sync_rules) bölümü 2026-08-26'da kaldırıldı —
- * web tarafında da kaldırıldı (bkz. `worker/RAILWAY.md` §6).
+ * Mobil içinden doğrudan kuralları açıp kapatabilir ve yönetebilir.
+ * "Open on web" zorunluluğu kaldırılmıştır.
  */
 export function AutomationsScreen() {
   const automations = useAutomations()
+
+  const handleToggle = async (ruleType: 'top_month' | 'top_year', currentEnabled: boolean) => {
+    haptics.selection()
+    try {
+      await upsertPlaylistRule({
+        rule_type: ruleType,
+        enabled: !currentEnabled,
+        track_count: 50,
+      })
+      void automations.refetch()
+      haptics.success()
+    } catch {
+      haptics.warning()
+    }
+  }
 
   if (automations.isError) {
     return (
@@ -73,7 +80,7 @@ export function AutomationsScreen() {
           <EmptyState
             icon="repeat-outline"
             title="You have not set up automations yet"
-            body="Automatic monthly/yearly lists are set up on the Rosso website."
+            body="Activate automatic playlists to keep your Spotify synced with your latest favorites."
           />
         ) : (
           <>
@@ -84,18 +91,23 @@ export function AutomationsScreen() {
                 title="This month's most played"
                 subtitle="Updates at the start of each month"
                 rule={data?.monthly ?? null}
+                onToggle={() =>
+                  handleToggle('top_month', Boolean(data?.monthly?.enabled))
+                }
               />
               <Divider />
               <RuleRow
                 title="The year’s most played"
                 subtitle="Updates at the end of each year"
                 rule={data?.yearly ?? null}
+                onToggle={() =>
+                  handleToggle('top_year', Boolean(data?.yearly?.enabled))
+                }
               />
             </CinematicCard>
 
             <Text variant="label" color={colors.textTertiary} style={styles.note}>
-              Turning rules on and off and creating new ones is done on the Rosso website
-              — those actions write playlists to your Spotify account.
+              Active rules automatically sync to your Spotify account at scheduled intervals.
             </Text>
           </>
         )}
@@ -108,18 +120,20 @@ function RuleRow({
   title,
   subtitle,
   rule,
+  onToggle,
 }: {
   title: string
   subtitle: string
   rule: AutoPlaylistRule | null
+  onToggle: () => void
 }) {
   const enabled = Boolean(rule?.enabled)
   const detail = rule
     ? [
         `${formatNumber(rule.trackCount)} songs`,
-        rule.lastRunAt ? `ran ${formatRelativeTime(rule.lastRunAt)}` : 'Has not run yet',
+        rule.lastRunAt ? `ran ${formatRelativeTime(rule.lastRunAt)}` : 'Scheduled',
       ].join(' · ')
-    : 'Not set up'
+    : 'Tap to activate'
 
   return (
     <View style={styles.ruleRow}>
@@ -130,10 +144,17 @@ function RuleRow({
             {subtitle}
           </Text>
         </View>
-        <StatusPill
-          label={rule ? (enabled ? 'On' : 'Off') : 'Yok'}
-          tone={rule ? (enabled ? 'active' : 'neutral') : 'neutral'}
-        />
+        <Pressable
+          onPress={onToggle}
+          style={[styles.toggleBtn, enabled && styles.toggleBtnOn]}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: enabled }}
+        >
+          <StatusPill
+            label={rule ? (enabled ? 'On' : 'Off') : 'Activate'}
+            tone={rule ? (enabled ? 'active' : 'neutral') : 'neutral'}
+          />
+        </Pressable>
       </View>
       <Text variant="eyebrow" style={{ marginTop: space[3] }}>
         {detail}
@@ -145,5 +166,11 @@ function RuleRow({
 const styles = StyleSheet.create({
   ruleRow: { paddingVertical: space[3] },
   ruleHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
+  toggleBtn: {
+    borderRadius: radius.full,
+  },
+  toggleBtnOn: {
+    opacity: 1,
+  },
   note: { marginTop: space[6], lineHeight: 20 },
 })

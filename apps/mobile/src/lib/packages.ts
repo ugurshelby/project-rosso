@@ -111,6 +111,7 @@ export interface TopStripTrack {
   title: string
   artist: string
   weight: number
+  image_url?: string | null
 }
 
 /**
@@ -125,15 +126,28 @@ export function useTopStrips() {
 
       const { data, error } = await supabase
         .from('user_top_strips')
-        .select('strip, rank, track_id, title, artist, weight')
+        .select('strip, rank, track_id, title, artist, weight, tracks(image_url)')
         .eq('user_id', userId)
         .eq('is_hidden', false)
         .order('rank', { ascending: true })
 
       if (error) throw error
 
-      const now = (data ?? []).filter((d) => d.strip === 'now')
-      const evergreen = (data ?? []).filter((d) => d.strip === 'evergreen')
+      const mapped: TopStripTrack[] = (data ?? []).map((d: Record<string, unknown>) => {
+        const trk = d.tracks as { image_url?: string } | null
+        return {
+          strip: String(d.strip),
+          rank: Number(d.rank),
+          track_id: String(d.track_id),
+          title: String(d.title),
+          artist: String(d.artist),
+          weight: Number(d.weight),
+          image_url: trk?.image_url ?? null,
+        }
+      })
+
+      const now = mapped.filter((d) => d.strip === 'now')
+      const evergreen = mapped.filter((d) => d.strip === 'evergreen')
 
       return { now, evergreen }
     },

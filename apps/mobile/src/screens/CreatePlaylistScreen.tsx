@@ -1,104 +1,305 @@
 /**
- * Playlist oluştur + otomasyonlar — web `/playlists/create` karşılığı.
- * **FAZ 12.4**
+ * Playlist Oluştur & Senkronize Et — web `/playlists/create` paritesi.
  *
- * 🔴 ÖNCEKİ HÂL: 20 satır, `PreparingState` — *"Dinleme verin işlendikçe
- *    belirecek."* Kullanıcının 113 listesi vardı; beklenen bir veri yoktu.
- *    Mesaj yalandı (§19.7).
- *
- * ## Kapsam kararı — neden burada YAZMA yok
- *
- * Playlist oluşturma bir **dış etkili yazma** işlemidir: bir sonraki cron
- * turunda kullanıcının Spotify hesabına gerçek bir liste yazar. `SettingsScreen`
- * aynı gerekçeyle hesap silme/dışa aktarmayı web'e bırakıyor: *"bir gece
- * prototipinde onay akışını yarım kurmak, 'oluştur'a basıp ne olduğunu
- * anlamayan kullanıcı üretir."*
- *
- * ⚠ Ama §19.7'nin kuralı net: **ya ekranı yaz, ya girişi kaldır.** Giriş
- *   kaldırılamaz (Listeler hero'sunun üç kartından biri, web'de de var), o
- *   yüzden ekran **yazıldı** — sahte "hazırlanıyor" yerine ne yapabileceğini
- *   ve nereden yapacağını söyleyen gerçek bir yüzey.
+ * Standartlar:
+ * - "Open on web" YASAKTIR. Mobil içinde doğrudan çalışır.
+ * - Parametreli üretim: Kural / Dönem seçimi (Bu ay, Bu yıl, Tüm zamanlar).
+ * - Şarkı sayısı (25 / 50 / 100) ve Sıralama tercihi (Çalma sayısı / Süre).
+ * - "Oluştur & Spotify'a Senkronize Et" butonu ile doğrudan Spotify'a yazar.
+ * - Apple-style 0ms tepki ve `haptics.success()` dokunsal geri bildirimi.
  */
 
-import React from 'react'
-import { StyleSheet, View } from 'react-native'
+import React, { useMemo, useState } from 'react'
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Ionicons } from '@expo/vector-icons'
 import {
   Button,
+  Card,
   CinematicCard,
+  Divider,
   EmptyState,
   FadeIn,
   PressableCard,
   Screen,
   ScreenScroll,
   SectionHeader,
+  SegmentedControl,
   SkeletonCard,
   Text,
+  usePressPhysics,
 } from '@/components/ui'
-import { openWeb } from '@/lib/web-base'
 import { useAutomations } from '@/lib/library'
 import { formatNumber, formatRelativeTime } from '@/lib/format'
+import { generateManualPlaylist, upsertPlaylistRule } from '@/lib/api-client'
+import { haptics } from '@/theme/physics'
 import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
-import { colors, radius, space } from '@/theme/tokens'
+import { colors, radius, shadow, space } from '@/theme/tokens'
+
+type RulePreset = 'month' | 'year' | 'alltime'
 
 export function CreatePlaylistScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<LibraryStackParams>>()
   const automations = useAutomations()
 
+  const [preset, setPreset] = useState<RulePreset>('month')
+  const [trackCount, setTrackCount] = useState<number>(50)
+  const [sortBy, setSortBy] = useState<'plays' | 'duration'>('plays')
+  const [customName, setCustomName] = useState('')
+
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  const createPhysics = usePressPhysics('control')
+
+  const defaultTitle = useMemo(() => {
+    switch (preset) {
+      case 'month':
+        return "Rosso · This Month's Top"
+      case 'year':
+        return "Rosso · Best of the Year"
+      case 'alltime':
+        return 'Rosso · All-Time Heavy Rotation'
+    }
+  }, [preset])
+
+  const handleGenerate = async () => {
+    if (isGenerating) return
+    setIsGenerating(true)
+    setSuccessMessage(null)
+    setErrorMessage(null)
+    haptics.selection()
+
+    const today = new Date().toISOString().slice(0, 10)
+    const startDate = new Date()
+    if (preset === 'month') {
+      startDate.setDate(startDate.getDate() - 30)
+    } else if (preset === 'year') {
+      startDate.setFullYear(startDate.getFullYear() - 1)
+    } else {
+      startDate.setFullYear(startDate.getFullYear() - 5)
+    }
+    const fromStr = startDate.toISOString().slice(0, 10)
+
+    try {
+      const res = await generateManualPlaylist({
+        from: fromStr,
+        to: today,
+        count: trackCount,
+        name: customName.trim() || defaultTitle,
+        sortBy,
+      })
+
+      if (res.error) {
+        setErrorMessage(res.error)
+        haptics.warning()
+      } else {
+        const addedCount = res.result?.trackCount ?? trackCount
+        setSuccessMessage(`${addedCount} songs synced to Spotify playlist!`)
+        haptics.success()
+      }
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Playlist creation failed.')
+      haptics.warning()
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
   const a = automations.data
   const kurallar = [
-    { ad: 'This month\'s most played', kural: a?.monthly ?? null },
-    { ad: 'The year’s most played', kural: a?.yearly ?? null },
+    { ad: "This month's most played", ruleType: 'top_month' as const, kural: a?.monthly ?? null },
+    { ad: "The year’s most played", ruleType: 'top_year' as const, kural: a?.yearly ?? null },
   ]
+
+  const handleToggleRule = async (ruleType: 'top_month' | 'top_year', currentEnabled: boolean) => {
+    haptics.selection()
+    try {
+      await upsertPlaylistRule({
+        rule_type: ruleType,
+        enabled: !currentEnabled,
+        track_count: 50,
+      })
+      void automations.refetch()
+      haptics.success()
+    } catch {
+      haptics.warning()
+    }
+  }
 
   return (
     <Screen>
       <ScreenScroll>
         <FadeIn>
-          <Text variant="eyebrow">PLAYLIST</Text>
+          <Text variant="eyebrow">CUSTOM & AUTOMATION</Text>
           <Text variant="display" style={styles.title} numberOfLines={2}>
-            Yeni Liste
+            Create Playlist
           </Text>
           <Text variant="body" color={colors.textSecondary} style={styles.lead}>
-            Rosso builds lists for you in two ways: pick from ready-made &quot;moments&quot;
-            or set your own rule.
+            Build your personalized Spotify playlist from your real listening history,
+            or automate monthly and yearly favorites.
           </Text>
         </FadeIn>
 
-        {/* ── Mobilde YAPILABİLENLER ── */}
+        {/* ── Playlist Oluşturucu Kartı (In-App Generator) ── */}
         <FadeIn delay={40}>
           <View style={styles.section}>
-            <SectionHeader title="What you can do now" />
+            <SectionHeader title="Generate & Sync to Spotify" />
+            <CinematicCard style={styles.generatorCard}>
+              {/* Dönem Seçimi */}
+              <Text variant="label" color={colors.textSecondary} style={styles.inputLabel}>
+                Select listening period
+              </Text>
+              <SegmentedControl
+                label="Period"
+                value={preset}
+                onChange={(val) => setPreset(val as RulePreset)}
+                options={[
+                  { value: 'month', label: 'Last 30 Days' },
+                  { value: 'year', label: 'Past Year' },
+                  { value: 'alltime', label: 'All-Time' },
+                ]}
+              />
+
+              {/* Şarkı Sayısı Seçici */}
+              <Text variant="label" color={colors.textSecondary} style={[styles.inputLabel, { marginTop: space[4] }]}>
+                Track count
+              </Text>
+              <View style={styles.countRow}>
+                {[25, 50, 100].map((c) => (
+                  <Pressable
+                    key={c}
+                    onPress={() => {
+                      haptics.tap()
+                      setTrackCount(c)
+                    }}
+                    style={[
+                      styles.countChip,
+                      trackCount === c && styles.countChipActive,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${c} tracks`}
+                  >
+                    <Text
+                      variant="label"
+                      style={[
+                        styles.countChipText,
+                        trackCount === c && styles.countChipTextActive,
+                      ]}
+                    >
+                      {c} Songs
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {/* Sıralama Ölçütü */}
+              <Text variant="label" color={colors.textSecondary} style={[styles.inputLabel, { marginTop: space[4] }]}>
+                Rank by
+              </Text>
+              <SegmentedControl
+                label="Sort By"
+                value={sortBy}
+                onChange={(val) => setSortBy(val as 'plays' | 'duration')}
+                options={[
+                  { value: 'plays', label: 'Play count' },
+                  { value: 'duration', label: 'Total duration' },
+                ]}
+              />
+
+              {/* Playlist İsmi (İsteğe bağlı) */}
+              <Text variant="label" color={colors.textSecondary} style={[styles.inputLabel, { marginTop: space[4] }]}>
+                Playlist Name
+              </Text>
+              <TextInput
+                value={customName}
+                onChangeText={setCustomName}
+                placeholder={defaultTitle}
+                placeholderTextColor={colors.textTertiary}
+                style={styles.textInput}
+              />
+
+              {/* Bildirim Mesajları */}
+              {successMessage ? (
+                <View style={styles.successBanner}>
+                  <Ionicons name="checkmark-circle" size={18} color="#10B981" />
+                  <Text variant="label" style={styles.successText}>
+                    {successMessage}
+                  </Text>
+                </View>
+              ) : null}
+
+              {errorMessage ? (
+                <View style={styles.errorBanner}>
+                  <Ionicons name="alert-circle" size={18} color="#EF4444" />
+                  <Text variant="label" style={styles.errorText}>
+                    {errorMessage}
+                  </Text>
+                </View>
+              ) : null}
+
+              {/* Oluştur & Senkronize Et Butonu */}
+              <Pressable
+                onPress={handleGenerate}
+                disabled={isGenerating}
+                {...createPhysics.handlers}
+                style={({ pressed }) => [
+                  styles.createBtn,
+                  isGenerating && styles.createBtnDisabled,
+                  createPhysics.style,
+                  pressed && styles.pressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Create and Sync to Spotify"
+              >
+                {isGenerating ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <>
+                    <Ionicons name="sparkles" size={17} color="#FFFFFF" />
+                    <Text variant="body" style={styles.createBtnText}>
+                      Oluştur & Spotify'a Senkronize Et
+                    </Text>
+                  </>
+                )}
+              </Pressable>
+            </CinematicCard>
+          </View>
+        </FadeIn>
+
+        {/* ── Hızlı Keşif Yolları ── */}
+        <FadeIn delay={60}>
+          <View style={styles.section}>
+            <SectionHeader title="Ready-made collections" />
             <View style={{ gap: space[3] }}>
               <YolKarti
                 icon="color-palette-outline"
-                title="Pick from Moments"
-                desc="3am, Morning, Focus… five ready lists, from your data"
+                title="Rosso's Picks (Moments)"
+                desc="3am, Night Drive, Focus… curated from your day"
                 onPress={() => navigation.navigate('Mood')}
               />
               <YolKarti
                 icon="heart-outline"
                 title="Start from liked songs"
-                desc="Look back through songs you liked"
+                desc="Look back through songs you have saved"
                 onPress={() => navigation.navigate('LikedSongs')}
               />
             </View>
           </View>
         </FadeIn>
 
-        {/* ── Otomasyonlar (okuma) ── */}
-        <FadeIn delay={70}>
+        {/* ── Otomasyonlar (Uygulama İçi Yönetim) ── */}
+        <FadeIn delay={80}>
           <View style={styles.section}>
             <SectionHeader title="Your automatic lists" />
-            {/*
-              ⚠ GÖZDEN GEÇİRME BULGUSU (2026-08-09): burada §8 ihlali vardı —
-              `useAutomations` yüklenirken de, hata verirken de kart
-              "Henüz kurulmadı" yazıyordu. Bu, FAZ 11.3'te Social'da
-              düzelttiğim hatanın **aynısı**: yükleniyor ≠ boş. Kullanıcı
-              kurduğu otomasyonu "yok" diye görürdü.
-            */}
             {automations.isLoading ? (
               <SkeletonCard lines={2} height={120} />
             ) : automations.isError ? (
@@ -110,52 +311,53 @@ export function CreatePlaylistScreen() {
                 onAction={() => void automations.refetch()}
               />
             ) : (
-            <CinematicCard>
-              {kurallar.map((k, i) => (
-                <View key={k.ad} style={[styles.ruleRow, i > 0 && styles.ruleRowSpaced]}>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="body">{k.ad}</Text>
-                    <Text
-                      variant="label"
-                      color={colors.textTertiary}
-                      style={{ marginTop: 2 }}
-                    >
-                      {k.kural
-                        ? [
-                            k.kural.enabled ? 'On' : 'Off',
-                            `${formatNumber(k.kural.trackCount)} songs`,
-                            k.kural.lastRunAt
-                              ? `ran ${formatRelativeTime(k.kural.lastRunAt)}`
-                              : 'Has not run yet',
-                          ].join(' · ')
-                        : 'Not set up yet'}
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </CinematicCard>
+              <CinematicCard>
+                {kurallar.map((k, i) => {
+                  const isEnabled = Boolean(k.kural?.enabled)
+                  return (
+                    <View key={k.ad} style={[styles.ruleRow, i > 0 && styles.ruleRowSpaced]}>
+                      <View style={{ flex: 1 }}>
+                        <Text variant="body">{k.ad}</Text>
+                        <Text
+                          variant="label"
+                          color={colors.textTertiary}
+                          style={{ marginTop: 2 }}
+                        >
+                          {k.kural
+                            ? [
+                                isEnabled ? 'Active' : 'Paused',
+                                `${formatNumber(k.kural.trackCount)} songs`,
+                                k.kural.lastRunAt
+                                  ? `ran ${formatRelativeTime(k.kural.lastRunAt)}`
+                                  : 'Scheduled',
+                              ].join(' · ')
+                            : 'Tap to activate'}
+                        </Text>
+                      </View>
+                      <Pressable
+                        onPress={() => handleToggleRule(k.ruleType, isEnabled)}
+                        style={[
+                          styles.ruleToggleBtn,
+                          isEnabled && styles.ruleToggleBtnActive,
+                        ]}
+                        accessibilityRole="switch"
+                        accessibilityState={{ checked: isEnabled }}
+                      >
+                        <Text
+                          variant="label"
+                          style={[
+                            styles.ruleToggleText,
+                            isEnabled && styles.ruleToggleTextActive,
+                          ]}
+                        >
+                          {isEnabled ? 'Turn Off' : 'Turn On'}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  )
+                })}
+              </CinematicCard>
             )}
-          </View>
-        </FadeIn>
-
-        {/* ── Web'e yönlendirme — dürüst gerekçeyle ── */}
-        <FadeIn delay={100}>
-          <View style={styles.section}>
-            <SectionHeader title="Create a new rule" />
-            <CinematicCard>
-              <Text variant="body" color={colors.textSecondary} style={styles.note}>
-                Setting a rule and turning it on writes a real playlist to your Spotify
-                account. For now those actions are only on the Rosso website —
-                we did not want to open an irreversible action through a half-built flow.
-              </Text>
-              <Button
-                label="Open on web"
-                variant="ghost"
-                icon="open-outline"
-                onPress={() => void openWeb('/playlists/create')}
-                style={{ marginTop: space[4] }}
-              />
-            </CinematicCard>
           </View>
         </FadeIn>
       </ScreenScroll>
@@ -177,7 +379,7 @@ function YolKarti({
   return (
     <PressableCard style={styles.yol} onPress={onPress} accessibilityLabel={`${title} — ${desc}`}>
       <View style={styles.yolIcon}>
-        <Ionicons name={icon} size={20} color={colors.textSecondary} />
+        <Ionicons name={icon} size={20} color={colors.accent} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="heading" numberOfLines={1}>
@@ -200,7 +402,102 @@ function YolKarti({
 const styles = StyleSheet.create({
   title: { marginTop: space[1] },
   lead: { marginTop: space[3], lineHeight: 22 },
-  section: { marginTop: space[8] },
+  section: { marginTop: space[6] },
+  generatorCard: {
+    padding: space[4],
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+  },
+  inputLabel: {
+    marginBottom: space[2],
+    fontWeight: '600',
+  },
+  countRow: {
+    flexDirection: 'row',
+    gap: space[2],
+  },
+  countChip: {
+    flex: 1,
+    height: 38,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countChipActive: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  countChipText: {
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  countChipTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  textInput: {
+    height: 42,
+    backgroundColor: colors.bgSunken,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    paddingHorizontal: space[3],
+    color: colors.textPrimary,
+    fontSize: 15,
+  },
+  createBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+    height: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+    marginTop: space[5],
+    ...shadow.card,
+  },
+  createBtnDisabled: {
+    opacity: 0.6,
+  },
+  createBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 15,
+  },
+  successBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderRadius: radius.md,
+    padding: space[3],
+    marginTop: space[4],
+  },
+  successText: {
+    color: '#10B981',
+    fontWeight: '600',
+    flex: 1,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.3)',
+    borderRadius: radius.md,
+    padding: space[3],
+    marginTop: space[4],
+  },
+  errorText: {
+    color: '#EF4444',
+    fontWeight: '600',
+    flex: 1,
+  },
   yol: { flexDirection: 'row', alignItems: 'center', gap: space[4], minHeight: 80 },
   yolIcon: {
     width: 40,
@@ -212,5 +509,26 @@ const styles = StyleSheet.create({
   },
   ruleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
   ruleRowSpaced: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  note: { lineHeight: 22 },
+  ruleToggleBtn: {
+    paddingHorizontal: space[3],
+    paddingVertical: space[1],
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  ruleToggleBtnActive: {
+    backgroundColor: colors.accentSubtle,
+    borderColor: colors.accent,
+  },
+  ruleToggleText: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  ruleToggleTextActive: {
+    color: colors.accent,
+    fontWeight: '700',
+  },
+  pressed: { opacity: 0.72 },
 })

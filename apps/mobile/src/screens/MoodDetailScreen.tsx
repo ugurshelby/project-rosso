@@ -17,8 +17,9 @@
  *   dolu                → liste
  */
 
-import React from 'react'
-import { FlatList, StyleSheet, View } from 'react-native'
+import React, { useState } from 'react'
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack'
 import {
@@ -34,8 +35,10 @@ import { moodByKey, useMoodTracks } from '@/lib/mood'
 import { moodCoverUri } from '@/lib/mood-cover-art'
 import { getWebBase, hasWebBase } from '@/lib/web-base'
 import { formatNumber } from '@/lib/format'
+import { createMoodPlaylist } from '@/lib/api-client'
+import { haptics } from '@/theme/physics'
 import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
-import { colors, radius, space } from '@/theme/tokens'
+import { colors, radius, shadow, space } from '@/theme/tokens'
 
 type Props = NativeStackScreenProps<LibraryStackParams, 'MoodDetail'>
 
@@ -43,6 +46,8 @@ export function MoodDetailScreen({ route }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<LibraryStackParams>>()
   const { moodKey, label } = route.params
   const mood = moodByKey(moodKey)
+  const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState(false)
   const tracks = useMoodTracks(moodKey)
   // recap-cover.ts'teki `webBase ? uri(...) : null` deseniyle aynı —
   // `EXPO_PUBLIC_WEB_BASE` tanımsızsa (FAZ 10 K1) bozuk relatif yol yerine
@@ -126,6 +131,54 @@ export function MoodDetailScreen({ route }: Props) {
             <Text variant="label" color={colors.textSecondary} style={styles.heroMeta}>
               {formatNumber(list.length)} songs · from your data
             </Text>
+
+            {/* Add to Spotify Action */}
+            <Pressable
+              onPress={async () => {
+                if (added || adding) return
+                setAdding(true)
+                haptics.selection()
+                try {
+                  const res = await createMoodPlaylist(moodKey)
+                  if (res.ok || res.result?.outcomes?.length) {
+                    setAdded(true)
+                    haptics.success()
+                  } else {
+                    haptics.warning()
+                  }
+                } catch {
+                  haptics.warning()
+                } finally {
+                  setAdding(false)
+                }
+              }}
+              disabled={adding || added || list.length === 0}
+              style={({ pressed }) => [
+                styles.detailAddBtn,
+                added && styles.detailAddBtnDone,
+                pressed && styles.pressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${label} to Spotify`}
+            >
+              {adding ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : added ? (
+                <>
+                  <Ionicons name="checkmark-circle" size={17} color="#10B981" />
+                  <Text variant="body" style={styles.detailAddBtnTextDone}>
+                    Added to Spotify
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Ionicons name="add" size={18} color="#FFFFFF" />
+                  <Text variant="body" style={styles.detailAddBtnText}>
+                    Add to Spotify
+                  </Text>
+                </>
+              )}
+            </Pressable>
           </View>
         }
         ListEmptyComponent={
@@ -167,4 +220,33 @@ const styles = StyleSheet.create({
   heroTitle: { textAlign: 'center', marginTop: space[1] },
   description: { textAlign: 'center', marginTop: space[3], paddingHorizontal: space[4] },
   heroMeta: { textAlign: 'center', marginTop: space[3] },
+  detailAddBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    marginTop: space[4],
+    paddingHorizontal: space[5],
+    paddingVertical: space[2],
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+    ...shadow.card,
+  },
+  detailAddBtnDone: {
+    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.35)',
+  },
+  detailAddBtnText: {
+    fontWeight: '700',
+    color: '#FFFFFF',
+    fontSize: 14,
+  },
+  detailAddBtnTextDone: {
+    fontWeight: '600',
+    color: '#10B981',
+    fontSize: 14,
+  },
+  pressed: {
+    opacity: 0.72,
+  },
 })

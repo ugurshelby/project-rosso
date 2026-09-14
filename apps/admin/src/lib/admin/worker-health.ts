@@ -28,11 +28,16 @@ export interface WorkerHealth {
 }
 
 export async function getWorkerHealth(): Promise<WorkerHealth> {
-  const base = process.env.WORKER_URL?.replace(/\/$/, '')
+  const base = (
+    process.env.WORKER_URL ||
+    process.env.NEXT_PUBLIC_WORKER_URL ||
+    process.env.ROSSO_WORKER_URL
+  )?.replace(/\/$/, '')
+
   if (!base) {
     return {
       state: 'unknown',
-      reason: 'WORKER_URL is not set — status cannot be queried',
+      reason: 'WORKER_URL is not set — add WORKER_URL in env to monitor live worker',
       latencyMs: null,
       url: null,
     }
@@ -40,10 +45,19 @@ export async function getWorkerHealth(): Promise<WorkerHealth> {
 
   const started = Date.now()
   try {
-    const res = await fetch(`${base}/health/ready`, {
+    // Önce /health/ready dene, 404 ise /health'e düş
+    let res = await fetch(`${base}/health/ready`, {
       cache: 'no-store',
       signal: AbortSignal.timeout(5000),
-    })
+    }).catch(() => null)
+
+    if (!res || res.status === 404) {
+      res = await fetch(`${base}/health`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5000),
+      })
+    }
+
     const latencyMs = Date.now() - started
 
     if (res.ok) {
@@ -91,15 +105,15 @@ export async function getWorkerHealth(): Promise<WorkerHealth> {
 }
 
 export const WORKER_STATE_COLOR: Record<WorkerState, string> = {
-  up: 'var(--admin-success, #22C55E)',
-  degraded: 'var(--admin-warning, #F5A524)',
-  down: 'var(--admin-error, #FF6B57)',
-  unknown: 'var(--admin-text-dim, #71717A)',
+  up: 'var(--admin-ok, #3fbf7f)',
+  degraded: 'var(--admin-warn, #d9a441)',
+  down: 'var(--admin-err, #e06c5f)',
+  unknown: 'var(--admin-text-dim, #8b949c)',
 }
 
 export const WORKER_STATE_LABEL: Record<WorkerState, string> = {
-  up: 'AYAKTA',
-  degraded: 'SLOW/PARTIAL',
+  up: 'ACTIVE',
+  degraded: 'DEGRADED',
   down: 'DOWN',
-  unknown: 'UNKNOWN',
+  unknown: 'NOT SET',
 }

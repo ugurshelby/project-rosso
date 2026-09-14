@@ -54,7 +54,7 @@ export function Sidebar({
               <span className={styles.navIconWrap}>
                 <Icon size={17} aria-hidden />
               </span>
-              {label}
+              <span className={styles.navLabelText}>{label}</span>
             </Link>
           )
         })}

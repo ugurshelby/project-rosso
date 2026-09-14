@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 // ---------------------------------------------------------------------------
 // FAZ SOCIAL S4 — Keşif (Discover) okuma katmanı (server-only).
@@ -103,7 +103,7 @@ export interface SuggestionsResult {
  * Boş/eksik path'ler atlanır; hata durumunda ilgili giriş null kalır.
  */
 async function signPhotoPaths(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  _supabase: Awaited<ReturnType<typeof createClient>>,
   paths: (string | null | undefined)[],
 ): Promise<Map<string, string>> {
   const unique = Array.from(
@@ -112,7 +112,8 @@ async function signPhotoPaths(
   const result = new Map<string, string>()
   if (unique.length === 0) return result
 
-  const { data } = await supabase.storage
+  const serviceClient = await createServiceClient()
+  const { data } = await serviceClient.storage
     .from(PHOTO_BUCKET)
     .createSignedUrls(unique, SIGNED_URL_TTL)
 

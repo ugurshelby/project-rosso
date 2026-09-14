@@ -88,22 +88,28 @@
 .skeleton {
   position: absolute;
   inset: 0;
+  background: var(--color-bg-elevated);
+  overflow: hidden;
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: linear-gradient(
-    100deg,
-    var(--color-bg-elevated) 30%,
-    color-mix(in srgb, var(--color-bg-elevated) 60%, var(--color-border)) 50%,
-    var(--color-bg-elevated) 70%
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
   );
-  background-size: 200% 100%;
-  animation: coverShimmer 1.4s ease-in-out infinite;
+  transform: translateX(-100%);
+  animation: coverShimmer 1.5s ease-in-out infinite;
+  will-change: transform;
 }
 
 @keyframes coverShimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
+  100% {
+    transform: translateX(100%);
   }
 }
 

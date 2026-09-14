@@ -19,11 +19,15 @@ export default function AdminVerifyPage() {
         body: JSON.stringify({ pin }),
       })
       if (res.ok) {
-        router.replace('/admin')
+        window.location.href = '/admin'
       } else if (res.status === 429) {
         setError('Too many attempts. Wait 15 minutes.')
-      } else {
+      } else if (res.status === 401) {
         setError('Wrong PIN.')
+        setPin('')
+      } else {
+        const data = await res.json().catch(() => ({})) as { error?: string }
+        setError(data.error || 'Server error. Check environment variables.')
         setPin('')
       }
     } catch {

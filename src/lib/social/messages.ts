@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
 
 // ---------------------------------------------------------------------------
@@ -123,7 +123,7 @@ type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
  * fotoğraf signed URL'lerini toplu çeker. Tek seferde map döner.
  */
 async function loadProfiles(
-  supabase: SupabaseServerClient,
+  _supabase: SupabaseServerClient,
   userIds: string[],
 ): Promise<Map<string, { username: string | null; displayName: string | null; avatarUrl: string | null }>> {
   const map = new Map<
@@ -133,12 +133,13 @@ async function loadProfiles(
   const unique = Array.from(new Set(userIds)).filter(Boolean)
   if (unique.length === 0) return map
 
+  const serviceClient = await createServiceClient()
   const [profilesRes, photosRes] = await Promise.all([
-    supabase
+    serviceClient
       .from('social_profiles_public')
       .select('user_id, username, display_name')
       .in('user_id', unique),
-    supabase
+    serviceClient
       .from('profile_photos')
       .select('user_id, storage_path')
       .in('user_id', unique)
@@ -157,7 +158,7 @@ async function loadProfiles(
   // Fotoğrafları signed URL'e çevir (yalnız main).
   for (const photo of photosRes.data ?? []) {
     if (!photo.user_id || !photo.storage_path) continue
-    const { data: signed } = await supabase.storage
+    const { data: signed } = await serviceClient.storage
       .from('profile-photos')
       .createSignedUrl(photo.storage_path, SIGNED_URL_TTL)
     const existing = map.get(photo.user_id)

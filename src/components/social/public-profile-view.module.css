@@ -134,20 +134,67 @@
 
 .heroSentinel { height: 1px; }
 
-/* ≥900px: sayfa tek akış olarak genişler — iki-kolonlu `380px | 1fr`
-   ızgara KALDIRILDI (gerekçe: dosya başındaki teşhis). Afiş ve bento
-   alt alta, ikisi de tam genişlik. */
-@media (min-width: 900px) {
+/* Tablet (720px - 1024px) */
+@media (min-width: 720px) and (max-width: 1024.98px) {
   .page {
-    max-width: 1160px;
+    max-width: 920px;
   }
 }
 
-/* ── KİMLİK AFİŞİ ──
-   Galeri + kimlik + aksiyonlar TEK yüzeyde. Dashboard'daki `.cover` ile
-   aynı görsel dil: `--elev-2` gövde + sol üstten gelen tek accent
-   yıkaması + üst kenarda ışık çizgisi. İki sayfa artık aynı ailenin
-   parçası gibi okunuyor. */
+/* Desktop (≥1025px): 2 Sütunlu Asimetrik Bento Düzeni
+   Sol Sütun (Sticky Ankraj, ~380px): Profile Hero
+   Sağ Sütun (~62%): Keşif & Analitik Izgarası */
+@media (min-width: 1025px) {
+  .page {
+    max-width: 1380px;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: var(--space-8);
+    align-items: start;
+    padding-top: var(--space-6);
+  }
+
+  .hero {
+    position: sticky !important;
+    top: var(--space-6) !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: var(--space-6) !important;
+    padding: var(--space-8) !important;
+    box-shadow: var(--shadow-3), 0 20px 48px -12px rgba(0, 0, 0, 0.65) !important;
+  }
+
+  .heroBody {
+    align-items: center !important;
+    text-align: center !important;
+    justify-content: flex-start !important;
+  }
+
+  .metaRow {
+    justify-content: center !important;
+  }
+
+  .counts {
+    justify-content: center !important;
+  }
+
+  .actions {
+    justify-content: center !important;
+  }
+
+  .gallery {
+    width: 100% !important;
+    max-width: 320px !important;
+  }
+
+  .galleryFrame {
+    aspect-ratio: 1 !important;
+    border-radius: 28px !important;
+  }
+}
+
+/* ── KİMLİK AFİŞİ ── */
 .hero {
   position: relative;
   overflow: hidden;
@@ -157,9 +204,6 @@
   align-items: center;
   text-align: center;
   padding: var(--space-6);
-  /* iOS yüzey ölçeği — Apple'ın büyük kartları belirgin yuvarlaktır.
-     Büyük yüzey = büyük radius (apple-design §12 "bigger surfaces read
-     as thicker"). 16px "web kartı", 28px "iOS materyali" okunur. */
   border-radius: 28px;
   border: 1px solid var(--edge-2);
   border-top-color: color-mix(in srgb, #fff 12%, var(--edge-2));
@@ -173,7 +217,7 @@
   box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-/* Afişin alt kenarındaki ışık sönümlemesi (dashboard `.cover::after` ikizi) */
+/* Afişin alt kenarındaki ışık sönümlemesi */
 .hero::after {
   content: '';
   position: absolute;
@@ -190,23 +234,14 @@
   pointer-events: none;
 }
 
-/* ≥720px: afiş yatay — galeri solda, kimlik sağda, TEK hizalama ekseni.
-   Ortalanmış metin burada BİTİYOR (eski `text-align:center` kaldırıldı);
-   göz tek bir sol eksende kalıyor. */
-@media (min-width: 720px) {
+/* Tablet (720px - 1024px): afiş yatay */
+@media (min-width: 720px) and (max-width: 1024.98px) {
   .hero {
     flex-direction: row;
     align-items: stretch;
     text-align: left;
     gap: var(--space-8);
     padding: var(--space-8);
-  }
-}
-
-@media (min-width: 900px) {
-  .hero {
-    gap: var(--space-10);
-    padding: var(--space-10);
   }
 }
 
@@ -457,19 +492,24 @@
   justify-content: center;
 }
 @media (min-width: 720px) { .metaRow { justify-content: flex-start; } }
-/* Chip'ler afiş yüzeyinin ÜSTÜNDE duruyor — zemin artık `--elev-2`
-   olduğu için şeffaf chip kayboluyordu. Bir basamak yukarı (`--elev-3`)
-   alınarak afiş gövdesinden ayrıştırıldı. */
 .metaChip {
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  background: color-mix(in srgb, var(--elev-3) 70%, transparent);
-  border: 1px solid var(--edge-3);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-radius: var(--radius-full);
-  padding: var(--space-1) var(--space-3);
+  padding: 4px 12px;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.metaChip:hover {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--color-text-primary);
 }
 .metaChipAccent {
   color: var(--color-accent);
@@ -527,10 +567,11 @@
   color: inherit;
   cursor: pointer;
   border-radius: var(--radius-sm);
-  transition: color 150ms ease;
+  transition: color 150ms ease, transform 100ms ease-out;
 }
 .countBtn:hover { color: var(--color-text-primary); }
 .countBtn:hover strong { color: var(--color-accent); }
+.countBtn:active { transform: scale(0.97); }
 .countBtn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* Dokunma hedefi → 44px (§3 "Touch Target Size"). */
 .countBtn::after {
@@ -719,99 +760,77 @@
   }
 }
 
-/* Tab panel wrapper'ları: her section grubu HEM `.tabPanel` (her zaman
-   `display:contents` — section'lar `.grid`in doğrudan child'ıymış gibi
-   davranır, grid-item konumu/span korunur) HEM koşullu `.tabPanelHidden`
-   alır (JSX iki class'ı birleştirir). <720px'te gizli panelde
-   `.tabPanelHidden`in `display:none`ı — kaynak sırası (bu kural
-   `.tabPanel`dan SONRA tanımlı) `display:contents`i ezer.
-   ⚠ Bunu JSX'te inline `style="display:contents"` ile YAPMA — inline style
-   her zaman CSS class'ından önceliklidir, `.tabPanelHidden`in
-   `display:none`ını asla çalıştırmazdı (ilk turda bulunan bug). */
-.tabPanel { display: contents; }
-@media (max-width: 719.98px) {
-  .tabPanelHidden { display: none; }
-}
-
 /* ═══════════════════════════════════════════════════════════════════
-   BENTO — 2. TUR DÜZELTME (2026-08-13, Efendim'in ekran görüntüleri)
-
-   🔴 Efendim: "gerek desktop gerek tablet görünümlerinde düzensiz bir
-   layout hakim. Kartlar oraya buraya rastgele konmuş gibi."
-   Ekran görüntüsü haklı çıkardı ve sebep BENİM ÖNCEKİ TURUMDU.
-
-   Hatam üç parçalıydı ve üçü birlikte kaosu üretiyordu:
-
-   1. **`align-items: start`** — aynı satırdaki kartlar kendi içerik
-      yüksekliğinde kalıyordu. "Son Çalınan" (kısa) ile "Sanatçılar"
-      (uzun) yan yana gelince biri havada asılı kalıyor, altında koca
-      boşluk açılıyordu. Bento'nun düzenli okunmasının ŞARTI aynı
-      satırdaki kartların aynı yükseklikte olmasıdır.
-   2. **`grid-auto-flow: dense`** — deliği doldurayım derken kartları
-      DOM sırasından kopardı. Okuma sırası bozuldu, kartlar gerçekten
-      "rastgele konmuş" gibi göründü. Dense, boşluk doldurmanın bedeli
-      olarak öngörülebilirliği satar; bir profil sayfasında bu kötü bir
-      takas.
-   3. **Span'lar satırı tamamlamıyordu.** 4+2=6 ✓ ama 3+2=5 ✗ → satır
-      sonunda 1 birimlik delik. Deliği `dense` kapatmaya çalışıyor,
-      sıra bozuluyor, döngü.
-
-   ÇÖZÜM — "satır kompozisyonu" yaklaşımı:
-   • `align-items: stretch` (varsayılan) — aynı satırdaki kartlar EŞİT
-     yükseklikte. Kısa içerikli kart artık boşlukta yüzmüyor, yüzeyi
-     satırı dolduruyor. (2026-07-28'de `start` bilinçli seçilmişti ama
-     o zaman ızgara `1fr 1fr` idi ve tüm kartlar aynı genişlikteydi;
-     değişken span'lı bir ızgarada aynı karar ters teper.)
-   • `dense` KALDIRILDI — DOM sırası = görsel sıra. Öngörülebilir.
-   • Span'lar **çiftler hâlinde** tasarlandı, her çift tam 6 eder:
-       6      → tek başına tam satır      (hero)
-       4 + 2  → geniş + dar               (grafik + metrik)
-       3 + 3  → eşit ikili                (iki liste)
-   • Kart içeriği `flex` ile dikeyde yayılır (`.card` display:flex,
-     column) — stretch edilen kartın içi boş kalmaz, içerik nefes alır.
+   BENTO — Asimetrik Keşif & Analitik Izgarası
    ═══════════════════════════════════════════════════════════════════ */
 .grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-top: var(--space-8);
+  min-width: 0;
+  width: 100%;
+}
+
+@media (min-width: 1025px) {
+  .grid {
+    margin-top: 0;
+  }
+}
+
+.rowEquip {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-5);
-  margin-top: var(--space-8);
-  min-width: 0;
+  align-items: stretch;
+  width: 100%;
 }
 
-/* Tablet (720–899): 6 kolon. Bu genişlikte 2/6 ≈ 200px okunmaz kalır,
-   bu yüzden yalnız iki basamak var: tam (6) ve yarım (3). */
-@media (min-width: 720px) and (max-width: 899.98px) {
-  .grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: var(--space-5);
+@media (min-width: 640px) {
+  .rowEquip {
+    grid-template-columns: 1fr 1fr;
   }
-  /* ⚠ Özgüllük: varsayılan kural `.grid > .tabPanel > .card` (0,3,0)
-     ağırlığında. Modifier'lar (`.cardHero` tek başına 0,1,0) bunu
-     EZEMEZDİ — bu yüzden hepsi aynı seçici derinliğinde yazılır. */
-  .grid > .tabPanel > .card { grid-column: span 3; }
-  .grid > .tabPanel > .cardWide,
-  .grid > .tabPanel > .cardHero { grid-column: span 6; }
+  .rowEquip:has(.cardWide) {
+    grid-template-columns: 1.55fr 1fr;
+  }
 }
 
-/* Desktop (≥900): tam ağırlıklı bento — 6/4+2/3+3 satır kompozisyonu. */
-@media (min-width: 900px) {
-  .grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: var(--space-6);
-    margin-top: var(--space-10);
+.cardHalf {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.cardHalf > :last-child {
+  flex: 1;
+}
+
+/* ── Mobil Tab Filtreleme & Apple Fade Transition ── */
+@media (max-width: 767.98px) {
+  .grid[data-tab="ozet"] > [data-group]:not([data-group="overview"]):not([data-group="pinned"]) {
+    display: none !important;
   }
+  .grid[data-tab="muzik"] > [data-group]:not([data-group="music"]):not([data-group="pinned"]) {
+    display: none !important;
+  }
+  .grid[data-tab="istatistik"] > [data-group]:not([data-group="stats"]) {
+    display: none !important;
+  }
+  .grid > [data-group] {
+    animation: profileTabFade 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
 
-  /* Varsayılan kart: yarım genişlik (3/6) — 3+3 çifti kurar. */
-  .grid > .tabPanel > .card { grid-column: span 3; }
-
-  /* `.cardHero` — bu insanı EN ÇOK anlatan kart. Tam satır. */
-  .grid > .tabPanel > .cardHero { grid-column: span 6; }
-
-  /* `.cardWide` (4) + `.cardNarrow` (2) = 6. Bu ikisi DAİMA çift
-     hâlinde ve bu sırayla kullanılır; tek başına bırakılan bir
-     `.cardWide` satırda 2 birimlik delik açar. */
-  .grid > .tabPanel > .cardWide { grid-column: span 4; }
-  .grid > .tabPanel > .cardNarrow { grid-column: span 2; }
+@keyframes profileTabFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Kart yüzeyi — dashboard ile aynı rampa (`--elev-2`).
@@ -909,7 +928,25 @@
 }
 
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.listRow { display: grid; grid-template-columns: 1.5rem 36px 1fr auto; align-items: center; gap: var(--space-3); min-width: 0; }
+.listRow {
+  display: grid;
+  grid-template-columns: 1.5rem 36px 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 10px;
+  transition: background-color 150ms ease;
+}
+.listRow:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.listRow img,
+.listRow :global(.cover-art) {
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 10px;
+}
 
 /* ── Horizontal Carousel (mobil <720px) ──
    FAZ PROFİL-REDESIGN §1 "Horizontal Carousel (Snap Scroll)": En Çok
@@ -950,7 +987,13 @@
     min-width: 0;
     text-decoration: none;
   }
-  .carouselCover { width: 88px; height: 88px; border-radius: var(--radius-lg); }
+  .carouselCover {
+    width: 88px;
+    height: 88px;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 10px;
+  }
   .carouselRank {
     font-family: var(--font-geist-mono, monospace);
     font-size: var(--text-xs);
@@ -1009,30 +1052,54 @@
 .completionLabel { font-size: var(--text-xs); color: var(--color-text-tertiary); white-space: nowrap; }
 
 /* İlgi alanları */
-.interests { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.interests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .interestChip {
-  font-size: var(--text-sm); color: var(--color-text-secondary);
-  border: 1px solid var(--color-border); border-radius: var(--radius-full);
-  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: var(--radius-full);
+  padding: 6px 12px;
+  transition: background-color 180ms ease, transform 120ms ease, color 180ms ease;
+  user-select: none;
+}
+.interestChip:hover {
+  background: rgba(255, 255, 255, 0.10);
+  color: var(--color-text-primary);
+  transform: translateY(-1px);
+}
+.interestChip:active {
+  transform: scale(0.97);
 }
 .rank {
   font-family: var(--font-geist-mono, monospace);
   font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+  color: rgba(255, 255, 255, 0.4);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.listInfo { display: flex; flex-direction: column; min-width: 0; }
+.listInfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .listName {
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
   color: var(--color-text-primary);
+  line-height: 1.25;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
 }
 .listSub {
   font-family: var(--font-geist-mono, monospace);
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
+  line-height: 1.2;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 

@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
 import { getProfileData, type ProfileData } from '@/lib/profile/queries'
 import { getPhaseState } from '@/lib/phase/read'
@@ -105,7 +105,7 @@ export interface PublicProfile {
   likedSongsCount?: number
 }
 
-const SIGNED_URL_TTL = 60 * 60 // 1 saat
+const SIGNED_URL_TTL = 7 * 24 * 60 * 60 // 7 gün (uzun ömürlü tarayıcı önbelleği ve LCP koruması)
 
 function emptyProfile(): PublicProfile {
   return {
@@ -160,26 +160,12 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
   if (!normalized) return emptyProfile()
 
   try {
-    const supabase = await createClient()
+    const supabase = await createServiceClient()
     const viewer = await getCurrentUser()
 
     const { data: prof } = await supabase
       .from('social_profiles_public')
       .select('user_id, username, display_name, bio, gender, age, zodiac, city, country, university, occupation, featured_playlist_id, is_discoverable')
-      /*
-       * 🔐 S2 (2026-08-10): `.ilike()` → `.eq()`.
-       *
-       * `.ilike()` `%` ve `_` karakterlerini JOKER olarak yorumluyordu.
-       * Canlıda ölçüldü: `/u/%` isteği `ilike` ile **34 satır** (tüm
-       * profiller) döndürüyordu. Bugün `.maybeSingle()` çoklu satırda
-       * hata verdiği için veri sızmıyordu — ama bu **kazara koruma**:
-       * tek eşleşme üreten bir desen (`a%` gibi) bulunsaydı, saldırgan
-       * kullanıcı adını bilmeden profil okuyabilirdi.
-       *
-       * ⚠ Davranış DEĞİŞMİYOR: kolon `citext` (ölçüldü), yani `.eq()`
-       *   zaten büyük/küçük harf duyarsız. Kanıt: `= 'UGUR'` → 1 satır,
-       *   `= 'ugur'` → 1 satır, `= '%'` → **0 satır**.
-       */
       .eq('username', normalized)
       .maybeSingle()
 
@@ -187,6 +173,15 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
 
     const profileUserId = prof.user_id
     const isSelf = viewer?.id === profileUserId
+
+    // Block kalkanı: viewer engellemişse veya engellenmişse profil açılmaz
+    if (viewer && !isSelf) {
+      const { data: isBlocked } = await supabase.rpc('are_blocked', {
+        a: viewer.id,
+        b: profileUserId,
+      })
+      if (isBlocked) return emptyProfile()
+    }
 
     // Paralel: taste kimliği + top strips + follow sayıları + follow durumu +
     // dinleme özeti + main foto.
@@ -527,7 +522,8 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       carSessionsCount,
       likedSongsCount,
     }
-  } catch {
+  } catch (err) {
+    console.error('[Social:Profile] getPublicProfile error:', err)
     return emptyProfile()
   }
 }
@@ -557,7 +553,7 @@ export async function getFollowList(
   offset = 0,
 ): Promise<{ items: FollowListItem[]; hasMore: boolean }> {
   try {
-    const supabase = await createClient()
+    const supabase = await createServiceClient()
 
     const { data: edges } = await supabase
       .from('follows')

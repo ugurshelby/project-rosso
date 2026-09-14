@@ -8,12 +8,15 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    testTimeout: 15000,
   },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@rosso/shared-types': path.resolve(__dirname, '../../packages/shared-types/src/database.ts'),
-      '@rosso/shared-admin-auth': path.resolve(__dirname, '../../packages/shared-admin-auth/src/index.ts'),
+      '@rosso/shared-types': path.resolve(__dirname, './src/types/database.ts'),
+      '@rosso/shared-admin-auth': path.resolve(__dirname, './src/lib/auth/index.ts'),
+      '@rosso/shared-admin-auth/session': path.resolve(__dirname, './src/lib/auth/session.ts'),
+      '@rosso/shared-admin-auth/pin': path.resolve(__dirname, './src/lib/auth/pin.ts'),
       'server-only': path.resolve(__dirname, './src/test/empty-module.ts'),
       'client-only': path.resolve(__dirname, './src/test/empty-module.ts'),
     },

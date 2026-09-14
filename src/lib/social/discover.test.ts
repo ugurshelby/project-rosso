@@ -10,6 +10,10 @@ vi.mock('@/lib/supabase/server', () => ({
     rpc,
     storage: { from: () => ({ createSignedUrls }) },
   })),
+  createServiceClient: vi.fn(async () => ({
+    rpc,
+    storage: { from: () => ({ createSignedUrls }) },
+  })),
 }))
 
 import { getMatchSlots, getSuggestions } from './discover'

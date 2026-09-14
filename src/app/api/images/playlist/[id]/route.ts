@@ -91,6 +91,6 @@ export async function GET(
 
   return NextResponse.json(
     { images },
-    { headers: { 'Cache-Control': 'private, max-age=3600' } },
+    { headers: { 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800' } },
   )
 }

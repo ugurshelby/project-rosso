@@ -39,6 +39,12 @@ vi.mock('@/lib/supabase/server', () => ({
     }),
     rpc: vi.fn(async () => ({ data: null, error: null })),
   })),
+  createServiceClient: vi.fn(async () => ({
+    from: () => ({
+      select: () => ({ eq, ilike }),
+    }),
+    rpc: vi.fn(async () => ({ data: null, error: null })),
+  })),
 }))
 
 vi.mock('@/lib/auth', () => ({

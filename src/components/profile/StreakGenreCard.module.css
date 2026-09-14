@@ -32,52 +32,44 @@
     0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
-/* ── Streak kart: flame tonları glassmorphism ── */
+/* ── Streak kart: Apple dial / kristal cam kadran estetiği ── */
 .streakCard {
-  background: linear-gradient(
-    160deg,
-    rgba(251, 191, 36, 0.13) 0%,
-    rgba(249, 115, 22, 0.10) 45%,
-    rgba(220, 38, 38, 0.08) 100%
-  );
-  border-color: rgba(251, 191, 36, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
-    inset 0 1px 0 rgba(251, 191, 36, 0.14),
-    0 4px 20px rgba(249, 115, 22, 0.10);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 10px 30px -10px rgba(0, 0, 0, 0.5);
 }
 
 .streakCard:hover {
-  background: linear-gradient(
-    160deg,
-    rgba(251, 191, 36, 0.20) 0%,
-    rgba(249, 115, 22, 0.16) 45%,
-    rgba(220, 38, 38, 0.12) 100%
-  );
-  border-color: rgba(251, 191, 36, 0.36);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
   box-shadow:
-    inset 0 1px 0 rgba(251, 191, 36, 0.20),
-    0 8px 28px rgba(249, 115, 22, 0.20);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 14px 36px -8px rgba(0, 0, 0, 0.6);
   transform: translateY(-2px);
 }
 
-/* Alev glow zemini */
+/* Kristal ambient glow zemini */
 .flameGlow {
   position: absolute;
   inset: -20%;
   background: radial-gradient(
-    ellipse at 50% 70%,
-    rgba(249, 115, 22, 0.22) 0%,
-    rgba(220, 38, 38, 0.10) 40%,
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(192, 132, 252, 0.04) 40%,
     transparent 70%
   );
   pointer-events: none;
   z-index: 0;
-  animation: flameGlowPulse 2.4s ease-in-out infinite;
+  animation: flameGlowPulse 3s ease-in-out infinite;
 }
 
 @keyframes flameGlowPulse {
-  0%, 100% { opacity: 0.7; transform: scale(1); }
-  50%       { opacity: 1;   transform: scale(1.08); }
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.06); }
 }
 
 /* Animated flame SVG wrapper */
@@ -124,23 +116,24 @@
 .streakValue {
   position: relative;
   z-index: 1;
-  font-family: var(--font-analytics), var(--font-sans), sans-serif;
-  font-size: 2.5rem;
-  font-weight: 400;
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 2.75rem;
+  font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  /* İstatistik sayısı accent almaz (dashboard-design.md §3.1) — gradyan metin
-     kaldırıldı, sayı veri olarak okunur. */
-  color: var(--text);
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
 }
 
 .streakLabel {
   position: relative;
   z-index: 1;
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: rgba(251, 191, 36, 0.7);
+  color: rgba(255, 255, 255, 0.6);
+  text-transform: uppercase;
 }
 
 .streakSubValue {

@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useRef, useEffect } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'motion/react'
@@ -110,8 +111,13 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
       >
         <span className={styles.compactAvatar} aria-hidden>
           {profile.photoUrls[0] ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={profile.photoUrls[0]} alt="" />
+            <Image
+              src={profile.photoUrls[0]}
+              alt=""
+              width={32}
+              height={32}
+              priority={false}
+            />
           ) : (
             displayName.charAt(0).toUpperCase()
           )}
@@ -255,22 +261,14 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
         ))}
       </div>
 
-      {/* ── İçerik kartları — Bento (≥720px) / Tab panel (mobil) ──
-          Her grup `.tabPanel` (her zaman display:contents) + koşullu
-          `.tabPanelHidden` alır — CSS kaynak sırası ikincisini kazandırır
-          (bkz. public-profile-view.module.css yorumu). */}
-      <div className={styles.grid}>
-        {/* ═══ ÖZET ═══ */}
-        <div
-          className={[styles.tabPanel, activeTab !== 'ozet' ? styles.tabPanelHidden : '']
-            .filter(Boolean)
-            .join(' ')}
-        >
-          {/* Son Çalınan — canlı nabız (4 birim genişlik veya tekse 6) */}
+      {/* ── İçerik kartları — Asimetrik Bento (Desktop) / Tab Filter (Mobil) ── */}
+      <div className={styles.grid} data-tab={activeTab}>
+        {/* ═══ 1. SIRA: Last Played + Interests (Özet / Desktop Row 1) ═══ */}
+        <div className={styles.rowEquip} data-group="overview">
           {profile.rich?.lastPlayed && (
             <section
               className={`${styles.card} ${
-                profile.interests.length > 0 ? styles.cardWide : styles.cardHero
+                profile.interests.length > 0 ? styles.cardHalf : styles.cardHero
               } ${styles.cardCalm}`}
             >
               <h2 className={styles.cardTitle}>Last played</h2>
@@ -278,11 +276,10 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             </section>
           )}
 
-          {/* İlgi alanları (2 birim dar kart, eğer son çalınan yoksa 6 birim) */}
           {profile.interests.length > 0 && (
             <section
               className={`${styles.card} ${
-                profile.rich?.lastPlayed ? styles.cardNarrow : styles.cardHero
+                profile.rich?.lastPlayed ? styles.cardHalf : styles.cardHero
               }`}
             >
               <h2 className={styles.cardTitle}>Interests</h2>
@@ -300,92 +297,96 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           )}
         </div>
 
-        {/* ═══ MÜZİK ═══ */}
-        <div
-          className={[styles.tabPanel, activeTab !== 'muzik' ? styles.tabPanelHidden : '']
-            .filter(Boolean)
-            .join(' ')}
-        >
+        {/* ═══ 2. SIRA: Most Played Artists + Tracks (Müzik / Desktop Row 2) ═══ */}
+        <div className={styles.rowEquip} data-group="music">
           <TopArtistsCard
             artists={profile.topArtists}
             artistsImages={profile.topArtistsImages}
             canHide={profile.isSelf}
           />
           <TopTracksCard tracks={profile.topTracks} canHide={profile.isSelf} />
-
-          {/* Sabitlenmiş Liste — artık tam genişlik (6 birim) */}
-          {profile.rich?.featuredPlaylist && (
-            <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
-              <h2 className={styles.cardTitle}>Pinned list</h2>
-              <PinnedPlaylist playlist={profile.rich.featuredPlaylist} />
-            </section>
-          )}
         </div>
 
-        {/* ═══ İSTATİSTİK ═══ */}
-        <div
-          className={[styles.tabPanel, activeTab !== 'istatistik' ? styles.tabPanelHidden : '']
-            .filter(Boolean)
-            .join(' ')}
-        >
-          {/* Dinleme Yoğunluğu — 24 saatlik grafik tam satır (6 birim) */}
-          {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
-            <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
-              <h2 className={styles.cardTitle}>Listening intensity</h2>
-              <ListeningIntensityCard
-                buckets={profile.rich.hourlyBuckets}
-                peakHour={profile.rich.peakHour?.hour ?? null}
-              />
-            </section>
-          )}
+        {/* ═══ 3. SIRA: Pinned Playlist (Özet + Müzik / Desktop Row 3) ═══ */}
+        {profile.rich?.featuredPlaylist && (
+          <section
+            className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}
+            data-group="pinned"
+          >
+            <h2 className={styles.cardTitle}>Pinned playlist</h2>
+            <PinnedPlaylist playlist={profile.rich.featuredPlaylist} />
+          </section>
+        )}
 
-          {profile.rich && (
-            <>
-              {/* SATIR: Seri & Tür Spektrumu (4) + Öne Çıkanlar (2) = 6 */}
-              <section className={`${styles.card} ${styles.cardWide}`}>
-                <h2 className={styles.cardTitle}>
-                  <Flame size={15} strokeWidth={1.5} /> Streak & genre spectrum
-                </h2>
-                <StreakGenreCard
-                  streak={profile.rich.streak}
-                  genreSpectrum={profile.rich.genreSpectrum}
-                />
-              </section>
-              <section className={`${styles.card} ${styles.cardNarrow}`}>
-                <h2 className={styles.cardTitle}>
-                  <Sparkles size={15} strokeWidth={1.5} /> Highlights
-                </h2>
-                <TopArtistCard
-                  topArtist={profile.rich.favorites.topArtist}
-                  topSong={profile.rich.favorites.topSong}
-                />
-              </section>
-
-              {/* Keşif Skoru — tam satır (6) */}
-              <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
-                <h2 className={styles.cardTitle}>Discovery score</h2>
-                <DiscoveryScoreCard
-                  score={profile.rich.discoveryScore}
-                  genreCount={profile.rich.genreSpectrum.length}
-                  vaultTracks={profile.rich.stats.vaultTracks}
-                />
-              </section>
-            </>
-          )}
-
-          {/* KATMAN 3 (L3) ATIL VE DERİNLİKLİ KİMLİK KARTLARI (Araba, Beğeni, Inferences, Sessiz Küratör) */}
-          <section className={`${styles.card} ${styles.cardHero}`} style={{ marginTop: 12 }}>
-            <h2 className={styles.cardTitle}>
-              <Sparkles size={15} strokeWidth={1.5} />
-              Derinlikli Veri Katmanı
-            </h2>
-            <L3FeatureCardsGrid
-              isUnlocked={profile.hasL3}
-              carSessionsCount={profile.carSessionsCount}
-              likedSongsCount={profile.likedSongsCount}
+        {/* ═══ 4. SIRA: Listening Popularity (Stats / Desktop Row 4) ═══ */}
+        {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
+          <section
+            className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}
+            data-group="stats"
+          >
+            <h2 className={styles.cardTitle}>Listening popularity</h2>
+            <ListeningIntensityCard
+              buckets={profile.rich.hourlyBuckets}
+              peakHour={profile.rich.peakHour?.hour ?? null}
             />
           </section>
-        </div>
+        )}
+
+        {/* ═══ 5. SIRA: Streak & Genre Spectrum + Highlights (Stats / Desktop Row 5) ═══ */}
+        {profile.rich && (
+          <div className={styles.rowEquip} data-group="stats">
+            <section className={`${styles.card} ${styles.cardWide}`}>
+              <h2 className={styles.cardTitle}>
+                <Flame size={15} strokeWidth={1.5} /> Streak & genre spectrum
+              </h2>
+              <StreakGenreCard
+                streak={profile.rich.streak}
+                genreSpectrum={profile.rich.genreSpectrum}
+              />
+            </section>
+            <section className={`${styles.card} ${styles.cardNarrow}`}>
+              <h2 className={styles.cardTitle}>
+                <Sparkles size={15} strokeWidth={1.5} /> Highlights
+              </h2>
+              <TopArtistCard
+                topArtist={profile.rich.favorites.topArtist}
+                topSong={profile.rich.favorites.topSong}
+              />
+            </section>
+          </div>
+        )}
+
+        {/* ═══ 6. SIRA: Discovery Score (Stats / Desktop Row 6) ═══ */}
+        {profile.rich && (
+          <section
+            className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}
+            data-group="stats"
+          >
+            <h2 className={styles.cardTitle}>Discovery score</h2>
+            <DiscoveryScoreCard
+              score={profile.rich.discoveryScore}
+              genreCount={profile.rich.genreSpectrum.length}
+              vaultTracks={profile.rich.stats.vaultTracks}
+            />
+          </section>
+        )}
+
+        {/* ═══ 7. SIRA: L3 Feature Bento Grid (Stats / Desktop Row 7) ═══ */}
+        <section
+          className={`${styles.card} ${styles.cardHero}`}
+          data-group="stats"
+          style={{ marginTop: 8 }}
+        >
+          <h2 className={styles.cardTitle}>
+            <Sparkles size={15} strokeWidth={1.5} />
+            Derinlikli Veri Katmanı
+          </h2>
+          <L3FeatureCardsGrid
+            isUnlocked={profile.hasL3}
+            carSessionsCount={profile.carSessionsCount}
+            likedSongsCount={profile.likedSongsCount}
+          />
+        </section>
       </div>
 
       <FollowListModal
@@ -623,24 +624,17 @@ function Gallery({ photos, name, editable, managed }: {
         onTouchEnd={onTouchEnd}
       >
         {has ? (
-          // 🔴 2026-08-11 (LCP turu) — bu görsel /profile'ın LCP elemanı.
-          // Kimlikli ölçüm: resourceLoadDelay 3.536ms, LCP'nin %62'si.
-          // `PublicProfileView` tamamen 'use client' olduğu için görsel
-          // isteği ancak hydration bitip state kurulunca atılıyordu.
-          // `next/image`'a TAŞINMADI: proje `CoverArt` ile IntersectionObserver
-          // tabanlı özel bir lazy-proxy kullanıyor (bkz. cover-art.tsx) — bu
-          // sayfada `photos[idx]` zaten çözülmüş Storage URL'i, next/image
-          // remotePatterns eklemeden tek satırlık düzeltme yeterli:
-          // `fetchPriority="high"` tarayıcıya bu isteği ERKEN önceliklendirmesini
-          // söyler, hydration'ı beklemez.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             src={photos[idx]}
             alt={`${name} photo ${idx + 1}`}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 300px, 450px"
+            priority={idx === 0}
+            fetchPriority={idx === 0 ? 'high' : 'auto'}
+            loading={idx === 0 ? 'eager' : 'lazy'}
+            quality={80}
             className={styles.galleryImg}
             draggable={false}
-            fetchPriority="high"
-            decoding="async"
           />
         ) : (
           <span className={styles.galleryFallback} aria-hidden>{name.charAt(0).toUpperCase()}</span>

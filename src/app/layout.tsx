@@ -107,7 +107,7 @@ const bodoniModa = Bodoni_Moda({
 })
 
 const ACIKLAMA =
-  'Move your music library between Spotify, YouTube Music, and Apple Music; ' +
+  'Explore your Spotify library in new ways; ' +
   'see your listening stats and personal Recap.'
 
 export const metadata: Metadata = {

@@ -2881,72 +2881,6 @@
   border: 1px solid color-mix(in srgb, var(--mock-accent, #d4845a) 30%, transparent);
 }
 
-.playlistTransfer {
-  flex-shrink: 0;
-  margin-top: auto;
-  padding-top: clamp(4px, 1.2cqh, 8px);
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.playlistTransferLabel {
-  display: block;
-  font-family: var(--font-geist-mono), monospace;
-  font-size: clamp(0.375rem, 1.5cqh, 0.5rem);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.38);
-}
-
-.playlistTransferRow {
-  display: grid;
-  grid-template-columns: clamp(28px, 12cqmin, 40px) 1fr auto;
-  gap: clamp(6px, 2cqw, 10px);
-  align-items: center;
-  margin-top: clamp(4px, 1cqh, 6px);
-  padding: clamp(4px, 1.2cqh, 7px);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px dashed rgba(255, 255, 255, 0.12);
-}
-
-.playlistTransferCover {
-  position: relative;
-  width: clamp(28px, 12cqmin, 40px);
-  aspect-ratio: 1;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.playlistTransferCopy {
-  min-width: 0;
-}
-
-.playlistTransferName {
-  margin: 0;
-  font-size: clamp(0.5rem, 2.2cqh, 0.6875rem);
-  font-weight: 700;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.playlistTransferMeta {
-  margin: 2px 0 0;
-  font-size: clamp(0.375rem, 1.6cqh, 0.5rem);
-  color: rgba(255, 255, 255, 0.42);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.playlistTransferStatus {
-  flex-shrink: 0;
-  font-family: var(--font-geist-mono), monospace;
-  font-size: clamp(0.375rem, 1.5cqh, 0.5rem);
-  color: color-mix(in srgb, var(--mock-accent, #d4845a) 70%, rgba(255, 255, 255, 0.5));
-}
-
 .playlistsDetail {
   min-height: 0;
   display: grid;
@@ -3165,8 +3099,7 @@
 @container playlists (max-height: 300px) {
   .playlistDetailDesc,
   .playlistsToolbarMeta,
-  .playlistsToolbarFilters,
-  .playlistTransfer {
+  .playlistsToolbarFilters {
     display: none;
   }
 
@@ -3195,7 +3128,6 @@
   .playlistDetailDesc,
   .playlistsToolbarMeta,
   .playlistsToolbarFilters,
-  .playlistTransfer,
   .msgComposer,
   .msgTyping,
   .messagesMutualCovers {

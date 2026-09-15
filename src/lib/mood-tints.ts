@@ -1,6 +1,6 @@
 /**
  * Mood atmosfer renkleri — web + mobil ortak kaynak.
- * Mobil kopyası: `apps/mobile/src/lib/mood-tints.ts` (vitest senkron testi).
+ * Mobil kopyası: `mobile/src/lib/mood-tints.ts` (bağımsız dizin; senkron elle korunur).
  * Otorite: docs/design/rosso-kimligi/renk-token-mimari.md §6
  */
 export type MoodTintKey =

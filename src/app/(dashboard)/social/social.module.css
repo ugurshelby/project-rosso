@@ -66,7 +66,7 @@
       Sayfa gövdesi yatay kaymadığı için (`docOverflow: 0`) denetim bunu
       "taşma yok" diye geçmişti. **Taşma yok ≠ erişilebilir.**
 
-   ÇÖZÜM mobil `TabBar`'dan alındı (apps/mobile/.../ui/tab-bar.tsx):
+   ÇÖZÜM mobil `TabBar`'dan alındı (mobile/.../ui/tab-bar.tsx):
       şerit tam genişlik + segmentler `flex: 1` ile bölüşür + sığmazsa
       metin kırpılır. Yatay scroll YASAK (mobil-design.md §18) — şerit
       kaymaz, içerik uyum sağlar. */

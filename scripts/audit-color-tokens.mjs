@@ -9,24 +9,19 @@ import path from 'node:path'
 
 const ROOT = process.cwd()
 
+// Yalnız web/ kaynağını tarar — dizin izolasyonu gereği mobile/ ayrı denetlenir.
 const SCAN_DIRS = [
   'src/components',
   'src/app',
-  'apps/mobile/src/components',
-  'apps/mobile/src/screens',
-  'apps/mobile/src/lib',
 ]
 
 const ALLOWLIST_FILES = new Set([
   'src/app/globals.css',
-  'apps/mobile/src/theme/tokens.ts',
   'src/lib/genre-colors.ts',
   'src/lib/mood-tints.ts',
-  'apps/mobile/src/lib/mood-tints.ts',
   'src/lib/error-page-theme.ts',
   'src/lib/cover-fallback.ts',
   'src/components/profile/ProfileHeader.tsx',
-  'apps/mobile/src/lib/journey-palette.ts',
   'src/styles/marketing-theme.css',
 ])
 

@@ -20,7 +20,7 @@ import styles from './manifesto-card.module.css'
  * kart K12 — year-matrix — 2026-08-11'de kaldırılmıştı), yani bu geçişle
  * `src/components/recap/recap-stat-grid.tsx` sahipsiz kaldı. **Silinmedi**
  * — dosya silmek project rules §6 gereği Efendim'in onayına tabi. Mobil tarafın
- * (`apps/mobile/.../recap-stat-grid`) AYRI bir kopyası var ve o hâlâ
+ * (`mobile/.../recap-stat-grid`) AYRI bir kopyası var ve o hâlâ
  * kullanımda, dolayısıyla web kopyasını silmek mobili kırmaz; karar
  * Efendim'e bırakıldı.
  */

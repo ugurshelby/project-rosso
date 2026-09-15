@@ -3,8 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
-    "packages/*",
-    "apps/admin"
+    "packages/*"
   ],
   "scripts": {
     "dev": "next dev -p 3847",
@@ -19,17 +18,7 @@
     "e2e": "playwright test --grep-invert @visual",
     "e2e:visual": "playwright test --grep @visual",
     "e2e:visual:update": "playwright test --grep @visual --update-snapshots",
-    "dev:admin": "npm run dev -w apps/admin",
-    "build:admin": "npm run build -w apps/admin",
-    "mobile": "npm --prefix apps/mobile run start",
-    "mobile:android": "npm --prefix apps/mobile run android",
-    "mobile:test": "npm --prefix apps/mobile run test",
-    "mobile:type-check": "npm --prefix apps/mobile run type-check",
-    "mobile:doctor": "npm --prefix apps/mobile run doctor",
-    "mobile:icons": "node apps/mobile/scripts/generate-icons.js",
-    "mobile:check": "npm run mobile:type-check && npm run mobile:test && npm run mobile:doctor",
-    "audit:colors": "node scripts/audit-color-tokens.mjs",
-    "mobile:build:apk": "npm --prefix apps/mobile run build:apk"
+    "audit:colors": "node scripts/audit-color-tokens.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

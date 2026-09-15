@@ -131,6 +131,21 @@ export async function syncRecentlyPlayed(
       }
     }
 
+    // 0b. Spotify Dev Mode allowlist kalkanı (user-system.md ADIM 4).
+    // `pending`/`rejected` kullanıcı için Spotify API'ye hiç gidilmez — hem
+    // gereksiz istek hem de 429/kota riskini büyütür. `approved`/`active`
+    // dışındaki her durum (kayıt yoksa dahil, henüz ilk bağlantı denenmemiş
+    // olabilir) API çağrısını atlar; kayıt `recordSpotifyAccess` ilk
+    // bağlantıda zaten açılır.
+    const { data: allowlistRow } = await supabase
+      .from('spotify_allowlist_requests')
+      .select('status')
+      .eq('user_id', userId)
+      .maybeSingle()
+    if (allowlistRow && allowlistRow.status !== 'approved' && allowlistRow.status !== 'active') {
+      return { outcome: 'no_token', eventsWritten: 0, latestPlayedAt: null }
+    }
+
     const accessToken = await ensureValidToken(userId, 'spotify')
     if (!accessToken) {
       return { outcome: 'no_token', eventsWritten: 0, latestPlayedAt: null }

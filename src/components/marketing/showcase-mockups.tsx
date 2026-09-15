@@ -791,7 +791,6 @@ export const ProfileMockup = memo(function ProfileMockup({ accent }: { accent: s
 export const PlaylistsMockup = memo(function PlaylistsMockup({ accent }: { accent: string }) {
   const pl = MOCK_PLAYLISTS
   const d = pl.detail
-  const transfer = pl.transfer
 
   return (
     <MockShell label="Listeler" accent={accent}>
@@ -831,22 +830,6 @@ export const PlaylistsMockup = memo(function PlaylistsMockup({ accent }: { accen
                   </p>
                 </article>
               ))}
-            </div>
-
-            <div className={styles.playlistTransfer}>
-              <span className={styles.playlistTransferLabel}>{transfer.label}</span>
-              <div className={styles.playlistTransferRow}>
-                <span className={styles.playlistTransferCover}>
-                  <MockImg src={transfer.item.cover} fill fit="cover" />
-                </span>
-                <div className={styles.playlistTransferCopy}>
-                  <p className={styles.playlistTransferName}>{transfer.item.name}</p>
-                  <p className={styles.playlistTransferMeta}>
-                    {transfer.item.trackCount} şarkı · {transfer.item.from} → {transfer.item.to}
-                  </p>
-                </div>
-                <span className={styles.playlistTransferStatus}>Bekliyor</span>
-              </div>
             </div>
           </section>
 

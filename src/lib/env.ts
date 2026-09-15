@@ -10,12 +10,6 @@ const serverOnlyEnvSchema = z.object({
   SPOTIFY_CLIENT_ID: z.string().optional(),
   SPOTIFY_CLIENT_SECRET: z.string().optional(),
   SPOTIFY_REDIRECT_URI: z.string().url().optional(),
-  APPLE_TEAM_ID: z.string().optional(),
-  APPLE_KEY_ID: z.string().optional(),
-  APPLE_PRIVATE_KEY: z.string().optional(),
-  YOUTUBE_CLIENT_ID: z.string().optional(),
-  YOUTUBE_CLIENT_SECRET: z.string().optional(),
-  YOUTUBE_REDIRECT_URI: z.string().url().optional(),
   CRON_SECRET: z.string().optional(),
 })
 
@@ -39,12 +33,6 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
     SPOTIFY_CLIENT_ID: source.SPOTIFY_CLIENT_ID || undefined,
     SPOTIFY_CLIENT_SECRET: source.SPOTIFY_CLIENT_SECRET || undefined,
     SPOTIFY_REDIRECT_URI: source.SPOTIFY_REDIRECT_URI || undefined,
-    APPLE_TEAM_ID: source.APPLE_TEAM_ID || undefined,
-    APPLE_KEY_ID: source.APPLE_KEY_ID || undefined,
-    APPLE_PRIVATE_KEY: source.APPLE_PRIVATE_KEY || undefined,
-    YOUTUBE_CLIENT_ID: source.YOUTUBE_CLIENT_ID || undefined,
-    YOUTUBE_CLIENT_SECRET: source.YOUTUBE_CLIENT_SECRET || undefined,
-    YOUTUBE_REDIRECT_URI: source.YOUTUBE_REDIRECT_URI || undefined,
     CRON_SECRET: source.CRON_SECRET || undefined,
   })
 }

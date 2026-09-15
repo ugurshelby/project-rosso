@@ -7,9 +7,9 @@ import { join } from 'node:path'
  * Doğrulama Kapısı: server-only sırlar client bundle'ında ASLA görünmez.
  *
  * Production build çıktısındaki client'a giden JS dosyalarını (`.next/static`)
- * tarar; `SUPABASE_SERVICE_ROLE_KEY` ve Apple ES256 private key'in gerçek
- * değerleri varsa bulunmamalı. Build yoksa test atlanır (CI'da `next build`
- * sonrası koşar; lokalde build yoksa gürültü yapmaz).
+ * tarar; `SUPABASE_SERVICE_ROLE_KEY`'in gerçek değeri varsa bulunmamalı.
+ * Build yoksa test atlanır (CI'da `next build` sonrası koşar; lokalde build
+ * yoksa gürültü yapmaz).
  *
  * Not: `NEXT_PUBLIC_*` olmayan env değişkenleri Next tarafından client'a
  * inline edilmez; bu test o garantiyi otomatik doğrular.
@@ -51,7 +51,6 @@ function collectJsFiles(dir: string): string[] {
 function forbiddenSecrets(): { label: string; value: string }[] {
   const candidates: { label: string; value: string | undefined }[] = [
     { label: 'SUPABASE_SERVICE_ROLE_KEY', value: process.env.SUPABASE_SERVICE_ROLE_KEY },
-    { label: 'APPLE_PRIVATE_KEY', value: process.env.APPLE_PRIVATE_KEY },
   ]
   return candidates
     .filter((c): c is { label: string; value: string } => typeof c.value === 'string' && c.value.length >= 16)

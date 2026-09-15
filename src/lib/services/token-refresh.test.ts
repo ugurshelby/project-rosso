@@ -26,8 +26,6 @@ vi.mock('@/lib/env.server', () => ({
   serverEnv: {
     SPOTIFY_CLIENT_ID: 'client_id',
     SPOTIFY_CLIENT_SECRET: 'client_secret',
-    YOUTUBE_CLIENT_ID: 'yt_id',
-    YOUTUBE_CLIENT_SECRET: 'yt_secret',
   },
 }))
 

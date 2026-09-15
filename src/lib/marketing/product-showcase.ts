@@ -513,15 +513,4 @@ export const MOCK_PLAYLISTS = {
       },
     ],
   },
-  transfer: {
-    label: 'Taşıma kuyruğu',
-    item: {
-      name: 'Yaz günlüğü',
-      trackCount: 12,
-      from: 'YouTube',
-      to: 'Spotify',
-      cover:
-        'https://i.scdn.co/image/ab67616d0000b273ec548c00d3ac2f10be73366d',
-    },
-  },
 } as const

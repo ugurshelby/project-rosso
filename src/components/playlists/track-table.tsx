@@ -1,7 +1,9 @@
 import Link from 'next/link'
+import { AnimatePresence, motion } from 'motion/react'
 import { TrackThumb } from './track-thumb'
 import { TrackRowMenu } from './track-row-menu'
 import { TrackReorderButtons } from './track-reorder-buttons'
+import { SPRING_UI } from '@/lib/motion/apple-spring'
 import styles from './playlist-detail.module.css'
 
 interface Track {
@@ -39,6 +41,14 @@ interface TrackTableProps {
    * mood'un `playlists` tablosunda kaydı yok, taşınacak bir Spotify
    * playlist'i olarak var değil). */
   playlistId?: string
+  /**
+   * Satır çıkışlarını (ör. mood çalışma alanında "çıkar" tıklaması)
+   * animasyonla göster — `AnimatePresence` + kayma/solma. Varsayılan false:
+   * playlist detay/albüm gibi satır sayısı değişmeyen yerlerde gereksiz
+   * render maliyeti eklenmez (2026-09-16, Efendim: "çıkarma deneyimi
+   * arttırılmalı").
+   */
+  animated?: boolean
 }
 
 /** Birincil sanatçı — detay sayfası bununla açılır (RPC tracks.artists[1] kullanır). */
@@ -52,7 +62,7 @@ function artistLabel(artist: string | string[]): string {
   return artist
 }
 
-export function TrackTable({ rows, playlistId }: TrackTableProps) {
+export function TrackTable({ rows, playlistId, animated = false }: TrackTableProps) {
   if (rows.length === 0) {
     return (
       <p className={styles.trackEmpty}>
@@ -63,23 +73,29 @@ export function TrackTable({ rows, playlistId }: TrackTableProps) {
 
   const lastIndex = rows.length - 1
 
-  return (
-    <div className={styles.trackTableWrap}>
-      <div
-        className={playlistId ? `${styles.trackTableBody} ${styles.trackTableBodyReorderable}` : styles.trackTableBody}
-        role="list"
-        aria-label="Playlist tracks"
-      >
-        {rows.map((row, index) => {
+  // Yalnız `animated` iken exit/layout animasyonu uygulanır; kapalıyken
+  // motion.div sıradan bir div gibi davranır (fazladan görsel davranış yok).
+  const rowMotionProps = animated
+    ? {
+        layout: true,
+        initial: { opacity: 0, height: 0 },
+        animate: { opacity: 1, height: 'auto' },
+        exit: { opacity: 0, x: -24, height: 0, transition: { ...SPRING_UI, duration: 0.22 } },
+        transition: SPRING_UI,
+      }
+    : {}
+
+  const rowElements = rows.map((row, index) => {
           if (!row.tracks) return null
           const t = row.tracks
           const artist = primaryArtist(t.artist_name)
 
           return (
-            <div
+            <motion.div
               key={`${row.position}-${t.id}`}
               className={styles.trackRow}
               role="listitem"
+              {...rowMotionProps}
             >
               <div className={styles.trackThumbWrap}>
                 <TrackThumb trackId={t.id} title={t.title} artist={artistLabel(t.artist_name)} />
@@ -127,9 +143,18 @@ export function TrackTable({ rows, playlistId }: TrackTableProps) {
                 artist={artist}
                 spotifyId={t.spotify_id ?? null}
               />
-            </div>
+            </motion.div>
           )
-        })}
+        })
+
+  return (
+    <div className={styles.trackTableWrap}>
+      <div
+        className={playlistId ? `${styles.trackTableBody} ${styles.trackTableBodyReorderable}` : styles.trackTableBody}
+        role="list"
+        aria-label="Playlist tracks"
+      >
+        {animated ? <AnimatePresence initial={false}>{rowElements}</AnimatePresence> : rowElements}
       </div>
     </div>
   )

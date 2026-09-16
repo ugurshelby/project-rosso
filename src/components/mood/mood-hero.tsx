@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
+import { useRouter } from 'next/navigation'
 import { Plus, Check, Loader2, ExternalLink, RefreshCw } from 'lucide-react'
 import type { MoodKey } from '@/lib/analytics/mood'
 import { moodCoverSrc } from '@/lib/analytics/mood-cover-art'
 import { moodExportDamgala, moodHaftalikSenkronAyarla } from '@/app/(dashboard)/playlists/mood/[key]/actions'
 import { useCoverPalette } from '@/hooks/use-cover-palette'
+import { PlaylistActionOverlay, type PlaylistActionState } from '@/components/playlists/playlist-action-overlay'
 import styles from '@/components/playlists/playlist-detail.module.css'
 
 interface MoodHeroProps {
@@ -58,11 +60,13 @@ export function MoodHero({
   exportedPlaylistId = null,
   weeklySyncEnabled = false,
 }: MoodHeroProps) {
+  const router = useRouter()
   // Başlangıç durumu SUNUCUDAN gelir — sayfa yenilenince kaybolmaz (0255).
   const [addState, setAddState] = useState<AddState>(exportedAt ? 'done' : 'idle')
   const [message, setMessage] = useState<string | null>(null)
   const [syncOn, setSyncOn] = useState(weeklySyncEnabled)
   const [syncBusy, setSyncBusy] = useState(false)
+  const [sonuc, setSonuc] = useState<PlaylistActionState>(null)
 
   const coverUrl = moodCoverSrc(moodKey)
   const palette = useCoverPalette(coverUrl)
@@ -97,19 +101,37 @@ export function MoodHero({
         body: JSON.stringify({ moodKey, platforms: ['spotify'] }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Couldn’t create')
-      const added = data.result?.outcomes?.[0]?.trackCount ?? 0
+      const outcome = data?.result?.outcomes?.[0]
+      if (!res.ok || !outcome || outcome.status === 'failed') {
+        throw new Error(data?.error ?? 'Couldn’t create')
+      }
       setAddState('done')
-      setMessage(`${added} tracks added to Spotify.`)
+      setMessage(`${outcome.trackCount} tracks added to Spotify.`)
+      setSonuc('success')
 
       /* Damga AKTARIMDAN SONRA atılır — sıra önemli. Önce damgalayıp
          sonra Spotify çağrısı yapsaydık, çağrı patladığında kullanıcı
          "eklendi" görür ama aslında eklenmemiş olurdu. */
-      const yeniId = data.result?.outcomes?.[0]?.playlistId as string | undefined
-      void moodExportDamgala(moodKey, yeniId)
+      void moodExportDamgala(moodKey, outcome.playlistId ?? undefined)
+
+      // Kısa onay animasyonundan sonra doğrudan playlist detayına git
+      // (Efendim: "o playlsite yönlendirme olmalı") — DB senkronu
+      // başarısız olduysa (nadiren) mood sayfasında kal, "Spotify'da aç"
+      // linki zaten yeterli bir çıkış yolu.
+      if (outcome.playlistDbId) {
+        setTimeout(() => {
+          router.push(`/playlists/${outcome.playlistDbId}`)
+        }, 900)
+      } else {
+        // DB senkronu başarısız oldu — yönlendirme yok, overlay kendi
+        // kendine kapansın (aksi halde süresiz ekranda asılı kalırdı).
+        setTimeout(() => setSonuc(null), 1600)
+      }
     } catch (err) {
       setAddState('error')
+      setSonuc('error')
       setMessage(err instanceof Error ? err.message : 'Something went wrong.')
+      setTimeout(() => setSonuc(null), 1600)
     }
   }
 
@@ -200,6 +222,12 @@ export function MoodHero({
           </button>
         </div>
       </div>
+
+      <PlaylistActionOverlay
+        state={sonuc}
+        successLabel="Added to Spotify"
+        errorLabel="Couldn’t add to Spotify"
+      />
     </header>
   )
 }

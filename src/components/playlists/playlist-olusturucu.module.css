@@ -173,6 +173,12 @@
   text-overflow: ellipsis;
 }
 
+.coverHint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
 /* Görsel olarak gizli ama erişilebilir kalır (label sarmalıyor). */
 .coverInput {
   position: absolute;

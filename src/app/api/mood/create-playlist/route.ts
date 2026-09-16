@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { moodByKey, getMoodPlaylist, getMoodWorkspace, MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
 import { createPlaylistFromTracks } from '@/lib/playlists/generate'
 import { uploadMoodCoverToSpotify } from '@/lib/playlists/mood-cover-upload'
+import { moodCoverSrc } from '@/lib/analytics/mood-cover-art'
 import { checkRateLimit, PAHALI_URETIM_LIMIT, rateLimitRetryAfterSeconds } from '@/lib/security/rate-limit'
 
 /**
@@ -74,18 +75,30 @@ export async function POST(req: NextRequest) {
     // Ad: sadece mood adı ("Gecenin Üçü") — "Rosso ·" öneki YOK (Efendim 2026-07-27).
     // Açıklama: mood tagline'ı (null yerine anlamlı kısa açıklama — Efendim 2026-07-27).
     const name = mood.title
+    // `skipAutoCover: true` — mood'un zaten kendi markalı vibe-kartı var,
+    // genel kolaj kapağı burada gereksiz (yükleyip hemen ardından mood
+    // kapağıyla ezilirdi).
     const result = await createPlaylistFromTracks(
-      user.id, trackUuids, name, parsed.data.platforms, mood.tagline,
+      user.id, trackUuids, name, parsed.data.platforms, mood.tagline, true,
     )
 
-    // Ürettiğimiz mood SVG kapağını Spotify playlist'ine de yükle (Efendim
+    // Ürettiğimiz mood kapağını Spotify playlist'ine de yükle (Efendim
     // 2026-07-26: "yaptığın kapak Spotify'a da gelse süper olur"). İKİNCİL —
     // başarısız olsa playlist yine oluştu, hata yutulur (uploadMoodCover... içinde).
     const spotifyOutcome = result.outcomes.find(
       (o) => o.platform === 'spotify' && o.playlistId && o.status !== 'failed',
     )
     if (spotifyOutcome?.playlistId) {
-      await uploadMoodCoverToSpotify(user.id, spotifyOutcome.playlistId, parsed.data.moodKey as MoodKey)
+      const kapakSonuc = await uploadMoodCoverToSpotify(user.id, spotifyOutcome.playlistId, parsed.data.moodKey as MoodKey)
+      // Rosso'nun kendi detay sayfası da AYNI kapağı göstersin — Spotify'a
+      // gidip ayrı bir görsel senkronu beklemeden (bu statik bir public asset,
+      // ekstra Storage yüklemesi gerekmiyor).
+      if (kapakSonuc.ok && spotifyOutcome.playlistDbId) {
+        await supabase
+          .from('playlists')
+          .update({ cover_url: moodCoverSrc(parsed.data.moodKey as MoodKey) })
+          .eq('id', spotifyOutcome.playlistDbId)
+      }
     }
 
     return NextResponse.json({ result })

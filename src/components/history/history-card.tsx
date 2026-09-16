@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import type { HistorySort } from '@/lib/analytics/history'
+import { CoverArt } from '@/components/media/cover-art'
 import { formatMinutes, formatPlays, initialOf } from './history-format'
 import styles from './history.module.css'
 
@@ -16,6 +17,20 @@ interface HistoryCardProps {
   playCount: number
   /** Varsa kart tıklanınca gidilecek detay rotası (şarkı, sanatçı veya albüm). */
   href?: string
+  /**
+   * Sunucudan `imageUrl` boş geldiğinde CANLI çözümlemeye düşmek için —
+   * artist detay sayfasıyla AYNI `CoverArt` yolu (2026-09-16, Efendim:
+   * "bazı artist'lerin kapak görselleri history sayfasında gözükmüyor").
+   *
+   * Kök neden: history salt `artists.image_url`'i okuyor, boşsa Spotify'a
+   * gidip DOLDURMUYOR — detay sayfası ise `CoverArt` ile canlı çözüp
+   * `artists.image_url`'e kalıcı yazıyor. İkisi arasındaki fark buydu.
+   * `kind`/`coverId` verilirse (artist: ad, track: uuid) `CoverArt` `src`
+   * boşken kendi lazy-fetch + arka plan cache yoluna düşer — plain `<img>`
+   * bunu hiç yapamaz.
+   */
+  kind?: 'artist' | 'track'
+  coverId?: string | null
 }
 
 export function HistoryCard({
@@ -28,6 +43,8 @@ export function HistoryCard({
   totalMs,
   playCount,
   href,
+  kind,
+  coverId,
 }: HistoryCardProps) {
   const stat = sort === 'count' ? formatPlays(playCount) : formatMinutes(totalMs)
 
@@ -36,7 +53,25 @@ export function HistoryCard({
       className={`${styles.cover} ${shape === 'circle' ? styles.coverCircle : ''}`}
       data-placeholder={imageUrl ? undefined : ''}
     >
-      {imageUrl ? (
+      {kind && coverId ? (
+        <CoverArt
+          kind={kind}
+          id={coverId}
+          src={imageUrl}
+          responsive
+          rounded={shape === 'circle'}
+          fallbackTitle={title}
+          fallbackSubtitle={subtitle ?? undefined}
+          fallback={
+            <span className={styles.coverInitial} aria-hidden>
+              {initialOf(title)}
+            </span>
+          }
+          // İlk 4 kart LCP adayı — bkz. aşağıdaki 2026-08-11 notu, aynı
+          // gerekçe `CoverArt`'ın priority prop'una taşındı.
+          priority={rank <= 4}
+        />
+      ) : imageUrl ? (
         // Katalog görselleri harici host (Spotify/Storage) — next/image yerine
         // düz img: bu görseller değişken host'lu ve zaten optimize (kapak boyutu).
         //

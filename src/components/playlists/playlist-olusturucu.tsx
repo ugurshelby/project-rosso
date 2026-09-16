@@ -7,6 +7,8 @@ import { Toggle } from '@/components/ui/toggle'
 import { useToast } from '@/components/ui/toast'
 import { SecimPaneli } from './secim-paneli'
 import { ZamanPaneli } from './zaman-paneli'
+import { PlaylistActionOverlay, type PlaylistActionState } from './playlist-action-overlay'
+import { compressCoverImage } from '@/lib/playlists/client-image-compress'
 import type { CreateOption } from '@/lib/playlists/create-options'
 import styles from './playlist-olusturucu.module.css'
 
@@ -53,24 +55,28 @@ export function PlaylistOlusturucu({
   const [aciklama, setAciklama] = useState('')
   const [kapak, setKapak] = useState<string | null>(null)
   const [kapakAdi, setKapakAdi] = useState<string | null>(null)
+  const [kapakIsleniyor, setKapakIsleniyor] = useState(false)
+  const [sonuc, setSonuc] = useState<PlaylistActionState>(null)
 
   const gecerli = from <= to && sayi >= 1 && sayi <= 500 && spotifyBagli
 
-  function kapakSec(e: React.ChangeEvent<HTMLInputElement>) {
+  async function kapakSec(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    // Spotify kapak sınırı 256KB (base64 sonrası); büyük dosyayı baştan reddet.
-    if (file.size > 256 * 1024) {
-      toast('error', 'Cover image can be 256 KB at most.')
-      e.target.value = ''
-      return
-    }
-    const reader = new FileReader()
-    reader.onload = () => {
-      setKapak(typeof reader.result === 'string' ? reader.result : null)
+    setKapakIsleniyor(true)
+    try {
+      // Reddetmek yerine otomatik küçült — Spotify'ın 256 KB sınırı
+      // yükseltilemez (üçüncü taraf kısıtı), o yüzden dosyayı sınıra
+      // sığacak şekilde biz sıkıştırıyoruz (bkz. client-image-compress.ts).
+      const compressed = await compressCoverImage(file)
+      setKapak(compressed)
       setKapakAdi(file.name)
+    } catch {
+      toast('error', 'That image couldn’t be processed. Try another one.')
+    } finally {
+      setKapakIsleniyor(false)
+      e.target.value = ''
     }
-    reader.readAsDataURL(file)
   }
 
   function olustur() {
@@ -94,21 +100,25 @@ export function PlaylistOlusturucu({
       })
       const data = await res.json().catch(() => null)
 
-      if (!res.ok) {
+      const outcome = data?.result?.outcomes?.[0]
+      const basarili = res.ok && outcome && outcome.status !== 'failed'
+
+      if (!basarili) {
+        setSonuc('error')
         toast('error', data?.error ?? 'Playlist couldn’t be created.')
+        setTimeout(() => setSonuc(null), 1600)
         return
       }
-      const okCount =
-        (data?.result?.outcomes ?? []).filter(
-          (o: { status: string }) => o.status !== 'failed',
-        ).length
-      if (okCount === 0) {
-        toast('error', 'Playlist couldn’t be created on any platform.')
-        return
-      }
-      toast('success', `“${data.result.name}” was created.`)
-      router.push('/playlists')
-      router.refresh()
+
+      setSonuc('success')
+      // Kısa bir onay anından sonra doğrudan yeni playlist'in detay sayfasına
+      // git (Efendim: "playlists sayfasından direkt o playlistin detay
+      // sayfasına yönlendirmeli bizi ki görelim"). DB senkronu başarısız
+      // olduysa (nadiren) playlist listesine düş — hâlâ makul bir sonuç.
+      setTimeout(() => {
+        router.push(outcome.playlistDbId ? `/playlists/${outcome.playlistDbId}` : '/playlists')
+        router.refresh()
+      }, 900)
     })
   }
 
@@ -220,15 +230,21 @@ export function PlaylistOlusturucu({
               </span>
             )}
             <span className={styles.coverText}>
-              {kapakAdi ?? 'Choose an image (256 KB max)'}
+              {kapakIsleniyor
+                ? 'Processing…'
+                : (kapakAdi ?? 'Choose an image — resized automatically')}
             </span>
             <input
               type="file"
               accept="image/jpeg,image/png"
               onChange={kapakSec}
+              disabled={kapakIsleniyor}
               className={styles.coverInput}
             />
           </label>
+          <p className={styles.coverHint}>
+            No cover? We’ll build one from your top 4 tracks, like Spotify does.
+          </p>
         </div>
       </section>
 
@@ -243,7 +259,7 @@ export function PlaylistOlusturucu({
           type="button"
           className={styles.submit}
           onClick={olustur}
-          disabled={!gecerli || pending}
+          disabled={!gecerli || pending || kapakIsleniyor}
         >
           {pending ? (
             <><Loader2 size={16} className={styles.spin} aria-hidden /> Creating…</>
@@ -252,6 +268,12 @@ export function PlaylistOlusturucu({
           )}
         </button>
       </div>
+
+      <PlaylistActionOverlay
+        state={sonuc}
+        successLabel="Playlist created"
+        errorLabel="Couldn’t create playlist"
+      />
     </div>
   )
 }

@@ -1,10 +1,19 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { X, RotateCcw } from 'lucide-react'
 import { TrackTable } from '@/components/playlists/track-table'
 import { moodGizlenenleriKaydet } from '@/app/(dashboard)/playlists/mood/[key]/actions'
+import { SPRING_UI } from '@/lib/motion/apple-spring'
 import styles from './mood.module.css'
+
+/** Ardışık "çıkar" tıklamalarını TEK ağ isteğinde birleştirir — Efendim
+ * (2026-09-16): "hızı arttırılmalı, kullanıcı çıkar butonuna bastığı anda
+ * çıkmalı animasyon ile". UI her tıklamada ANINDA güncellenir (iyimser);
+ * yalnız SUNUCUYA yazma 400ms ertelenir, art arda 5 tıklama 5 değil 1 istek
+ * üretir ve hiçbir tıklama bir öncekinin ağ turunu beklemez. */
+const KAYIT_GECIKMESI_MS = 400
 
 /** `TrackTable`'ın beklediği satır şekli — mood tarafında üretiliyor. */
 type TrackRow = Parameters<typeof TrackTable>[0]['rows'][number]
@@ -37,23 +46,31 @@ interface MoodWorkspaceProps {
 export function MoodWorkspace({ moodKey, rows, initialHidden }: MoodWorkspaceProps) {
   const [hidden, setHidden] = useState<string[]>(initialHidden)
   const [hata, setHata] = useState<string | null>(null)
-  const [bekliyor, startTransition] = useTransition()
+  // Sunucunun DOĞRULADIĞI son durum — geri alma buna döner (bir batch'in
+  // ORTASINDAKİ iyimser bir ara duruma değil, bkz. debounce yorumu yukarıda).
+  const dogrulanmisRef = useRef<string[]>(initialHidden)
+  const zamanlayiciRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const gizliSet = new Set(hidden)
   const gorunenler = rows.filter((r) => !gizliSet.has(r.tracks?.id ?? ''))
   const cikarilanSayisi = rows.length - gorunenler.length
 
   function kaydet(yeniGizli: string[]) {
-    const oncekiler = hidden
-    setHidden(yeniGizli) // iyimser
+    setHidden(yeniGizli) // iyimser — HER TIKLAMADA anında, hiçbir ağ beklemesi yok
     setHata(null)
-    startTransition(async () => {
-      const sonuc = await moodGizlenenleriKaydet(moodKey, yeniGizli)
-      if (!sonuc.ok) {
-        setHidden(oncekiler) // geri al — yalan söyleme
-        setHata(sonuc.hata)
-      }
-    })
+
+    if (zamanlayiciRef.current) clearTimeout(zamanlayiciRef.current)
+    zamanlayiciRef.current = setTimeout(() => {
+      void (async () => {
+        const sonuc = await moodGizlenenleriKaydet(moodKey, yeniGizli)
+        if (sonuc.ok) {
+          dogrulanmisRef.current = yeniGizli
+        } else {
+          setHidden(dogrulanmisRef.current) // geri al — yalan söyleme
+          setHata(sonuc.hata)
+        }
+      })()
+    }, KAYIT_GECIKMESI_MS)
   }
 
   /**
@@ -89,7 +106,6 @@ export function MoodWorkspace({ moodKey, rows, initialHidden }: MoodWorkspacePro
             type="button"
             className={styles.workspaceUndo}
             onClick={hepsiniGeriAl}
-            disabled={bekliyor}
           >
             <RotateCcw size={14} aria-hidden />
             Hepsini geri al
@@ -109,26 +125,38 @@ export function MoodWorkspace({ moodKey, rows, initialHidden }: MoodWorkspacePro
         </p>
       ) : (
         <div className={styles.workspaceList}>
-          <TrackTable rows={gorunenler} />
+          <TrackTable rows={gorunenler} animated />
 
           {/* Çıkarma düğmeleri ayrı katmanda: `TrackTable` paylaşılan bir
               bileşen (playlist detay da kullanıyor) — ona mood'a özel bir
-              prop eklemek onu kirletirdi. Satır hizası CSS ile kuruluyor. */}
+              prop eklemek onu kirletirdi. Satır hizası CSS ile kuruluyor.
+              `TrackTable animated` ile AYNI exit animasyonu burada da
+              tekrarlanır — aksi halde satırlar yavaşça küçülürken düğme
+              sütunu anında zıplardı (Efendim: "deneyim arttırılmalı"). */}
           <ul className={styles.workspaceActions} aria-label="Remove tracks">
-            {gorunenler.map((r) => (
-              <li key={r.tracks?.id ?? r.position}>
-                <button
-                  type="button"
-                  className={styles.removeBtn}
-                  onClick={() => cikar(r.tracks?.id ?? '', r.tracks?.spotify_id)}
-                  disabled={bekliyor || !r.tracks?.id}
-                  aria-label={`${r.tracks?.title ?? 'Track'} — listeden çıkar`}
-                  title="Remove from list"
+            <AnimatePresence initial={false}>
+              {gorunenler.map((r) => (
+                <motion.li
+                  key={r.tracks?.id ?? r.position}
+                  layout
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0, transition: { ...SPRING_UI, duration: 0.22 } }}
+                  transition={SPRING_UI}
                 >
-                  <X size={15} aria-hidden />
-                </button>
-              </li>
-            ))}
+                  <button
+                    type="button"
+                    className={styles.removeBtn}
+                    onClick={() => cikar(r.tracks?.id ?? '', r.tracks?.spotify_id)}
+                    disabled={!r.tracks?.id}
+                    aria-label={`${r.tracks?.title ?? 'Track'} — listeden çıkar`}
+                    title="Remove from list"
+                  >
+                    <X size={15} aria-hidden />
+                  </button>
+                </motion.li>
+              ))}
+            </AnimatePresence>
           </ul>
         </div>
       )}

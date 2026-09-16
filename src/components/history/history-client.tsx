@@ -236,6 +236,8 @@ export function HistoryClient({
                 totalMs={t.total_ms}
                 playCount={t.play_count}
                 href={t.track_id ? `/track/${t.track_id}` : undefined}
+                kind="track"
+                coverId={t.track_id}
               />
             ))}
           {tab === 'artists' &&
@@ -250,6 +252,8 @@ export function HistoryClient({
                 totalMs={a.total_ms}
                 playCount={a.play_count}
                 href={`/artist/${encodeURIComponent(a.artist_name)}`}
+                kind="artist"
+                coverId={a.artist_name}
               />
             ))}
           {tab === 'albums' &&

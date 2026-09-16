@@ -4,8 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import {
   createSpotifyPlaylist,
   addTracksToSpotify,
-  uploadSpotifyPlaylistCover,
 } from '@/lib/playlists/spotify-target'
+import { applyPlaylistCover } from '@/lib/playlists/cover'
 
 /**
  * Manuel playlist üretimi (FAZ PLAYLIST).
@@ -45,6 +45,8 @@ export interface PlatformOutcome {
   platform: MigrationPlatform
   status: 'completed' | 'partial' | 'failed'
   playlistId: string | null
+  /** Rosso'nun kendi UUID'si (`playlists.id`) — detay sayfasına yönlendirmek için. */
+  playlistDbId: string | null
   trackCount: number
   error?: string
 }
@@ -143,10 +145,10 @@ export async function generateManualPlaylist(
   // 2. Her platform için bağımsız üret (izole hata yönetimi)
   const outcomes: PlatformOutcome[] = []
   for (const platform of params.platforms) {
-    const platformIds = await resolvePlatformIds(supabase, trackUuids)
+    const pairs = await resolveTrackPairs(supabase, trackUuids)
     try {
-      if (platformIds.length === 0) {
-        outcomes.push({ platform, status: 'failed', playlistId: null, trackCount: 0, error: 'no_matched_tracks' })
+      if (pairs.length === 0) {
+        outcomes.push({ platform, status: 'failed', playlistId: null, playlistDbId: null, trackCount: 0, error: 'no_matched_tracks' })
         continue
       }
       const playlistId = await createSpotifyPlaylist(
@@ -154,22 +156,37 @@ export async function generateManualPlaylist(
         name,
         params.description?.trim() || undefined,
       )
-      // trackCount GERÇEKTEN eklenen sayıdır — platformIds.length yalnızca eşleşme
+      // trackCount GERÇEKTEN eklenen sayıdır — pairs.length yalnızca eşleşme
       // sayısıydı, ekleme başarısız olsa bile "completed" yazan bug'la aynı sınıf
       // (addTracksToSpotify addedCount ile bunu kapatır, 2026-07-13).
-      const addResult = await addTracksToSpotify(userId, playlistId, platformIds)
+      const addResult = await addTracksToSpotify(userId, playlistId, pairs.map((p) => p.spotifyId))
+      const addedPairs = pairs.slice(0, addResult.addedCount)
 
       /* Kapak EN SONA bırakılır ve hatası YUTULUR: liste kurulmuşken "kapak
          olmadı" diye tüm işlemi başarısız saymak kullanıcının emeğini çöpe
-         atardı (bkz. uploadSpotifyPlaylistCover'ın notu). */
-      if (params.coverImage) {
-        await uploadSpotifyPlaylistCover(userId, playlistId, params.coverImage)
-      }
+         atardı. Kullanıcı kapak vermediyse ilk 4 track'in görselinden kolaj. */
+      const cover = await applyPlaylistCover(
+        userId,
+        playlistId,
+        params.coverImage,
+        params.coverImage ? [] : await getImageUrlsForCollage(supabase, addedPairs.map((p) => p.trackUuid)),
+      )
+
+      const playlistDbId = await syncCreatedPlaylistToDb(
+        supabase,
+        userId,
+        playlistId,
+        name,
+        params.description?.trim() || null,
+        addedPairs.map((p) => p.trackUuid),
+        cover.coverUrl,
+      )
 
       outcomes.push({
         platform,
         status: addResult.addedCount === trackUuids.length ? 'completed' : addResult.addedCount > 0 ? 'partial' : 'failed',
         playlistId,
+        playlistDbId,
         trackCount: addResult.addedCount,
       })
     } catch (err) {
@@ -177,6 +194,7 @@ export async function generateManualPlaylist(
         platform,
         status: 'failed',
         playlistId: null,
+        playlistDbId: null,
         trackCount: 0,
         error: err instanceof Error ? err.message : 'unknown',
       })
@@ -199,6 +217,12 @@ export async function createPlaylistFromTracks(
   name: string,
   platforms: MigrationPlatform[],
   description?: string,
+  /**
+   * `true` → otomatik kolaj kapağı UYGULANMAZ. Mood gibi zaten kendi markalı
+   * kapağı olan çağıranlar için (bkz. `mood-cover-upload.ts`) — aksi halde
+   * kolaj yüklenip hemen ardından mood kapağıyla ezilirdi, boşa iş.
+   */
+  skipAutoCover = false,
 ): Promise<ManualPlaylistResult> {
   const supabase = await createClient()
   if (trackUuids.length === 0) {
@@ -207,23 +231,45 @@ export async function createPlaylistFromTracks(
 
   const outcomes: PlatformOutcome[] = []
   for (const platform of platforms) {
-    const platformIds = await resolvePlatformIds(supabase, trackUuids)
+    const pairs = await resolveTrackPairs(supabase, trackUuids)
     try {
-      if (platformIds.length === 0) {
-        outcomes.push({ platform, status: 'failed', playlistId: null, trackCount: 0, error: 'no_matched_tracks' })
+      if (pairs.length === 0) {
+        outcomes.push({ platform, status: 'failed', playlistId: null, playlistDbId: null, trackCount: 0, error: 'no_matched_tracks' })
         continue
       }
       const playlistId = await createSpotifyPlaylist(userId, name, description)
-      const addResult = await addTracksToSpotify(userId, playlistId, platformIds)
+      const addResult = await addTracksToSpotify(userId, playlistId, pairs.map((p) => p.spotifyId))
+      const addedPairs = pairs.slice(0, addResult.addedCount)
+
+      const cover = skipAutoCover
+        ? { coverUrl: null, spotifyUploaded: false }
+        : await applyPlaylistCover(
+            userId,
+            playlistId,
+            undefined,
+            await getImageUrlsForCollage(supabase, addedPairs.map((p) => p.trackUuid)),
+          )
+
+      const playlistDbId = await syncCreatedPlaylistToDb(
+        supabase,
+        userId,
+        playlistId,
+        name,
+        description?.trim() || null,
+        addedPairs.map((p) => p.trackUuid),
+        cover.coverUrl,
+      )
+
       outcomes.push({
         platform,
         status: addResult.addedCount === trackUuids.length ? 'completed' : addResult.addedCount > 0 ? 'partial' : 'failed',
         playlistId,
+        playlistDbId,
         trackCount: addResult.addedCount,
       })
     } catch (err) {
       outcomes.push({
-        platform, status: 'failed', playlistId: null, trackCount: 0,
+        platform, status: 'failed', playlistId: null, playlistDbId: null, trackCount: 0,
         error: err instanceof Error ? err.message : 'unknown',
       })
     }
@@ -233,19 +279,104 @@ export async function createPlaylistFromTracks(
   return { ok, name, totalTracks: trackUuids.length, outcomes }
 }
 
+interface TrackPair {
+  trackUuid: string
+  spotifyId: string
+}
+
 /** track uuid → platform-specific ID (tracks tablosu). Sıra korunur. */
-async function resolvePlatformIds(
+async function resolveTrackPairs(
   supabase: Awaited<ReturnType<typeof createClient>>,
   trackUuids: string[],
-): Promise<string[]> {
-  const idCol = 'spotify_id'
-  const { data } = await supabase.from('tracks').select(`id, ${idCol}`).in('id', trackUuids)
+): Promise<TrackPair[]> {
+  const { data } = await supabase.from('tracks').select('id, spotify_id').in('id', trackUuids)
   if (!data) return []
   const map = new Map<string, string>()
-  for (const row of data as Array<Record<string, string | null>>) {
-    const pid = row[idCol]
-    if (pid) map.set(row.id as string, pid)
+  for (const row of data as Array<{ id: string; spotify_id: string | null }>) {
+    if (row.spotify_id) map.set(row.id, row.spotify_id)
   }
   // Orijinal sırayı koru (çoktan aza)
-  return trackUuids.map((u) => map.get(u)).filter((x): x is string => Boolean(x))
+  return trackUuids
+    .map((u) => {
+      const spotifyId = map.get(u)
+      return spotifyId ? { trackUuid: u, spotifyId } : null
+    })
+    .filter((x): x is TrackPair => x !== null)
+}
+
+/** Kolaj için ilk N eklenmiş track'in kendi kapak görseli (DB-cache'li). */
+async function getImageUrlsForCollage(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  addedTrackUuids: string[],
+  limit = 4,
+): Promise<string[]> {
+  if (addedTrackUuids.length === 0) return []
+  const { data } = await supabase
+    .from('tracks')
+    .select('id, image_url')
+    .in('id', addedTrackUuids.slice(0, limit))
+  if (!data) return []
+  const map = new Map((data as Array<{ id: string; image_url: string | null }>).map((r) => [r.id, r.image_url]))
+  return addedTrackUuids
+    .slice(0, limit)
+    .map((id) => map.get(id))
+    .filter((u): u is string => Boolean(u))
+}
+
+/**
+ * Az önce Spotify'da oluşturulan playlist'i Rosso DB'sine hemen yazar —
+ * bir sonraki `playlist_refresh` cron'unu (saatlerce sonra) beklemeden
+ * kullanıcı kendi listesinin detay sayfasına anında yönlendirilebilsin diye
+ * (Efendim, 2026-09-16: "playlists sayfasından direkt o playlistin detay
+ * sayfasına yönlendirmeli bizi ki görelim"). Aynı `onConflict` deseni
+ * `playlist-refresh.ts` ile birebir — bir sonraki senkron turu bu satırın
+ * üstüne sorunsuz yazar.
+ */
+async function syncCreatedPlaylistToDb(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  spotifyPlaylistId: string,
+  name: string,
+  description: string | null,
+  addedTrackUuids: string[],
+  coverUrl: string | null,
+): Promise<string | null> {
+  try {
+    const { data: upserted, error } = await supabase
+      .from('playlists')
+      .upsert(
+        {
+          user_id: userId,
+          platform: 'spotify',
+          platform_id: spotifyPlaylistId,
+          name,
+          description,
+          track_count: addedTrackUuids.length,
+          cover_url: coverUrl,
+          synced_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,platform,platform_id' },
+      )
+      .select('id')
+      .single()
+    if (error || !upserted) return null
+
+    await supabase.from('playlist_tracks').delete().eq('playlist_id', upserted.id)
+    if (addedTrackUuids.length > 0) {
+      await supabase.from('playlist_tracks').insert(
+        addedTrackUuids.map((trackId, position) => ({
+          playlist_id: upserted.id,
+          track_id: trackId,
+          position,
+          added_at: new Date().toISOString(),
+        })),
+      )
+    }
+    return upserted.id as string
+  } catch {
+    // DB senkronu başarısız olsa da Spotify'daki liste geçerli — kullanıcı
+    // yalnızca "detaya git" anındalığını kaybeder, playlist_refresh cron'u
+    // bir sonraki turda zaten yakalar.
+    return null
+  }
 }

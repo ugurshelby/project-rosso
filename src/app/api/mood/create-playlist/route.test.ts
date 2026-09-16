@@ -40,8 +40,11 @@ function makeRequest(body: unknown): NextRequest {
 }
 
 function mockAuth(user: { id: string } | null): void {
+  const eq = vi.fn().mockResolvedValue({ error: null })
+  const update = vi.fn(() => ({ eq }))
   const client = {
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user } }) },
+    from: vi.fn(() => ({ update })),
   }
   vi.mocked(createClient).mockResolvedValue(
     client as unknown as Awaited<ReturnType<typeof createClient>>,
@@ -114,17 +117,20 @@ describe('POST /api/mood/create-playlist', () => {
     vi.mocked(getMoodWorkspace).mockResolvedValue({ hiddenTrackIds: ['t2'] } as never)
     vi.mocked(createPlaylistFromTracks).mockResolvedValue({
       ok: true, name: 'Gecenin Üçü', totalTracks: 2,
-      outcomes: [{ platform: 'spotify', status: 'completed', playlistId: 'pl-1', trackCount: 2 }],
+      outcomes: [{ platform: 'spotify', status: 'completed', playlistId: 'pl-1', playlistDbId: 'db-1', trackCount: 2 }],
     })
+    vi.mocked(uploadMoodCoverToSpotify).mockResolvedValue({ ok: true })
 
     const res = await POST(makeRequest({ moodKey: MOOD_KEY }))
     expect(res.status).toBe(200)
 
     const calledWith = vi.mocked(createPlaylistFromTracks).mock.calls[0]
     expect(calledWith[1]).toEqual(['t1', 't3']) // t2 hariç
+    // skipAutoCover=true — mood kendi kapağını kullanır, genel kolaj boşa gitmesin.
+    expect(calledWith[5]).toBe(true)
   })
 
-  it('uploads mood cover after successful Spotify creation (secondary, non-blocking)', async () => {
+  it('uploads mood cover after successful Spotify creation and mirrors it to our own playlist row', async () => {
     mockAuth({ id: 'u1' })
     mockRateLimit(true)
     vi.mocked(moodByKey).mockReturnValue(MOOD_DEF)
@@ -132,7 +138,7 @@ describe('POST /api/mood/create-playlist', () => {
     vi.mocked(getMoodWorkspace).mockResolvedValue({ hiddenTrackIds: [] } as never)
     vi.mocked(createPlaylistFromTracks).mockResolvedValue({
       ok: true, name: 'Gecenin Üçü', totalTracks: 1,
-      outcomes: [{ platform: 'spotify', status: 'completed', playlistId: 'pl-1', trackCount: 1 }],
+      outcomes: [{ platform: 'spotify', status: 'completed', playlistId: 'pl-1', playlistDbId: 'db-1', trackCount: 1 }],
     })
     vi.mocked(uploadMoodCoverToSpotify).mockResolvedValue({ ok: true })
 
@@ -149,7 +155,7 @@ describe('POST /api/mood/create-playlist', () => {
     vi.mocked(getMoodWorkspace).mockResolvedValue({ hiddenTrackIds: [] } as never)
     vi.mocked(createPlaylistFromTracks).mockResolvedValue({
       ok: false, name: 'Gecenin Üçü', totalTracks: 1,
-      outcomes: [{ platform: 'spotify', status: 'failed', playlistId: null, trackCount: 0, error: 'no_matched_tracks' }],
+      outcomes: [{ platform: 'spotify', status: 'failed', playlistId: null, playlistDbId: null, trackCount: 0, error: 'no_matched_tracks' }],
     })
 
     const res = await POST(makeRequest({ moodKey: MOOD_KEY }))

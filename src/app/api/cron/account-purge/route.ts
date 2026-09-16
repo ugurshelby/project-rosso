@@ -1,0 +1,45 @@
+import { NextResponse, type NextRequest } from 'next/server'
+import { runAccountPurge } from '@/lib/services/account-purge'
+
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
+
+/**
+ * Supabase pg_cron Tetikli Otomatik Hesap Silme Endpoint'i.
+ *
+ * 01-yillik-kontrolsuz-calisma-plani.md devamı (2026-09-16) — eskiden
+ * GitHub Actions/Python'da yaşayan account_purge, TS'e taşındı (dış API'ye
+ * hiç istek atmadığı için port riski düşüktü). Triggered by rosso-account-purge-cron.
+ *
+ * ⚠ GERİ ALINAMAZ (auth.users CASCADE). Migration 0298'de bu cron job
+ * `active = false` eklendi — Efendim'in açık onayı olmadan otomatik
+ * çalışmaz.
+ *
+ * Security: Diğer /api/cron/* route'larıyla aynı — Bearer CRON_SECRET.
+ */
+export async function POST(req: NextRequest) {
+  const authHeader = req.headers.get('authorization')
+  const expectedSecret = process.env.CRON_SECRET || process.env.WORKER_SHARED_SECRET
+
+  if (!expectedSecret) {
+    console.error('[cron/account-purge] Server misconfiguration: CRON_SECRET missing.')
+    return NextResponse.json({ error: 'Server misconfiguration: CRON_SECRET missing' }, { status: 500 })
+  }
+
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null
+  if (!token || token !== expectedSecret) {
+    return NextResponse.json({ error: 'Unauthorized: Invalid cron secret' }, { status: 401 })
+  }
+
+  const startTime = Date.now()
+  try {
+    const result = await runAccountPurge(25)
+    return NextResponse.json({ ok: true, ...result, durationMs: Date.now() - startTime })
+  } catch (err) {
+    console.error('[cron/account-purge] Unexpected error:', err)
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : String(err) },
+      { status: 500 },
+    )
+  }
+}

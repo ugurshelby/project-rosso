@@ -6,11 +6,13 @@ export const dynamic = 'force-dynamic'
 /**
  * Supabase pg_cron Tetikli Worker Bakım Endpoint'i.
  *
- * 01-yillik-kontrolsuz-calisma-plani.md ADIM 2 — Railway (7/24 worker)
- * sonlandırılınca `account_purge`/`mood_pkg`/`playlist_refresh`/katalog bakım
- * işlerinin hiçbir tetikleyicisi kalmamıştı. Bu route pg_cron'dan (`pg_net`
- * üzerinden, `/api/cron/sync-spotify` ile aynı desen) çağrılır ve GitHub
- * `repository_dispatch` ile `ugurshelby/rosso-worker`'ı uyandırır.
+ * 01-yillik-kontrolsuz-calisma-plani.md devamı (2026-09-16) —
+ * `account_purge`/`mood_pkg`/`playlist_refresh` TypeScript'e taşındıktan
+ * sonra bu route yalnızca `catalog_maintenance` (ISRC/kapak/sanatçı görsel
+ * bakımı — Deezer/Last.fm/MusicBrainz, olgun Python kodu) için kaldı. Bu
+ * route pg_cron'dan (`pg_net` üzerinden, `/api/cron/sync-spotify` ile aynı
+ * desen) çağrılır ve GitHub `repository_dispatch` ile
+ * `ugurshelby/rosso-worker`'ı uyandırır.
  *
  * NEDEN GitHub Actions'ın kendi `schedule:` tetikleyicisi DEĞİL: GitHub, 60
  * gün boyunca repoda hiç commit/push olmazsa zamanlanmış workflow'ları
@@ -19,7 +21,7 @@ export const dynamic = 'force-dynamic'
  *
  * Security: Diğer /api/cron/* route'larıyla aynı — Bearer CRON_SECRET.
  */
-const VALID_TASKS = ['account_purge', 'mood_pkg', 'playlist_refresh', 'catalog_maintenance'] as const
+const VALID_TASKS = ['catalog_maintenance'] as const
 type MaintenanceTask = (typeof VALID_TASKS)[number]
 
 export async function POST(req: NextRequest) {

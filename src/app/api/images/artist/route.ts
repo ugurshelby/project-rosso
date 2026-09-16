@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { cacheArtistImageInBackground } from '@/lib/images/catalog-cache'
 import { ZAMAN_ASIMI_VERI } from '@/lib/fetch/zaman-asimi'
+import { normalizeArtistName } from '@/lib/catalog/normalize-artist-name'
 
 // Basit in-memory çözümleme önbelleği (cold startlar arası silinir)
 const _artistImageCache = new Map<string, { url: string; timestamp: number }>()
@@ -47,7 +48,7 @@ export async function GET(req: Request) {
   }
 
   const supabase = await createClient()
-  const nameNormalized = name.toLocaleLowerCase('tr')
+  const nameNormalized = normalizeArtistName(name)
 
   const cached = _artistImageCache.get(nameNormalized)
   if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
@@ -121,7 +122,7 @@ export async function GET(req: Request) {
   // yazılıp sessizce yanlış kalmaktansa, görselsiz kalmak doğrudur —
   // bir sonraki tur başka bir track'le doğru eşleşmeyi deneyebilir.
   const matched = artists.find(
-    (a) => a.name.toLocaleLowerCase('tr') === nameNormalized,
+    (a) => normalizeArtistName(a.name) === nameNormalized,
   )
   if (!matched?.id) {
     return NextResponse.json(

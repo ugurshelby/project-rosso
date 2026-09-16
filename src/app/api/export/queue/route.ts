@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { checkRateLimit, PAHALI_URETIM_LIMIT, rateLimitRetryAfterSeconds } from '@/lib/security/rate-limit'
 import { isUuid } from '@/lib/security/route-params'
-import { systemLog } from '@/lib/logging/system-logger'
+import { dispatchWorkerEvent } from '@/lib/worker/dispatch'
 
 export const dynamic = 'force-dynamic'
 
@@ -68,51 +68,7 @@ export async function POST(request: NextRequest) {
   // tetiklenir. Bu çağrı ZIP yükleme akışını ASLA bloke etmemeli: hata
   // sessizce loglanır, job kaydı ve status='queued' korunur (bir sonraki
   // manuel/otomatik tetiklemede iş yine işlenir).
-  void wakeWorker(job.id)
+  void dispatchWorkerEvent('process_new_export', { job_id: job.id }, 'export_queue_wake_worker')
 
   return NextResponse.json({ jobId: job.id }, { status: 202 })
-}
-
-/** GitHub repository_dispatch ile `ugurshelby/rosso-worker` workflow'unu tetikler. */
-async function wakeWorker(jobId: string): Promise<void> {
-  const pat = process.env.WORKER_GITHUB_PAT
-  if (!pat) {
-    void systemLog({
-      operation: 'export_queue_wake_worker',
-      severity: 'warn',
-      errorCode: 'WORKER_GITHUB_PAT_MISSING',
-      errorMessage: 'On-demand worker tetiklenemedi — WORKER_GITHUB_PAT tanımsız.',
-      relatedId: jobId,
-    })
-    return
-  }
-  try {
-    const res = await fetch('https://api.github.com/repos/ugurshelby/rosso-worker/dispatches', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${pat}`,
-        Accept: 'application/vnd.github+json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ event_type: 'process_new_export', client_payload: { job_id: jobId } }),
-      signal: AbortSignal.timeout(8000),
-    })
-    if (!res.ok) {
-      void systemLog({
-        operation: 'export_queue_wake_worker',
-        severity: 'warn',
-        errorCode: `github_dispatch_${res.status}`,
-        errorMessage: `repository_dispatch başarısız: HTTP ${res.status}`,
-        relatedId: jobId,
-      })
-    }
-  } catch (err) {
-    void systemLog({
-      operation: 'export_queue_wake_worker',
-      severity: 'warn',
-      errorCode: 'github_dispatch_network',
-      errorMessage: err instanceof Error ? err.message : String(err),
-      relatedId: jobId,
-    })
-  }
 }

@@ -78,6 +78,13 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
   const displayName = profile.displayName ?? profile.username
   const [followModalTab, setFollowModalTab] = useState<'followers' | 'following' | null>(null)
   const [activeTab, setActiveTab] = useState<ProfileTab>('ozet')
+  // Own/Public ayrımı (görev talimatı §9 responsive): "Stats" grubu (derin
+  // analitik — Listening popularity, Streak & genre spectrum, Discovery
+  // score, L3) artık yalnız isSelf'te render ediliyor. Public'te o sekmeyi
+  // hâlâ göstermek boş bir sekmeye götürürdü — mobil tab şeridinden çıkar.
+  const visibleTabs = profile.isSelf
+    ? PROFILE_TABS
+    : PROFILE_TABS.filter((t) => t.key !== 'istatistik')
   const reducedMotion = useReducedMotion()
 
   /** FAZ PROFİL-REDESIGN §1 "Sticky Compact Header": mobilde hero (galeri +
@@ -233,7 +240,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
       {/* ── Mobil Tab Composition (<720px) — FAZ PROFİL-REDESIGN §1.
           ≥720px'te CSS bu şeridi gizler, tüm gruplar Bento akışında görünür. */}
       <div className={styles.tabStrip} role="tablist" aria-label="Profile section">
-        {PROFILE_TABS.map((t) => (
+        {visibleTabs.map((t) => (
           <button
             key={t.key}
             type="button"
@@ -307,7 +314,9 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           <TopTracksCard tracks={profile.topTracks} canHide={profile.isSelf} />
         </div>
 
-        {/* ═══ 3. SIRA: Pinned Playlist (Özet + Müzik / Desktop Row 3) ═══ */}
+        {/* ═══ 3. SIRA: Pinned Playlist (Özet + Müzik / Desktop Row 3) ═══
+            Own + Public ortak — kullanıcının kendi seçtiği içerik (post
+            karşılığı), "derin analytics" değil. */}
         {profile.rich?.featuredPlaylist && (
           <section
             className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}
@@ -318,75 +327,88 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           </section>
         )}
 
-        {/* ═══ 4. SIRA: Listening Popularity (Stats / Desktop Row 4) ═══ */}
-        {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
-          <section
-            className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}
-            data-group="stats"
-          >
-            <h2 className={styles.cardTitle}>Listening popularity</h2>
-            <ListeningIntensityCard
-              buckets={profile.rich.hourlyBuckets}
-              peakHour={profile.rich.peakHour?.hour ?? null}
+        {/* ═══ 4. SIRA: Highlights (Müzik Kimliği / Own + Public) ═══
+            Görev talimatı §2/§5: Public "post feed" karşılığı Last Played +
+            Highlights + Top 5 Artists + Top 5 Tracks'ten oluşur. Highlights
+            eskiden yalnız Streak & Genre Spectrum ile eşlenip "stats"
+            grubuna hapsolmuştu — public'te hiç görünmüyordu. Artık bağımsız,
+            her iki modda da müzik kimliğinin parçası. */}
+        {profile.rich && (
+          <section className={`${styles.card} ${styles.cardNarrow}`} data-group="music">
+            <h2 className={styles.cardTitle}>
+              <Sparkles size={15} strokeWidth={1.5} /> Highlights
+            </h2>
+            <TopArtistCard
+              topArtist={profile.rich.favorites.topArtist}
+              topSong={profile.rich.favorites.topSong}
             />
           </section>
         )}
 
-        {/* ═══ 5. SIRA: Streak & Genre Spectrum + Highlights (Stats / Desktop Row 5) ═══ */}
-        {profile.rich && (
-          <div className={styles.rowEquip} data-group="stats">
-            <section className={`${styles.card} ${styles.cardWide}`}>
+        {/* ═══ 5–8. SIRA: Derin Analitik (SADECE Own Profile) ═══
+            Görev talimatı §4/§12: "Own Profile = complete musical identity"
+            — Listening popularity, Streak & genre spectrum, Discovery score
+            ve L3 Derinlikli Veri Katmanı burada. Public Profile bunları
+            GÖSTERMEZ ("gereksiz private/deep analytics YOK", §12) — sosyal
+            keşif deneyimi, kişisel dashboard değil. */}
+        {profile.isSelf && (
+          <>
+            {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
+              <section
+                className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}
+                data-group="stats"
+              >
+                <h2 className={styles.cardTitle}>Listening popularity</h2>
+                <ListeningIntensityCard
+                  buckets={profile.rich.hourlyBuckets}
+                  peakHour={profile.rich.peakHour?.hour ?? null}
+                />
+              </section>
+            )}
+
+            {profile.rich && (
+              <section className={`${styles.card} ${styles.cardWide}`} data-group="stats">
+                <h2 className={styles.cardTitle}>
+                  <Flame size={15} strokeWidth={1.5} /> Streak & genre spectrum
+                </h2>
+                <StreakGenreCard
+                  streak={profile.rich.streak}
+                  genreSpectrum={profile.rich.genreSpectrum}
+                />
+              </section>
+            )}
+
+            {profile.rich && (
+              <section
+                className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}
+                data-group="stats"
+              >
+                <h2 className={styles.cardTitle}>Discovery score</h2>
+                <DiscoveryScoreCard
+                  score={profile.rich.discoveryScore}
+                  genreCount={profile.rich.genreSpectrum.length}
+                  vaultTracks={profile.rich.stats.vaultTracks}
+                />
+              </section>
+            )}
+
+            <section
+              className={`${styles.card} ${styles.cardHero}`}
+              data-group="stats"
+              style={{ marginTop: 8 }}
+            >
               <h2 className={styles.cardTitle}>
-                <Flame size={15} strokeWidth={1.5} /> Streak & genre spectrum
+                <Sparkles size={15} strokeWidth={1.5} />
+                Derinlikli Veri Katmanı
               </h2>
-              <StreakGenreCard
-                streak={profile.rich.streak}
-                genreSpectrum={profile.rich.genreSpectrum}
+              <L3FeatureCardsGrid
+                isUnlocked={profile.hasL3}
+                carSessionsCount={profile.carSessionsCount}
+                likedSongsCount={profile.likedSongsCount}
               />
             </section>
-            <section className={`${styles.card} ${styles.cardNarrow}`}>
-              <h2 className={styles.cardTitle}>
-                <Sparkles size={15} strokeWidth={1.5} /> Highlights
-              </h2>
-              <TopArtistCard
-                topArtist={profile.rich.favorites.topArtist}
-                topSong={profile.rich.favorites.topSong}
-              />
-            </section>
-          </div>
+          </>
         )}
-
-        {/* ═══ 6. SIRA: Discovery Score (Stats / Desktop Row 6) ═══ */}
-        {profile.rich && (
-          <section
-            className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}
-            data-group="stats"
-          >
-            <h2 className={styles.cardTitle}>Discovery score</h2>
-            <DiscoveryScoreCard
-              score={profile.rich.discoveryScore}
-              genreCount={profile.rich.genreSpectrum.length}
-              vaultTracks={profile.rich.stats.vaultTracks}
-            />
-          </section>
-        )}
-
-        {/* ═══ 7. SIRA: L3 Feature Bento Grid (Stats / Desktop Row 7) ═══ */}
-        <section
-          className={`${styles.card} ${styles.cardHero}`}
-          data-group="stats"
-          style={{ marginTop: 8 }}
-        >
-          <h2 className={styles.cardTitle}>
-            <Sparkles size={15} strokeWidth={1.5} />
-            Derinlikli Veri Katmanı
-          </h2>
-          <L3FeatureCardsGrid
-            isUnlocked={profile.hasL3}
-            carSessionsCount={profile.carSessionsCount}
-            likedSongsCount={profile.likedSongsCount}
-          />
-        </section>
       </div>
 
       <FollowListModal

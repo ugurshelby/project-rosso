@@ -1,3 +1,5 @@
+'use client'
+
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'motion/react'
 import { TrackThumb } from './track-thumb'

@@ -122,7 +122,6 @@ export function ManifestoCard({
     <div className={styles.frame}>
       <div className={styles.atmosphere} aria-hidden />
       <div className={styles.beam} aria-hidden />
-      <div className={styles.grain} aria-hidden />
       <div className={styles.vignette} aria-hidden />
 
       <div className={styles.content}>

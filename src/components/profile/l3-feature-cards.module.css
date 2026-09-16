@@ -1,7 +1,23 @@
+/* Derinlikli Veri Katmanı — L3 Feature Bento Grid.
+   2026-09-16, Efendim'in doğrudan talimatı: bölüm düz/basit duruyordu
+   (kart + birkaç satır text). Rosso'nun mevcut kart dilini (DiscoveryScoreCard,
+   StreakGenreCard) referans alan bir hiyerarşi kuruldu — yeni bir görsel dil
+   İCAT EDİLMEDİ, yalnız aynı dil bu kartlara da uygulandı:
+     - yüzey: color-mix(var(--color-bg-elevated)) + backdrop blur (sistemin
+       standart kart zemini)
+     - kenar: rgba(255,255,255,.07), hover'da hafif kalkış (translateY -2px)
+       — sistemdeki diğer profil kartlarıyla birebir aynı geçiş eğrisi
+     - metrik değerleri mono + tabular-nums (dashboard-design.md §3.5, "sayı
+       veri gibi dizilir"), etiketler küçük uppercase mono — accent YOK
+       (§3.1 "bir viewport'ta TEK bağıran vurgu" zaten Discovery Score'da var)
+   Mobilde alt-gridler (metrik/contrast/daylist) yatay 3-4 sütun yerine TEK
+   sütuna iner — 375px genişlikte 3 sütun "Gece Otoyolu" gibi etiketleri
+   kırpardı; dikey stack hem taşmayı önler hem okunurluğu artırır. */
+
 .grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  gap: var(--space-3, 0.75rem);
   width: 100%;
 }
 
@@ -13,159 +29,190 @@
 
 .unlockedContainer {
   width: 100%;
-  border-radius: var(--radius-xl, 18px);
-  background: color-mix(in srgb, var(--elev-1, #16141f) 85%, transparent);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  border: 1px solid var(--edge-1, rgba(255, 255, 255, 0.08));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 10px 28px -8px rgba(0, 0, 0, 0.4);
+  border-radius: var(--radius-lg, 12px);
+  background: color-mix(in srgb, var(--color-bg-elevated) 80%, transparent);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   overflow: hidden;
-  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease;
+  transition:
+    transform 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 280ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .unlockedContainer:hover {
     transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      0 8px 24px rgba(0, 0, 0, 0.35);
   }
 }
 
 .unlockedContainer:active {
-  transform: scale(0.985);
+  transform: scale(0.988);
   transition-duration: 100ms;
 }
 
 .cardInner {
-  padding: 22px;
+  padding: 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  background: transparent;
-  color: #fff;
-  border-radius: inherit;
-  min-height: 220px;
+  gap: 1rem;
+  color: var(--color-text-primary, #fff);
 }
 
 .cardTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2, 0.5rem);
 }
 
 .iconBadge {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
 .iconAccent {
   color: var(--color-accent, #c084fc);
+  flex-shrink: 0;
 }
 
 .cardTitle {
-  font-family: var(--font-social, sans-serif);
-  font-size: 1.0625rem;
+  font-family: var(--font-geist-sans), var(--font-sans), sans-serif;
+  font-size: 0.9375rem;
   font-weight: 700;
-  color: #ffffff;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  color: var(--color-text-primary, #fff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .metaStatWrap {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .topRightIcon {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--color-text-tertiary);
 }
 
 .metaStat {
   font-family: var(--font-geist-mono, monospace);
-  font-size: 0.6875rem;
-  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--color-text-tertiary);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
-/* 1. Metrik Grid (Araba) */
+/* 1. Metrik Grid (Araba) — değer büyük/mono, etiket küçük/uppercase.
+   Sistemin "sayı veri gibi dizilir" ilkesi (StreakGenreCard.streakValue,
+   DiscoveryScoreCard.genreNum) burada da uygulanıyor. */
 .metricGrid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 0.625rem;
+}
+
+@media (max-width: 480px) {
+  .metricGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .metricBox {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px;
+  gap: 0.25rem;
+  padding: 0.625rem 0.75rem;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 8px;
+  border-radius: var(--radius-md, 8px);
 }
 
 .metricValue {
   font-family: var(--font-geist-mono, monospace);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #ffffff;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-text-primary, #fff);
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 .metricLabel {
   font-size: 0.6875rem;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--color-text-tertiary);
+  letter-spacing: 0.01em;
 }
 
 /* 2. Timeline Preview (Beğeni) */
 .timelinePreview {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .timelineNode {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
+  border-radius: var(--radius-md, 8px);
 }
 
 .nodeYear {
   font-family: var(--font-geist-mono, monospace);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-accent, #c084fc);
-  min-width: 44px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  min-width: 2.75rem;
 }
 
 .nodeTrack {
   font-size: 0.8125rem;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--color-text-secondary);
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* 3. Contrast Grid (Inferences) */
+/* 3. Contrast Grid (Inferences) — uzun alıntılar mobilde tam satırı
+   almalı, iki sütun 375px'te sözcükleri kırpardı. */
 .contrastGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 0.625rem;
+}
+
+@media (max-width: 560px) {
+  .contrastGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .contrastBoxSpotify,
 .contrastBoxRosso {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  gap: 0.3rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-md, 8px);
 }
 
 .contrastBoxSpotify {
@@ -174,23 +221,23 @@
 }
 
 .contrastBoxRosso {
-  background: rgba(168, 85, 247, 0.08);
-  border: 1px solid rgba(168, 85, 247, 0.22);
+  background: color-mix(in srgb, var(--color-accent, #a855f7) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent, #a855f7) 22%, transparent);
 }
 
 .contrastHeader {
   font-family: var(--font-geist-mono, monospace);
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.06em;
+  color: var(--color-text-tertiary);
 }
 
 .contrastText {
   font-size: 0.75rem;
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--color-text-secondary);
   margin: 0;
 }
 
@@ -198,38 +245,45 @@
 .daylistGrid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .daylistGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .daylistSegment {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
+  gap: 0.25rem;
+  padding: 0.5rem 0.625rem;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 8px;
+  border-radius: var(--radius-md, 8px);
 }
 
 .segmentTime {
   font-family: var(--font-geist-mono, monospace);
   font-size: 0.6875rem;
   color: var(--color-accent, #c084fc);
+  font-variant-numeric: tabular-nums;
 }
 
 .segmentTitle {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--color-text-primary, #fff);
   line-height: 1.35;
 }
 
 .cardNote {
-  font-family: var(--font-geist-sans, sans-serif);
+  font-family: var(--font-geist-sans), var(--font-sans), sans-serif;
   font-size: 0.75rem;
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--color-text-tertiary);
   margin: 0;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
 }

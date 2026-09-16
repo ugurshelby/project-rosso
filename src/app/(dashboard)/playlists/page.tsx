@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { Music, FolderOpen, Plus } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
@@ -6,8 +7,8 @@ import { createClient } from '@/lib/supabase/server'
 import { PlaylistHero } from '@/components/playlists/playlist-hero'
 import { PlaylistWorkspace } from '@/components/playlists/playlist-workspace'
 import { LikedSongsEntry } from '@/components/playlists/liked-songs-entry'
+import { LikedSongsCount } from './liked-songs-count'
 import { getPhaseState } from '@/lib/phase/read'
-import { getLikedSongsPage } from '@/lib/library/liked-songs'
 import type { Platform } from '@rosso/shared-types'
 import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
@@ -46,13 +47,6 @@ export default async function PlaylistsPage() {
       getPhaseState(user.id),
     ])
 
-  // "Beğenilen Şarkılar" girişindeki sayı. Faz 4 kilitliyse hiç sorulmaz —
-  // kilitli kullanıcıda RPC boş döner, boşuna tur atmaya gerek yok.
-  // `limit: 1` yeter: RPC toplamı her satırda taşıyor (ayrı COUNT turu yok).
-  const likedCount = phase.capabilities.canSeeLikedSongs
-    ? (await getLikedSongsPage(user.id, { limit: 1, offset: 0 })).total
-    : null
-
   const list = playlists ?? []
   const connectedPlatforms = new Set((connections ?? []).map((c) => c.platform))
   const totalTracks = list.reduce((sum, p) => sum + (p.track_count ?? 0), 0)
@@ -85,8 +79,16 @@ export default async function PlaylistsPage() {
 
       {/* Beğenilen Şarkılar — kütüphaneden BAĞIMSIZ giriş. Playlist hiç yokken
           bile gösterilir: beğeniler ZIP'ten gelir, playlist senkronuna bağlı
-          değil (Faz 4 kilitliyse sayfa kendi açıklamasını gösterir). */}
-      <LikedSongsEntry trackCount={likedCount} />
+          değil (Faz 4 kilitliyse sayfa kendi açıklamasını gösterir).
+          Sayı ayrı <Suspense> ile akar (bkz. liked-songs-count.tsx) — RPC
+          sayfanın ilk boyamasını bloklamaz. Faz 4 kilitliyse hiç sorulmaz. */}
+      {phase.capabilities.canSeeLikedSongs ? (
+        <Suspense fallback={<LikedSongsEntry trackCount={null} />}>
+          <LikedSongsCount userId={user.id} />
+        </Suspense>
+      ) : (
+        <LikedSongsEntry trackCount={null} />
+      )}
 
       {list.length === 0 ? (
         <div className={styles.emptyState}>

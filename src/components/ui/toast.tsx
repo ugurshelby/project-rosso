@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import styles from './toast.module.css'
@@ -96,8 +96,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setBanners((prev) => (id == null ? [] : prev.filter((b) => b.id !== id)))
   }, [])
 
+  // `toast`/`banner`/`dismissBanner` referansları zaten sabit (useCallback,
+  // deps []) — ama value objesi burada literal olursa her ToastProvider
+  // render'ında (her toast/banner state değişiminde) yeni referans üretilir.
+  // ToastProvider kök seviyede yaşıyor; useToast()/useBanner() çağıran HER
+  // interactive component (like-button, playlist aksiyonları, vb.) bu
+  // yüzden ekranda hiç toast yokken bile başka bir yerdeki toast fired
+  // olunca gereksiz re-render olurdu. useMemo referansı sabitler.
+  const value = useMemo(
+    () => ({ toast, banner, dismissBanner }),
+    [toast, banner, dismissBanner],
+  )
+
   return (
-    <NotificationContext.Provider value={{ toast, banner, dismissBanner }}>
+    <NotificationContext.Provider value={value}>
       {children}
       {banners.length > 0 && (
         <div className={bannerStyles.viewport} aria-live="polite">

@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og'
+import { ROSSO_MARK_DATA_URI } from './opengraph-image-mark'
 
 /**
  * Sosyal paylaşım görseli — WhatsApp, X, LinkedIn, Slack önizlemesi.
@@ -46,13 +47,23 @@ export default function Image() {
         <div
           style={{
             display: 'flex',
-            fontSize: 34,
-            letterSpacing: 14,
-            color: '#8f8fa8',
+            alignItems: 'center',
+            gap: 14,
             marginBottom: 26,
           }}
         >
-          ROSSO
+          {/* eslint-disable-next-line @next/next/no-img-element -- Satori yalnız <img> anlıyor, next/image çalışmıyor */}
+          <img src={ROSSO_MARK_DATA_URI} width={40} height={40} alt="" />
+          <div
+            style={{
+              display: 'flex',
+              fontSize: 34,
+              letterSpacing: 14,
+              color: '#8f8fa8',
+            }}
+          >
+            ROSSO
+          </div>
         </div>
 
         <div

@@ -47,7 +47,6 @@ export function PlacardCard({ data }: { data: PlacardData }) {
         aria-hidden
       />
       <div className={styles.scrim} aria-hidden />
-      <div className={styles.grain} aria-hidden />
 
       <motion.div
         className={styles.layout}

@@ -118,7 +118,6 @@ export default function LandingPage() {
           <div className={styles.heroAtmosphereOrbCool} />
           <div className={styles.heroAtmospherePortal} />
           <div className={styles.heroAtmosphereVignette} />
-          <div className={styles.heroAtmosphereGrain} />
         </div>
 
       {/* ── Hero ── KATMAN 2 (2026-07-24): masaüstünde asimetrik iki-kolon

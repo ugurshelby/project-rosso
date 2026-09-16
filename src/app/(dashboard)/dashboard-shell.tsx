@@ -123,7 +123,6 @@ export function DashboardShell({
         <div className="dash-atmosphere__accent" />
         <div className="dash-atmosphere__warm" />
         <div className="dash-atmosphere__cool" />
-        <div className="dash-atmosphere__spot" />
         <div className="dash-atmosphere__vignette" />
       </div>
       <div

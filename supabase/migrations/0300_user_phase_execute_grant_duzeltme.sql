@@ -1,0 +1,18 @@
+-- 0300_user_phase_execute_grant_duzeltme.sql
+-- 0296 numaralı migration, `public.user_phase(p_user uuid)` fonksiyonunun
+-- `authenticated`den `.rpc('user_phase')` ile çağrıldığını regex taramasıyla
+-- (\.rpc\(\s*['"`]<ad>) bulamadığı için EXECUTE iznini geri aldı.
+--
+-- Gerçek çağrı web/src/lib/phase/read.ts:139-144 içinde `db:types` bozukluğu
+-- yüzünden bir tip cast'i ARDINDAN yapılıyor:
+--   (supabase.rpc as unknown as (...))('user_phase', ...)
+-- Bu kalıp regex'i eşlemedi — false negative.
+--
+-- Sonuç: TÜM giriş yapmış kullanıcılar için `user_phase` RPC'si
+-- "permission denied for function user_phase" (403) ile başarısız oldu,
+-- `getPhaseState` hata yakalayıp güvenli tarafta kalarak Faz 1'e düştü
+-- (web/src/lib/phase/read.ts:146-148) — sidebar'da yalnız Home + Social
+-- kaldı, Playlists/Recap/Journey/History herkesten gizlendi (veri kaybı
+-- YOKTU, yalnız görünürlük). Efendim'in hesabında canlıda gözlemlendi
+-- (2026-09-16, loglarda "permission denied for function user_phase").
+GRANT EXECUTE ON FUNCTION public.user_phase(uuid) TO authenticated;

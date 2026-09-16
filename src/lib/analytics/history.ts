@@ -12,6 +12,7 @@ import { createClient } from '@/lib/supabase/server'
  * engine'den yeniden kullanılır (tek kaynak).
  */
 import { getDateRange, type Period } from './engine'
+import { normalizeArtistName } from '@/lib/catalog/normalize-artist-name'
 
 /** Sıralama: dinleme süresi (varsayılan) veya çalma sayısı — stats.fm iki seçenek. */
 export type HistorySort = 'time' | 'count'
@@ -137,7 +138,7 @@ export async function getHistoryTopArtists(
 
     const missingNames = rows
       .filter((r) => !r.image_url && r.artist_name)
-      .map((r) => r.artist_name.toLocaleLowerCase('tr'))
+      .map((r) => normalizeArtistName(r.artist_name))
 
     if (missingNames.length > 0) {
       const { data: artistImages } = await supabase
@@ -148,7 +149,7 @@ export async function getHistoryTopArtists(
         const map = new Map(artistImages.map((a) => [a.name_normalized, a.image_url]))
         return rows.map((r) => ({
           ...r,
-          image_url: r.image_url || map.get(r.artist_name.toLocaleLowerCase('tr')) || null,
+          image_url: r.image_url || map.get(normalizeArtistName(r.artist_name)) || null,
         }))
       }
     }

@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { systemLog } from '@/lib/observability/logger'
+import { normalizeArtistName } from '@/lib/catalog/normalize-artist-name'
 
 /**
  * Katalog okuma katmanı — Track & Sanatçı detay sayfaları (migration 0068).
@@ -317,7 +318,7 @@ export async function getArtistDetail(
   const { data: artistImgRow } = await supabase
     .from('artists')
     .select('image_url')
-    .eq('name_normalized', name.toLocaleLowerCase('tr'))
+    .eq('name_normalized', normalizeArtistName(name))
     .maybeSingle()
 
   if (artistImgRow?.image_url) {
@@ -555,7 +556,9 @@ export async function getAlbumDetail(
     }
 
     const artist = artistName ?? albumTracks[0].artists?.[0] ?? 'Various Artists'
-    const imageUrl = albumTracks[0].image_url ?? null
+    // İlk track'in kapağı boş olabilir (single/local track) — albümdeki İLK
+    // DOLU görseli al, tıpkı `getArtistAlbums`'daki desen gibi (satır ~483).
+    const imageUrl = albumTracks.find((t) => t.image_url)?.image_url ?? null
     const releaseYear = albumTracks[0].release_year ?? null
     const genres = Array.from(new Set(albumTracks.flatMap((t) => t.genres ?? [])))
 
@@ -614,6 +617,10 @@ export async function getAlbumDetail(
         id: t.id,
         number: idx + 1,
         title: t.title,
+        // Track'in kendi kapağı (sorguda zaten çekiliyordu, buraya hiç
+        // atanmıyordu — UI'daki `t.imageUrl || albumImageUrl` fallback'i bu
+        // yüzden hep boş bacağa düşüyordu, bkz. listening-stats.tsx).
+        imageUrl: t.image_url ?? null,
         playCount: st.count,
         minutes: mins,
         durationMs: t.duration_ms,

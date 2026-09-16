@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
+import { normalizeArtistName } from '@/lib/catalog/normalize-artist-name'
 
 // ---------------------------------------------------------------------------
 // Period types & date range helper
@@ -341,7 +342,7 @@ export async function getTopArtists(
     const list = pkg.topArtists.slice(0, limit)
     const missingNames = list
       .filter((a) => !a.image_url && a.artist_name)
-      .map((a) => a.artist_name.toLocaleLowerCase('tr'))
+      .map((a) => normalizeArtistName(a.artist_name))
 
     if (missingNames.length > 0) {
       try {
@@ -354,7 +355,7 @@ export async function getTopArtists(
           const map = new Map(artistImages.map((a) => [a.name_normalized, a.image_url]))
           return list.map((a) => ({
             ...a,
-            image_url: a.image_url || map.get(a.artist_name.toLocaleLowerCase('tr')) || null,
+            image_url: a.image_url || map.get(normalizeArtistName(a.artist_name)) || null,
           }))
         }
       } catch {
@@ -380,7 +381,7 @@ export async function getTopArtists(
 
     const rows = data as Array<{ artist_name: string; play_count: number; total_ms: number; image_url?: string | null }>
     
-    const names = rows.map(r => r.artist_name.toLocaleLowerCase('tr'))
+    const names = rows.map(r => normalizeArtistName(r.artist_name))
     const imageMap = new Map<string, string>()
     if (names.length > 0) {
       const { data: artistImages } = await supabase.from('artists').select('name_normalized, image_url').in('name_normalized', names)
@@ -395,7 +396,7 @@ export async function getTopArtists(
       artist_name: row.artist_name,
       play_count: Number(row.play_count),
       total_ms: Number(row.total_ms),
-      image_url: imageMap.get(row.artist_name.toLocaleLowerCase('tr')) ?? row.image_url ?? null,
+      image_url: imageMap.get(normalizeArtistName(row.artist_name)) ?? row.image_url ?? null,
     }))
   } catch (err) {
     // S4: hata yutulmasın — Vercel loglarında görünür olsun

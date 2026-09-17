@@ -48,6 +48,26 @@
   transition-duration: 80ms;
 }
 
+/*
+  Hareket azaltma (2026-09-17 denetimi). Bu dosya Apple Glass turunda büyürken
+  projedeki disiplinin dışında kalmıştı — 102 animasyonlu CSS dosyasının 94'ünde
+  bu blok varken burada yoktu.
+
+  Görsel derinlik (blur, box-shadow, border) KORUNUR; yalnızca yer değiştirme
+  kaldırılır — reduced-motion hareketi hedefler, estetiği değil.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .unlockedContainer,
+  .unlockedContainer:active {
+    transition: box-shadow 240ms ease, border-color 240ms ease;
+    transform: none;
+  }
+
+  .unlockedContainer:hover {
+    transform: none;
+  }
+}
+
 .cardInner {
   padding: 1.25rem 1.25rem 1rem;
   display: flex;

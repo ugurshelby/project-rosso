@@ -18,8 +18,8 @@
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-2xl);
   background: rgba(22, 20, 31, 0.55);
-  backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 16px 36px -12px rgba(0, 0, 0, 0.5);
@@ -49,8 +49,8 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-lg);
   background: rgba(12, 10, 18, 0.45);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 

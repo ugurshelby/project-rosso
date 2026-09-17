@@ -64,8 +64,8 @@
   padding: 3px 8px;
   border-radius: var(--radius-full, 999px);
   background: rgba(124, 92, 255, 0.5);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.25);
   color: #FFFFFF;
   font-family: var(--font-geist-mono, monospace);
@@ -87,8 +87,8 @@
   height: 22px;
   border-radius: 50%;
   background: rgba(10, 9, 16, 0.65);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: #FFFFFF;
   font-family: var(--font-geist-mono, monospace);
@@ -115,8 +115,8 @@
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: var(--radius-full, 999px);
   background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   color: var(--color-text-secondary);
   cursor: pointer;
   transition:

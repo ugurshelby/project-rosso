@@ -77,8 +77,8 @@
       transparent 50%
     ),
     color-mix(in srgb, var(--platform-color) 6%, var(--color-bg-elevated));
-  backdrop-filter: blur(16px) saturate(1.2);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
 }
 
 .cardConnected:hover {
@@ -99,8 +99,8 @@
 
 @media (prefers-reduced-transparency: reduce) {
   .cardConnected {
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     background: color-mix(in srgb, var(--platform-color) 8%, var(--elev-2));
   }
 }

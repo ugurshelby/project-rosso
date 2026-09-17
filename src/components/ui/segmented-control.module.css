@@ -5,8 +5,8 @@
   display: inline-flex;
   gap: 2px;
   background: var(--material-bg-base);
-  backdrop-filter: var(--material-blur);
   -webkit-backdrop-filter: var(--material-blur);
+  backdrop-filter: var(--material-blur);
   border: var(--material-border);
   border-radius: var(--radius-full);
   padding: 3px;

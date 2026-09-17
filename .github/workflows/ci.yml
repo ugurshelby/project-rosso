@@ -28,12 +28,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    # ⚠ BUNLAR SAHTE DEĞERLERDİR, GERÇEK KİMLİK BİLGİSİ DEĞİL.
+    #
+    # `src/lib/env.ts` zod şeması bu değişkenleri modül import edilirken
+    # doğruluyor; eksiklerse testler daha ilk import'ta patlıyor (ilk CI
+    # koşusunda ÖLÇÜLDÜ: type-check ve lint geçti, test bu yüzden düştü).
+    #
+    # Testler birim testi ve Supabase mock'lu — gerçek bir servise hiç
+    # bağlanmıyorlar, yalnızca şemanın PARSE etmesi gerekiyor. Bu yüzden
+    # buraya gerçek anahtar konmaz: repoya sır girmesin ve CI'ın canlı
+    # altyapıya dokunmadığı bakışta belli olsun.
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://ci-sahte-proje.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-sahte-anon-anahtari
+      SUPABASE_SERVICE_ROLE_KEY: ci-sahte-service-role-anahtari
+      NEXT_PUBLIC_APP_URL: http://localhost:3847
+
     steps:
       - name: Kodu çek
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Node kur
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -52,10 +68,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run lint
 
-      # ⚠ `.env.local` CI'da YOK (gitignore'lu, olması da gerekmez).
-      # src/test/setup.ts onu dotenv ile yüklemeye çalışır ama yokluğunda
-      # sessizce geçer — testler birim testi ve mock'lu, gerçek kimlik
-      # bilgisi istemiyorlar. Bu varsayım CI'ın ilk koşusunda ÖLÇÜLDÜ.
+      # `.env.local` CI'da YOK (gitignore'lu). src/test/setup.ts onu dotenv
+      # ile yüklemeye çalışır, yokluğunda sessizce geçer — ama env.ts'in zod
+      # şeması yine de değer bekliyor, o yüzden job seviyesinde sahte değerler
+      # tanımlı (yukarıya bakınız).
       - name: Test
         if: ${{ !cancelled() }}
         run: npm run test

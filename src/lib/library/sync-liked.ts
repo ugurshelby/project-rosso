@@ -2,6 +2,7 @@ import 'server-only'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getSpotifyToken } from '@/lib/playlists/spotify-target'
 import { fetchWithRetry, RateLimitedError } from '@/lib/playlists/fetch-retry'
+import { resolveOrCreateTrackByIdentity } from '@/lib/catalog/resolve-track'
 
 /**
  * Beğenilen şarkıları Spotify'dan **canlı tazele**.
@@ -254,22 +255,22 @@ export async function syncLikedSongs(
     if (eksik.length > 0) {
       // `title` ve `artists` NOT NULL — Spotify ikisini de veriyor.
       // Ad yoksa satırı hiç yazmayız; boş başlıklı katalog kaydı zarar verir.
-      const satirlar = eksik
-        .filter((it) => it.track?.name)
-        .map((it) => ({
-          spotify_id: it.track!.id!,
-          title: it.track!.name!,
-          artists: (it.track!.artists ?? []).map((a) => a.name ?? '').filter(Boolean),
-          duration_ms: it.track!.duration_ms ?? null,
-          album: it.track!.album?.name ?? null,
-          isrc: it.track!.external_ids?.isrc ?? null,
-        }))
-
-      if (satirlar.length > 0) {
-        const { error } = await supabase
-          .from('tracks')
-          .upsert(satirlar, { onConflict: 'spotify_id', ignoreDuplicates: true })
-        if (!error) catalogAdded = satirlar.length
+      //
+      // Toplu upsert YERİNE tek tek `resolveOrCreateTrackByIdentity`: aynı
+      // ses kaydı (ISRC aynı) başka bir spotify_id ile katalogda zaten
+      // varsa YENİ satır açmaz, kanonik satırı bulur — aksi halde single/
+      // albüm varyantları (bkz. dosya başı ISRC notu) burada da çoğalırdı.
+      for (const it of eksik) {
+        if (!it.track?.id || !it.track.name) continue
+        const id = await resolveOrCreateTrackByIdentity(supabase, {
+          spotifyId: it.track.id,
+          isrc: it.track.external_ids?.isrc ?? null,
+          title: it.track.name,
+          artists: (it.track.artists ?? []).map((a) => a.name ?? '').filter(Boolean),
+          durationMs: it.track.duration_ms ?? null,
+          album: it.track.album?.name ?? null,
+        })
+        if (id) catalogAdded += 1
       }
     }
   }

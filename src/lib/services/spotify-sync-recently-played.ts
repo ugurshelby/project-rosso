@@ -3,6 +3,7 @@ import 'server-only'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
+import { resolveOrCreateTrackByIdentity } from '@/lib/catalog/resolve-track'
 import { after } from 'next/server'
 
 export interface SyncRecentlyPlayedResult {
@@ -22,8 +23,10 @@ interface SpotifyTrackObject {
   duration_ms?: number
   artists?: Array<{ name: string }>
   album?: {
+    name?: string
     images?: Array<{ url: string }>
   }
+  external_ids?: { isrc?: string }
 }
 
 interface SpotifyPlayHistoryObject {
@@ -39,59 +42,17 @@ async function resolveOrCreateTrack(
   supabase: Awaited<ReturnType<typeof createServiceClient>>,
   track: SpotifyTrackObject,
 ): Promise<string | null> {
-  const spotifyId = track.id
-  if (!spotifyId || !track.name) return null
+  if (!track.id || !track.name) return null
 
-  // 1. Mevcut kaydı ara
-  const { data: existing, error: findErr } = await supabase
-    .from('tracks')
-    .select('id, image_url')
-    .eq('spotify_id', spotifyId)
-    .maybeSingle()
-
-  if (findErr) {
-    console.warn('[sync-recently-played] tracks tablosunda arama hatası:', findErr)
-  }
-
-  const artists = track.artists?.map((a) => a.name).filter(Boolean) ?? []
-  const durationMs = track.duration_ms ?? 0
-  const imageUrl = track.album?.images?.[0]?.url ?? null
-
-  if (existing) {
-    // Görsel eksikse ve yenisi varsa arka planda güncelle
-    if (!existing.image_url && imageUrl) {
-      void supabase.from('tracks').update({ image_url: imageUrl }).eq('id', existing.id)
-    }
-    return existing.id
-  }
-
-  // 2. Yeni track oluştur
-  const { data: inserted, error: insertErr } = await supabase
-    .from('tracks')
-    .insert({
-      spotify_id: spotifyId,
-      title: track.name,
-      artists,
-      duration_ms: durationMs,
-      image_url: imageUrl,
-    })
-    .select('id')
-    .maybeSingle()
-
-  if (insertErr) {
-    // Eşzamanlı INSERT çakışması — tekrar oku
-    const { data: retry } = await supabase
-      .from('tracks')
-      .select('id')
-      .eq('spotify_id', spotifyId)
-      .maybeSingle()
-
-    if (retry) return retry.id
-    console.error('[sync-recently-played] tracks INSERT başarısız:', track.name, insertErr)
-    return null
-  }
-
-  return inserted?.id ?? null
+  return resolveOrCreateTrackByIdentity(supabase, {
+    spotifyId: track.id,
+    isrc: track.external_ids?.isrc ?? null,
+    title: track.name,
+    artists: track.artists?.map((a) => a.name).filter(Boolean) ?? [],
+    durationMs: track.duration_ms ?? 0,
+    imageUrl: track.album?.images?.[0]?.url ?? null,
+    album: track.album?.name ?? null,
+  })
 }
 
 /**

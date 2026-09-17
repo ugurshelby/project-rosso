@@ -142,7 +142,11 @@ export function SettingsPlatformConnections({
           }
 
           return (
-            <div key={p.platform} className={styles.card}>
+            <div
+              key={p.platform}
+              className={[styles.card, p.connected ? styles.cardConnected : ''].filter(Boolean).join(' ')}
+              style={p.connected ? ({ ['--platform-color']: color } as Record<string, string>) : undefined}
+            >
               <div className={styles.cardRow}>
                 <div className={styles.info}>
                   <span
@@ -164,6 +168,7 @@ export function SettingsPlatformConnections({
                       <Button
                         variant="secondary"
                         size="sm"
+                        className={styles.removeBtn}
                         onClick={() => setConfirmPlatform(p.platform)}
                         disabled={isBusy}
                         aria-label={`Remove ${p.displayName} connection`}

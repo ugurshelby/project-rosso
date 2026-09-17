@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Disc3, Mic2 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { CoverArt } from '@/components/media/cover-art'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
 interface TrackItem {
@@ -48,36 +49,16 @@ export function TopList({ tracks, artists }: TopListProps) {
       <div className={styles.sectionHeader}>
         <p className={styles.sectionEyebrow}>Most played</p>
         {showToggle && (
-          <div
-            className={styles.topListToggle}
-            role="tablist"
-            aria-label="Choose view"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'tracks'}
-              className={[
-                styles.topListTab,
-                mode === 'tracks' ? styles.topListTabActive : '',
-              ].filter(Boolean).join(' ')}
-              onClick={() => setMode('tracks')}
-            >
-              Track
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'artists'}
-              className={[
-                styles.topListTab,
-                mode === 'artists' ? styles.topListTabActive : '',
-              ].filter(Boolean).join(' ')}
-              onClick={() => setMode('artists')}
-            >
-              Artist
-            </button>
-          </div>
+          <SegmentedControl
+            layoutId="dashboard-toplist-pill"
+            ariaLabel="Choose view"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'tracks', label: 'Track', icon: <Disc3 size={12} strokeWidth={1.5} aria-hidden /> },
+              { value: 'artists', label: 'Artist', icon: <Mic2 size={12} strokeWidth={1.5} aria-hidden /> },
+            ]}
+          />
         )}
       </div>
 

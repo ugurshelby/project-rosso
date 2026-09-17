@@ -132,56 +132,74 @@ export function PhotoManagerModal({
 
           <ul className={styles.grid}>
             {order.map((p, i) => (
-              <li key={p.id} className={styles.tile}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt="" className={styles.img} draggable={false} />
+              <li key={p.id} className={styles.slot}>
+                <div className={styles.tile}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.url} alt="" className={styles.img} draggable={false} />
 
-                {p.isMain && <span className={styles.mainBadge}>Ana</span>}
+                  {p.isMain && <span className={styles.mainBadge}>Ana Fotoğraf</span>}
 
-                {/* Sıra göstergesi — kaçıncı sırada olduğunu söyler. */}
-                <span className={styles.orderBadge} aria-hidden>{i + 1}</span>
-
-                <div className={styles.tileActions}>
-                  {!p.isMain && (
-                    <button type="button" className={styles.tileBtn} disabled={busy}
-                      onClick={() => makeMain(p.id)} aria-label="Make main photo">
-                      <Star size={15} strokeWidth={1.75} />
-                    </button>
-                  )}
-                  <button type="button" className={`${styles.tileBtn} ${styles.danger}`} disabled={busy}
-                    onClick={() => remove(p.id)} aria-label="Delete photo">
-                    <Trash2 size={15} strokeWidth={1.75} />
-                  </button>
+                  {/* Sıra göstergesi — kaçıncı sırada olduğunu söyler */}
+                  <span className={styles.orderBadge} aria-hidden>{i + 1}</span>
                 </div>
 
-                {/* Sıralama — yalnız birden fazla fotoğraf varsa anlamlı. */}
-                {order.length > 1 && (
-                  <div className={styles.reorder}>
+                {/* Resmin altındaki bağımsız mikro cam kontrol barı */}
+                <div className={styles.slotControls}>
+                  {order.length > 1 && (
                     <button
                       type="button"
-                      className={styles.reorderBtn}
+                      className={styles.controlBtn}
                       disabled={busy || i === 0}
                       onClick={() => move(i, -1)}
                       aria-label={`${i + 1}. fotoğrafı öne al`}
+                      title="Sola kaydır"
                     >
-                      <ChevronLeft size={16} strokeWidth={2} />
+                      <ChevronLeft size={15} strokeWidth={2} />
                     </button>
+                  )}
+
+                  {!p.isMain && (
                     <button
                       type="button"
-                      className={styles.reorderBtn}
+                      className={styles.controlBtn}
+                      disabled={busy}
+                      onClick={() => makeMain(p.id)}
+                      aria-label="Make main photo"
+                      title="Ana fotoğraf yap"
+                    >
+                      <Star size={14} strokeWidth={1.75} />
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className={`${styles.controlBtn} ${styles.controlBtnDanger}`}
+                    disabled={busy}
+                    onClick={() => remove(p.id)}
+                    aria-label="Delete photo"
+                    title="Fotoğrafı sil"
+                  >
+                    <Trash2 size={14} strokeWidth={1.75} />
+                  </button>
+
+                  {order.length > 1 && (
+                    <button
+                      type="button"
+                      className={styles.controlBtn}
                       disabled={busy || i === order.length - 1}
                       onClick={() => move(i, 1)}
                       aria-label={`${i + 1}. fotoğrafı geri al`}
+                      title="Sağa kaydır"
                     >
-                      <ChevronRight size={16} strokeWidth={2} />
+                      <ChevronRight size={15} strokeWidth={2} />
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </li>
             ))}
 
             {!full && (
-              <li>
+              <li className={styles.slot}>
                 <button type="button" className={styles.addTile} disabled={busy}
                   onClick={() => inputRef.current?.click()}>
                   {busy

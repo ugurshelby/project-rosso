@@ -140,17 +140,58 @@ export async function getGenreSpectrum(userId: string): Promise<GenreSlice[]> {
   try {
     const stats = await getDashboardStats(userId)
     const genres = stats.topGenres
-    if (genres.length === 0) return []
+    if (genres && genres.length > 0) {
+      const total = genres.reduce((a, r) => a + r.count, 0)
+      if (total > 0) {
+        return genres
+          .map((r) => ({
+            genre: r.genre,
+            pct: Math.round((r.count / total) * 100),
+          }))
+          .slice(0, 6)
+      }
+    }
 
-    const total = genres.reduce((a, r) => a + r.count, 0)
-    if (total === 0) return []
+    const supabase = await createClient()
 
-    return genres
-      .map((r) => ({
-        genre: r.genre,
-        pct: Math.round((r.count / total) * 100),
-      }))
-      .slice(0, 6)
+    // FALLBACK 1: user_genre_vectors (dominant_genre & vector jsonb)
+    const { data: gv } = await supabase
+      .from('user_genre_vectors')
+      .select('dominant_genre, vector')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (gv?.vector && typeof gv.vector === 'object' && Object.keys(gv.vector).length > 0) {
+      const entries = Object.entries(gv.vector as Record<string, number>)
+        .filter(([g, w]) => Boolean(g) && typeof w === 'number' && w > 0)
+        .sort((a, b) => (b[1] as number) - (a[1] as number))
+        .slice(0, 6)
+      const sumWeight = entries.reduce((acc, [, w]) => acc + (w as number), 0)
+      if (sumWeight > 0) {
+        return entries.map(([genre, weight]) => ({
+          genre,
+          pct: Math.round(((weight as number) / sumWeight) * 100),
+        }))
+      }
+    }
+
+    // FALLBACK 2: user_genre_primary_counts RPC
+    const { data: counts } = await supabase.rpc('user_genre_primary_counts', {
+      p_user_id: userId,
+      p_source: undefined,
+    })
+
+    if (counts && Array.isArray(counts) && counts.length > 0) {
+      const total = counts.reduce((acc, c) => acc + Number(c.play_count || 0), 0)
+      if (total > 0) {
+        return counts.slice(0, 6).map((c) => ({
+          genre: c.genre,
+          pct: Math.round((Number(c.play_count || 0) / total) * 100),
+        }))
+      }
+    }
+
+    return []
   } catch {
     return []
   }

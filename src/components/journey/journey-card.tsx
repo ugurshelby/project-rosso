@@ -23,7 +23,9 @@ export function JourneyCard() {
         <p className={styles.body}>
           The story of your music across the years is waiting.
         </p>
-        <span className={styles.cta}>Go to Journey →</span>
+        <span className={styles.cta}>
+          Go to Journey <span className={styles.ctaArrow} aria-hidden>→</span>
+        </span>
       </div>
     </Link>
   )

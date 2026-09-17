@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState, useTransition, useCallback } from 'react'
-import { Sparkles, Heart, Music2 } from 'lucide-react'
+import { Sparkles, Heart, Music2, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import type { DiscoverCandidate, MatchSlot } from '@/lib/social/discover'
@@ -335,16 +335,15 @@ function CardActions({
   }
   return (
     <div className={styles.actions}>
-      <Button
-        variant="primary"
-        size="sm"
-        fullWidth
-        loading={busy}
+      <button
+        type="button"
+        className={styles.meetBtn}
+        disabled={busy}
         onClick={() => onRequest(candidateId)}
         aria-label={`${displayName} ile tanış`}
       >
-        Meet
-      </Button>
+        {busy ? <Loader2 size={16} className={styles.spin} aria-hidden /> : 'Meet'}
+      </button>
       <Button
         variant="ghost"
         size="sm"

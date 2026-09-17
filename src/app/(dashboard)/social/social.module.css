@@ -80,9 +80,10 @@
   gap: 0;
   padding: 3px;
   border-radius: var(--radius-full);
-  border: 1px solid var(--edge-1);
-  background: color-mix(in srgb, var(--elev-0) 82%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
   backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.45),
     0 1px 0 rgba(255, 255, 255, 0.04);
@@ -105,8 +106,6 @@
 }
 
 .tab {
-  /* `flex: 1` → sabit genişlik yok, şerit taşmaz. `min-width: 0` şart:
-     flex öğesi varsayılan `min-width: auto` ile içeriğinden küçülemez. */
   position: relative;
   flex: 1;
   min-width: 0;
@@ -114,25 +113,26 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  /* 44px — dokunma hedefi alt sınırı (Fitts). Eskiden 40px'ti. */
   min-height: 44px;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-text-secondary);
-  /* FAZ SOSYAL-IOS: mono → sistem sesi. Mono "teknik veri" çağrıştırıyordu;
-     bu bir gezinme kontrolü (profil segmented control ile aynı karar). */
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
   letter-spacing: 0.005em;
   cursor: pointer;
-  transition: color 180ms ease, transform 120ms ease;
+  transition: color 180ms ease, background-color 180ms ease, transform 120ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Basılınca içeri çöker (§1 "respond on pointer-down"). */
+.tab:hover:not(.tabActive) {
+  background: rgba(255, 255, 255, 0.05);
+  color: #FFFFFF;
+}
+
 .tab:active { transform: scale(0.96); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -142,26 +142,114 @@
 @media (min-width: 640px) {
   .tab {
     flex: 0 0 auto;
-    padding: var(--space-2) var(--space-5);
+    padding: var(--space-2) var(--space-6);
   }
 }
 
-/* Etiket dar ekranda kırpılır — şeridi kaydırmaz. */
+.tabIndicator {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+  background: rgba(124, 92, 255, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.25),
+    0 0 16px rgba(124, 92, 255, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  z-index: 0;
+}
+
+.tabIcon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+}
+
 .tabLabel {
+  position: relative;
+  z-index: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.tabActive {
-  color: var(--color-accent-fg);
+.tabBadge {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
   background: var(--color-accent);
+  color: #FFFFFF;
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  box-shadow: 0 0 8px rgba(124, 92, 255, 0.5);
+}
+
+.tabActive {
+  color: #FFFFFF;
 }
 
 .tab:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+.meetBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  background: rgba(124, 92, 255, 0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  transition:
+    background 200ms ease,
+    box-shadow 200ms ease,
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.meetBtn:hover:not(:disabled) {
+  background: rgba(124, 92, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 20px rgba(124, 92, 255, 0.55);
+}
+
+.meetBtn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.meetBtn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 /* ── Bento Grid (eşleşme) — asimetrik hücreler ── */

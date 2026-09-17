@@ -34,15 +34,18 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   return (
     <div
       style={{
-        background: 'var(--color-bg-elevated)',
-        border: '1px solid var(--color-border)',
-        borderRadius: 'var(--radius-sm)',
-        padding: '6px 10px',
+        background: 'var(--material-bg-card, rgba(255,255,255,0.06))',
+        backdropFilter: 'blur(16px) saturate(1.2)',
+        WebkitBackdropFilter: 'blur(16px) saturate(1.2)',
+        border: '1px solid rgba(255,255,255,0.12)',
+        borderRadius: 'var(--radius-md)',
+        padding: '8px 12px',
         fontFamily: 'var(--font-geist-mono, monospace)',
         fontSize: 'var(--text-xs)',
         color: 'var(--color-text-primary)',
         letterSpacing: '0.04em',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
+        boxShadow:
+          'inset 0 1px 0 rgba(255,255,255,0.12), 0 8px 24px rgba(0,0,0,0.28)',
       }}
     >
       <div style={{ fontWeight: 600 }}>{hourStr}</div>
@@ -112,8 +115,8 @@ export function HourlyBarChart({
           </linearGradient>
           {/* Ara-yoğunluk barları: zirveye yakınlaştıkça --v rampasında koyulaşır */}
           <linearGradient id={intensityGradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={accentColor} stopOpacity={0.5} />
-            <stop offset="100%" stopColor={accentColor} stopOpacity={0.18} />
+            <stop offset="0%" stopColor={accentColor} stopOpacity={0.55} />
+            <stop offset="100%" stopColor={accentColor} stopOpacity={0.12} />
           </linearGradient>
         </defs>
 
@@ -134,11 +137,11 @@ export function HourlyBarChart({
         <YAxis hide />
         <Tooltip
           content={<CustomTooltip />}
-          cursor={{ fill: 'rgba(245,158,11,0.06)' }}
+          cursor={{ fill: 'color-mix(in srgb, var(--color-accent) 8%, transparent)' }}
         />
         <Bar
           dataKey="play_count"
-          radius={[3, 3, 0, 0]}
+          radius={[4, 4, 0, 0]}
           isAnimationActive={!reducedMotion}
           animationDuration={800}
           animationEasing="ease-out"
@@ -178,6 +181,14 @@ export function HourlyBarChart({
                 key={entry.hour}
                 fill={isPeak ? `url(#${peakGradientId})` : `url(#${intensityGradientId})`}
                 fillOpacity={isPeak ? 1 : intensityOpacity}
+                style={
+                  isPeak
+                    ? {
+                        filter:
+                          'drop-shadow(0 0 8px color-mix(in srgb, var(--color-accent) 60%, transparent))',
+                      }
+                    : undefined
+                }
               />
             )
           })}

@@ -94,12 +94,16 @@
 }
 
 .chapterOn {
-  background: color-mix(in srgb, var(--y-accent, #ec4899) 24%, rgba(255, 255, 255, 0.12));
-  border-color: color-mix(in srgb, var(--y-accent, #ec4899) 45%, rgba(255, 255, 255, 0.26));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--y-accent, #7C5CFF) 28%, rgba(255, 255, 255, 0.14)) 0%,
+    color-mix(in srgb, var(--y-accent, #7C5CFF) 16%, rgba(255, 255, 255, 0.06)) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.28);
   box-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 0 16px -2px color-mix(in srgb, var(--y-accent, #ec4899) 55%, transparent);
+    0 4px 12px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 16px -2px color-mix(in srgb, var(--y-accent, #7C5CFF) 45%, transparent);
 }
 
 .chapterOn .chapterYear {
@@ -108,7 +112,7 @@
 }
 
 .chapterBreak:not(.chapterOn) .chapterYear {
-  color: color-mix(in srgb, var(--y-accent, #ec4899) 82%, #fff);
+  color: color-mix(in srgb, var(--y-accent, #7C5CFF) 82%, #fff);
 }
 
 .chapterYear {

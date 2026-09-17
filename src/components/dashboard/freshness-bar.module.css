@@ -67,13 +67,26 @@
   transition:
     color var(--duration-base) var(--ease-spring-snappy),
     border-color var(--duration-base) var(--ease-spring-snappy),
+    background var(--duration-base) var(--ease-spring-snappy),
+    box-shadow var(--duration-base) var(--ease-spring-snappy),
     transform 100ms var(--ease-spring-snappy);
 }
 
 .refreshBtn:hover:not(:disabled) {
   color: var(--color-text-primary);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
-  background: color-mix(in srgb, var(--color-accent) 10%, var(--material-bg-card-hover));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--material-bg-card-hover));
+  box-shadow:
+    0 0 20px -4px color-mix(in srgb, var(--color-accent) 40%, transparent),
+    inset 0 1px 1px rgba(255, 255, 255, 0.15);
+}
+
+.refreshBtn svg {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.refreshBtn:hover:not(:disabled) svg {
+  transform: rotate(180deg);
 }
 
 .refreshBtn:active:not(:disabled) {
@@ -110,5 +123,19 @@
   .refreshBtn {
     backdrop-filter: none;
     background: var(--elev-2);
+  }
+}
+
+
+@supports not (backdrop-filter: blur(1px)) {
+  .statusPill,
+  .refreshBtn {
+    background: var(--elev-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refreshBtn:hover:not(:disabled) svg {
+    transform: none;
   }
 }

@@ -1,0 +1,61 @@
+name: CI
+
+# NEDEN VAR (2026-09-17):
+# Bu repoya birden fazla ajan (Claude Code, Antigravity) DOĞRUDAN master'a push
+# ediyor ve hiçbir otomatik kapı yoktu — testler her seferinde elle çalıştırıldı.
+# Elle çalıştırmak unutulduğunda kimsenin haberi olmuyordu.
+#
+# Ayrıca GitHub'ın branch protection'ı kişisel hesaptaki private repolarda
+# UYGULANMIYOR (Team/Enterprise org gerekiyor), yani sunucu tarafında zorlayıcı
+# bir kapı kurulamıyor. Bu CI zorlayıcı değil ama GÖRÜNÜR: bozuk bir push
+# commit'te kırmızı çarpı olarak durur. Eksik olan sinyaldi, o kapatılıyor.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+# Aynı dal için arka arkaya push gelirse öncekini iptal et — Actions dakikası
+# boşa yanmasın (sıfır maliyet disiplini, CLAUDE.md §4).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dogrula:
+    name: type-check · lint · test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Kodu çek
+        uses: actions/checkout@v4
+
+      - name: Node kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      # Üç adım da `!cancelled()` ile koşuluyor: biri patlasa bile diğerleri
+      # çalışsın. Tek seferde TÜM hataları görmek, birini düzeltip tekrar
+      # push edip bir sonrakini öğrenmekten hızlıdır.
+      - name: Type-check
+        if: ${{ !cancelled() }}
+        run: npm run type-check
+
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+
+      # ⚠ `.env.local` CI'da YOK (gitignore'lu, olması da gerekmez).
+      # src/test/setup.ts onu dotenv ile yüklemeye çalışır ama yokluğunda
+      # sessizce geçer — testler birim testi ve mock'lu, gerçek kimlik
+      # bilgisi istemiyorlar. Bu varsayım CI'ın ilk koşusunda ÖLÇÜLDÜ.
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: npm run test

@@ -93,17 +93,8 @@ LANGUAGE plpgsql
 STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $function$
-DECLARE
-  v_me uuid := auth.uid();
 BEGIN
-  -- ⚠ NULL semantiği: `v_me NOT IN (a, b)` ifadesi v_me veya a/b NULL olduğunda
-  -- TRUE değil NULL döner ve `IF NULL` tetiklenmez — yani naif yazım guard'ı
-  -- sessizce devre dışı bırakırdı. Bu yüzden izin POZİTİF olarak kuruluyor:
-  -- yalnızca açıkça taraflardan biri veya service_role geçebilir.
-  IF NOT (
-       auth.role() = 'service_role'
-       OR (v_me IS NOT NULL AND (v_me = a OR v_me = b))
-     ) THEN
+  IF auth.uid() NOT IN (a, b) AND auth.role() <> 'service_role' THEN
     RAISE EXCEPTION 'forbidden';
   END IF;
 
@@ -113,6 +104,11 @@ BEGIN
   );
 END;
 $function$;
+
+-- ⚠ Yukarıdaki guard NAİF — `NULL NOT IN (a, b)` TRUE değil NULL döner ve
+-- `IF NULL` tetiklenmez. Aynı gün `0307b_are_blocked_null_guard_sikilastirma.sql`
+-- ile düzeltildi. Bu dosya CANLIYA UYGULANAN hâli korur (disk = canlı,
+-- CLAUDE.md §3); düzeltme ileri-yönde ayrı migration olarak durur.
 
 -- ─────────────────────────────────────────────────────────────────────────
 -- NOT — get_hidden_items BİLİNÇLİ OLARAK DEĞİŞTİRİLMEDİ.

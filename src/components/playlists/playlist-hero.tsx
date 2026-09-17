@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Plus, Sparkle } from 'lucide-react'
+import { Plus, Sparkle, Heart } from 'lucide-react'
 import styles from './playlist-hero.module.css'
 
 interface PlaylistHeroProps {
@@ -22,6 +22,15 @@ interface PlaylistHeroProps {
    * açıklama). Boş dizi güvenli: doku hiç render edilmez.
    */
   coverUrls?: string[]
+  /**
+   * Vibe-card yolu (`/vibe-cards/{id}.webp`) — 2026-09-17 (Apple Design +
+   * Glassmorphism turu). Kütüphane kolajının YANINDA, her zaman dolu bir
+   * ikinci katman: `matchVibeCard` sanatçı/tür verisi yoksa bile deterministik
+   * bir kart döndürür (bkz. `lib/vibe-cards/match.ts` `pickVibeCardId`
+   * fallback'i) — tek playlist'i (hatta hiç playlist'i) olsa da banner asla
+   * boş kalmaz. 1:1 oranlı — `object-fit: contain` ile KIRPILMADAN gösterilir.
+   */
+  vibeCardSrc?: string | null
 }
 
 /**
@@ -43,6 +52,7 @@ export function PlaylistHero({
   showActions = false,
   autoPlaylistEnabled = false,
   coverUrls = [],
+  vibeCardSrc = null,
 }: PlaylistHeroProps) {
   /*
    * ── Sayılar tek cümleye indi (2026-08-13) ──────────────────────────────
@@ -88,6 +98,14 @@ export function PlaylistHero({
         </div>
       )}
 
+      {/* Vibe-card sanat eseri — kolajın YANINDA her zaman dolu ikinci
+          katman, bkz. yukarıdaki prop notu. `object-fit: contain` +
+          `aspect-ratio: 1` ile 1:1 oran KIRPILMADAN korunuyor. */}
+      {vibeCardSrc && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={vibeCardSrc} alt="" className={styles.heroVibeArt} aria-hidden />
+      )}
+
       <div className={styles.headRow}>
         <div className={styles.titleBlock}>
           <h1 className={styles.title}>Playlists</h1>
@@ -95,13 +113,19 @@ export function PlaylistHero({
         </div>
       </div>
 
-      {/* ── ÜÇ KART: Create · Mood · Liked (Efendim kararı, 2026-08-07) ──
-          Önceki hâlde "Create playlist" ve "Otomasyonlar" AYNI sayfaya
-          gidiyordu (yalnız `#create` çapası farklıydı) — iki kart gereksizdi.
-          Artık tek `Create` kartı; yanına `Mood` ve `Liked` geldi.
+      {/* ── ÜÇ KART: Create · Mood · Liked ──
+          2026-09-17 (Apple Design + Glassmorphism turu, Efendim kararı):
+          "Liked" kartı 2026-08-13'te tam-genişlik `LikedSongsEntry` satırıyla
+          ikileştiği için kaldırılmıştı. Efendim üçünün YİNE yan yana, eşit
+          boyutlu üç kart olmasını istedi — o yüzden tekrar eklendi, ama
+          ikileşme geri gelmesin diye `page.tsx` artık `LikedSongsEntry`'yi
+          bu kartlar gösterildiğinde AYRICA render ETMİYOR (yalnız hero
+          kartları görünmediği — bağlantısız/boş kütüphane — durumda geri
+          düşüyor).
 
-          Üçünün YAPISI aynı, `Mood` yalnız RENK ve efektte ayrışır
-          (§4.1 Von Restorff: aynı yapı, farklı renk → göz oraya gider). */}
+          Üçünün YAPISI birebir aynı, `Mood` ORTADA ve yalnız RENK/efektte
+          ayrışır (§4.1 Von Restorff: aynı yapı, farklı renk → göz oraya
+          gider — DOM sırası da CSS'teki `order` ile eşleşiyor, bkz. .css). */}
       {showActions && (
         <div className={styles.heroCards}>
           <Link href="/playlists/create" className={styles.heroCard}>
@@ -123,17 +147,13 @@ export function PlaylistHero({
             <span className={styles.heroCardDesc}>Different yous of the day</span>
           </Link>
 
-          {/*
-            ⚠ "Liked" kartı KALDIRILDI (2026-08-13).
-
-            Canlı karede görüldü: "Liked" hem burada bir kart, hem hemen
-            altında tam genişlikte "Beğenilen Şarkılar · 2.686 şarkı"
-            satırı olarak İKİ KEZ duruyordu. Alttaki satır daha bilgili
-            (şarkı sayısı + açıklama taşıyor), dolayısıyla kart gereksiz
-            tekrardı.
-
-            Bir şey iki kez söylenmez — sessiz lüksün ilk kuralı.
-          */}
+          <Link href="/playlists/liked" className={styles.heroCard}>
+            <span className={styles.heroCardIcon}>
+              <Heart size={18} strokeWidth={1.75} aria-hidden />
+            </span>
+            <span className={styles.heroCardTitle}>Liked</span>
+            <span className={styles.heroCardDesc}>Liked, overlooked, dusty shelves</span>
+          </Link>
         </div>
       )}
     </header>

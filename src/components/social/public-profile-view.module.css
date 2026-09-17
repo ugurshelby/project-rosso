@@ -86,8 +86,9 @@
     z-index: 8;
     padding: var(--space-3) var(--space-4);
     margin: 0 calc(var(--space-4) * -1) var(--space-2);
-    background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-    backdrop-filter: blur(12px);
+    background: var(--material-bg-base);
+    backdrop-filter: var(--material-blur);
+    -webkit-backdrop-filter: var(--material-blur);
     border-bottom: 1px solid transparent;
     opacity: 0;
     transform: translateY(-8px);
@@ -194,7 +195,10 @@
   }
 }
 
-/* ── KİMLİK AFİŞİ ── */
+/* ── KİMLİK AFİŞİ ──
+   Öncelik listesindeki "Profile section" — Apple §12 kuralı: büyük yüzey
+   = daha güçlü blur/gölge. Radial accent glow ZENGİN bir zemin sağlıyor,
+   glass onun üstüne KASITLI olarak biniyor (2026-09-17 Apple Design turu). */
 .hero {
   position: relative;
   overflow: hidden;
@@ -205,16 +209,38 @@
   text-align: center;
   padding: var(--space-6);
   border-radius: 28px;
-  border: 1px solid var(--edge-2);
-  border-top-color: color-mix(in srgb, #fff 12%, var(--edge-2));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 10%, var(--glass-border));
+  border-top-color: color-mix(in srgb, #fff 14%, var(--glass-border));
   background:
     radial-gradient(
       ellipse 58% 120% at 2% -12%,
-      color-mix(in srgb, var(--accent) 14%, transparent),
+      color-mix(in srgb, var(--accent) 16%, transparent),
       transparent 62%
     ),
-    linear-gradient(155deg, color-mix(in srgb, #fff 4%, var(--elev-2)), var(--elev-2) 55%);
-  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    linear-gradient(155deg, color-mix(in srgb, #fff 4%, var(--elev-2)), var(--elev-2) 55%),
+    var(--glass-fill);
+  backdrop-filter: blur(28px) saturate(1.5);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .hero {
+    background:
+      radial-gradient(
+        ellipse 58% 120% at 2% -12%,
+        color-mix(in srgb, var(--accent) 16%, transparent),
+        transparent 62%
+      ),
+      linear-gradient(155deg, color-mix(in srgb, #fff 4%, var(--elev-2)), var(--elev-2) 55%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .hero {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 /* Afişin alt kenarındaki ışık sönümlemesi */
@@ -495,10 +521,11 @@
 .metaChip {
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-full);
   padding: 4px 12px;
   display: inline-flex;
@@ -507,14 +534,23 @@
   transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 .metaChip:hover {
-  background: rgba(255, 255, 255, 0.10);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--glass-fill) 55%, #fff 8%);
+  border-color: color-mix(in srgb, var(--glass-border) 55%, #fff 20%);
   color: var(--color-text-primary);
 }
+/* Baskın tür rozeti — bu satırda tek renkli vurgu (60-30-10 kuralı). */
 .metaChipAccent {
   color: var(--color-accent);
-  border-color: var(--color-accent-subtle);
-  background: var(--color-accent-muted);
+  border-color: color-mix(in srgb, var(--color-accent) 30%, var(--glass-border));
+  background: color-mix(in srgb, var(--color-accent) 16%, var(--glass-fill));
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .metaChip {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--color-bg-elevated);
+  }
 }
 
 /* Bio afişin "sesi" — biraz büyütüldü ve rahatlatıldı. Tam genişlik
@@ -731,12 +767,14 @@
 .tabIndicator {
   position: absolute;
   inset: 0;
+  /* Seçili sekme artık accent-tinted — nötr gri pill "hangi sekmedeyim"
+     sorusuna zayıf cevap veriyordu (Efendim, 2026-09-17: renk vurgusu). */
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, #fff 8%, var(--elev-3)),
-    var(--elev-3)
+    color-mix(in srgb, var(--color-accent) 20%, color-mix(in srgb, #fff 8%, var(--elev-3))),
+    color-mix(in srgb, var(--color-accent) 8%, var(--elev-3))
   );
-  border: 1px solid color-mix(in srgb, #fff 10%, var(--edge-3));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, var(--edge-3));
   border-radius: var(--radius-full);
   /* Yüzen materyal: dışarı gölge + üstte ışık çizgisi. */
   box-shadow:
@@ -851,15 +889,32 @@
   border: 1px solid var(--edge-2);
   border-top-color: color-mix(in srgb, #fff 10%, var(--edge-2));
   border-radius: var(--radius-2xl);
-  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  /* Işık üstten gelir (dashboard-design.md §3.2). Orta tier cam
+     (glassmorphism.md) — Efendim'in 2026-09-17 turunda tüm kartlar için
+     glass istendi; hiyerarşi malzeme KALINLIĞIYLA korunuyor: bu taban
+     14px, `.cardHero` aşağıda 22px + accent saturate alıyor. */
   background: linear-gradient(
     155deg,
     color-mix(in srgb, #fff 3.5%, var(--elev-2)),
     var(--elev-2) 52%
   );
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   padding: var(--space-6);
   min-width: 0;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .card { background: var(--elev-2); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--elev-2);
+  }
 }
 
 /* Kartın gövdesi (başlıktan sonraki her şey) kalan alanı doldurur —
@@ -881,9 +936,18 @@
       transparent 62%
     ),
     linear-gradient(155deg, color-mix(in srgb, #fff 5%, var(--elev-3)), var(--elev-3) 55%);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
   border-color: color-mix(in srgb, var(--accent) 22%, var(--edge-3));
   border-top-color: color-mix(in srgb, var(--accent) 48%, var(--edge-3));
   box-shadow: var(--shadow-3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .cardHero {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 /* Kart başlığı — eskiden `--text-xs` + tertiary renk, yani neredeyse
@@ -1060,25 +1124,38 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* Kanonik glass token'larına hizalandı (2026-09-17) — Efendim'in öncelik
+   listesindeki "Interests" maddesi. Rim-light (inset üst kenar) cam gibi
+   okunmasını sağlayan asıl detay (glassmorphism.md). */
 .interestChip {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-full);
   padding: 6px 12px;
-  transition: background-color 180ms ease, transform 120ms ease, color 180ms ease;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 120ms ease, color 180ms ease;
   user-select: none;
 }
 .interestChip:hover {
-  background: rgba(255, 255, 255, 0.10);
+  background: color-mix(in srgb, var(--glass-fill) 60%, var(--color-accent) 8%);
+  border-color: color-mix(in srgb, var(--glass-border) 60%, var(--color-accent) 20%);
   color: var(--color-text-primary);
   transform: translateY(-1px);
 }
 .interestChip:active {
   transform: scale(0.97);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .interestChip {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--color-bg-elevated);
+  }
 }
 .rank {
   font-family: var(--font-geist-mono, monospace);

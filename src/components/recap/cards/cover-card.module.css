@@ -90,11 +90,41 @@
   display: block;
 }
 
+/* Tam güç cam — glassmorphism.md §"Recap/Journey'de görsel üstü veri
+   paneli". Bu kartın "kapı" hissi zayıftı (Efendim, 2026-09-17); metin artık
+   bulanık aynanın üstünde YÜZEN, accent sızıntılı gerçek bir cam panelde. */
 .text {
   position: relative;
   width: 100%;
   max-width: 80cqw;
   text-align: left;
+  padding: clamp(1.25rem, 3cqw, 2rem) clamp(1.5rem, 3.5cqw, 2.5rem);
+  border-radius: 20px;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--color-accent) 10%, rgba(255, 255, 255, 0.08)),
+    rgba(255, 255, 255, 0.06) 70%
+  );
+  border: 1px solid color-mix(in srgb, var(--color-accent) 16%, rgba(255, 255, 255, 0.16));
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 20px 50px -16px rgba(0, 0, 0, 0.65);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .text {
+    background: rgba(10, 10, 14, 0.72);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .text {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(10, 10, 14, 0.82);
+  }
 }
 
 /* Devasa, jilet gibi net başlık — Archivo Black poster ölçeği. */
@@ -117,7 +147,7 @@
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.88);
   margin: var(--space-3) 0 0;
   padding-left: 0.24em;
 }

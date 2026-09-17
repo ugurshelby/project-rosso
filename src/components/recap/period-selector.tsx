@@ -2,8 +2,7 @@
 
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { motion, useReducedMotion } from 'motion/react'
-import { SPRING_SEGMENT } from '@/lib/motion/apple-spring'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import type { Period } from '@/lib/analytics/engine'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
@@ -60,7 +59,6 @@ export function PeriodSelector({
   periods = ALL_PERIODS,
 }: PeriodSelectorProps) {
   const router = useRouter()
-  const reduced = useReducedMotion()
   const subLabel = getPeriodSubLabel(value)
   // KATMAN 3 (2026-07-25): filtre değişince "donmuş hissi" vardı (skeleton yok).
   // router.push'u transition'a sar → isPending sırasında selector dimmed/pulse
@@ -78,40 +76,16 @@ export function PeriodSelector({
   }
 
   return (
-    <div
-      className={styles.periodSelectorWrap}
-      data-pending={isPending && !reduced ? 'true' : undefined}
-    >
-      <nav className={styles.periodStrip} aria-label="Zaman dilimi" aria-busy={isPending || undefined}>
-        {periods.map((p) => (
-          <button
-            key={p}
-            type="button"
-            className={[
-              styles.periodTab,
-              p === value ? styles.periodTabActive : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-            aria-current={p === value ? 'true' : undefined}
-            onClick={() => handleClick(p)}
-          >
-            {p === value && (
-              <motion.span
-                layoutId="activePill"
-                className={styles.periodIndicator}
-                transition={
-                  reduced
-                    ? { duration: 0 }
-                    : SPRING_SEGMENT
-                }
-                aria-hidden
-              />
-            )}
-            <span className={styles.periodTabLabel}>{PERIOD_LABELS[p]}</span>
-          </button>
-        ))}
-      </nav>
+    <div className={styles.periodSelectorWrap}>
+      <SegmentedControl
+        layoutId="recap-period-pill"
+        ariaLabel="Zaman dilimi"
+        options={periods.map((p) => ({ value: p, label: PERIOD_LABELS[p] }))}
+        value={value}
+        onChange={handleClick}
+        pending={isPending}
+        fullWidthOnMobile
+      />
       {subLabel && (
         <span className={styles.periodSubLabel} aria-live="polite">
           {subLabel}

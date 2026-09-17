@@ -39,7 +39,14 @@ export default async function RecapPage() {
 
   return (
     <div className={styles.recapArchivePage}>
-      <StaggerReveal>
+      {/* 🔴 2026-09-17 (Efendim: header ile Journey kartı arası boşluk yok
+          gibiydi) — StaggerReveal className'sız render olduğunda içindeki
+          motion.div sade bir blok kalıyor, `.recapArchivePage`'in flex
+          `gap`'i yalnız DOĞRUDAN çocuklar arasında işliyor ve bu tek div
+          header+journeyHero'yu tek parça hâline getirip aradaki boşluğu
+          yutuyordu. className ile StaggerReveal'in kendisi de aynı dikey
+          gap'i taşıyor. */}
+      <StaggerReveal className={styles.staggerGroup}>
 
         {/* ── Sayfa başlığı ── */}
         <StaggerItem>

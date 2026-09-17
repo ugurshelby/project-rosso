@@ -650,12 +650,14 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius-full);
+  /* Accent-tinted — bkz. public-profile-view.module.css aynı düzeltme
+     (2026-09-17, Efendim: renk vurgusu her seçili sekmede olsun). */
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, #fff 8%, var(--elev-3)),
-    var(--elev-3)
+    color-mix(in srgb, var(--color-accent) 20%, color-mix(in srgb, #fff 8%, var(--elev-3))),
+    color-mix(in srgb, var(--color-accent) 8%, var(--elev-3))
   );
-  border: 1px solid color-mix(in srgb, #fff 10%, var(--edge-3));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, var(--edge-3));
   box-shadow:
     0 2px 6px rgba(0, 0, 0, 0.45),
     0 1px 1px rgba(0, 0, 0, 0.3),

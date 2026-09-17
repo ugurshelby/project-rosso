@@ -35,9 +35,13 @@
 }
 
 /* Primary — accent solid (tek ana CTA, ghost CTA YASAK: design-rules §3) */
+/* Liquid-glass sheen — dolu accent renk korunur (CTA okunurluğu), üstte
+   camsı bir ışık çizgisi (inset rim light) iOS "glass button" hissini
+   verir (2026-09-17, Efendim: tüm bu seçili elementlerde glass/renk vurgusu). */
 .primary {
   background: var(--color-accent);
   color: var(--color-accent-fg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   transition: background var(--duration-base) ease,
               transform var(--duration-slow) cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow var(--duration-slow) ease;

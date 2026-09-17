@@ -9,6 +9,8 @@ import { PlaylistWorkspace } from '@/components/playlists/playlist-workspace'
 import { LikedSongsEntry } from '@/components/playlists/liked-songs-entry'
 import { LikedSongsCount } from './liked-songs-count'
 import { getPhaseState } from '@/lib/phase/read'
+import { getTasteProfile } from '@/lib/analytics/taste-profile'
+import { matchVibeCard } from '@/lib/vibe-cards/match'
 import type { Platform } from '@rosso/shared-types'
 import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
@@ -25,7 +27,7 @@ export default async function PlaylistsPage() {
 
   const supabase = await createClient()
 
-  const [{ data: playlists }, { data: connections }, { data: autoRules }, phase] =
+  const [{ data: playlists }, { data: connections }, { data: autoRules }, phase, tasteProfile] =
     await Promise.all([
       supabase
         .from('playlists')
@@ -45,6 +47,9 @@ export default async function PlaylistsPage() {
         .eq('rule_type', 'top_month')
         .limit(1),
       getPhaseState(user.id),
+      // Hero'nun her zaman dolu vibe-card katmanı (2026-09-17) — taste
+      // verisi yoksa bile `matchVibeCard` deterministik bir kart döndürür.
+      getTasteProfile(user.id),
     ])
 
   const list = playlists ?? []
@@ -52,6 +57,8 @@ export default async function PlaylistsPage() {
   const totalTracks = list.reduce((sum, p) => sum + (p.track_count ?? 0), 0)
   const platformCount = new Set(list.map((p) => p.platform)).size
   const hasConnections = connectedPlatforms.size > 0
+  const vibeCardId = matchVibeCard(tasteProfile, user.id)
+  const vibeCardSrc = `/vibe-cards/${vibeCardId}.webp`
 
   return (
     <>
@@ -75,19 +82,25 @@ export default async function PlaylistsPage() {
           .sort((a, b) => (b.track_count ?? 0) - (a.track_count ?? 0))
           .slice(0, 5)
           .map((p) => p.cover_url as string)}
+        vibeCardSrc={vibeCardSrc}
       />
 
-      {/* Beğenilen Şarkılar — kütüphaneden BAĞIMSIZ giriş. Playlist hiç yokken
-          bile gösterilir: beğeniler ZIP'ten gelir, playlist senkronuna bağlı
-          değil (Faz 4 kilitliyse sayfa kendi açıklamasını gösterir).
+      {/* Beğenilen Şarkılar — kütüphaneden BAĞIMSIZ giriş. Yalnız hero'nun
+          üç kartı (Create/Mood/Liked) GÖRÜNMÜYORSA render edilir — aksi
+          halde "Liked" iki kez söylenmiş olurdu (2026-08-13 dersi, hero
+          kartı 2026-09-17'de geri geldiğinde bu koşulla korundu).
+          Bağlantısız/boş kütüphane durumunda hâlâ gerekli: beğeniler
+          ZIP'ten gelir, playlist senkronuna bağlı değil.
           Sayı ayrı <Suspense> ile akar (bkz. liked-songs-count.tsx) — RPC
           sayfanın ilk boyamasını bloklamaz. Faz 4 kilitliyse hiç sorulmaz. */}
-      {phase.capabilities.canSeeLikedSongs ? (
-        <Suspense fallback={<LikedSongsEntry trackCount={null} />}>
-          <LikedSongsCount userId={user.id} />
-        </Suspense>
-      ) : (
-        <LikedSongsEntry trackCount={null} />
+      {!(hasConnections && list.length > 0) && (
+        phase.capabilities.canSeeLikedSongs ? (
+          <Suspense fallback={<LikedSongsEntry trackCount={null} />}>
+            <LikedSongsCount userId={user.id} />
+          </Suspense>
+        ) : (
+          <LikedSongsEntry trackCount={null} />
+        )
       )}
 
       {list.length === 0 ? (

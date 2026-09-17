@@ -27,30 +27,64 @@
   border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
   border-top: 2px solid var(--color-accent);
   opacity: 1;
-  /* Zemin düz `--color-bg-elevated` değil: hafif dikey geçiş, kartı
-     sayfadaki diğer yüzeylerden ayırır (Von Restorff — imza öğe). */
+  /* 🔴 2026-09-17 (Efendim: "kart hâlâ glassmorphism'den yoksun") — düz
+     gradyan yerine gerçek cam: `.unlockedGlow`/`.horizon` katmanları zaten
+     ZENGİN bir zemin sağlıyordu (glassmorphism.md'nin "cam zengin görsel
+     üstüne" şartı), üstlerine blur+saydamlık binmemesi asıl eksikti.
+     Bu Rosso'nun imza kartı — tam güç tier (blur 24px/saturate 1.4). */
   background: linear-gradient(
     168deg,
-    color-mix(in srgb, var(--color-accent) 7%, var(--color-bg-elevated)),
-    var(--color-bg-elevated) 58%
+    color-mix(in srgb, var(--color-accent) 10%, var(--glass-fill)),
+    var(--glass-fill) 58%
   );
-  /* İki katmanlı gölge: yakın tanım + uzak yayılım. Tek gölge "yapışık"
-     duruyordu; kartın sayfadan kalkması gerekiyor. */
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  /* İki katmanlı gölge + rim light: yakın tanım + uzak yayılım + cam üst kenarı. */
   box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 2px 0 -1px color-mix(in srgb, var(--color-accent) 22%, transparent) inset,
     0 16px 48px -20px color-mix(in srgb, var(--color-accent) 34%, transparent);
   transition:
     border-color var(--duration-base) ease,
     box-shadow var(--duration-base) ease,
+    background var(--duration-base) ease,
     transform var(--duration-base) cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .cardUnlocked:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--color-accent) 75%, transparent);
+  background: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--color-accent) 14%, var(--glass-fill)),
+    var(--glass-fill) 58%
+  );
   box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
     0 2px 0 -1px color-mix(in srgb, var(--color-accent) 34%, transparent) inset,
     0 22px 60px -18px color-mix(in srgb, var(--color-accent) 44%, transparent);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .cardUnlocked {
+    background: linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--color-accent) 10%, var(--color-bg-elevated)),
+      var(--color-bg-elevated) 58%
+    );
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .cardUnlocked {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--color-accent) 10%, var(--color-bg-elevated)),
+      var(--color-bg-elevated) 58%
+    );
+  }
 }
 
 .cardUnlocked:active {

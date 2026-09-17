@@ -53,7 +53,7 @@ export function DeleteAccount() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="text-sm font-medium text-(--color-error) border border-(--color-error) rounded-md px-3 py-1.5 hover:bg-(--color-error) hover:text-white transition-colors"
+          className="text-sm font-medium text-(--color-error) border border-(--color-error) rounded-md px-3 py-1.5 backdrop-blur-md bg-(--color-error)/10 hover:bg-(--color-error) hover:text-white transition-colors"
         >
           Delete account
         </button>

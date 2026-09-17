@@ -10,6 +10,7 @@ import type {
   HistoryTopArtist,
   HistoryTopAlbum,
 } from '@/lib/analytics/history'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { HistoryCard } from './history-card'
 import { HistoryPlaylistDialog } from './history-playlist-dialog'
 import styles from './history.module.css'
@@ -119,83 +120,66 @@ export function HistoryClient({
       </header>
 
       {/* Sekmeler: Şarkı / Sanatçı / Albüm */}
-      <nav className={styles.tabs} aria-label="Content type">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            className={`${styles.tab} ${tab === t.key ? styles.tabActive : ''}`}
-            aria-current={tab === t.key ? 'page' : undefined}
-            onClick={() => navigate({ tab: t.key })}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      <SegmentedControl
+        layoutId="history-tab-pill"
+        ariaLabel="Content type"
+        options={TABS.map((t) => ({ value: t.key, label: t.label }))}
+        value={tab}
+        onChange={(v) => navigate({ tab: v })}
+        pending={isPending}
+        className={styles.tabsControl}
+      />
 
       {/* Kontrol çubuğu: zaman aralığı + sıralama + grid */}
       <div className={styles.controls}>
-        <div className={styles.periodRow} role="group" aria-label="Time range">
-          {PERIODS.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              className={`${styles.periodBtn} ${period === p.key && !custom ? styles.periodActive : ''}`}
-              onClick={() => navigate({ period: p.key, from: null, to: null })}
-            >
-              {p.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            className={`${styles.periodBtn} ${custom ? styles.periodActive : ''}`}
-            aria-label="Custom date range"
-            aria-pressed={customOpen}
-            onClick={() => setCustomOpen((v) => !v)}
-          >
-            <Calendar size={15} aria-hidden />
-            {custom ? 'Custom' : 'Date'}
-          </button>
-        </div>
+        <SegmentedControl
+          layoutId="history-period-pill"
+          ariaLabel="Time range"
+          options={[
+            ...PERIODS.map((p) => ({ value: p.key as Period | 'custom', label: p.label })),
+            {
+              value: 'custom' as Period | 'custom',
+              label: custom ? 'Custom' : 'Date',
+              icon: <Calendar size={15} aria-hidden />,
+            },
+          ]}
+          value={custom ? 'custom' : period}
+          onChange={(v) => {
+            if (v === 'custom') {
+              setCustomOpen((o) => !o)
+            } else {
+              navigate({ period: v, from: null, to: null })
+            }
+          }}
+        />
 
         <div className={styles.rightControls}>
           {/* Sıralama: süre / çalma sayısı */}
-          <div className={styles.sortToggle} role="group" aria-label="Sort">
-            <button
-              type="button"
-              className={`${styles.iconBtn} ${sort === 'time' ? styles.iconBtnActive : ''}`}
-              aria-pressed={sort === 'time'}
-              aria-label="By listening time"
-              onClick={() => navigate({ sort: 'time' })}
-            >
-              <Clock size={17} />
-            </button>
-            <button
-              type="button"
-              className={`${styles.iconBtn} ${sort === 'count' ? styles.iconBtnActive : ''}`}
-              aria-pressed={sort === 'count'}
-              aria-label="By play count"
-              onClick={() => navigate({ sort: 'count' })}
-            >
-              <Hash size={17} />
-            </button>
-          </div>
+          <SegmentedControl
+            layoutId="history-sort-pill"
+            ariaLabel="Sort"
+            iconOnly
+            options={[
+              { value: 'time' as HistorySort, label: 'By listening time', icon: <Clock size={17} /> },
+              { value: 'count' as HistorySort, label: 'By play count', icon: <Hash size={17} /> },
+            ]}
+            value={sort}
+            onChange={(v) => navigate({ sort: v })}
+          />
 
           {/* Grid sütun seçici: 3 / 4 / 5 */}
-          <div className={styles.gridToggle} role="group" aria-label="Grid density">
-            <button type="button" className={`${styles.iconBtn} ${grid === 3 ? styles.iconBtnActive : ''}`}
-              aria-pressed={grid === 3} aria-label="3 columns" onClick={() => handleGrid(3)}>
-              <Grid2x2 size={17} />
-            </button>
-            <button type="button" className={`${styles.iconBtn} ${grid === 4 ? styles.iconBtnActive : ''}`}
-              aria-pressed={grid === 4} aria-label="4 columns" onClick={() => handleGrid(4)}>
-              <Grid3x3 size={17} />
-            </button>
-            <button type="button" className={`${styles.iconBtn} ${grid === 5 ? styles.iconBtnActive : ''}`}
-              aria-pressed={grid === 5} aria-label="5 columns" onClick={() => handleGrid(5)}>
-              <LayoutGrid size={17} />
-            </button>
-          </div>
+          <SegmentedControl
+            layoutId="history-grid-pill"
+            ariaLabel="Grid density"
+            iconOnly
+            options={[
+              { value: '3', label: '3 columns', icon: <Grid2x2 size={17} /> },
+              { value: '4', label: '4 columns', icon: <Grid3x3 size={17} /> },
+              { value: '5', label: '5 columns', icon: <LayoutGrid size={17} /> },
+            ]}
+            value={String(grid)}
+            onChange={(v) => handleGrid(Number(v) as GridCols)}
+          />
         </div>
       </div>
 

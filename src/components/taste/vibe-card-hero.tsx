@@ -49,7 +49,7 @@ export function VibeCardHero({ seed, vibeCardId: matched }: VibeCardHeroProps) {
         </div>
       </div>
       <div className={styles.textCol}>
-        <p className={styles.textColEyebrow}>Your identity card</p>
+        <p className={styles.textColEyebrow}>Your sound right now</p>
         <h2 className={styles.textColName}>{vibeCard.nameTr}</h2>
         <p className={styles.desc}>{narrative}</p>
       </div>

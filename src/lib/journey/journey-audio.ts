@@ -136,12 +136,36 @@ class JourneyAudioEngine {
 let lastHapticTimestamp = 0
 
 /**
+ * Kullanıcı sayfayla en az bir kez etkileşime girdi mi?
+ *
+ * ⚠ 2026-09-17: `navigator.vibrate()`, sayfada HENÜZ bir kullanıcı jesti
+ * olmadan çağrılırsa Chrome isteği reddedip konsola hata basar — ve bu bir
+ * exception DEĞİL, dönüş değeri `false` olduğu için try/catch onu yakalamaz.
+ * Journey sayfası kaydırma sırasında bölüm sınırı geçildiğinde titreşim
+ * istediği için, ilk tıklama/tuş öncesi kaydırmada konsol hatayla doluyordu.
+ *
+ * Titreşim zaten yalnızca gerçek dokunuşun ardından anlamlı; ilk jeste kadar
+ * sessizce atlamak hem doğru davranış hem de gürültüyü kaynağında kesiyor.
+ */
+let kullaniciEtkilesti = false
+if (typeof window !== 'undefined') {
+  const isaretle = () => {
+    kullaniciEtkilesti = true
+  }
+  window.addEventListener('pointerdown', isaretle, { once: true, passive: true })
+  window.addEventListener('keydown', isaretle, { once: true, passive: true })
+  window.addEventListener('touchstart', isaretle, { once: true, passive: true })
+}
+
+/**
  * Android Chrome micro-tactile vibration (8ms).
  * Safe against non-supporting browsers, desktop environments, or permission rejections.
  * Throttled with a 200ms cooldown to avoid spamming the Android motor during rapid chrono-scrubbing.
  */
 export function triggerChapterHaptic(): void {
   if (typeof window === 'undefined') return
+  if (!kullaniciEtkilesti) return
+
   const now = Date.now()
   if (now - lastHapticTimestamp < 200) return
   lastHapticTimestamp = now

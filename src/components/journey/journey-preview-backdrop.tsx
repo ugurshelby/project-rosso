@@ -21,22 +21,22 @@ export function JourneyPreviewBackdrop() {
         <div className={styles.topMeta}>
           <span className={styles.eyebrow}>
             <Compass size={13} aria-hidden="true" />
-            <span>Musical Journey · Hayat Arşivi</span>
+            <span>Musical Journey · A living archive</span>
           </span>
           <span className={styles.yearRange}>2018 — 2026</span>
         </div>
-        <h1 className={styles.headline}>Zaman Çizelgesi ve Kırılma Anları</h1>
+        <h1 className={styles.headline}>Your timeline and the moments it turned</h1>
         <p className={styles.subtext}>
-          Dinlediğin 8 yılın müzik haritası, ritüellerin ve mevsimsel takıntıların.
+          Eight years of listening, mapped — your rituals and the obsessions each season brought.
         </p>
       </header>
 
       {/* ── Bölüm Rayı (Chapter Rail) ── */}
       <nav className={styles.chapterRail} aria-hidden="true">
-        <span className={`${styles.chapterPill} ${styles.chapterActive}`}>Bölüm I: Uyanış</span>
-        <span className={styles.chapterPill}>Bölüm II: Gece Frekansları</span>
-        <span className={styles.chapterPill}>Bölüm III: Elektronik Dönüşüm</span>
-        <span className={styles.chapterPill}>Bölüm IV: Günümüz</span>
+        <span className={`${styles.chapterPill} ${styles.chapterActive}`}>Chapter I: Awakening</span>
+        <span className={styles.chapterPill}>Chapter II: Night frequencies</span>
+        <span className={styles.chapterPill}>Chapter III: Electronic turn</span>
+        <span className={styles.chapterPill}>Chapter IV: Today</span>
       </nav>
 
       {/* ── Yıllık Sahne & Bento Kapak Grid ── */}
@@ -44,12 +44,12 @@ export function JourneyPreviewBackdrop() {
         <div className={styles.yearHeader}>
           <div className={styles.yearBadge}>
             <span className={styles.yearNumber}>2024</span>
-            <span className={styles.yearEra}>Dönüm Noktası</span>
+            <span className={styles.yearEra}>Turning point</span>
           </div>
           <div className={styles.yearStats}>
-            <span>18,420 dakika</span>
+            <span>18,420 minutes</span>
             <span>·</span>
-            <span>342 sanatçı</span>
+            <span>342 artists</span>
           </div>
         </div>
 
@@ -75,11 +75,11 @@ export function JourneyPreviewBackdrop() {
       <footer className={styles.topologyBar}>
         <div className={styles.topoItem}>
           <Sparkles size={14} className={styles.topoIcon} />
-          <span>Gece Kuşu Dinleme Ritüeli</span>
+          <span>Night owl listening ritual</span>
         </div>
         <div className={styles.topoItem}>
           <Play size={14} className={styles.topoIcon} />
-          <span>1,240 Tekrar Dinleme Döngüsü</span>
+          <span>1,240 replay loops</span>
         </div>
       </footer>
     </div>

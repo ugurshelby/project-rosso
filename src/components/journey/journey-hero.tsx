@@ -76,7 +76,7 @@ export const JourneyHero = memo(function JourneyHero({
             />
             <div className={styles.heroTitlePlaque}>
               <div className={styles.heroIdentityBadge}>
-                <span className={styles.heroIdentityEyebrow}>Your identity card</span>
+                <span className={styles.heroIdentityEyebrow}>Your sound right now</span>
                 <span className={styles.heroIdentityName}>{vibeCard.nameTr}</span>
               </div>
               <h1 className={styles.heroTitle}>Journey</h1>

@@ -15,7 +15,15 @@ interface CoverConstellationProps {
   isFirstYear?: boolean
 }
 
-
+/**
+ * Yıl sahnesinin görsel gövdesi.
+ *
+ * Yerleşim, dikey bir şerit değil bir bento ızgarasıdır: apex kapak solda iki
+ * satır boyunca uzanır, 2. ve 3. parça onun sağında yan yana durur, yörünge rafı
+ * onların altını doldurur ve alan notları en altta tam genişlikte üç sütuna
+ * yayılır. Böylece bir yıl tek ekrana sığar; başlıklar kapağın altında ayrı bir
+ * blok yerine kapağın üstünde, cam bir perdenin içinde yaşar (apple-design §12).
+ */
 export const CoverConstellation = memo(function CoverConstellation({
   year,
   covers,
@@ -23,7 +31,8 @@ export const CoverConstellation = memo(function CoverConstellation({
   latent,
   isFirstYear = false,
 }: CoverConstellationProps) {
-  const topThree = useMemo(() => covers.slice(0, 3), [covers])
+  const apex = covers[0] ?? null
+  const runnersUp = useMemo(() => covers.slice(1, 3), [covers])
   const orbitCovers = useMemo(() => covers.slice(3, 10), [covers])
 
   // Latent insights
@@ -44,42 +53,70 @@ export const CoverConstellation = memo(function CoverConstellation({
         } as CSSProperties
       }
     >
-      {/* ── Cinematic Focus: Top 3 Tracks ───────────────────────────── */}
-      <div className={styles.cinematicGallery} role="region" aria-label={`${year} highlighted tracks`}>
-        {topThree.map((cover, idx) => {
-          const isApex = idx === 0
-          return (
-            <div
-              key={`${year}-track-${cover.trackId}`}
-              className={`${styles.cinematicCard} ${isApex ? styles.cardApex : styles.cardSecondary}`}
-            >
-              <div className={styles.cinematicCoverWrap}>
+      {/* ── Apex: Song of the Year ──────────────────────────────────── */}
+      {apex && (
+        <div className={styles.apexCell} role="region" aria-label={`${year} song of the year`}>
+          <div className={styles.apexCard}>
+            <div className={styles.apexCoverWrap}>
+              <CoverArt
+                kind="track"
+                id={apex.trackId}
+                src={apex.imageUrl ? sizedUrl(apex.imageUrl, 640) : null}
+                size={640}
+                responsive
+                priority={isFirstYear}
+                alt={`${apex.artist} — ${apex.title}`}
+                className={styles.apexImage}
+                fallback={<Music size={44} aria-hidden />}
+              />
+              <span className={styles.apexScrim} aria-hidden />
+              <span className={styles.coverInnerRim} aria-hidden />
+              <div className={styles.apexOverlayMeta}>
+                <span className={styles.apexRank}>SONG OF THE YEAR</span>
+                <span className={styles.apexTitle} title={apex.title}>
+                  {displayTrackTitle(apex.title)}
+                </span>
+                <span className={styles.apexArtist} title={apex.artist}>
+                  {apex.artist}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Runners-up: #2 and #3 side by side ──────────────────────── */}
+      {runnersUp.length > 0 && (
+        <div className={styles.runnerCell} role="region" aria-label={`${year} runner-up tracks`}>
+          {runnersUp.map((cover, idx) => (
+            <div key={`${year}-runner-${cover.trackId}`} className={styles.runnerCard}>
+              <div className={styles.runnerCoverWrap}>
                 <CoverArt
                   kind="track"
                   id={cover.trackId}
-                  src={cover.imageUrl ? sizedUrl(cover.imageUrl, isApex ? 480 : 280) : null}
-                  size={isApex ? 480 : 280}
+                  src={cover.imageUrl ? sizedUrl(cover.imageUrl, 320) : null}
+                  size={320}
                   responsive
-                  priority={isFirstYear && isApex}
+                  priority={false}
                   alt={`${cover.artist} — ${cover.title}`}
-                  className={styles.cinematicImage}
-                  fallback={<Music size={isApex ? 40 : 24} aria-hidden />}
+                  className={styles.runnerImage}
+                  fallback={<Music size={22} aria-hidden />}
                 />
                 <span className={styles.coverInnerRim} aria-hidden />
+                <span className={styles.runnerRankBadge}>#{idx + 2}</span>
               </div>
-              <div className={styles.cinematicMeta}>
-                <span className={styles.cinematicRank}>{isApex ? 'SONG OF THE YEAR' : `#${idx + 1}`}</span>
-                <span className={styles.cinematicTitle} title={cover.title}>
+              <div className={styles.runnerMeta}>
+                <span className={styles.runnerTitle} title={cover.title}>
                   {displayTrackTitle(cover.title)}
                 </span>
-                <span className={styles.cinematicArtist} title={cover.artist}>
+                <span className={styles.runnerArtist} title={cover.artist}>
                   {cover.artist}
                 </span>
               </div>
             </div>
-          )
-        })}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* ── Orbit Shelf: Tracks 4-10 (Curated Archive) ──────────────── */}
       {orbitCovers.length > 0 && (
@@ -121,23 +158,23 @@ export const CoverConstellation = memo(function CoverConstellation({
       )}
 
       {/* ── Story-First Latent Insights (Field Notes) ────────────────── */}
-      <div className={styles.storyRow} role="region" aria-label={`${year} Dinleme Karakteri`}>
-        {/* Gece/Gündüz (Circadian) */}
+      <div className={styles.storyRow} role="region" aria-label={`${year} listening character`}>
+        {/* Circadian */}
         <div className={styles.storyCard}>
           <div className={styles.storyIconBadge}>
             <Moon size={16} className={styles.storyIcon} aria-hidden />
           </div>
           <div className={styles.storyContent}>
-            <span className={styles.storyLabel}>Sirkadiyen Ritim</span>
+            <span className={styles.storyLabel}>Circadian rhythm</span>
             <p className={styles.storyText}>
-              {nightPercent > 60 
-                ? `Geceleri senin zamanındı. Dinlemelerinin büyük kısmı karanlık çöktüğünde (%${nightPercent}) gerçekleşti. Özellikle saat ${circadian.peakHour}:00 suları favorindi.`
-                : `Güneşin altındaydın. Gündüz ritmine ayak uydurdun (%${dayPercent}). En çok saat ${circadian.peakHour}:00 civarında dinledin.`}
+              {nightPercent > 60
+                ? `The nights were yours. Most of your listening happened after dark (${nightPercent}%), and ${circadian.peakHour}:00 was the hour you kept coming back to.`
+                : `You kept daylight hours. Your listening followed the sun (${dayPercent}%), peaking around ${circadian.peakHour}:00.`}
             </p>
           </div>
         </div>
 
-        {/* Takıntı (Comet) */}
+        {/* Comet */}
         {comet && (
           <div className={styles.storyCard}>
             <div className={styles.storyIconBadge}>
@@ -152,7 +189,7 @@ export const CoverConstellation = memo(function CoverConstellation({
           </div>
         )}
 
-        {/* Omurga (Pillar) */}
+        {/* Pillar */}
         {pillar && (
           <div className={styles.storyCard}>
             <div className={styles.storyIconBadge}>

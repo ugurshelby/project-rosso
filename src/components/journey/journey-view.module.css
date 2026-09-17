@@ -269,17 +269,28 @@
   overflow-x: hidden;
 }
 
+/* Anlatı sütunu dar ve sabit; kalan tüm genişlik kapak ızgarasına gider.
+   Eskiden 4fr/6fr idi ve 1400px'lik sahnenin sol yarısı birkaç satır yazıyla
+   boş kalıyordu. */
 .yearSpread {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
   gap: var(--space-8);
+  align-items: start;
   width: 100%;
-  max-width: 1400px;
+  max-width: 1480px;
   margin: 0 auto;
   box-sizing: border-box;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1180px) {
+  .yearSpread {
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+
+@media (max-width: 960px) {
   .yearSpread {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
@@ -287,22 +298,23 @@
   }
 }
 
+/* Bir yıl artık tam olarak bir ekran; yıl içinde kaydırma payı kalmadığı için
+   `sticky` işlevsizdi. Anlatı sütunu bunun yerine kapak ızgarasının optik
+   merkezine hizalanır — klasik editoryal serim. */
 .yearInfoCol {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  position: sticky;
-  top: 16vh;
+  align-self: center;
   height: fit-content;
-  align-self: start;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 960px) {
   .yearInfoCol {
-    position: static;
+    align-self: start;
     height: auto;
   }
 }
@@ -2254,12 +2266,8 @@
   min-height: 520px;
 }
 
-.yearInfoCol {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
+/* (.yearInfoCol yukarıda tek yerde tanımlı — buradaki ikinci kopya kaldırıldı;
+   iki ayrı tanım aynı sınıfı farklı yerlerden yönetiyordu.) */
 
 .yearNumRow {
   display: flex;
@@ -2288,14 +2296,7 @@
   margin: var(--space-2) 0;
 }
 
-.yearCanvasCol {
-  position: relative;
-  width: 100%;
-  height: auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
+/* (.yearCanvasCol yukarıda tek yerde tanımlı — ikinci kopya kaldırıldı.) */
 
 .tectonicToggleBtn {
   display: inline-flex;
@@ -2605,10 +2606,6 @@
   .yearStage {
     grid-template-columns: 1fr;
     gap: var(--space-6);
-  }
-
-  .yearCanvasCol {
-    min-height: 420px;
   }
 
   .chapterSlide {

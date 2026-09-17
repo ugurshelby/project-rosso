@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { runMoodPkgAndSync } from '@/lib/services/mood-pkg'
+import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
   }
 
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null
-  if (!token || token !== expectedSecret) {
+  if (!timingSafeEqualString(token, expectedSecret)) {
     return NextResponse.json({ error: 'Unauthorized: Invalid cron secret' }, { status: 401 })
   }
 

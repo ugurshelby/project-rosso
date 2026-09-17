@@ -61,7 +61,7 @@ export function JourneyVibeTile({
           {isHero ? <div className={styles.blurLayer} aria-hidden /> : null}
           {isHero && label && !inMonolith ? (
             <p className={styles.heroLabel}>
-              <span className={styles.heroLabelEyebrow}>Your identity card</span>
+              <span className={styles.heroLabelEyebrow}>Your sound right now</span>
               <span className={styles.heroLabelName}>{label}</span>
             </p>
           ) : null}

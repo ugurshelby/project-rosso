@@ -45,7 +45,7 @@ export const CoverConstellation = memo(function CoverConstellation({
       }
     >
       {/* ── Cinematic Focus: Top 3 Tracks ───────────────────────────── */}
-      <div className={styles.cinematicGallery} role="region" aria-label={`${year} Öne Çıkan Şarkılar`}>
+      <div className={styles.cinematicGallery} role="region" aria-label={`${year} highlighted tracks`}>
         {topThree.map((cover, idx) => {
           const isApex = idx === 0
           return (
@@ -68,7 +68,7 @@ export const CoverConstellation = memo(function CoverConstellation({
                 <span className={styles.coverInnerRim} aria-hidden />
               </div>
               <div className={styles.cinematicMeta}>
-                <span className={styles.cinematicRank}>{isApex ? 'YILIN ŞARKISI' : `#${idx + 1}`}</span>
+                <span className={styles.cinematicRank}>{isApex ? 'SONG OF THE YEAR' : `#${idx + 1}`}</span>
                 <span className={styles.cinematicTitle} title={cover.title}>
                   {displayTrackTitle(cover.title)}
                 </span>
@@ -83,10 +83,10 @@ export const CoverConstellation = memo(function CoverConstellation({
 
       {/* ── Orbit Shelf: Tracks 4-10 (Curated Archive) ──────────────── */}
       {orbitCovers.length > 0 && (
-        <div className={styles.orbitShelf} role="region" aria-label={`${year} Yılının Diğer Önemli Parçaları`}>
+        <div className={styles.orbitShelf} role="region" aria-label={`Other notable tracks of ${year}`}>
           <div className={styles.orbitHeader}>
-            <span className={styles.orbitEyebrow}>Yörüngedeki İzler</span>
-            <span className={styles.orbitSub}>Top 10’u tamamlayan {orbitCovers.length} parça</span>
+            <span className={styles.orbitEyebrow}>Traces in orbit</span>
+            <span className={styles.orbitSub}>{orbitCovers.length} more tracks completing the top 10</span>
           </div>
           <div className={styles.orbitGrid}>
             {orbitCovers.map((cover, idx) => (
@@ -144,9 +144,9 @@ export const CoverConstellation = memo(function CoverConstellation({
               <Flame size={16} className={styles.storyIcon} aria-hidden />
             </div>
             <div className={styles.storyContent}>
-              <span className={styles.storyLabel}>Yörünge Takıntısı</span>
+              <span className={styles.storyLabel}>Orbital obsession</span>
               <p className={styles.storyText}>
-                Bazen bir şarkıya takılıp kalırsın. <strong>{displayTrackTitle(comet.title)}</strong> tam böyleydi. Sadece {comet.spanDays} gün içinde tam {comet.plays} kez başa sardın.
+                Sometimes a song won’t let you go. <strong>{displayTrackTitle(comet.title)}</strong> was exactly that — you rewound it {comet.plays} times in just {comet.spanDays} days.
               </p>
             </div>
           </div>
@@ -159,9 +159,9 @@ export const CoverConstellation = memo(function CoverConstellation({
               <Anchor size={16} className={styles.storyIcon} aria-hidden />
             </div>
             <div className={styles.storyContent}>
-              <span className={styles.storyLabel}>Zamanın Sığınağı</span>
+              <span className={styles.storyLabel}>A shelter in time</span>
               <p className={styles.storyText}>
-                Yıl boyu seni terk etmeyen bir sığınak: <strong>{displayTrackTitle(pillar.title)}</strong>. {pillar.activeMonths} ay boyunca {pillar.plays} kez bu şarkıya döndün.
+                One song stayed with you all year: <strong>{displayTrackTitle(pillar.title)}</strong>. You came back to it {pillar.plays} times across {pillar.activeMonths} months.
               </p>
             </div>
           </div>

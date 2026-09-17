@@ -245,7 +245,7 @@ export function JourneyView({
           audioActive={audioActive}
           onToggleAudio={handleToggleAudio}
         />
-        <Link href="/recap" className={styles.deckExit} aria-label="Recap arşivine dön">
+        <Link href="/recap" className={styles.deckExit} aria-label="Back to the recap archive">
           <span className={styles.deckExitArrow} aria-hidden>←</span>
           <span className={styles.deckExitLabel}>Recap</span>
         </Link>
@@ -277,9 +277,9 @@ export function JourneyView({
                 type="button"
                 className={styles.startJourneyCta}
                 onClick={() => handleCompassSelect(`year-${years[0]?.year}`)}
-                aria-label="Yolculuğa başla"
+                aria-label="Begin the journey"
               >
-                <span className={styles.startJourneyText}>Yolculuğa Başla</span>
+                <span className={styles.startJourneyText}>Begin the journey</span>
                 <span className={styles.startJourneyArrow} aria-hidden>↓</span>
               </button>
             </div>
@@ -437,10 +437,10 @@ export function JourneyView({
                     type="button"
                     className={styles.finaleRestartBtn}
                     onClick={() => handleCompassSelect('hero')}
-                    aria-label="En Başa Dön"
+                    aria-label="Back to the start"
                   >
                     <span aria-hidden>↑</span>
-                    <span>Başa Dön</span>
+                    <span>Back to start</span>
                   </button>
 
                   <Link href="/recap" className={styles.finaleCta}>

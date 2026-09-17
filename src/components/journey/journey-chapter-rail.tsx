@@ -121,8 +121,8 @@ export function JourneyChapterRail({
                   type="button"
                   className={`${styles.chapter} ${audioActive ? styles.audioBtnOn : styles.audioBtn}`}
                   onClick={onToggleAudio}
-                  aria-label={audioActive ? 'Ambient akustiği kapat' : 'Ambient 55Hz akustiği aç'}
-                  title={audioActive ? 'Akustik rezonans: Açık' : 'Akustik rezonans: Kapalı'}
+                  aria-label={audioActive ? 'Turn off ambient sound' : 'Turn on ambient 55Hz sound'}
+                  title={audioActive ? 'Acoustic resonance: on' : 'Acoustic resonance: off'}
                 >
                   {audioActive ? (
                     <Volume2 size={13} className={styles.audioIconOn} aria-hidden />

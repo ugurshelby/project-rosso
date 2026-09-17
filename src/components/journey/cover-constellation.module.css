@@ -1,48 +1,85 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Yıl Sahnesi — Bento Izgarası
+
+   Eski yerleşim dikey bir şeritti: ortalanmış 580px'lik kartlar alt alta
+   diziliyor, 1440px'lik ekranın yarısı boş kalıyor ve bir yıl 2.451px yer
+   kaplıyordu. Yeni yerleşim aynı içeriği iki sütunlu bir bento ızgarasına
+   oturtur — apex kapak solda iki satır boyunca uzanır, 2/3 numaralar ve
+   yörünge rafı sağ sütunu doldurur, alan notları altta tam genişliğe yayılır.
+   ═══════════════════════════════════════════════════════════════════════ */
+
 .constellationWrapper {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(var(--space-8), 6vw, var(--space-16));
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    'apex runners'
+    'apex orbit'
+    'story story';
+  gap: var(--space-5);
   width: 100%;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
   overflow-x: hidden;
-  padding: var(--space-4) 0;
 }
 
-/* ── Cinematic Focus: Top 3 Tracks ───────────────────────────── */
-.cinematicGallery {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-  align-items: center;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
+/* Tek sütuna düşen dar ekranlarda ızgara alanları sırayla akar. */
+@media (max-width: 860px) {
+  .constellationWrapper {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      'apex'
+      'runners'
+      'orbit'
+      'story';
+    gap: var(--space-4);
+  }
 }
 
-.cinematicCard {
+/* ── Apex: Song of the Year ──────────────────────────────────────────── */
+.apexCell {
+  grid-area: apex;
+  min-width: 0;
+}
+
+.apexCard {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: var(--space-4);
   width: 100%;
-  max-width: 580px;
-  box-sizing: border-box;
+  height: 100%;
   cursor: default;
-  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
-  opacity: 1;
-  transform: translateY(0);
+}
+
+/* Tek sütunda kare; iki sütunlu ızgarada ise sağdaki yığının (2/3 + yörünge)
+   yüksekliğini birebir doldurur — iki sütun aynı çizgide biter, altta artık
+   boşluk kalmaz. */
+.apexCoverWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 28px 60px -14px rgba(0, 0, 0, 0.7),
+    0 0 44px -10px var(--y-glow, rgba(255, 255, 255, 0.12));
+  transition:
+    transform 450ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 450ms ease;
+  will-change: transform;
 }
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .cinematicCard {
+    .apexCard,
+    .runnerCard {
       animation: cinematicFadeIn both linear;
       animation-timeline: view();
-      animation-range: entry 5% cover 35%;
+      animation-range: entry 5% cover 30%;
     }
   }
 }
@@ -50,8 +87,8 @@
 @keyframes cinematicFadeIn {
   from {
     opacity: 0;
-    transform: translateY(32px) scale(0.96);
-    filter: blur(8px);
+    transform: translateY(28px) scale(0.97);
+    filter: blur(6px);
   }
   to {
     opacity: 1;
@@ -60,50 +97,69 @@
   }
 }
 
-.cinematicCoverWrap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: 20px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow:
-    0 24px 48px -12px rgba(0, 0, 0, 0.65),
-    0 0 36px -8px var(--y-glow, rgba(255, 255, 255, 0.12));
-  transition:
-    transform 450ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 450ms ease;
-  will-change: transform;
-}
-
-/* 1px inner rim highlight catches the light like physical glass */
-.coverInnerRim {
+/* Başlık kapağın üstünde yaşar; okunabilirliği alttan yükselen bir perde
+   sağlar (apple-design §12 — rengi katı katmana koy, yazıyı camın üstünde
+   yüksek kontrastta tut). */
+.apexScrim {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  z-index: 1;
   pointer-events: none;
-  z-index: 2;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  background: linear-gradient(
+    to top,
+    rgba(4, 3, 10, 0.92) 0%,
+    rgba(4, 3, 10, 0.72) 22%,
+    rgba(4, 3, 10, 0.24) 42%,
+    rgba(4, 3, 10, 0) 62%
+  );
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .cinematicCard:hover .cinematicCoverWrap {
-    transform: translateY(-6px) scale(1.018);
-    box-shadow:
-      0 36px 72px -12px rgba(0, 0, 0, 0.75),
-      0 0 54px -6px var(--y-accent, rgba(255, 255, 255, 0.25));
-  }
+.apexOverlayMeta {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-5) var(--space-5) var(--space-5);
+  pointer-events: none;
 }
 
-.cinematicCard:active .cinematicCoverWrap {
-  transform: scale(0.98);
-  transition-duration: 100ms;
+.apexRank {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--y-accent, #ec4899);
+  margin-bottom: 4px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
 }
 
-.cinematicCoverWrap .cinematicImage {
+.apexTitle {
+  font-family: var(--font-journey-serif), 'Bodoni Moda', serif;
+  font-style: italic;
+  font-size: clamp(1.6rem, 2.6vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+}
+
+.apexArtist {
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.78);
+  text-transform: uppercase;
+  margin-top: 6px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+
+.apexCoverWrap .apexImage {
   display: flex !important;
   width: 100% !important;
   height: 100% !important;
@@ -113,8 +169,115 @@
   border-radius: inherit;
 }
 
-.cinematicCoverWrap img,
-.cinematicImage img {
+.apexCoverWrap img,
+.apexImage img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  display: block !important;
+  border-radius: inherit;
+  transform: scale(1.005);
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .apexCard:hover .apexCoverWrap {
+    transform: translateY(-5px);
+    box-shadow:
+      0 40px 80px -14px rgba(0, 0, 0, 0.78),
+      0 0 62px -8px var(--y-accent, rgba(255, 255, 255, 0.25));
+  }
+  .apexCard:hover .apexImage img {
+    transform: scale(1.035);
+  }
+}
+
+.apexCard:active .apexCoverWrap {
+  transform: scale(0.985);
+  transition-duration: 100ms;
+}
+
+@media (min-width: 861px) {
+  .apexCoverWrap {
+    aspect-ratio: auto;
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-height: 0;
+  }
+}
+
+/* Tek sütunda kare kapak, ekran genişliğine eşit bir yükseklik demek; 768px'de
+   bu tek başına 721px yer kaplıyordu. Kapağı ekranın yarısına sabitliyoruz —
+   görsel `cover` ile kırpıldığı için kompozisyon bozulmaz. */
+@media (max-width: 860px) {
+  .apexCoverWrap {
+    max-height: min(54svh, 460px);
+  }
+  .runnerCoverWrap {
+    max-height: min(30svh, 260px);
+  }
+}
+
+/* 1px inner rim highlight catches the light like physical glass */
+.coverInnerRim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  z-index: 4;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+
+/* ── Runners-up: #2 & #3 yan yana ────────────────────────────────────── */
+.runnerCell {
+  grid-area: runners;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.runnerCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  cursor: default;
+}
+
+.runnerCoverWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 16px 34px -10px rgba(0, 0, 0, 0.6),
+    0 0 26px -10px var(--y-glow, rgba(255, 255, 255, 0.1));
+  transition:
+    transform 400ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 400ms ease;
+}
+
+.runnerCoverWrap .runnerImage {
+  display: flex !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: inherit;
+}
+
+.runnerCoverWrap img,
+.runnerImage img {
   width: 100% !important;
   height: 100% !important;
   max-width: 100% !important;
@@ -125,83 +288,89 @@
   border-radius: inherit;
 }
 
-.cinematicImage {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.005);
-  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .cinematicCard:hover .cinematicImage {
-    transform: scale(1.04);
+  .runnerCard:hover .runnerCoverWrap {
+    transform: translateY(-4px);
+    box-shadow:
+      0 24px 46px -10px rgba(0, 0, 0, 0.72),
+      0 0 40px -8px var(--y-accent, rgba(255, 255, 255, 0.22));
   }
 }
 
-.cardApex .cinematicCoverWrap {
-  max-width: min(460px, 100%);
-  border-radius: 24px;
+.runnerCard:active .runnerCoverWrap {
+  transform: scale(0.98);
+  transition-duration: 100ms;
 }
 
-.cardSecondary .cinematicCoverWrap {
-  max-width: min(270px, 100%);
-  border-radius: 16px;
+.runnerRankBadge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(10, 8, 16, 0.78);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  line-height: 1;
+  pointer-events: none;
 }
 
-.cinematicMeta {
+.runnerMeta {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
+  min-width: 0;
 }
 
-.cinematicRank {
-  font-family: var(--font-mono, monospace);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--y-accent, #ec4899);
-  margin-bottom: var(--space-1);
-}
-
-.cinematicTitle {
+.runnerTitle {
   font-family: var(--font-journey-serif), 'Bodoni Moda', serif;
   font-style: italic;
-  font-size: clamp(1.4rem, 3.8vw, 2.2rem);
+  font-size: clamp(1rem, 1.35vw, 1.28rem);
   font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  line-height: 1.16;
+  letter-spacing: -0.012em;
   color: #fff;
-  text-wrap: balance;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
-.cardApex .cinematicTitle {
-  font-size: clamp(1.85rem, 5vw, 3.2rem);
-  letter-spacing: -0.025em;
-  line-height: 1.06;
-}
-
-.cinematicArtist {
+.runnerArtist {
   font-family: var(--font-geist-sans), sans-serif;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.65);
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.6);
   text-transform: uppercase;
-  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* ── Orbit Shelf: Tracks 4-10 (Curated Archive) ──────────────── */
+/* ── Orbit Shelf: Tracks 4-10 (Curated Archive) ──────────────────────── */
 .orbitShelf {
+  grid-area: orbit;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   width: 100%;
-  max-width: 600px;
-  margin: var(--space-2) auto 0;
-  padding: var(--space-5);
+  min-width: 0;
+  padding: var(--space-4);
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.07);
@@ -213,8 +382,9 @@
 
 .orbitHeader {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
+  gap: var(--space-3);
   padding-bottom: var(--space-3);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
@@ -226,6 +396,7 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
 }
 
 .orbitSub {
@@ -233,17 +404,21 @@
   font-size: 10px;
   color: rgba(255, 255, 255, 0.45);
   letter-spacing: 0.04em;
+  text-align: right;
 }
 
+/* Yörüngede her zaman 7 parça var; `auto-fill` genişliğe göre 5+2 ya da 4+3
+   gibi değişken bir kırılım üretiyordu. Sabit 4 sütun her ekranda aynı,
+   öngörülebilir 4+3 rafını verir (apple-design §16.4 — aynı şey aynı yerde). */
 .orbitGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
+  align-content: start;
 }
 
 @media (max-width: 520px) {
   .orbitGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-2);
   }
 }
@@ -251,9 +426,10 @@
 .orbitItem {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   align-items: center;
   text-align: center;
+  min-width: 0;
   transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -308,8 +484,8 @@
 
 .orbitRankBadge {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 5px;
+  left: 5px;
   z-index: 3;
   display: inline-flex;
   align-items: center;
@@ -319,7 +495,7 @@
   max-width: none !important;
   max-height: none !important;
   aspect-ratio: auto !important;
-  padding: 2px 6px;
+  padding: 2px 5px;
   border-radius: 999px;
   background: rgba(10, 8, 16, 0.78);
   -webkit-backdrop-filter: blur(8px);
@@ -338,11 +514,12 @@
   flex-direction: column;
   gap: 1px;
   width: 100%;
+  min-width: 0;
   padding: 0 2px;
 }
 
 .orbitTitle {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.9);
   white-space: nowrap;
@@ -351,29 +528,33 @@
 }
 
 .orbitArtist {
-  font-size: 10px;
+  font-size: 9.5px;
   color: rgba(255, 255, 255, 0.5);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* ── Story-First Latent Insights (Field Notes) ────────────────── */
+/* ── Story-First Latent Insights (Field Notes) ───────────────────────── */
+/* Kart sayısı 1–3 arasında değişiyor. `auto-fit` ile sabit bir ızgara, üç kart
+   olduğunda sağda 120px'lik ölü bir sütun bırakıyordu; esnek satır kaç kart
+   olursa olsun genişliğin tamamını paylaştırır. */
 .storyRow {
+  grid-area: story;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: var(--space-4);
   width: 100%;
-  max-width: 600px;
-  margin: var(--space-6) auto 0;
+  min-width: 0;
   box-sizing: border-box;
 }
 
 .storyCard {
+  flex: 1 1 240px;
   display: flex;
   align-items: flex-start;
-  gap: var(--space-4);
-  padding: 18px 22px;
+  gap: var(--space-3);
+  padding: 16px 18px;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -385,7 +566,6 @@
   transition:
     transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 240ms ease;
-  width: 100%;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -402,8 +582,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--y-accent, #ec4899) 18%, rgba(255, 255, 255, 0.06));
   border: 1px solid color-mix(in srgb, var(--y-accent, #ec4899) 35%, transparent);
@@ -432,8 +612,8 @@
 
 .storyText {
   font-family: var(--font-geist-sans), sans-serif;
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.5;
   color: rgba(255, 255, 255, 0.82);
   margin: 0;
   text-wrap: pretty;

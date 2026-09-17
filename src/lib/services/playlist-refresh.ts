@@ -17,6 +17,7 @@ import {
   type RemotePlaylist,
   type RemotePlaylistItem,
 } from '@/lib/spotify/playlists-fetch'
+import { resolveOrCreateTrackByIdentity } from '@/lib/catalog/resolve-track'
 
 /**
  * Playlist tazeleme akışı — snapshot_id ucuz kontrolü, değişmişse tam senkron.
@@ -336,33 +337,10 @@ async function resolveOrCreateTrack(
 ): Promise<string | null> {
   if (!item.spotifyId || !item.title || item.artists.length === 0) return null
 
-  const { data: existing } = await supabase
-    .from('tracks')
-    .select('id')
-    .eq('spotify_id', item.spotifyId)
-    .limit(1)
-    .maybeSingle()
-  if (existing) return existing.id as string
-
-  const { data: inserted, error } = await supabase
-    .from('tracks')
-    .insert({
-      spotify_id: item.spotifyId,
-      isrc: item.isrc,
-      title: item.title,
-      artists: item.artists,
-    })
-    .select('id')
-    .maybeSingle()
-
-  if (!error && inserted) return inserted.id as string
-
-  // INSERT çakışması = başka bir istek aynı track'i araya ekledi — tekrar oku.
-  const { data: retry } = await supabase
-    .from('tracks')
-    .select('id')
-    .eq('spotify_id', item.spotifyId)
-    .limit(1)
-    .maybeSingle()
-  return (retry?.id as string) ?? null
+  return resolveOrCreateTrackByIdentity(supabase, {
+    spotifyId: item.spotifyId,
+    isrc: item.isrc,
+    title: item.title,
+    artists: item.artists,
+  })
 }

@@ -10,7 +10,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = []
 const inserted: Array<Record<string, unknown>[]> = []
-const upserted: Array<Record<string, unknown>[]> = []
+/** `resolveOrCreateTrackByIdentity`'nin `tracks`'e açtığı yeni satırlar. */
+const tracksInserted: Array<Record<string, unknown>> = []
 let cooldownRow: { blocked_until: string | null } | null = null
 /** Rosso'nun bildiği beğeniler — farkı ÜRETMEK için (DB'nin işi taklit edilir). */
 let bilinen: Array<{ spotify_id: string; liked_at: string }> = []
@@ -60,24 +61,57 @@ vi.mock('@/lib/supabase/server', () => ({
       }
       return Promise.resolve({ data: null, error: null })
     },
-    from: (table: string) => ({
-      select: () => ({
-        in: () =>
-          Promise.resolve({
-            data: katalogda.map((id) => ({ spotify_id: id })),
-            error: null,
+    from: (table: string) => {
+      // `tracks` — `resolveOrCreateTrackByIdentity` bunu spotify_id/isrc
+      // lookup + insert için kullanır. Diğer tablolar (events) eski deseni
+      // korur.
+      if (table === 'tracks') {
+        return {
+          select: () => ({
+            eq: (col: string, val: string) => ({
+              maybeSingle: () => {
+                if (col === 'spotify_id') {
+                  const found = katalogda.includes(val)
+                  return Promise.resolve({
+                    data: found ? { id: `id_${val}`, image_url: null } : null,
+                    error: null,
+                  })
+                }
+                // isrc lookup — bu testlerde isrc çakışması senaryosu yok.
+                return Promise.resolve({ data: null, error: null })
+              },
+              limit: () => ({
+                maybeSingle: () => Promise.resolve({ data: null, error: null }),
+              }),
+            }),
           }),
-      }),
-      insert: (rows: Record<string, unknown>[]) => {
-        inserted.push(rows)
-        return Promise.resolve({ error: null })
-      },
-      upsert: (rows: Record<string, unknown>[]) => {
-        upserted.push(rows)
-        return Promise.resolve({ error: null })
-      },
-      _table: table,
-    }),
+          insert: (row: Record<string, unknown>) => ({
+            select: () => ({
+              maybeSingle: () => {
+                tracksInserted.push(row)
+                katalogda.push(row.spotify_id as string)
+                return Promise.resolve({ data: { id: `id_${row.spotify_id}` }, error: null })
+              },
+            }),
+          }),
+          update: () => ({ eq: () => Promise.resolve({ error: null }) }),
+        }
+      }
+      return {
+        select: () => ({
+          in: () =>
+            Promise.resolve({
+              data: katalogda.map((id) => ({ spotify_id: id })),
+              error: null,
+            }),
+        }),
+        insert: (rows: Record<string, unknown>[]) => {
+          inserted.push(rows)
+          return Promise.resolve({ error: null })
+        },
+        _table: table,
+      }
+    },
   }),
 }))
 
@@ -125,7 +159,7 @@ function sayfa(
 beforeEach(() => {
   rpcCalls.length = 0
   inserted.length = 0
-  upserted.length = 0
+  tracksInserted.length = 0
   cooldownRow = null
   bilinen = []
   katalogda = []
@@ -337,7 +371,7 @@ describe('syncLikedSongs — katalog bosluğu', () => {
     const res = await syncLikedSongs('u1')
 
     expect(res).toMatchObject({ ok: true, catalogAdded: 1 })
-    expect(upserted[0]?.[0]).toMatchObject({
+    expect(tracksInserted[0]).toMatchObject({
       spotify_id: 'bilinmeyen',
       title: 'Sarki bilinmeyen',
       artists: ['Sanatci'],
@@ -351,7 +385,7 @@ describe('syncLikedSongs — katalog bosluğu', () => {
     const res = await syncLikedSongs('u1')
 
     expect(res).toMatchObject({ ok: true, catalogAdded: 0 })
-    expect(upserted).toHaveLength(0)
+    expect(tracksInserted).toHaveLength(0)
   })
 })
 

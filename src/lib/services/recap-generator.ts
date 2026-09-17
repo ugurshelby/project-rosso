@@ -183,18 +183,60 @@ export async function generateUserRecaps(userId: string): Promise<RecapGeneratio
           const ayBas = `${topDisc.month_start}T00:00:00Z`
           const aySon = monthEndIso(topDisc.month_start)
 
-          const { data: discTrack } = await supabase.rpc('recap_top_tracks', {
-            p_user_id: userId,
-            p_from: ayBas,
-            p_to: aySon,
-            p_limit: 1,
-          })
-          if (discTrack?.[0]) {
-            discPayload.top_track = {
-              title: discTrack[0].title,
-              artist: discTrack[0].artist_name,
+          // Kartın iki 1:1 karesi: o ayın en çok çalınan şarkısı ve sanatçısı.
+          // Kapak URL'leri katalogdan ayrıca çekilir — RPC'ler görsel döndürmez.
+          // (worker/app/pipeline/recap_runner.py ile birebir aynı davranış.)
+          //
+          // Kendi try'ı var: görseller kartın ZORUNLU parçası değil. Dıştaki
+          // try'a bırakılırsa tek bir görsel hatası kartı tamamen düşürür ve
+          // keşif sayıları da kaybolur.
+          try {
+            const { data: discTrack } = await supabase.rpc('recap_top_tracks', {
+              p_user_id: userId,
+              p_from: ayBas,
+              p_to: aySon,
+              p_limit: 1,
+            })
+            if (discTrack?.[0]?.title) {
+              let trackCover: string | null = null
+              if (discTrack[0].track_id) {
+                const { data: trackImg } = await supabase
+                  .from('tracks')
+                  .select('image_url')
+                  .eq('id', discTrack[0].track_id)
+                  .limit(1)
+                  .maybeSingle()
+                trackCover = trackImg?.image_url ?? null
+              }
+              discPayload.top_track = {
+                title: discTrack[0].title,
+                artist: discTrack[0].artist_name,
+                image_url: trackCover,
+              }
             }
+
+            const { data: discArtist } = await supabase.rpc('recap_top_artists', {
+              p_user_id: userId,
+              p_from: ayBas,
+              p_to: aySon,
+              p_limit: 1,
+            })
+            if (discArtist?.[0]?.artist_name) {
+              const { data: artistImg } = await supabase
+                .from('artists')
+                .select('image_url')
+                .eq('name', discArtist[0].artist_name)
+                .limit(1)
+                .maybeSingle()
+              discPayload.top_artist = {
+                name: discArtist[0].artist_name,
+                image_url: artistImg?.image_url ?? null,
+              }
+            }
+          } catch {
+            // Görseller alınamadı — sayılar yine basılır.
           }
+
           payload.discovery = discPayload
         }
       } catch {

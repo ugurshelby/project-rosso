@@ -141,6 +141,13 @@ export interface RecapDiscoveryPayload {
   month_start: string
   new_artists: number
   new_tracks: number
+  /**
+   * Kartın iki 1:1 karesi. Üretici bunları yazmazsa kart görselsiz kalır —
+   * tip burada eksikti ve TS generator'ın `image_url` yazmadığını kimse fark
+   * etmedi; her recap'in 5. ekranı placeholder gösteriyordu.
+   */
+  top_track?: { title: string; artist: string | null; image_url: string | null } | null
+  top_artist?: { name: string; image_url: string | null } | null
 }
 
 /** Kart 6 — en uzun ardışık dinleme serisi. */

@@ -11,6 +11,7 @@ import {
 } from '@/lib/catalog/read'
 import { getArtistSpotifySearchUrl } from '@/lib/platforms'
 import { CoverArt } from '@/components/media/cover-art'
+import { HeroReveal } from '@/components/ui/HeroReveal'
 import {
   ListeningStats,
   RelationshipBanner,
@@ -82,14 +83,16 @@ export default async function ArtistDetailPage({ params }: PageProps) {
       {/* Hero */}
       <header className={styles.hero}>
         <div className={styles.artContainer}>
-          <CoverArt
-            kind="artist"
-            id={artist.name}
-            size={400}
-            alt={artist.name}
-            className={`${styles.heroArt} ${styles.heroArtRound}`}
-            fallback={<Mic2 size={56} strokeWidth={1.5} />}
-          />
+          <HeroReveal>
+            <CoverArt
+              kind="artist"
+              id={artist.name}
+              size={400}
+              alt={artist.name}
+              className={`${styles.heroArt} ${styles.heroArtRound}`}
+              fallback={<Mic2 size={56} strokeWidth={1.5} />}
+            />
+          </HeroReveal>
         </div>
         <div className={styles.heroText}>
           <span className={styles.heroKindBadge}>Sanatçı</span>

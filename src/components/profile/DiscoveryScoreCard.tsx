@@ -1,6 +1,7 @@
 'use client'
 
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
+import { useCountUp } from '@/lib/hooks/use-count-up'
 import styles from './DiscoveryScoreCard.module.css'
 
 interface DiscoveryScoreCardProps {
@@ -50,6 +51,9 @@ export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: Discovery
   const circumference = 2 * Math.PI * 22
   const dash = (score / 100) * circumference
   const story = SCORE_STORY[label] ?? null
+  const scoreCount = useCountUp(score)
+  const genreCount_ = useCountUp(genreCount)
+  const vaultTracksCount = useCountUp(vaultTracks)
 
   return (
     <div className={styles.card}>
@@ -84,13 +88,13 @@ export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: Discovery
             />
           </svg>
           {/* İstatistik sayısı accent/renk almaz (§3.1) — veri olarak okunur. */}
-          <span className={styles.ringScore}>{score}</span>
+          <span className={styles.ringScore}>{scoreCount}</span>
         </div>
 
         <div className={styles.info}>
           <p className={styles.scoreLabel} style={{ color }}>{label}</p>
           <p className={styles.genreCount}>
-            <span className={styles.genreNum}>{genreCount}</span>
+            <span className={styles.genreNum}>{genreCount_}</span>
             <span className={styles.genreSub}>genre</span>
           </p>
         </div>
@@ -100,7 +104,7 @@ export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: Discovery
           söylemiyordu (2026-07-17, Efendim'in gözlemi). */}
       {story && <p className={styles.story}>{story}</p>}
       <p className={styles.factRow}>
-        Bu ay <strong>{vaultTracks}</strong> farklı şarkı, <strong>{genreCount}</strong> farklı tür.
+        Bu ay <strong>{vaultTracksCount}</strong> farklı şarkı, <strong>{genreCount_}</strong> farklı tür.
       </p>
     </div>
   )

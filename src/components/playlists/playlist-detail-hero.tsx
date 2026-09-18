@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { motion } from 'motion/react'
 import { ExternalLink, MoreHorizontal, Pencil } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { ActionMenu } from '@/components/ui/action-menu/action-menu'
@@ -10,6 +11,8 @@ import { PlaylistEditModal } from './playlist-edit-modal'
 import { CoverArt } from '@/components/media/cover-art'
 import { getPlaylistExternalUrl, platformConfig } from '@/lib/platforms'
 import { useCoverPalette } from '@/hooks/use-cover-palette'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
+import { springFor, SPRING_REVEAL } from '@/lib/motion/apple-spring'
 import type { Platform } from '@rosso/shared-types'
 import styles from './playlist-detail.module.css'
 
@@ -79,6 +82,7 @@ export function PlaylistDetailHero({
   const metaLine = buildMetaLine(trackCount, totalDurationMs, platform)
   const trimmedDescription = description?.trim() || null
   const [editOpen, setEditOpen] = useState(false)
+  const reduced = usePrefersReducedMotion()
 
   // Kapak yalnız `coverUrl` (DB'den hazır) varsa örneklenir — lazy CoverArt
   // yolunda gerçek URL parent'a hiç gelmediği için o durumda varsayılan
@@ -125,28 +129,35 @@ export function PlaylistDetailHero({
           kırpardı. Bkz. playlist-detail.module.css `.heroBleed` yorumu. */}
       <div className={styles.heroBleed} aria-hidden />
       <div className={styles.heroStage}>
-        {coverUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={coverUrl} alt="" className={styles.heroCoverImg} />
-        ) : (
-          /* size=640: kapak şeridi tam genişlikte (~1300px'e kadar) uzuyor.
-             Küçük boyut istemek Spotify'ın 300px'lik görselini seçtirir ve
-             4× büyütülünce bulanıklaşır. */
-          <CoverArt
-            kind="playlist"
-            id={id}
-            size={640}
-            alt=""
-            className={styles.heroCoverArtFill}
-            fallback={
-              <PlaylistCoverFallback
-                platform={platform}
-                iconSize={48}
-                variant="hero"
-              />
-            }
-          />
-        )}
+        <motion.div
+          className={styles.heroCoverMotion}
+          initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={springFor(reduced, SPRING_REVEAL)}
+        >
+          {coverUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={coverUrl} alt="" className={styles.heroCoverImg} />
+          ) : (
+            /* size=640: kapak şeridi tam genişlikte (~1300px'e kadar) uzuyor.
+               Küçük boyut istemek Spotify'ın 300px'lik görselini seçtirir ve
+               4× büyütülünce bulanıklaşır. */
+            <CoverArt
+              kind="playlist"
+              id={id}
+              size={640}
+              alt=""
+              className={styles.heroCoverArtFill}
+              fallback={
+                <PlaylistCoverFallback
+                  platform={platform}
+                  iconSize={48}
+                  variant="hero"
+                />
+              }
+            />
+          )}
+        </motion.div>
         <div className={styles.heroInfo}>
           <span className={styles.heroEyebrow}>Playlist</span>
           <h1 className={styles.heroTitle}>{name}</h1>

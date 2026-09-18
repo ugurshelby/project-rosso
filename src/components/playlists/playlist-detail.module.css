@@ -108,6 +108,12 @@
    ayrışması"). İnce bir açık kontur (kapağın kendi renginden bağımsız,
    sabit beyaz-alfa) + daha derin/geniş gölge ekliyor — kontur kapağı her
    zemin renginde çerçeveler, gölge zeminden kaldırır. */
+/* Kapak girişi (`HeroReveal`in bu dosyaya özel karşılığı) — flex item
+   olarak boyutu içindeki gerçek görsele bırakır, kendisi büzülmez. */
+.heroCoverMotion {
+  flex-shrink: 0;
+}
+
 .heroCoverImg,
 .heroCoverArtFill {
   width: clamp(140px, 30vw, 232px) !important;

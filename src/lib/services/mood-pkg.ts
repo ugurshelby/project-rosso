@@ -2,6 +2,9 @@ import 'server-only'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { systemLog } from '@/lib/observability/logger'
+import { curateMoodPlaylistWithAi, validateAiSelection } from '@/lib/ai/gemini-client'
+import { buildMoodAiContext, ADAY_HAVUZU_BOYUTU } from '@/lib/ai/mood-ai-context'
+import { MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
 
 /**
  * Mood (an) listeleri paketi üretimi + haftalık Spotify senkronu.
@@ -22,8 +25,6 @@ import { systemLog } from '@/lib/observability/logger'
  * 2026-09-18 katalog yeniden kurgusu (migration 0309/0310): 10→12 mood-key,
  * ek olarak `runYearPkg` (Your Years, statik yıllık arşiv) eklendi.
  */
-
-const STALE_AFTER_HOURS = 20
 
 const MOOD_KEYS = [
   'quiet_side',
@@ -47,27 +48,104 @@ export interface MoodPkgResult {
   skipped: number
   empty: number
   errors: number
+  /** AI kürasyonuyla üretilen paket sayısı (geri kalanı SQL fallback). */
+  aiCurated: number
   error?: string
 }
 
-async function needsRefresh(
-  supabase: Awaited<ReturnType<typeof createServiceClient>>,
+type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>
+
+/**
+ * Tek bir mood'u üretir: önce AI kürasyonu dener, olmazsa SQL'e düşer.
+ *
+ * 🔴 AI ASLA ZORUNLU DEĞİL (Efendim, 2026-09-18): `curateMoodPlaylistWithAi`
+ * key yoksa / kota dolduysa / hata aldıysa `null` döner ve bu fonksiyon
+ * sessizce `build_mood_pkg` (mevcut SQL yolu) ile devam eder. Kullanıcı
+ * açısından tek fark listenin ne kadar "ince ayarlı" olduğudur.
+ *
+ * @returns 'ai' | 'sql' | 'empty' — hangi yolla üretildiği (veya veri yok).
+ */
+async function buildSingleMood(
+  supabase: ServiceClient,
   userId: string,
-): Promise<boolean> {
-  const cutoff = new Date(Date.now() - STALE_AFTER_HOURS * 60 * 60 * 1000).toISOString()
+  moodKey: MoodKey,
+): Promise<'ai' | 'sql' | 'empty'> {
+  // ── AI yolu ────────────────────────────────────────────────────────────
   try {
-    const { data } = await supabase
-      .from('mood_pkg')
-      .select('generated_at')
-      .eq('user_id', userId)
-      .gte('generated_at', cutoff)
-      .limit(1)
-    return !(data && data.length > 0)
-  } catch {
-    // Kontrol edilemiyorsa ÜRET — bayat veri göstermektense fazladan
-    // hesaplamak yeğdir.
-    return true
+    const { data: havuz, error: havuzErr } = await supabase.rpc('mood_playlist', {
+      p_user_id: userId,
+      p_mood_key: moodKey,
+      p_limit: ADAY_HAVUZU_BOYUTU,
+    })
+    if (havuzErr) throw havuzErr
+
+    const adaylar = (havuz as Array<{
+      track_id: string | null
+      title: string | null
+      artist_name: string | null
+      play_count: number | string | null
+    }> | null) ?? []
+
+    if (adaylar.length > 0) {
+      const [{ data: wsRow }, { data: pkgRow }] = await Promise.all([
+        supabase.from('mood_workspace').select('hidden_track_ids').eq('user_id', userId).eq('mood_key', moodKey).maybeSingle(),
+        supabase.from('mood_pkg').select('payload').eq('user_id', userId).eq('mood_key', moodKey).maybeSingle(),
+      ])
+
+      const hiddenTrackIds = ((wsRow as { hidden_track_ids?: string[] } | null)?.hidden_track_ids ?? [])
+      const previousTrackIds = (((pkgRow as { payload?: Array<{ track_id?: string }> } | null)?.payload ?? [])
+        .map((t) => t.track_id)
+        .filter((x): x is string => Boolean(x)))
+
+      const context = await buildMoodAiContext({
+        supabase,
+        userId,
+        moodKey,
+        candidates: adaylar,
+        hiddenTrackIds,
+        previousTrackIds,
+        targetCount: MOOD_TRACK_LIMIT,
+      })
+
+      if (context) {
+        const aiResult = await curateMoodPlaylistWithAi(context)
+        if (aiResult) {
+          // 1. bariyer (TS): halüsinasyon + hard rule temizliği.
+          const temiz = validateAiSelection(
+            aiResult.selectedTrackIds,
+            context.candidates,
+            hiddenTrackIds,
+            MOOD_TRACK_LIMIT,
+          )
+          if (temiz.length > 0) {
+            // 2. bariyer (SQL): hidden_track_ids YENİDEN filtrelenir.
+            const { data: yazildi } = await supabase.rpc('save_mood_pkg_payload', {
+              p_user_id: userId,
+              p_mood_key: moodKey,
+              p_track_ids: temiz,
+            })
+            if (yazildi === true) return 'ai'
+          }
+        }
+      }
+    }
+  } catch (err) {
+    // AI yolundaki HİÇBİR hata turu bozmaz — sessizce SQL'e düşülür.
+    void systemLog({
+      operation: 'mood_ai_curation',
+      userId,
+      severity: 'warn',
+      errorMessage: `mood=${moodKey} AI yolu atlandı: ${err instanceof Error ? err.message : String(err)}`,
+    })
   }
+
+  // ── SQL fallback (mevcut, değişmedi) ───────────────────────────────────
+  const { data, error } = await supabase.rpc('build_mood_pkg', {
+    p_user_id: userId,
+    p_mood_key: moodKey,
+  })
+  if (error) throw error
+  return data === false ? 'empty' : 'sql'
 }
 
 /** Bayat paketi olan kullanıcılar için `build_mood_pkg` çağırır (10 mood). */
@@ -86,12 +164,13 @@ export async function runMoodPkg(force = false): Promise<MoodPkgResult> {
       skipped: 0,
       empty: 0,
       errors: 0,
+      aiCurated: 0,
       error: err instanceof Error ? err.message : String(err),
     }
   }
 
   if (userIds.length === 0) {
-    return { outcome: 'empty', usersProcessed: 0, moodsWritten: 0, skipped: 0, empty: 0, errors: 0 }
+    return { outcome: 'empty', usersProcessed: 0, moodsWritten: 0, skipped: 0, empty: 0, errors: 0, aiCurated: 0 }
   }
 
   let processed = 0
@@ -99,35 +178,46 @@ export async function runMoodPkg(force = false): Promise<MoodPkgResult> {
   let skipped = 0
   let emptyMoods = 0
   let errors = 0
+  let aiCurated = 0
 
   for (const uid of userIds) {
-    if (!force && !(await needsRefresh(supabase, uid))) {
-      skipped += 1
-      continue
-    }
-
-    // ⚠ Mood-içi paralelleştirme (2026-09-18, 10→12 key genişlemesiyle
-    // eklendi): kullanıcı başına 12 RPC çağrısı artık Promise.all ile
-    // eşzamanlı — Supabase pooler tipik 15-60 bağlantı destekler, 12 paralel
-    // güvenli. Kullanıcılar ARASI sıralılık bilinçli korunuyor (hata
-    // izolasyonu — bir kullanıcının hatası diğerini etkilemesin).
+    // ⚠ Mood-içi paralelleştirme: kullanıcı başına 12 mood eşzamanlı.
+    // Kullanıcılar ARASI sıralılık bilinçli korunuyor (hata izolasyonu).
     let userHadWrite = false
     const results = await Promise.allSettled(
-      MOOD_KEYS.map((moodKey) =>
-        supabase.rpc('build_mood_pkg', { p_user_id: uid, p_mood_key: moodKey }).then(({ data, error }) => {
-          if (error) throw error
-          return { moodKey, data }
-        }),
-      ),
+      MOOD_KEYS.map(async (moodKey) => {
+        /*
+         * DAVRANIŞ FRENİ (Efendim, 2026-09-18 §4): kullanıcı bu mood'da
+         * hiçbir şey yapmadıysa (şarkı çıkarmadı, yeni dinleme yok) ve
+         * paket 7 günden yeniyse — NE AI NE SQL çalışır, pakete hiç
+         * dokunulmaz. Hem gereksiz kaymayı hem Gemini kotasını korur.
+         * (Eski `STALE_AFTER_HOURS=20` kullanıcı-seviyesi kontrolünün
+         * yerini aldı; artık mood-bazlı ve davranış-bazlı.)
+         */
+        if (!force) {
+          const { data: gerekli } = await supabase.rpc('mood_needs_ai_recuration', {
+            p_user_id: uid,
+            p_mood_key: moodKey,
+          })
+          if (gerekli === false) return { moodKey, outcome: 'skipped' as const }
+        }
+
+        const outcome = await buildSingleMood(supabase, uid, moodKey as MoodKey)
+        return { moodKey, outcome }
+      }),
     )
+
     for (const result of results) {
       if (result.status === 'fulfilled') {
-        // RPC false dönerse: bu mood için yeterli veri yok. Hata DEĞİL.
-        if (result.value.data === false) {
+        const { outcome } = result.value
+        if (outcome === 'skipped') {
+          skipped += 1
+        } else if (outcome === 'empty') {
           emptyMoods += 1
         } else {
           moodsWritten += 1
           userHadWrite = true
+          if (outcome === 'ai') aiCurated += 1
         }
       } else {
         errors += 1
@@ -152,7 +242,7 @@ export async function runMoodPkg(force = false): Promise<MoodPkgResult> {
           ? 'empty' // hepsi taze ya da verisiz — normal durum
           : 'success'
 
-  return { outcome, usersProcessed: processed, moodsWritten, skipped, empty: emptyMoods, errors }
+  return { outcome, usersProcessed: processed, moodsWritten, skipped, empty: emptyMoods, errors, aiCurated }
 }
 
 // ─────────────────────── haftalık Spotify senkronu ───────────────────────

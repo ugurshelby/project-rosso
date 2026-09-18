@@ -53,6 +53,41 @@ function buildNumberOne(
   }
 }
 
+function enrichDiscovery(
+  discovery: import('@/lib/recap/read').RecapDiscoveryPayload | null,
+  topTracks: TopTrack[],
+  topArtists: TopArtist[],
+  peakDay: PeakDayData | null,
+): import('@/lib/recap/read').RecapDiscoveryPayload | null {
+  if (!discovery) return null
+
+  let topTrack = discovery.top_track
+  if (topTrack) {
+    const fallbackImage = !topTrack.image_url
+      ? findTrackImage(topTrack.title, topTracks, peakDay)
+      : null
+    if (fallbackImage) {
+      topTrack = { ...topTrack, image_url: fallbackImage }
+    }
+  }
+
+  let topArtist = discovery.top_artist
+  if (topArtist) {
+    const fallbackImage = !topArtist.image_url
+      ? findArtistImage(topArtist.name, topArtists)
+      : null
+    if (fallbackImage) {
+      topArtist = { ...topArtist, image_url: fallbackImage }
+    }
+  }
+
+  return {
+    ...discovery,
+    top_track: topTrack,
+    top_artist: topArtist,
+  }
+}
+
 export default async function RecapDetailPage({
   params,
 }: {
@@ -133,7 +168,7 @@ export default async function RecapDetailPage({
             : null,
           topArtists,
           topTracks,
-          discovery: recap.discovery,
+          discovery: enrichDiscovery(recap.discovery, topTracks, topArtists, peakDay),
           streak: recap.streak,
           peakDay,
           obsession,

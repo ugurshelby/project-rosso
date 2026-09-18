@@ -20,6 +20,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_usage_counter: {
+        Row: {
+          cagri_sayisi: number
+          gun: string
+          hata_sayisi: number
+          operation: string
+          updated_at: string
+        }
+        Insert: {
+          cagri_sayisi?: number
+          gun: string
+          hata_sayisi?: number
+          operation: string
+          updated_at?: string
+        }
+        Update: {
+          cagri_sayisi?: number
+          gun?: string
+          hata_sayisi?: number
+          operation?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       algo_params: {
         Row: {
           key: string
@@ -2537,6 +2561,12 @@ export type Database = {
       _affinity_pct_v2: { Args: { p_score: number }; Returns: number }
       _is_test_profile: { Args: { p_user_id: string }; Returns: boolean }
       _ordered_pair: { Args: { x: string; y: string }; Returns: string[] }
+      ai_gunluk_hata_sayisi: { Args: { p_operation: string }; Returns: number }
+      ai_hata_kaydet: { Args: { p_operation: string }; Returns: number }
+      ai_kota_tuket: {
+        Args: { p_gunluk_tavan: number; p_operation: string }
+        Returns: boolean
+      }
       apply_catalog_backfill: { Args: { p_rows: Json }; Returns: number }
       apply_liked_songs_weight: {
         Args: { p_user_id: string }
@@ -3289,6 +3319,14 @@ export type Database = {
         Returns: undefined
       }
       mesaji_geri_al: { Args: { p_message_id: string }; Returns: boolean }
+      mood_artist_penalty_carpan: {
+        Args: { p_cikarma_sayisi: number }
+        Returns: number
+      }
+      mood_needs_ai_recuration: {
+        Args: { p_mood_key: string; p_user_id: string }
+        Returns: boolean
+      }
       mood_playlist: {
         Args: { p_limit?: number; p_mood_key: string; p_user_id: string }
         Returns: {
@@ -3636,6 +3674,10 @@ export type Database = {
         Returns: string
       }
       rosso_bugun: { Args: never; Returns: string }
+      save_mood_pkg_payload: {
+        Args: { p_mood_key: string; p_track_ids: string[]; p_user_id: string }
+        Returns: boolean
+      }
       save_year_milestones: {
         Args: {
           p_career: string[]

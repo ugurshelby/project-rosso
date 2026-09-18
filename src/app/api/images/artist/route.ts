@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { apiAuth } from '@/lib/auth'
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { cacheArtistImageInBackground } from '@/lib/images/catalog-cache'
 import { ZAMAN_ASIMI_VERI } from '@/lib/fetch/zaman-asimi'
@@ -47,7 +47,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'name gerekli' }, { status: 400 })
   }
 
-  const supabase = await createClient()
+  const supabase = await createServiceClient()
   const nameNormalized = normalizeArtistName(name)
 
   const cached = _artistImageCache.get(nameNormalized)

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { apiAuth } from '@/lib/auth'
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { cacheImageInBackground } from '@/lib/images/catalog-cache'
 import { ZAMAN_ASIMI_VERI } from '@/lib/fetch/zaman-asimi'
@@ -37,7 +37,7 @@ export async function GET(
   const user = oturum.user
   const { id: trackId } = await params
 
-  const supabase = await createClient()
+  const supabase = await createServiceClient()
   const { data: track } = await supabase
     .from('tracks')
     .select('spotify_id, image_url')

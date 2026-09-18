@@ -209,19 +209,179 @@
   }
 }
 
-/* ─── Anlar ızgarası — 10 SABİT kart (2026-08-25, playlist turu) ──────────
-   `playlists.module.css`in genel `.grid`i `auto-fill` kullanır: pencere
-   genişledikçe sütun ekler. Kütüphane için doğru (kart sayısı değişken),
-   Anlar için değil — burada kart sayısı **her zaman 10**.
+/* ══════════════════════════════════════════════════════════════════════════
+   KATALOG (2026-09-18 yeniden kurgu) — Hero + 3 section (Rosso's Picks /
+   Your Years / Daily Picks). `playlists.module.css`in genel `.grid`i
+   (auto-fill) her section için kullanılıyor — section'lar farklı kart
+   sayılarında (7/değişken/5) olduğu için sabit sütun sayısı zorlanmıyor.
+   ══════════════════════════════════════════════════════════════════════════ */
 
-   Ölçüldü: geniş kapsayıcıya (1440px) geçince auto-fill 6 sütun üretti ve
-   ikinci satır 6+4 kaldı — sağda iki boş hücre, ızgara yarım kesilmiş gibi
-   duruyordu. 10 sayısı 5'e tam bölünür: 5+5 iki dolu satır verir.
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
 
-   Sabit sütun sayısı burada bir kısıt değil, içeriğin kendi ölçüsü.
-   Mood eklenir/çıkarılırsa bu sayı gözden geçirilir (`MOODS` uzunluğu). */
+/* Rosso's Picks — 7 SABİT kart. Genel `.grid` (auto-fill) geniş ekranda 6
+   sütuna kırılıp son satırda 1 kart yalnız bırakıyordu (asimetrik). 7, 4'e
+   en yakın simetrik bölünmeyi verir: 4 üstte + 3 altta. */
 @media (min-width: 1024px) {
-  .anlarIzgarasi {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+  .rossoPicksGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+/* Your Years — kart sayısı kullanıcıya göre değişken. Auto-fill tek kartta
+   aşırı geniş bir hücre üretiyordu; sabit üst sınırla kartlar kompakt kalır
+   ve sola yaslı büyür (ortalanmaz, çünkü yıl sayısı arttıkça soldan sağa
+   kronolojik okunması doğal). */
+.yearsGrid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 160px));
+}
+
+.sectionHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sectionTitle {
+  font-size: var(--text-xl, 1.25rem);
+  font-weight: var(--font-bold);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+/* ── Hero — liste sayfası tanıtımı, tekil mood hero'sundan AYRI ────────── */
+.catalogHero {
+  position: relative;
+  border-radius: var(--radius-xl, 20px);
+  overflow: hidden;
+  padding: var(--space-8) var(--space-6);
+  min-height: 240px;
+  display: flex;
+  align-items: flex-end;
+  isolation: isolate;
+}
+
+.catalogHeroBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 32%, transparent) 0%, transparent 55%),
+    url('/vibe-cards/stormbearer.webp'),
+    url('/vibe-cards/synthwave-romantic.webp');
+  background-size: cover, 55% auto, 45% auto;
+  background-position: center, left -10% top, right -10% bottom;
+  background-repeat: no-repeat;
+  filter: blur(2px) saturate(115%);
+  transform: scale(1.05);
+}
+
+.catalogHero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(10, 8, 16, 0.35) 0%, rgba(10, 8, 16, 0.82) 100%);
+  backdrop-filter: blur(6px) saturate(140%);
+}
+
+.catalogHeroContent {
+  max-width: 60ch;
+}
+
+.catalogTitle {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: var(--font-bold);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #F5F0FF;
+}
+
+.catalogSubtitle {
+  margin-top: var(--space-3);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: rgba(245, 240, 255, 0.82);
+}
+
+/* ── Your Years kart — kapak zaten yıl sayısını içeriyor ────────────────── */
+.yearCard {
+  display: block;
+  text-decoration: none;
+  border-radius: var(--radius-lg, 16px);
+  overflow: hidden;
+  transition: transform var(--duration-base) ease;
+}
+
+.yearCard:hover {
+  transform: translateY(-2px);
+}
+
+.yearCoverWrap {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-lg, 16px);
+  overflow: hidden;
+  background: var(--color-surface-secondary, #1a1420);
+}
+
+.yearCoverImg {
+  object-fit: cover;
+}
+
+.yearFallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-2xl, 1.5rem);
+  font-weight: var(--font-bold);
+  color: var(--color-text-secondary);
+}
+
+/* ── Your Years detay hero ───────────────────────────────────────────────── */
+.yearHero {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+}
+
+.yearHeroCoverWrap {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  flex-shrink: 0;
+  border-radius: var(--radius-lg, 16px);
+  overflow: hidden;
+}
+
+.yearExportBtn {
+  margin-top: var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium, 500);
+  cursor: pointer;
+  transition: transform 100ms ease-out;
+}
+
+.yearExportBtn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.yearExportBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

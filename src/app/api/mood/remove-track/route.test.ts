@@ -23,7 +23,7 @@ import { ensureValidToken } from '@/lib/services/token-refresh'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 
 /** Geçerli mood key (moodByKey ile eşleşmeli). */
-const MOOD_KEY = 'gece3'
+const MOOD_KEY = 'gece_217'
 /** 22 karakter base62 — gerçek Spotify track id şekli. */
 const GECERLI_ID = '4cOdK2wGLETKBW3PvgPWqT'
 

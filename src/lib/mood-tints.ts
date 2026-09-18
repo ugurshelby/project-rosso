@@ -2,35 +2,38 @@
  * Mood atmosfer renkleri — web + mobil ortak kaynak.
  * Mobil kopyası: `mobile/src/lib/mood-tints.ts` (bağımsız dizin; senkron elle korunur).
  * Otorite: docs/design/rosso-kimligi/renk-token-mimari.md §6
+ *
+ * 2026-09-18 katalog yeniden kurgusu (migration 0309): 12 yeni mood-key.
  */
 export type MoodTintKey =
-  | 'gece3'
-  | 'gecesurus'
-  | 'gunduz'
-  | 'sabah'
-  | 'odak'
-  | 'su_siralar'
-  | 'dagittik_galiba'
-  | 'takinti'
-  | 'kesif'
-  | 'arsiv'
+  | 'quiet_side'
+  | 'full_throttle'
+  | 'locked_in'
+  | 'no_limit'
+  | 'closer'
+  | 'miles_away'
+  | 'gece_217'
+  | 'your_day'
+  | 'first_light'
+  | 'daylight'
+  | 'dusk'
+  | 'nocturne'
 
 /** Triadik dağılımlı sabit tint'ler — kapağın baskın tonuyla uyumlu.
- * 2026-08-11 (Efendim: mood kataloğu genişlesin) — `su_siralar` (canlı,
- * güncel — accent'e yakın mor) ve `dagittik_galiba` (soğuk, mesafeli mavi-gri,
- * `gece3`'ten AYRIŞIYOR çünkü ikisi de "sakin" ama biri gece biri hüzün).
- * 2026-08-11 gece oturumu — 10'a tamamlama: `takinti` (doygun kırmızı,
- * saplantılı tekrar), `kesif` (taze yeşil, yeni keşif), `arsiv` (soluk
- * kahve-gri, unutulmuş/tozlu — komşularından açıkça ayrışıyor). */
+ * Komşu mood'lar bilerek ayrışan tonlarda: `quiet_side` (soğuk mavi-gri,
+ * mesafeli) ile `gece_217`/`nocturne` (ikisi de "gece" ama biri dar-mor,
+ * diğeri geniş-lacivert) karışmasın diye. */
 export const MOOD_TINTS = {
-  gece3: '#5b7ea6',
-  gecesurus: '#ff5a8a',
-  gunduz: '#ff7a2e',
-  sabah: '#ffb877',
-  odak: '#7fd3c4',
-  su_siralar: '#a78bfa',
-  dagittik_galiba: '#6b7280',
-  takinti: '#e0475a',
-  kesif: '#4ade80',
-  arsiv: '#a89686',
+  quiet_side: '#6b7280',
+  full_throttle: '#ff5a3c',
+  locked_in: '#7fd3c4',
+  no_limit: '#e0475a',
+  closer: '#ff6f9c',
+  miles_away: '#ffb877',
+  gece_217: '#5b7ea6',
+  your_day: '#a78bfa',
+  first_light: '#ffd27f',
+  daylight: '#4ade80',
+  dusk: '#ff8a5b',
+  nocturne: '#4a5b8c',
 } as const satisfies Record<MoodTintKey, string>

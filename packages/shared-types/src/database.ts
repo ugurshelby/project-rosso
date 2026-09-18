@@ -6,10 +6,10 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-// GOTCHA: bu satir generate_typescript_types (MCP/CLI) her calistiginda
-// silinir - scripts/db-types-safe.mjs otomatik geri enjekte eder.
-// UYARI 2026-07-28: Rosso saf Spotify oldu - apple_music/yt_music KOD
-// TARAFINDA artik kullanilmiyor (olculdu, logs/2026-08-04.md).
+// GOTCHA: bu satır `generate_typescript_types` (MCP/CLI) her çalıştığında
+// silinir — scripts/db-types-safe.mjs otomatik geri enjekte eder.
+// ⚠ 2026-07-28: Rosso saf Spotify oldu — `apple_music`/`yt_music` KOD
+// TARAFINDA artık kullanılmıyor (ölçüldü, logs/2026-08-04.md).
 export type Platform = 'spotify'
 
 export type Database = {
@@ -2407,6 +2407,30 @@ export type Database = {
           },
         ]
       }
+      year_pkg: {
+        Row: {
+          cover_url: string | null
+          generated_at: string
+          payload: Json
+          user_id: string
+          year: number
+        }
+        Insert: {
+          cover_url?: string | null
+          generated_at?: string
+          payload: Json
+          user_id: string
+          year: number
+        }
+        Update: {
+          cover_url?: string | null
+          generated_at?: string
+          payload?: Json
+          user_id?: string
+          year?: number
+        }
+        Relationships: []
+      }
       yt_search_quota: {
         Row: {
           quota_date: string
@@ -2601,6 +2625,10 @@ export type Database = {
       build_user_period_pkg: { Args: { p_user_id: string }; Returns: boolean }
       build_user_stats_pkg: { Args: { p_user_id: string }; Returns: boolean }
       build_user_taste_pkg: { Args: { p_user_id: string }; Returns: boolean }
+      build_year_pkg: {
+        Args: { p_user_id: string; p_year: number }
+        Returns: boolean
+      }
       car_listening_summary: {
         Args: { p_from?: string; p_to?: string; p_user_id: string }
         Returns: {
@@ -2613,6 +2641,11 @@ export type Database = {
       check_username_available: {
         Args: { p_username: string }
         Returns: boolean
+      }
+      cleanup_old_logs: { Args: { p_days_to_keep?: number }; Returns: Json }
+      completed_years_for_user: {
+        Args: { p_user_id: string }
+        Returns: number[]
       }
       compute_user_behavioral_signals: {
         Args: { p_user_id: string }
@@ -2804,6 +2837,37 @@ export type Database = {
           questions_answered: number
           questions_total: number
           unlocked: boolean
+        }[]
+      }
+      get_journey_mining_events: {
+        Args: { p_user_id: string; p_year: number }
+        Returns: {
+          artist: string
+          duration_ms: number
+          image_url: string
+          ms_played: number
+          played_at: string
+          reason_end: string
+          reason_start: string
+          release_year: number
+          shuffle: boolean
+          skipped: boolean
+          title: string
+          track_id: string
+        }[]
+      }
+      get_journey_pillar_candidates: {
+        Args: { p_user_id: string }
+        Returns: {
+          active_months: number
+          artist: string
+          first_played_at: string
+          image_url: string
+          last_played_at: string
+          skip_rate: number
+          title: string
+          total_plays: number
+          track_id: string
         }[]
       }
       get_journey_survey_state: {
@@ -3134,8 +3198,42 @@ export type Database = {
         }[]
       }
       invalidate_journey_years: { Args: { p_user_id: string }; Returns: number }
+      invoke_account_purge_cron: { Args: never; Returns: number }
+      invoke_auto_playlists_cron: { Args: never; Returns: number }
+      invoke_mood_pkg_cron: { Args: never; Returns: number }
+      invoke_playlist_refresh_cron: { Args: never; Returns: number }
+      invoke_recap_cron: { Args: never; Returns: number }
+      invoke_spotify_sync_cron: { Args: never; Returns: number }
+      invoke_worker_maintenance_cron: {
+        Args: { p_task: string }
+        Returns: number
+      }
       is_calendar_word: { Args: { p_word: string }; Returns: boolean }
       is_real_user: { Args: { p_user_id: string }; Returns: boolean }
+      journey_car_top_tracks: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: {
+          artist_name: string
+          image_url: string
+          plays: number
+          title: string
+          track_id: string
+        }[]
+      }
+      kullanici_sanatcilari: {
+        Args: { p_user_id: string }
+        Returns: {
+          artist: string
+          play_count: number
+        }[]
+      }
+      kullanici_turleri: {
+        Args: { p_user_id: string }
+        Returns: {
+          genre: string
+          play_count: number
+        }[]
+      }
       liked_songs_page: {
         Args: {
           p_limit?: number
@@ -3173,14 +3271,6 @@ export type Database = {
           period_type: string
         }[]
       }
-      kullanici_sanatcilari: {
-        Args: { p_user_id: string }
-        Returns: { artist: string; play_count: number }[]
-      }
-      kullanici_turleri: {
-        Args: { p_user_id: string }
-        Returns: { genre: string; play_count: number }[]
-      }
       mark_message_read: { Args: { p_message: string }; Returns: undefined }
       mark_mood_exported: {
         Args: { p_mood_key: string; p_playlist_id?: string }
@@ -3190,29 +3280,15 @@ export type Database = {
         Args: { p_action: string; p_phase: number; p_version?: number }
         Returns: undefined
       }
-      mesaji_geri_al: { Args: { p_message_id: string }; Returns: boolean }
-      parametreli_top_tracks: {
-        Args: {
-          p_artists?: string[]
-          p_from: string
-          p_genres?: string[]
-          p_limit?: number
-          p_sort_by?: string
-          p_to: string
-          p_user_id: string
-        }
-        Returns: {
-          play_count: number
-          raw_artist_name: string
-          raw_track_name: string
-          total_ms: number
-          track_id: string
-        }[]
-      }
       materialize_user_top_strips: {
         Args: { p_limit?: number; p_user_id: string }
         Returns: undefined
       }
+      merge_track_into: {
+        Args: { p_canonical_id: string; p_loser_id: string }
+        Returns: undefined
+      }
+      mesaji_geri_al: { Args: { p_message_id: string }; Returns: boolean }
       mood_playlist: {
         Args: { p_limit?: number; p_mood_key: string; p_user_id: string }
         Returns: {
@@ -3221,6 +3297,7 @@ export type Database = {
           image_url: string
           play_count: number
           score: number
+          spotify_id: string
           title: string
           track_id: string
         }[]
@@ -3268,6 +3345,24 @@ export type Database = {
         Returns: {
           id: string
           spotify_id: string
+        }[]
+      }
+      parametreli_top_tracks: {
+        Args: {
+          p_artists?: string[]
+          p_from: string
+          p_genres?: string[]
+          p_limit?: number
+          p_sort_by?: string
+          p_to: string
+          p_user_id: string
+        }
+        Returns: {
+          play_count: number
+          raw_artist_name: string
+          raw_track_name: string
+          total_ms: number
+          track_id: string
         }[]
       }
       pass_candidate: { Args: { p_candidate: string }; Returns: undefined }
@@ -3483,6 +3578,7 @@ export type Database = {
         }
         Returns: {
           artist_name: string
+          image_url: string
           play_count: number
           total_ms: number
         }[]
@@ -3515,6 +3611,7 @@ export type Database = {
         }
         Returns: string
       }
+      refresh_all_active_users_data: { Args: never; Returns: Json }
       refresh_artist_idf: { Args: never; Returns: number }
       refresh_listening_summary_cache: {
         Args: { p_user_id: string }
@@ -3783,6 +3880,18 @@ export type Database = {
         Args: { p_user_id: string; p_year: number }
         Returns: boolean
       }
+      yearly_top_tracks: {
+        Args: { p_user_id: string; p_year: number }
+        Returns: {
+          album: string
+          artist_name: string
+          image_url: string
+          play_count: number
+          spotify_id: string
+          title: string
+          track_id: string
+        }[]
+      }
       yt_pool_remaining_tracks: { Args: never; Returns: number }
       yt_search_quota_get: { Args: never; Returns: number }
       yt_search_quota_increment: { Args: never; Returns: number }
@@ -3805,12 +3914,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3834,11 +3943,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3859,11 +3968,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3884,11 +3993,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3901,11 +4010,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

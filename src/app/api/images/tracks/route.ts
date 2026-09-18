@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 
 /**
  * Track kapakları — TOPLU uç (B2.3, 2026-07-19 gece oturumu performans turu).
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'No valid id' }, { status: 400 })
   }
 
-  const supabase = await createClient()
+  const supabase = await createServiceClient()
   const { data, error } = await supabase.from('tracks').select('id, image_url').in('id', ids)
 
   if (error) {

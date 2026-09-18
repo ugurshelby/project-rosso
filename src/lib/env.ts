@@ -11,6 +11,20 @@ const serverOnlyEnvSchema = z.object({
   SPOTIFY_CLIENT_SECRET: z.string().optional(),
   SPOTIFY_REDIRECT_URI: z.string().url().optional(),
   CRON_SECRET: z.string().optional(),
+  /*
+   * Vertex AI (Gemini) — mood AI kürasyonu. HEPSİ OPSİYONEL: eksikse sistem
+   * SQL-only fallback'e düşer, AI asla zorunlu değildir (2026-09-18 kararı).
+   *
+   * İki kimlik yolu desteklenir:
+   *  - Yerel geliştirme: `GOOGLE_APPLICATION_CREDENTIALS` (gcp-key.json yolu)
+   *  - Production/Vercel: `GCP_SERVICE_ACCOUNT_JSON` (ham JSON, env var)
+   * Dosya yolu canlıda ÇALIŞMAZ (gcp-key.json gitignore'da, deploy'a gitmez)
+   * — bu yüzden ikinci yol şart.
+   */
+  GCP_PROJECT_ID: z.string().optional(),
+  GCP_LOCATION: z.string().optional(),
+  GOOGLE_APPLICATION_CREDENTIALS: z.string().optional(),
+  GCP_SERVICE_ACCOUNT_JSON: z.string().optional(),
 })
 
 const serverEnvSchema = publicEnvSchema.merge(serverOnlyEnvSchema)
@@ -34,6 +48,10 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
     SPOTIFY_CLIENT_SECRET: source.SPOTIFY_CLIENT_SECRET || undefined,
     SPOTIFY_REDIRECT_URI: source.SPOTIFY_REDIRECT_URI || undefined,
     CRON_SECRET: source.CRON_SECRET || undefined,
+    GCP_PROJECT_ID: source.GCP_PROJECT_ID || undefined,
+    GCP_LOCATION: source.GCP_LOCATION || undefined,
+    GOOGLE_APPLICATION_CREDENTIALS: source.GOOGLE_APPLICATION_CREDENTIALS || undefined,
+    GCP_SERVICE_ACCOUNT_JSON: source.GCP_SERVICE_ACCOUNT_JSON || undefined,
   })
 }
 

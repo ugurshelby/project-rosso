@@ -3,7 +3,8 @@ import 'server-only'
 import { cache } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { headers } from 'next/headers'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 /**
  * Mevcut oturum kullanıcısını döner, yoksa null.
@@ -48,6 +49,10 @@ export async function requireAuth(next?: string): Promise<User> {
  * `requireAuth`tan farkı: yönlendirmez, **401 JSON** döner. API tüketicisi
  * (fetch/mobil istemci) hatayı okuyabilsin diye.
  *
+ * Desteklenen oturum kanalları:
+ * 1. Web: Cookie tabanlı oturum (`getCurrentUser()`)
+ * 2. Mobil / Harici: `Authorization: Bearer <token>` başlığı
+ *
  * Kullanım:
  * ```ts
  * const oturum = await apiAuth()
@@ -63,11 +68,33 @@ export async function apiAuth(): Promise<
   { ok: true; user: User } | { ok: false; response: Response }
 > {
   const user = await getCurrentUser()
-  if (!user) {
-    return {
-      ok: false,
-      response: Response.json({ error: 'Giriş yapmalısın.' }, { status: 401 }),
-    }
+  if (user) {
+    return { ok: true, user }
   }
-  return { ok: true, user }
+
+  // Mobil istemci veya harici istek: Authorization: Bearer <token> kontrolü
+  try {
+    const headerStore = await headers()
+    const authHeader = headerStore.get('authorization')
+    if (authHeader?.startsWith('Bearer ')) {
+      const token = authHeader.slice(7).trim()
+      if (token) {
+        const supabase = await createServiceClient()
+        const {
+          data: { user: bearerUser },
+        } = await supabase.auth.getUser(token)
+        if (bearerUser) {
+          return { ok: true, user: bearerUser }
+        }
+      }
+    }
+  } catch {
+    // headers() çağrısı veya token doğrulama başarısız olursa 401'e düşer
+  }
+
+  return {
+    ok: false,
+    response: Response.json({ error: 'Giriş yapmalısın.' }, { status: 401 }),
+  }
 }
+

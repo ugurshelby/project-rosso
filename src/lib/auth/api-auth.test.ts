@@ -96,4 +96,30 @@ describe('apiAuth', () => {
     if (!sonuc.ok) return
     expect(sonuc.user.id).toBe('kullanici-1')
   })
+
+  it('Authorization: Bearer başlığı varsa kullanıcıyı doğrular (mobil istemci)', async () => {
+    vi.doMock('next/headers', () => ({
+      headers: async () => new Headers({ authorization: 'Bearer test-token-123' }),
+    }))
+    vi.doMock('@/lib/supabase/server', () => ({
+      createClient: async () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }),
+      createServiceClient: async () => ({
+        auth: {
+          getUser: async (token: string) => {
+            if (token === 'test-token-123') {
+              return { data: { user: { id: 'mobil-kullanici-1' } }, error: null }
+            }
+            return { data: { user: null }, error: new Error('invalid') }
+          },
+        },
+      }),
+    }))
+    const mod = await import('./index')
+    const sonuc = await mod.apiAuth()
+
+    expect(sonuc.ok).toBe(true)
+    if (!sonuc.ok) return
+    expect(sonuc.user.id).toBe('mobil-kullanici-1')
+  })
 })
+

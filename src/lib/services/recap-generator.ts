@@ -208,6 +208,16 @@ export async function generateUserRecaps(userId: string): Promise<RecapGeneratio
                   .maybeSingle()
                 trackCover = trackImg?.image_url ?? null
               }
+              if (!trackCover && discTrack[0].title) {
+                const { data: fallbackTrackImg } = await supabase
+                  .from('tracks')
+                  .select('image_url')
+                  .eq('title', discTrack[0].title)
+                  .not('image_url', 'is', null)
+                  .limit(1)
+                  .maybeSingle()
+                trackCover = fallbackTrackImg?.image_url ?? null
+              }
               discPayload.top_track = {
                 title: discTrack[0].title,
                 artist: discTrack[0].artist_name,
@@ -228,9 +238,20 @@ export async function generateUserRecaps(userId: string): Promise<RecapGeneratio
                 .eq('name', discArtist[0].artist_name)
                 .limit(1)
                 .maybeSingle()
+              let artistCover = artistImg?.image_url ?? null
+              if (!artistCover) {
+                const { data: fallbackArtistImg } = await supabase
+                  .from('artists')
+                  .select('image_url')
+                  .ilike('name', discArtist[0].artist_name)
+                  .not('image_url', 'is', null)
+                  .limit(1)
+                  .maybeSingle()
+                artistCover = fallbackArtistImg?.image_url ?? null
+              }
               discPayload.top_artist = {
                 name: discArtist[0].artist_name,
-                image_url: artistImg?.image_url ?? null,
+                image_url: artistCover,
               }
             }
           } catch {

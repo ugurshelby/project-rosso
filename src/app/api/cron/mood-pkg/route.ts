@@ -31,11 +31,12 @@ export async function POST(req: NextRequest) {
 
   const startTime = Date.now()
   try {
-    const { moodPkg, weeklySync } = await runMoodPkgAndSync()
+    const { moodPkg, weeklySync, yearPkg } = await runMoodPkgAndSync()
     return NextResponse.json({
       ok: true,
       moodPkg,
       weeklySync,
+      yearPkg,
       durationMs: Date.now() - startTime,
     })
   } catch (err) {

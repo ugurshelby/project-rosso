@@ -1,46 +1,43 @@
 import type { MoodKey } from './mood'
 
 /**
- * Mood kapakları — üretilmiş SVG yerine GERÇEK sanat eseri (2026-08-11,
- * Efendim: "mood sayfasında gösterilen her playlistte kapak görseli olarak
- * bizim ürettiğimiz svg görselleri yerine vibe görselleri kullanılsın").
+ * Mood kapakları — gerçek sanat eseri, `/vibe-cards/*.webp` havuzundan.
  *
- * Kaynak: `/vibe-cards/*.webp` — Efendim'in temin ettiği 21 sanat eseri
- * (bkz. `vibe-cards/data.ts`). Vibe Kartı ("dinleyici arketipi", `/taste`)
- * ile Mood kapağı ("an", `/playlists/mood`) AYRI özellikler — burada yalnız
- * görsel havuzu paylaşılıyor, veri modeli paylaşılmıyor. Bu yüzden ayrı bir
- * eşleştirme tablosu: mood_key → dosya adı, `VibeCardId` union'una dokunmadan.
+ * 2026-09-18 katalog yeniden kurgusu (migration 0309): eski 10 mood-key
+ * kaldırıldı, onların kullandığı 10 görsel + daha önce hiç kullanılmayan
+ * 11 görsel dahil TÜM 21 görsel havuzu yeniden değerlendirildi, 12 yeni
+ * mood-key'e en yakın atmosfer eşleştirildi (görseller tek tek incelendi).
  *
- * Eşleştirme mantığı (atmosfer benzerliği, görsel incelenerek seçildi):
+ * Vibe Kartı ("dinleyici arketipi", `/taste`) ile Mood kapağı ("an",
+ * `/playlists/mood`) AYRI özellikler — burada yalnız görsel havuzu
+ * paylaşılıyor, veri modeli paylaşılmıyor.
  *
- * 2026-08-11 gece oturumu — Efendim: "mevcut şu yıldırımlı elli vibe kartı
- * kullanılmasın ben onu sevmedim, playlistin türüne göre uygun vibe kart
- * eşleşmeleri olmalı" (`hand-blue-light-streak` = elindeki yıldırım/şimşek
- * görseli). 21 görselin TAMAMI tek tek incelendi, 10 mood'a en yakın atmosfer
- * eşleştirildi — hiçbiri tahmin değil.
- *
- *   gece3            sakin/kozmik/fırtına     → stormbearer
- *   gecesurus        hızlı/neon/şehir gecesi  → neon-drifter
- *   su_siralar       geçici/akış/merdiven     → cloud-spiral-staircase
- *   gunduz           sıcak/ateşli/enerjik     → firehearted
- *   sabah            alacakaranlık/yumuşak    → twilight-seeker
- *   odak             sade/minimal/dingin      → quiet-minimalist
- *   takinti          analog/plak/tekrar       → analog-collector
- *   dagittik_galiba  melankolik/mor-kırmızı   → purple-flower-red-background
- *   kesif            pastel/yeni gezegen      → pastel-pink-ringed-planet
- *   arsiv            anı/biriktirme/nostalji  → memory-collector
+ *   quiet_side     melankolik/mor-kırmızı        → purple-flower-red-background
+ *   full_throttle  sıcak/ateşli/enerjik           → firehearted
+ *   locked_in      sade/minimal/dingin            → quiet-minimalist
+ *   no_limit       enerjik/kinetik/hareket        → hand-blue-light-streak
+ *   closer         synthwave/romantik (isim dahi) → synthwave-romantic
+ *   miles_away     ışık kovalayan/hareket         → light-chaser
+ *   gece_217       sakin/kozmik/fırtına, dar       → stormbearer
+ *   your_day       portal/eşik, yeni bir gün       → floating-moss-flower-island
+ *   first_light    alacakaranlık/yumuşak           → twilight-seeker
+ *   daylight       pastel/açık/gündüz              → pastel-valley-river-blossoms
+ *   dusk           gün batımı/sıcak-soğuk geçiş    → warm-sunset-lake-cactus
+ *   nocturne       hızlı/neon/şehir gecesi, geniş  → neon-drifter
  */
 export const MOOD_COVER_SLUG: Record<MoodKey, string> = {
-  gece3: 'stormbearer',
-  gecesurus: 'neon-drifter',
-  su_siralar: 'cloud-spiral-staircase',
-  gunduz: 'firehearted',
-  sabah: 'twilight-seeker',
-  odak: 'quiet-minimalist',
-  takinti: 'analog-collector',
-  dagittik_galiba: 'purple-flower-red-background',
-  kesif: 'pastel-pink-ringed-planet',
-  arsiv: 'memory-collector',
+  quiet_side: 'purple-flower-red-background',
+  full_throttle: 'firehearted',
+  locked_in: 'quiet-minimalist',
+  no_limit: 'hand-blue-light-streak',
+  closer: 'synthwave-romantic',
+  miles_away: 'light-chaser',
+  gece_217: 'stormbearer',
+  your_day: 'floating-moss-flower-island',
+  first_light: 'twilight-seeker',
+  daylight: 'pastel-valley-river-blossoms',
+  dusk: 'warm-sunset-lake-cactus',
+  nocturne: 'neon-drifter',
 }
 
 /** Web/mobil `<img>` veya `next/image` için genel yol. */

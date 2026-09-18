@@ -5,20 +5,30 @@ import { MOOD_TINTS } from '@/lib/mood-tints'
 
 /**
  * FAZ MOOD (Efendim 2026-07-26): his/an bazlı öneri playlist'leri.
- * mood_playlist RPC'sine (migration 0137) bağlanır. 5 sabit mood, içerik kişisel.
+ * mood_playlist RPC'sine (migration 0137) bağlanır. İçerik kişisel.
+ *
+ * 2026-09-18 — Katalog yeniden kurgusu (migration 0309): eski 10 mood-key
+ * TAMAMEN kaldırıldı, yerine 12 yeni key geldi — "Rosso's Picks" (7 sabit
+ * tema) ve "Daily Picks" (5, günün periyoduna göre). Ayrıca "Your Years"
+ * eklendi (bkz. `year-pkg.ts`) — bu union'a GİRMEZ, çünkü workspace/export
+ * akışına hiç dahil değil, ayrı bir statik arşiv sistemi.
  */
 
 export type MoodKey =
-  | 'gece3'
-  | 'gecesurus'
-  | 'gunduz'
-  | 'sabah'
-  | 'odak'
-  | 'su_siralar'
-  | 'dagittik_galiba'
-  | 'takinti'
-  | 'kesif'
-  | 'arsiv'
+  // Rosso's Picks — 7 sabit tema
+  | 'quiet_side'
+  | 'full_throttle'
+  | 'locked_in'
+  | 'no_limit'
+  | 'closer'
+  | 'miles_away'
+  | 'gece_217'
+  // Daily Picks — 5, günde bir cron ile içeriği güncellenir
+  | 'your_day'
+  | 'first_light'
+  | 'daylight'
+  | 'dusk'
+  | 'nocturne'
 
 /**
  * Mood playlist uzunluğu — **ürün kararı** (Efendim, 2026-07-30):
@@ -48,35 +58,33 @@ export interface MoodDef {
 }
 
 /**
- * Mood iskelesi (içerik kişiye özel gelir). Sıra = UI sırası.
- *
- * 2026-08-11 gece oturumu (Efendim: "karakteristik 10 adet playlist
- * belirlemen... 10 çeşit rosso listesi olacak"): kataloğu 10'a tamamladı.
- *
- * ⚠ `gece3` ve `gecesurus` SAAT ÇAKIŞMASI DÜZELTİLDİ (migration 0271):
- *   ölçüldü, eski hâlde 00-04 aralığı iki mood'da da ortaktı — kullanıcı
- *   "benzer" hissediyordu (Efendim'in eleştirisi). Artık gece3 01-05,
- *   gecesurus 21-23, ortak saat yok.
- *
- * Davranışsal anlar (tür/saat filtresi değil):
- *   `su_siralar`      — RECENCY, son 30 gün.
- *   `dagittik_galiba` — genre_mood_weight('sad') ağırlıklı (A13.1 haritası).
- *   `takinti`         — ham tekrar sayısı, tüm zaman.
- *   `kesif`           — son 60 günde ilk kez dinlenen sanatçılar.
- *   `arsiv`           — eskiden yoğun, 180+ gündür sessiz.
+ * Rosso's Picks — 7 sabit tema, her kullanıcıda var, içerik kişiye özel.
+ * 2026-09-18 katalog yeniden kurgusu (migration 0309).
  */
-export const MOODS: MoodDef[] = [
-  { key: 'gece3', emoji: '🌙', title: 'Three AM', tagline: 'The sound of the hours when sleep will not come and the world has gone quiet.', tint: MOOD_TINTS.gece3 },
-  { key: 'gecesurus', emoji: '🏎️', title: 'Night Drive', tagline: 'Windows down, the city behind you — music for clearing your head.', tint: MOOD_TINTS.gecesurus },
-  { key: 'su_siralar', emoji: '📍', title: 'Lately', tagline: 'The songs you have been circling back to these past weeks.', tint: MOOD_TINTS.su_siralar },
-  { key: 'gunduz', emoji: '🥊', title: 'Day Fuel', tagline: 'Hard pieces that lift your energy in the middle of the day.', tint: MOOD_TINTS.gunduz },
-  { key: 'sabah', emoji: '🌅', title: 'Morning', tagline: 'Beside the first coffee, a soft way into the day.', tint: MOOD_TINTS.sabah },
-  { key: 'odak', emoji: '🎯', title: 'Focus', tagline: 'No lyrics, nothing to pull you away; just you and the work.', tint: MOOD_TINTS.odak },
-  { key: 'takinti', emoji: '🔁', title: 'On Repeat', tagline: 'Those songs you hit again without getting tired of them.', tint: MOOD_TINTS.takinti },
-  { key: 'dagittik_galiba', emoji: '🌧️', title: 'We Fell Apart', tagline: 'The songs your hands go to when something in you tightens.', tint: MOOD_TINTS.dagittik_galiba },
-  { key: 'kesif', emoji: '🧭', title: 'Discovery', tagline: 'New voices you have met lately.', tint: MOOD_TINTS.kesif },
-  { key: 'arsiv', emoji: '📼', title: 'Archive', tagline: 'Songs you used to love, then forgot.', tint: MOOD_TINTS.arsiv },
+export const ROSSO_PICKS: MoodDef[] = [
+  { key: 'quiet_side', emoji: '🌧️', title: 'The Quiet Side', tagline: 'The songs your hands go to when something in you tightens.', tint: MOOD_TINTS.quiet_side },
+  { key: 'full_throttle', emoji: '⚡', title: 'Full Throttle', tagline: 'High voltage, no brakes — the sound of adrenaline.', tint: MOOD_TINTS.full_throttle },
+  { key: 'locked_in', emoji: '🎯', title: 'Locked In', tagline: 'No lyrics, nothing to pull you away; just you and the work.', tint: MOOD_TINTS.locked_in },
+  { key: 'no_limit', emoji: '🔥', title: 'No Limit', tagline: 'The songs that carry you through one more rep.', tint: MOOD_TINTS.no_limit },
+  { key: 'closer', emoji: '🌹', title: 'Closer', tagline: 'Warm, intimate, and made for the space between two people.', tint: MOOD_TINTS.closer },
+  { key: 'miles_away', emoji: '🧭', title: 'Miles Away', tagline: 'For the window seat and the road that keeps unfolding.', tint: MOOD_TINTS.miles_away },
+  { key: 'gece_217', emoji: '🌙', title: '2:17 AM', tagline: 'The sound of the hours when sleep will not come and the world has gone quiet.', tint: MOOD_TINTS.gece_217 },
 ]
+
+/**
+ * Daily Picks — 5, günün periyoduna göre; günde bir cron ile içeriği yenilenir
+ * (kimlik/ID sabit kalır, yalnız şarkı içeriği değişir).
+ */
+export const DAILY_PICKS: MoodDef[] = [
+  { key: 'your_day', emoji: '☀️', title: 'Your Day', tagline: 'If Rosso curated a playlist for today, this is what it would put in.', tint: MOOD_TINTS.your_day },
+  { key: 'first_light', emoji: '🌅', title: 'First Light', tagline: 'Beside the first coffee, a soft way into the day.', tint: MOOD_TINTS.first_light },
+  { key: 'daylight', emoji: '🥊', title: 'Daylight', tagline: 'For the active hours, when the day is moving with you.', tint: MOOD_TINTS.daylight },
+  { key: 'dusk', emoji: '🌆', title: 'Dusk', tagline: 'The hour when the day starts letting go.', tint: MOOD_TINTS.dusk },
+  { key: 'nocturne', emoji: '🌌', title: 'Nocturne', tagline: 'The wider sound of your nights.', tint: MOOD_TINTS.nocturne },
+]
+
+/** Geriye dönük uyum: katalog sayfası dışındaki çağıranlar için birleşik liste. */
+export const MOODS: MoodDef[] = [...ROSSO_PICKS, ...DAILY_PICKS]
 
 export function moodByKey(key: string): MoodDef | undefined {
   return MOODS.find((m) => m.key === key)

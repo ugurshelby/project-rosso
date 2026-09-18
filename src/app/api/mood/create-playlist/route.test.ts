@@ -30,7 +30,7 @@ import { createPlaylistFromTracks } from '@/lib/playlists/generate'
 import { uploadMoodCoverToSpotify } from '@/lib/playlists/mood-cover-upload'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 
-const MOOD_KEY = 'gece3'
+const MOOD_KEY = 'gece_217'
 
 function makeRequest(body: unknown): NextRequest {
   return new Request('http://localhost/api/mood/create-playlist', {
@@ -59,7 +59,13 @@ function mockRateLimit(allowed: boolean): void {
   })
 }
 
-const MOOD_DEF = { key: MOOD_KEY, title: 'Gecenin Üçü', tagline: 'sakin gece' } as ReturnType<typeof moodByKey>
+const MOOD_DEF = {
+  key: MOOD_KEY,
+  emoji: '🌙',
+  title: 'Gecenin Üçü',
+  tagline: 'sakin gece',
+  tint: '#5b7ea6',
+} as ReturnType<typeof moodByKey>
 
 describe('POST /api/mood/create-playlist', () => {
   beforeEach(() => vi.clearAllMocks())

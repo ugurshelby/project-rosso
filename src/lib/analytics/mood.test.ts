@@ -81,12 +81,12 @@ describe('getMoodPackage', () => {
   it('paketi okur, mood_pkg tablosuna user+mood ile sorar', async () => {
     mockSingleData = { payload }
 
-    const result = await getMoodPackage('user-1', 'gece3')
+    const result = await getMoodPackage('user-1', 'gece_217')
 
     expect(recordedFromTables).toEqual(['mood_pkg'])
     expect(recordedEqs).toEqual([
       ['user_id', 'user-1'],
-      ['mood_key', 'gece3'],
+      ['mood_key', 'gece_217'],
     ])
     expect(recordedRpcCalls).toHaveLength(0) // canlı hesaba DÜŞMEDİ
     expect(result).toHaveLength(2)
@@ -97,7 +97,7 @@ describe('getMoodPackage', () => {
   it('bigint string gelirse Number ile eşler (RPC yoluyla aynı)', async () => {
     mockSingleData = { payload }
 
-    const result = await getMoodPackage('user-1', 'gece3')
+    const result = await getMoodPackage('user-1', 'gece_217')
 
     expect(result?.[1].moodPlayCount).toBe(17)
     expect(typeof result?.[1].moodPlayCount).toBe('number')
@@ -106,7 +106,7 @@ describe('getMoodPackage', () => {
   it('null alanlar güvenli varsayılana düşer', async () => {
     mockSingleData = { payload }
 
-    const result = await getMoodPackage('user-1', 'gece3')
+    const result = await getMoodPackage('user-1', 'gece_217')
 
     expect(result?.[1].album).toBeNull()
     expect(result?.[1].imageUrl).toBeNull()
@@ -115,7 +115,7 @@ describe('getMoodPackage', () => {
   it('⚠ paket YOKSA null döner — canlı hesaba DÜŞMEZ', async () => {
     mockSingleData = null
 
-    const result = await getMoodPackage('user-1', 'odak')
+    const result = await getMoodPackage('user-1', 'locked_in')
 
     expect(result).toBeNull()
     // null = "hazırlanıyor", "hesapla" değil. RPC yedeğine düşerse ~300 ms
@@ -126,7 +126,7 @@ describe('getMoodPackage', () => {
   it('okuma hatasında da null döner, RPC yedeğine düşmez', async () => {
     mockSingleError = { message: 'DB error' }
 
-    const result = await getMoodPackage('user-1', 'odak')
+    const result = await getMoodPackage('user-1', 'locked_in')
 
     expect(result).toBeNull()
     expect(recordedRpcCalls).toHaveLength(0)
@@ -136,7 +136,7 @@ describe('getMoodPackage', () => {
     // Boş dizi "veri yok" demek; null "paket yok" demek. İkisi farklı durum.
     mockSingleData = { payload: [] }
 
-    const result = await getMoodPackage('user-1', 'sabah')
+    const result = await getMoodPackage('user-1', 'first_light')
 
     expect(result).toEqual([])
     expect(result).not.toBeNull()
@@ -157,7 +157,7 @@ describe('getMoodPlaylist — RPC yolu (create-playlist için DURUYOR)', () => {
       },
     ]
 
-    const result = await getMoodPlaylist('user-1', 'gece3')
+    const result = await getMoodPlaylist('user-1', 'gece_217')
 
     expect(recordedFromTables).not.toContain('mood_pkg')
     expect(recordedRpcCalls[0].fn).toBe('mood_playlist')
@@ -169,7 +169,7 @@ describe('getMoodPlaylist — RPC yolu (create-playlist için DURUYOR)', () => {
     // farklı uzunlukta olur.
     mockRpcData = []
 
-    await getMoodPlaylist('user-1', 'gece3')
+    await getMoodPlaylist('user-1', 'gece_217')
 
     expect(recordedRpcCalls[0].args.p_limit).toBe(MOOD_TRACK_LIMIT)
     expect(MOOD_TRACK_LIMIT).toBe(50)
@@ -178,24 +178,24 @@ describe('getMoodPlaylist — RPC yolu (create-playlist için DURUYOR)', () => {
   it('RPC hatasında boş dizi döner (sayfa patlamaz)', async () => {
     mockRpcError = { message: 'boom' }
 
-    const result = await getMoodPlaylist('user-1', 'gece3')
+    const result = await getMoodPlaylist('user-1', 'gece_217')
 
     expect(result).toEqual([])
   })
 })
 
 describe('MOODS sabiti', () => {
-  it('on sabit an — DB CHECK ile aynı anahtarlar', async () => {
-    // `build_mood_pkg` (0169, 0269, 0271) geçersiz anahtarı reddediyor;
-    // ayrışırsa cron patlar. Bu test kod tarafının bekçisi.
-    // 2026-08-11 (migration 0269): su_siralar + dagittik_galiba eklendi.
-    // 2026-08-11 gece oturumu (migration 0271): takinti + kesif + arsiv
-    // eklendi — katalog 10'a tamamlandı.
-    expect(MOODS).toHaveLength(10)
+  it('on iki sabit an — DB CHECK ile aynı anahtarlar', async () => {
+    // `build_mood_pkg` (0309) geçersiz anahtarı reddediyor; ayrışırsa cron
+    // patlar. Bu test kod tarafının bekçisi.
+    // 2026-09-18 (migration 0309): katalog yeniden kurgusu — eski 10 key
+    // kaldırıldı, 12 yeni key (7 Rosso's Picks + 5 Daily Picks) geldi.
+    expect(MOODS).toHaveLength(12)
     expect(MOODS.map((m) => m.key).sort()).toEqual(
       [
-        'gece3', 'gecesurus', 'gunduz', 'odak', 'sabah', 'su_siralar',
-        'dagittik_galiba', 'takinti', 'kesif', 'arsiv',
+        'quiet_side', 'full_throttle', 'locked_in', 'no_limit', 'closer',
+        'miles_away', 'gece_217', 'your_day', 'first_light', 'daylight',
+        'dusk', 'nocturne',
       ].sort(),
     )
   })

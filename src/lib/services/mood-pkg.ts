@@ -8,7 +8,7 @@ import { systemLog } from '@/lib/observability/logger'
  * `worker/app/pipeline/mood_pkg_runner.py` + `mood_weekly_sync_runner.py`'nin
  * TS portu (01-yillik-kontrolsuz-calisma-plani.md devamı, 2026-09-16).
  *
- * TAZELİK: B · Günlük. Kullanıcı başına 10 paket (`MOOD_KEYS`).
+ * TAZELİK: B · Günlük. Kullanıcı başına 12 paket (`MOOD_KEYS`).
  *
  * ⚠ ANAHTARLAR `web/src/lib/analytics/mood.ts` → `MOODS` ile AYNI olmalı;
  * `build_mood_pkg` SQL fonksiyonu geçersiz anahtarı reddeder — ayrışma
@@ -18,21 +18,26 @@ import { systemLog } from '@/lib/observability/logger'
  * yorumundan aynen taşındı): o uç kullanıcının Spotify hesabına GERÇEK
  * playlist yazıyor. Pakete bağlansaydı kullanıcı "şu an" değil "gece yarısı
  * üretilmiş" listeyi Spotify'a yazardı.
+ *
+ * 2026-09-18 katalog yeniden kurgusu (migration 0309/0310): 10→12 mood-key,
+ * ek olarak `runYearPkg` (Your Years, statik yıllık arşiv) eklendi.
  */
 
 const STALE_AFTER_HOURS = 20
 
 const MOOD_KEYS = [
-  'gece3',
-  'gecesurus',
-  'su_siralar',
-  'gunduz',
-  'sabah',
-  'odak',
-  'takinti',
-  'dagittik_galiba',
-  'kesif',
-  'arsiv',
+  'quiet_side',
+  'full_throttle',
+  'locked_in',
+  'no_limit',
+  'closer',
+  'miles_away',
+  'gece_217',
+  'your_day',
+  'first_light',
+  'daylight',
+  'dusk',
+  'nocturne',
 ] as const
 
 export interface MoodPkgResult {
@@ -101,28 +106,36 @@ export async function runMoodPkg(force = false): Promise<MoodPkgResult> {
       continue
     }
 
+    // ⚠ Mood-içi paralelleştirme (2026-09-18, 10→12 key genişlemesiyle
+    // eklendi): kullanıcı başına 12 RPC çağrısı artık Promise.all ile
+    // eşzamanlı — Supabase pooler tipik 15-60 bağlantı destekler, 12 paralel
+    // güvenli. Kullanıcılar ARASI sıralılık bilinçli korunuyor (hata
+    // izolasyonu — bir kullanıcının hatası diğerini etkilemesin).
     let userHadWrite = false
-    for (const moodKey of MOOD_KEYS) {
-      try {
-        const { data, error } = await supabase.rpc('build_mood_pkg', {
-          p_user_id: uid,
-          p_mood_key: moodKey,
-        })
-        if (error) throw error
+    const results = await Promise.allSettled(
+      MOOD_KEYS.map((moodKey) =>
+        supabase.rpc('build_mood_pkg', { p_user_id: uid, p_mood_key: moodKey }).then(({ data, error }) => {
+          if (error) throw error
+          return { moodKey, data }
+        }),
+      ),
+    )
+    for (const result of results) {
+      if (result.status === 'fulfilled') {
         // RPC false dönerse: bu mood için yeterli veri yok. Hata DEĞİL.
-        if (data === false) {
+        if (result.value.data === false) {
           emptyMoods += 1
         } else {
           moodsWritten += 1
           userHadWrite = true
         }
-      } catch (err) {
+      } else {
         errors += 1
         void systemLog({
           operation: 'mood_pkg',
           userId: uid,
           severity: 'warn',
-          errorMessage: `mood=${moodKey}: ${err instanceof Error ? err.message : String(err)}`,
+          errorMessage: `${result.reason instanceof Error ? result.reason.message : String(result.reason)}`,
         })
       }
     }
@@ -261,14 +274,85 @@ export async function runMoodWeeklySync(): Promise<MoodWeeklySyncResult> {
   return { outcome, synced, skipped, errors }
 }
 
+// ─────────────────────────── Your Years ───────────────────────────
+
+export interface YearPkgResult {
+  outcome: 'empty' | 'success' | 'partial' | 'error'
+  usersChecked: number
+  yearsWritten: number
+  errors: number
+  error?: string
+}
+
 /**
- * Orkestrasyon: mood_pkg SONRA mood_weekly_sync (Python `mood_pkg.py`
+ * Tamamlanmış her yıl için `year_pkg` üretir (yoksa). `build_year_pkg`
+ * zaten var olan yılda `false` döner — bu fonksiyon her gün çağrılsa da
+ * idempotent ve ucuz, fazladan iş yalnız yeni yıl geçişinde olur.
+ *
+ * Kapak üretimi (`generateYearCover`) yalnız YENİ üretilen yıllarda
+ * tetiklenir — var olan/donmuş yıllara asla dokunulmaz.
+ */
+export async function runYearPkg(userIds: string[]): Promise<YearPkgResult> {
+  const supabase = await createServiceClient()
+  let yearsWritten = 0
+  let errors = 0
+
+  for (const uid of userIds) {
+    try {
+      const { data: years, error } = await supabase.rpc('completed_years_for_user', { p_user_id: uid })
+      if (error) throw error
+      for (const year of (years as number[] | null) ?? []) {
+        const { data: built, error: buildErr } = await supabase.rpc('build_year_pkg', {
+          p_user_id: uid,
+          p_year: year,
+        })
+        if (buildErr) throw buildErr
+        if (built) {
+          yearsWritten += 1
+          try {
+            const { generateYearCover } = await import('@/lib/playlists/year-cover-generate')
+            const coverUrl = await generateYearCover(year)
+            if (coverUrl) {
+              await supabase.from('year_pkg').update({ cover_url: coverUrl }).eq('user_id', uid).eq('year', year)
+            }
+          } catch (coverErr) {
+            void systemLog({
+              operation: 'year_pkg_cover',
+              userId: uid,
+              severity: 'warn',
+              errorMessage: `year=${year}: ${coverErr instanceof Error ? coverErr.message : String(coverErr)}`,
+            })
+          }
+        }
+      }
+    } catch (err) {
+      errors += 1
+      void systemLog({
+        operation: 'year_pkg',
+        userId: uid,
+        severity: 'warn',
+        errorMessage: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+
+  const outcome: YearPkgResult['outcome'] =
+    errors > 0 && yearsWritten === 0 ? 'error' : errors > 0 ? 'partial' : yearsWritten === 0 ? 'empty' : 'success'
+
+  return { outcome, usersChecked: userIds.length, yearsWritten, errors }
+}
+
+/**
+ * Orkestrasyon: mood_pkg → mood_weekly_sync → year_pkg (Python `mood_pkg.py`
  * `main()` ile aynı sıra — senkron TAZE pakete göre çalışmalı, ters sırada
- * dünün paketi Spotify'a yazılırdı). Senkron hatası mood_pkg turunu bozmaz.
+ * dünün paketi Spotify'a yazılırdı). `year_pkg` ayrı cron maliyeti YARATMAZ —
+ * aynı günlük turun son adımı, çoğu günde no-op (yeni yıl yoksa).
+ * Her adımın hatası bir sonrakini bozmaz.
  */
 export async function runMoodPkgAndSync(): Promise<{
   moodPkg: MoodPkgResult
   weeklySync: MoodWeeklySyncResult | null
+  yearPkg: YearPkgResult | null
 }> {
   const moodPkg = await runMoodPkg()
 
@@ -283,5 +367,19 @@ export async function runMoodPkgAndSync(): Promise<{
     })
   }
 
-  return { moodPkg, weeklySync }
+  let yearPkg: YearPkgResult | null = null
+  try {
+    const supabase = await createServiceClient()
+    const { data } = await supabase.rpc('recap_real_user_ids')
+    const userIds = Array.from(new Set((data as string[] | null)?.filter(Boolean) ?? [])).sort()
+    yearPkg = await runYearPkg(userIds)
+  } catch (err) {
+    void systemLog({
+      operation: 'year_pkg',
+      severity: 'error',
+      errorMessage: `year_pkg başarısız — mood_pkg/weekly_sync turu etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
+    })
+  }
+
+  return { moodPkg, weeklySync, yearPkg }
 }

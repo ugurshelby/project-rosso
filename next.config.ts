@@ -43,6 +43,13 @@ const nextConfig: NextConfig = {
   // için Google Console'a kayıtlı origin) — HMR'ın cross-origin engeline
   // takılmaması için (2026-07-03).
   ...(isProd ? {} : { allowedDevOrigins: ["127.0.0.1", "localhost"] }),
+  // `@napi-rs/canvas` (Your Years kapak üretimi, 2026-09-18) native `.node`
+  // binding içeriyor — `sharp` gibi Next'in varsayılan external listesinde
+  // değil, bundler'a girince "Cannot find native binding" veriyordu
+  // (ÖLÇÜLDÜ: doğrudan `node -e "require(...)"` çalışıyor, yalnız Next'in
+  // server bundle'ı içinden patlıyordu). Bundle'lanmadan doğrudan
+  // require edilsin diye external işaretlendi.
+  serverExternalPackages: ["@napi-rs/canvas"],
   // Bundle küçültme (2026-07-28 performans turu): barrel import edilen
   // paketleri parça-parça çeker → yalnız kullanılan ikon/fonksiyon bundle'a
   // girer. lucide-react 82 dosyada import ediliyordu; tüm ikon paketi yerine

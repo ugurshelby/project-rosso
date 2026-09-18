@@ -3,7 +3,10 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { AnimatePresence, motion } from 'motion/react'
 import { Check, X } from 'lucide-react'
+import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import type {
   ConversationSummary,
   CommentInboxItem,
@@ -152,6 +155,7 @@ function CommentInbox({ comments }: { comments: CommentInboxItem[] }) {
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [, startTransition] = useTransition()
   const router = useRouter()
+  const reduced = usePrefersReducedMotion()
 
   function handleRespond(commentId: string, accept: boolean) {
     setError(null)
@@ -184,11 +188,20 @@ function CommentInbox({ comments }: { comments: CommentInboxItem[] }) {
         </p>
       )}
       <ul className={styles.list}>
+        <AnimatePresence initial={false}>
         {items.map((c) => {
           const name = c.senderDisplayName ?? c.senderUsername ?? 'User'
           const busy = pendingId === c.id
           return (
-            <li key={c.id} className={styles.commentCard}>
+            <motion.li
+              key={c.id}
+              className={styles.commentCard}
+              layout
+              initial={reduced ? false : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, x: -24, height: 0, marginBottom: 0, transition: { ...SPRING_UI, duration: 0.22 } }}
+              transition={springFor(reduced, SPRING_UI)}
+            >
               <div className={styles.commentHead}>
                 <Avatar
                   url={c.senderAvatarUrl}
@@ -227,9 +240,10 @@ function CommentInbox({ comments }: { comments: CommentInboxItem[] }) {
                   Accept
                 </button>
               </div>
-            </li>
+            </motion.li>
           )
         })}
+        </AnimatePresence>
       </ul>
     </>
   )
@@ -251,6 +265,7 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [, startTransition] = useTransition()
+  const reduced = usePrefersReducedMotion()
 
   function handleRespond(requestId: string, accept: boolean) {
     setError(null)
@@ -282,6 +297,7 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
         </p>
       )}
       <ul className={styles.list}>
+        <AnimatePresence initial={false}>
         {items.map((r) => {
           const name = r.senderDisplayName ?? r.senderUsername ?? 'User'
           const busy = pendingId === r.requestId
@@ -292,7 +308,15 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
             .slice(0, 3)
 
           return (
-            <li key={r.requestId} className={styles.commentCard}>
+            <motion.li
+              key={r.requestId}
+              className={styles.commentCard}
+              layout
+              initial={reduced ? false : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, x: -24, height: 0, marginBottom: 0, transition: { ...SPRING_UI, duration: 0.22 } }}
+              transition={springFor(reduced, SPRING_UI)}
+            >
               <div className={styles.commentHead}>
                 <Avatar
                   url={r.senderAvatarUrl}
@@ -353,9 +377,10 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
                   Accept
                 </button>
               </div>
-            </li>
+            </motion.li>
           )
         })}
+        </AnimatePresence>
       </ul>
     </>
   )

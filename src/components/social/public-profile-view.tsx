@@ -11,6 +11,7 @@ import {
   Send, ChevronLeft, ChevronRight, EyeOff, MapPin, GraduationCap, Briefcase,
   Sparkles, Flame, Pencil,
 } from 'lucide-react'
+import { useCountUp } from '@/lib/hooks/use-count-up'
 import type { PublicProfile, PublicProfileStripItem, ProfilePhoto } from '@/lib/social/profile'
 import { PhotoManagerModal } from '@/components/social/photo-manager-modal'
 import { CoverArt } from '@/components/media/cover-art'
@@ -86,6 +87,8 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
     ? PROFILE_TABS
     : PROFILE_TABS.filter((t) => t.key !== 'istatistik')
   const reducedMotion = useReducedMotion()
+  const followerCount = useCountUp(profile.followerCount)
+  const followingCount = useCountUp(profile.followingCount)
 
   /** FAZ PROFİL-REDESIGN §1 "Sticky Compact Header": mobilde hero (galeri +
    *  isim) ilk açılışta çok viewport alanı kaplıyor. Kullanıcı aşağı
@@ -211,7 +214,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
               className={styles.countBtn}
               onClick={() => setFollowModalTab('followers')}
             >
-              <strong>{profile.followerCount.toLocaleString('en-US')}</strong> Followers
+              <strong>{followerCount.toLocaleString('en-US')}</strong> Followers
             </button>
             <span className={styles.countDot} aria-hidden>·</span>
             <button
@@ -219,7 +222,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
               className={styles.countBtn}
               onClick={() => setFollowModalTab('following')}
             >
-              <strong>{profile.followingCount.toLocaleString('en-US')}</strong> Following
+              <strong>{followingCount.toLocaleString('en-US')}</strong> Following
             </button>
           </div>
 

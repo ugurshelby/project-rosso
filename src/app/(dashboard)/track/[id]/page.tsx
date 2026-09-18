@@ -8,6 +8,7 @@ import { isUuid } from '@/lib/security/route-params'
 import { getTrackDetail, getTrackTimeline } from '@/lib/catalog/read'
 import { getTrackSpotifyUrl } from '@/lib/platforms'
 import { CoverArt } from '@/components/media/cover-art'
+import { HeroReveal } from '@/components/ui/HeroReveal'
 import {
   ListeningStats,
   ListeningTimeline,
@@ -97,14 +98,16 @@ export default async function TrackDetailPage({ params }: PageProps) {
       {/* Hero */}
       <header className={styles.hero}>
         <div className={styles.artContainer}>
-          <CoverArt
-            kind="track"
-            id={track.id}
-            size={400}
-            alt={track.title}
-            className={styles.heroArt}
-            fallback={<Disc3 size={56} strokeWidth={1.5} />}
-          />
+          <HeroReveal>
+            <CoverArt
+              kind="track"
+              id={track.id}
+              size={400}
+              alt={track.title}
+              className={styles.heroArt}
+              fallback={<Disc3 size={56} strokeWidth={1.5} />}
+            />
+          </HeroReveal>
         </div>
         <div className={styles.heroText}>
           <span className={styles.heroKindBadge}>Şarkı</span>

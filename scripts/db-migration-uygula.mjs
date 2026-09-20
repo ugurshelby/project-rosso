@@ -2,6 +2,14 @@
  * Tek migration dosyasını canlı Postgres'e uygular (service role REST DDL yapamaz).
  *
  *   node scripts/db-migration-uygula.mjs 0282_kisisel_auth_kayit_kapisi.sql
+ *
+ * ⚠ 2026-09-19'da EKLENDİ — migration defterine kayıt:
+ * Bu script uzun süre `supabase_migrations.schema_migrations` tablosuna HİÇ yazmadı.
+ * Sonuç: MCP ile uygulananlar defterde görünüyor, bu script'le uygulananlar
+ * görünmüyordu — yani "hangi migration canlıda?" sorusunun cevabı EKSİK çıkıyordu
+ * (0314-0318 uygulanmış ama defterde yoktu). Defter, ileride `supabase db push`
+ * gibi bir araç kullanılırsa uygulanmış migration'ları yeniden çalıştırmasını
+ * engelleyen tek kayıttır. Artık her başarılı uygulama deftere de yazılıyor.
  */
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -42,12 +50,37 @@ const hosts = [
   `postgresql://postgres.${ref}:${encodeURIComponent(password)}@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`,
 ]
 
+/** `0314_catalog_ai_enrichment.sql` → { version: '20260919...', name: '0314_catalog_ai_enrichment' } */
+function defterKaydi(dosyaAdi) {
+  const name = dosyaAdi.replace(/\.sql$/i, '')
+  const d = new Date()
+  const p = (n, u = 2) => String(n).padStart(u, '0')
+  const version = `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}`
+  return { version, name }
+}
+
 let lastErr
 for (const connectionString of hosts) {
   const client = new pg.Client({ connectionString, ssl: { rejectUnauthorized: false } })
   try {
     await client.connect()
     await client.query(sql)
+
+    // Deftere yaz. Aynı `name` zaten varsa (yeniden uygulama) tekrar eklenmez.
+    // ⚠ Buradaki hata migration'ı GEÇERSİZ KILMAZ — DDL zaten uygulandı; yalnız
+    // uyarı basılır, yoksa başarılı bir migration defter yüzünden hata gibi görünürdü.
+    const { version, name } = defterKaydi(file)
+    try {
+      await client.query(
+        `INSERT INTO supabase_migrations.schema_migrations (version, name)
+         SELECT $1, $2
+         WHERE NOT EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE name = $2)`,
+        [version, name],
+      )
+    } catch (defterErr) {
+      console.warn(`⚠ Deftere yazilamadi (migration UYGULANDI): ${defterErr?.message ?? defterErr}`)
+    }
+
     await client.end()
     console.log(`✓ Uygulandı: ${file}`)
     process.exit(0)

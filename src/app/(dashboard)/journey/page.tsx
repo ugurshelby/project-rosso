@@ -5,6 +5,7 @@ import { getPhaseState } from '@/lib/phase/read'
 import { LockedPreview } from '@/components/ui/locked-preview'
 import { JourneyPreviewBackdrop } from '@/components/journey/journey-preview-backdrop'
 import { getJourneyArc, getJourneyYearsPackage } from '@/lib/journey/read'
+import { getJourneyKapanisi, getJourneyYilNotlari } from '@/lib/analytics/editorial-read'
 import { getTasteProfile } from '@/lib/analytics/taste-profile'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { CarSessionsBento } from './car-sessions-bento'
@@ -25,11 +26,15 @@ export default async function JourneyPage() {
   const user = await requireAuth('/journey')
 
   // Tüm veritabanı ve durum sorgularını tek bir paralel turda çek (TTFB optimizasyonu)
-  const [phaseState, arc, pkg, tasteProfile] = await Promise.all([
+  const [phaseState, arc, pkg, tasteProfile, yearNotes, closing] = await Promise.all([
     getPhaseState(user.id),
     getJourneyArc(user.id),
     getJourneyYearsPackage(user.id, COVERS_PER_YEAR),
     getTasteProfile(user.id),
+    // AI editoryal yıl notları — opsiyonel; okuma hatası boş harita döner.
+    getJourneyYilNotlari(user.id),
+    // Kapanış metni (AI, opsiyonel): yoksa null → eski iki satırlık kapanış.
+    getJourneyKapanisi(user.id),
   ])
 
   // Katman 2 (L2 — Streaming History) kilit kontrolü:
@@ -83,6 +88,8 @@ export default async function JourneyPage() {
       vibeCardId={matchVibeCard(tasteProfile, user.id)}
       userId={user.id}
       hasL3={tasteProfile.hasL3}
+      yearNotes={yearNotes}
+      closing={closing}
       carSessionsNode={
         <Suspense fallback={null}>
           <CarSessionsBento userId={user.id} hasL3={tasteProfile.hasL3} />

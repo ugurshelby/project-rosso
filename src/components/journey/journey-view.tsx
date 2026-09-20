@@ -27,12 +27,14 @@ import {
   type JourneyYear,
 } from '@/lib/journey/types'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
+import type { JourneyKapanisi, JourneyYilHikayesi } from '@/lib/analytics/editorial-read'
 import { journeyAudio } from '@/lib/journey/journey-audio'
 import { CoverConstellation } from './cover-constellation'
 import { TectonicSplit } from './tectonic-split'
 import { JourneyHero } from './journey-hero'
 import { JourneyOrigin } from './journey-origin'
 import { JourneyChapterRail } from './journey-chapter-rail'
+import { JourneyFinale } from './journey-finale'
 import styles from './journey-view.module.css'
 
 interface JourneyViewProps {
@@ -43,6 +45,10 @@ interface JourneyViewProps {
   userId: string
   hasL3: boolean
   carSessionsNode?: React.ReactNode
+  /** Editoryal yıl notu + hikâye satırları (Katman D). Boş = AI üretmedi; yedek/gizleme devreye girer. */
+  yearNotes?: Record<number, JourneyYilHikayesi>
+  /** "Yolculuk devam ediyor" kapanış metni (Katman D). Yoksa eski iki satır. */
+  closing?: JourneyKapanisi | null
 }
 
 function formatPlayedAt(iso: string): string {
@@ -70,6 +76,8 @@ export function JourneyView({
   userId,
   hasL3: _hasL3,
   carSessionsNode,
+  yearNotes,
+  closing,
 }: JourneyViewProps) {
   const [audioActive, setAudioActive] = useState(false)
   
@@ -361,6 +369,10 @@ export function JourneyView({
                       </p>
                     </div>
 
+                    {yearNotes?.[y.year]?.note ? (
+                      <p className={styles.yearNote}>{yearNotes[y.year]!.note}</p>
+                    ) : null}
+
                     {microMilestones.length > 0 && (
                       <ul className={styles.microMilestones}>
                         {microMilestones.map((m) => (
@@ -377,6 +389,8 @@ export function JourneyView({
                       covers={yearCovers}
                       palette={yearPalette}
                       latent={latent}
+                      realLatent={Boolean(y.latent)}
+                      stories={yearNotes?.[y.year]}
                       isFirstYear={yearIdx === 0}
                     />
                   </div>
@@ -423,32 +437,12 @@ export function JourneyView({
               {carSessionsNode}
             </div>
 
-            <section className={styles.finale} aria-label="Yolculuk sonu">
-              <div className={styles.finaleHorizon} aria-hidden />
-              <div className={styles.finaleBody}>
-                <span className={styles.finaleEyebrow}>Yolculuk devam ediyor</span>
-                <p className={styles.finaleLine}>
-                  Every listen is a new line —
-                  <br />
-                  the story doesn’t end here.
-                </p>
-                <div className={styles.finaleActionRow}>
-                  <button
-                    type="button"
-                    className={styles.finaleRestartBtn}
-                    onClick={() => handleCompassSelect('hero')}
-                    aria-label="Back to the start"
-                  >
-                    <span aria-hidden>↑</span>
-                    <span>Back to start</span>
-                  </button>
-
-                  <Link href="/recap" className={styles.finaleCta}>
-                    Recap Arşivine Dön
-                  </Link>
-                </div>
-              </div>
-            </section>
+            <JourneyFinale
+              closing={closing}
+              startYear={journeyStartYear}
+              endYear={journeyEndYear}
+              onRestart={() => handleCompassSelect('hero')}
+            />
           </div>
         </section>
 

@@ -20,9 +20,10 @@ import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import { ReportBlockMenu } from '@/components/social/report-block-menu'
 import { ShareButton } from '@/components/social/share-button'
-import { LastPlayedCard } from '@/components/profile/LastPlayedCard'
-import { PinnedPlaylist } from '@/components/profile/PinnedPlaylist'
-import { TopArtistCard } from '@/components/profile/TopArtistCard'
+import { LastPlayedWidget } from '@/components/profile/LastPlayedWidget'
+import { PinnedPlaylists } from '@/components/profile/PinnedPlaylists'
+import { HighlightsWidget } from '@/components/profile/HighlightsWidget'
+import { TopFiveOverview } from '@/components/profile/TopFiveOverview'
 import { L3FeatureCardsGrid } from '@/components/profile/l3-feature-cards'
 import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
 
@@ -273,26 +274,13 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
 
       {/* ── İçerik kartları — Asimetrik Bento (Desktop) / Tab Filter (Mobil) ── */}
       <div className={styles.grid} data-tab={activeTab}>
-        {/* ═══ 1. SIRA: Last Played + Interests (Özet / Desktop Row 1) ═══ */}
+        {/* ═══ 1. SIRA: Interests + Last Played (Özet / Desktop Row 1) ═══ */}
         <div className={styles.rowEquip} data-group="overview">
-          {profile.rich?.lastPlayed && (
-            <section
-              className={`${styles.card} ${
-                profile.interests.length > 0 ? styles.cardHalf : styles.cardHero
-              } ${styles.cardCalm}`}
-            >
-              <h2 className={styles.cardTitle}>Last played</h2>
-              <LastPlayedCard track={profile.rich.lastPlayed} />
-            </section>
-          )}
-
-          {profile.interests.length > 0 && (
-            <section
-              className={`${styles.card} ${
-                profile.rich?.lastPlayed ? styles.cardHalf : styles.cardHero
-              }`}
-            >
-              <h2 className={styles.cardTitle}>Interests</h2>
+          <section
+            className={`${styles.card} ${styles.cardHalf}`}
+          >
+            <h2 className={styles.cardTitle}>Interests</h2>
+            {profile.interests.length > 0 ? (
               <ul className={styles.interests}>
                 {profile.interests.map((key) => {
                   const it = interestLabel(key)
@@ -303,50 +291,65 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
                   )
                 })}
               </ul>
-            </section>
-          )}
-        </div>
-
-        {/* ═══ 2. SIRA: Most Played Artists + Tracks (Müzik / Desktop Row 2) ═══ */}
-        <div className={styles.rowEquip} data-group="music">
-          <TopArtistsCard
-            artists={profile.topArtists}
-            artistsImages={profile.topArtistsImages}
-            canHide={profile.isSelf}
-          />
-          <TopTracksCard tracks={profile.topTracks} canHide={profile.isSelf} />
-        </div>
-
-        {/* ═══ 3. SIRA: Pinned Playlist (Özet + Müzik / Desktop Row 3) ═══
-            Own + Public ortak — kullanıcının kendi seçtiği içerik (post
-            karşılığı), "derin analytics" değil. */}
-        {profile.rich?.featuredPlaylist && (
-          <section
-            className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}
-            data-group="pinned"
-          >
-            <h2 className={styles.cardTitle}>Pinned playlist</h2>
-            <PinnedPlaylist playlist={profile.rich.featuredPlaylist} />
+            ) : (
+              <p className={styles.emptyText} style={{ padding: '0.5rem 0' }}>
+                No interests selected yet.
+              </p>
+            )}
           </section>
-        )}
 
-        {/* ═══ 4. SIRA: Highlights (Müzik Kimliği / Own + Public) ═══
-            Görev talimatı §2/§5: Public "post feed" karşılığı Last Played +
-            Highlights + Top 5 Artists + Top 5 Tracks'ten oluşur. Highlights
-            eskiden yalnız Streak & Genre Spectrum ile eşlenip "stats"
-            grubuna hapsolmuştu — public'te hiç görünmüyordu. Artık bağımsız,
-            her iki modda da müzik kimliğinin parçası. */}
-        {profile.rich && (
-          <section className={`${styles.card} ${styles.cardNarrow}`} data-group="music">
-            <h2 className={styles.cardTitle}>
-              <Sparkles size={15} strokeWidth={1.5} /> Highlights
-            </h2>
-            <TopArtistCard
-              topArtist={profile.rich.favorites.topArtist}
-              topSong={profile.rich.favorites.topSong}
+          <section
+            className={`${styles.card} ${styles.cardHalf} ${styles.cardCalm}`}
+          >
+            <h2 className={styles.cardTitle}>Last played</h2>
+            <LastPlayedWidget
+              track={profile.rich?.lastPlayed}
+              userId={profile.userId}
+              showTitle={false}
             />
           </section>
-        )}
+        </div>
+
+        {/* ═══ 2. SIRA: Top 5 Overview (Tracks / Artists / Albums) ═══ */}
+        <div className={styles.rowEquip} data-group="music">
+          <section className={`${styles.card} ${styles.cardHero}`}>
+            <TopFiveOverview
+              tracks={profile.topTracks}
+              artists={profile.topArtists}
+              artistsImages={profile.topArtistsImages}
+              albums={profile.topAlbums}
+              canHide={profile.isSelf}
+              userId={profile.userId}
+            />
+          </section>
+        </div>
+
+        {/* ═══ 3. SIRA: Pinned Playlist (Özet + Müzik / Desktop Row 3) ═══ */}
+        <section
+          className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}
+          data-group="pinned"
+        >
+          <h2 className={styles.cardTitle}>Pinned playlist</h2>
+          <PinnedPlaylists
+            playlist={profile.rich?.featuredPlaylist}
+            userId={profile.userId}
+            isSelf={profile.isSelf}
+            showTitle={false}
+          />
+        </section>
+
+        {/* ═══ 4. SIRA: Highlights (Müzik Kimliği / Own + Public) ═══ */}
+        <section className={`${styles.card} ${styles.cardNarrow}`} data-group="music">
+          <h2 className={styles.cardTitle}>
+            <Sparkles size={15} strokeWidth={1.5} /> Highlights
+          </h2>
+          <HighlightsWidget
+            topArtist={profile.rich?.favorites?.topArtist}
+            topSong={profile.rich?.favorites?.topSong}
+            userId={profile.userId}
+            showTitle={false}
+          />
+        </section>
 
         {/* ═══ 5–8. SIRA: Derin Analitik (SADECE Own Profile) ═══
             Görev talimatı §4/§12: "Own Profile = complete musical identity"

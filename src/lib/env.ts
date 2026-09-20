@@ -20,6 +20,12 @@ const serverOnlyEnvSchema = z.object({
    *  - Production/Vercel: `GCP_SERVICE_ACCOUNT_JSON` (ham JSON, env var)
    * Dosya yolu canlıda ÇALIŞMAZ (gcp-key.json gitignore'da, deploy'a gitmez)
    * — bu yüzden ikinci yol şart.
+   *
+   * Asıl DOĞRULAMA burada değil `src/lib/ai/vertex-core.ts::vertexYapilandirmasi`
+   * içinde: servis hesabı JSON'ı zod ile şekil olarak doğrulanır (type,
+   * project_id, client_email, private_key); bozuksa AI sessizce kapanır.
+   * Burada opsiyonel tutulması bilinçli — AI yokluğu uygulamayı açılışta
+   * DÜŞÜRMEMELİ. `GCP_LOCATION` boşsa `global` kullanılır.
    */
   GCP_PROJECT_ID: z.string().optional(),
   GCP_LOCATION: z.string().optional(),

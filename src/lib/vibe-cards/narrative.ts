@@ -5,8 +5,9 @@ import type { VibeCardId } from './data'
  * seçildi?" açıklaması. Efendim 2026-07-17: "görselin altındaki açıklama
  * kartın hikâyesini anlatsın, kullanıcı için neden seçildi anlatsın."
  *
- * Sabit, elle küratlı 10 metin (kart sayısı kadar) — LLM üretmez, bu dosya
- * yalnız seçer (identity-word-meanings.ts ile aynı ilke). match.ts'teki
+ * Sabit, elle küratlı 10 metin (kart sayısı kadar). 2026-09-19'dan beri bunlar YEDEK:
+ * Efendim kişiye özel AI açıklamasını istedi (`editorial-taste.ts`, `editorial_notes`
+ * kind='taste_identity'); not yoksa bu metinler eskisi gibi çizilir. match.ts'teki
  * SIGNATURES tanımlarından türetildi: her metin o arketipin imza sinyalini
  * ("gece kuşu", "niyetli", "keşifçi" vb.) ikinci tekil şahıs sesle anlatır.
  */

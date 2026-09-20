@@ -11,6 +11,11 @@ interface IdentityBadgesProps {
   blurb?: string | null
   coveragePct?: number
   isMature?: boolean
+  /**
+   * Kişiye özel yorumlar (Katman D, AI): kimlik kelimesi → kullanıcının kendi sinyallerine
+   * dayanan 1-2 cümle. Kelime için yorum yoksa elle küratlı `SHORT_ESSENCE` yedeği çizilir.
+   */
+  comments?: Record<string, string> | null
 }
 
 const SHORT_ESSENCE: Record<string, string> = {
@@ -56,7 +61,7 @@ function getAxisLabel(axis?: string) {
   }
 }
 
-export function IdentityBadges({ words, blurb, coveragePct, isMature }: IdentityBadgesProps) {
+export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }: IdentityBadgesProps) {
   const [openWord, setOpenWord] = useState<string | null>(null)
 
   if (!words || words.length === 0) return null
@@ -79,7 +84,8 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature }: Identity
       <ul className={styles.badges}>
         {words.map((word) => {
           const meaning = getIdentityWordMeaning(word)
-          const essence = SHORT_ESSENCE[word] ?? meaning?.meaning ?? 'Bu boyut kütüphaneni nasıl dinlediğini tanımlar.'
+          const essence =
+            comments?.[word] ?? SHORT_ESSENCE[word] ?? meaning?.meaning ?? 'Bu boyut kütüphaneni nasıl dinlediğini tanımlar.'
 
           return (
             <li key={word} className={styles.badgeItem}>
@@ -135,6 +141,7 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature }: Identity
                 <span className={styles.modalAxisText}>{getAxisLabel(meaning?.axis)}</span>
               </div>
               <h4 className={styles.modalWordTitle}>{displayIdentityWord(openWord)}</h4>
+              {comments?.[openWord] ? <p className={styles.wordPersonal}>{comments[openWord]}</p> : null}
               <p className={styles.wordMeaning}>
                 {meaning?.meaning ?? 'Bu kelimenin edebi açıklaması henüz eklenmedi.'}
               </p>

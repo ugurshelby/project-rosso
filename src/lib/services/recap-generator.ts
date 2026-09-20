@@ -332,6 +332,78 @@ export async function generateUserRecaps(userId: string): Promise<RecapGeneratio
         // Optional obsession card
       }
 
+      // Extras: number_one, discovery_total vb.
+      try {
+        const extras: Record<string, unknown> = {}
+
+        try {
+          const { data: noRows } = await supabase.rpc('recap_number_one', {
+            p_user_id: userId,
+            p_from: period.period_start,
+            p_to: period.period_end,
+          })
+          const no = noRows?.[0] as
+            | {
+                artist_name?: string | null
+                artist_hours?: number | null
+                artist_plays?: number
+                artist_image_url?: string | null
+                track_title?: string | null
+                track_artist?: string | null
+                track_hours?: number | null
+                track_plays?: number
+                track_image_url?: string | null
+              }
+            | undefined
+          if (no && (no.artist_name || no.track_title)) {
+            let trackImg = no.track_image_url ?? null
+            let artistImg = no.artist_image_url ?? null
+
+            if (!trackImg && no.track_title) {
+              const { data: tImg } = await supabase
+                .from('tracks')
+                .select('image_url')
+                .ilike('title', no.track_title)
+                .not('image_url', 'is', null)
+                .limit(1)
+                .maybeSingle()
+              trackImg = tImg?.image_url ?? null
+            }
+
+            if (!artistImg && no.artist_name) {
+              const { data: aImg } = await supabase
+                .from('artists')
+                .select('image_url')
+                .ilike('name', no.artist_name)
+                .not('image_url', 'is', null)
+                .limit(1)
+                .maybeSingle()
+              artistImg = aImg?.image_url ?? null
+            }
+
+            extras.number_one = {
+              artist_name: no.artist_name,
+              artist_hours: no.artist_hours != null ? Number(no.artist_hours) : null,
+              artist_plays: Number(no.artist_plays || 0),
+              artist_image_url: artistImg,
+              track_title: no.track_title,
+              track_artist: no.track_artist,
+              track_hours: no.track_hours != null ? Number(no.track_hours) : null,
+              track_plays: Number(no.track_plays || 0),
+              track_image_url: trackImg,
+            }
+          }
+        } catch {
+          // Optional number_one extra
+        }
+
+        if (Object.keys(extras).length > 0) {
+          payload.extras = extras
+        }
+      } catch {
+        // Optional extras
+      }
+
       // Upsert frozen recap
       const { error: upsertErr } = await supabase.rpc('upsert_recap_partial', {
         p_user_id: userId,

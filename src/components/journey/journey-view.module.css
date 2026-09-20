@@ -1883,6 +1883,17 @@
 /* Rekor rozetleri (Plan 02 soft-touch §6). Artık madde-imli cümle DEĞİL —
    brutalist veri damgası: mono, uppercase, accent kenarlıklı çip. Yalnız
    gerçek rekor kırılınca basılır (rekor yoksa liste hiç render edilmez). */
+/* Editoryal yıl notu — sessiz tek cümle; accent yok, başlık/manşet ezilmez. */
+.yearNote {
+  margin: var(--space-3) 0 0;
+  max-width: 34ch;
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.62);
+  text-wrap: pretty;
+}
+
 .microMilestones {
   list-style: none;
   margin: var(--space-4) 0 0;

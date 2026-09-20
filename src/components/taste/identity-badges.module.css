@@ -276,6 +276,15 @@
   margin: 0;
 }
 
+/* Kişiye özel yorum (Katman D): kavramın tanımından önce, kullanıcının kendi sinyaline bağlı. */
+.wordPersonal {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--color-text-primary);
+  text-wrap: pretty;
+}
+
 .wordMeaning {
   font-family: var(--font-journey-serif, Georgia, serif);
   font-size: 1.0625rem;

@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, useMemo } from 'react'
+import { useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -38,6 +39,7 @@ export function NotificationMenu({
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
   const [dismissedKeys, setDismissedKeys] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') return new Set()
     try {
@@ -49,6 +51,24 @@ export function NotificationMenu({
   })
 
   const wrapRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const mql = window.matchMedia('(max-width: 639px)')
+    setIsMobile(mql.matches)
+    function onChange(e: MediaQueryListEvent) {
+      setIsMobile(e.matches)
+    }
+    mql.addEventListener('change', onChange)
+    return () => mql.removeEventListener('change', onChange)
+  }, [])
 
   async function handleManualSync(key: string) {
     if (isSyncing) return
@@ -102,7 +122,10 @@ export function NotificationMenu({
   useEffect(() => {
     if (!open) return
     function onPointerDown(e: PointerEvent) {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
+      const target = e.target as Node
+      if (wrapRef.current?.contains(target)) return
+      if (panelRef.current?.contains(target)) return
+      setOpen(false)
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') setOpen(false)
@@ -115,38 +138,14 @@ export function NotificationMenu({
     }
   }, [open])
 
-  return (
-    <div className={styles.wrap} ref={wrapRef}>
-      <button
-        type="button"
-        className={cn(
-          styles.trigger,
-          compact && styles.triggerCompact,
-          open && styles.triggerActive,
-        )}
-        onClick={() => setOpen((v) => !v)}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={
-          totalCount > 0
-            ? `Notifications, ${totalCount} unread`
-            : 'Notifications'
-        }
-      >
-        <Bell size={compact ? 17 : 18} strokeWidth={1.5} aria-hidden />
-        {totalCount > 0 && (
-          <span className={styles.badge} aria-hidden>
-            {totalCount > 9 ? '9+' : totalCount}
-          </span>
-        )}
-      </button>
-
-      {open && (
-        <div
-          className={styles.panel}
-          role="dialog"
-          aria-label="Notifications panel"
-        >
+  const panelNode = (
+    <div
+      ref={panelRef}
+      className={styles.panel}
+      role="dialog"
+      aria-modal={isMobile ? 'true' : undefined}
+      aria-label="Notifications panel"
+    >
           <div className={styles.panelHeader}>
             <div className={styles.headerLeft}>
               <h3 className={styles.panelTitle}>Notifications</h3>
@@ -316,7 +315,51 @@ export function NotificationMenu({
               </div>
             )}
           </div>
-        </div>
+    </div>
+  )
+
+  return (
+    <div className={cn(styles.wrap, open && styles.wrapOpen)} ref={wrapRef}>
+      <button
+        type="button"
+        className={cn(
+          styles.trigger,
+          compact && styles.triggerCompact,
+          open && styles.triggerActive,
+        )}
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={
+          totalCount > 0
+            ? `Notifications, ${totalCount} unread`
+            : 'Notifications'
+        }
+      >
+        <Bell size={compact ? 17 : 18} strokeWidth={1.5} aria-hidden />
+        {totalCount > 0 && (
+          <span className={styles.badge} aria-hidden>
+            {totalCount > 9 ? '9+' : totalCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        isMobile && mounted ? (
+          createPortal(
+            <>
+              <div
+                className={styles.backdrop}
+                onClick={() => setOpen(false)}
+                aria-hidden="true"
+              />
+              {panelNode}
+            </>,
+            document.body,
+          )
+        ) : (
+          panelNode
+        )
       )}
     </div>
   )

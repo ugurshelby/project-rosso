@@ -4,6 +4,11 @@ import { ensureValidToken } from '@/lib/services/token-refresh'
 import { systemLog } from '@/lib/observability/logger'
 import { curateMoodPlaylistWithAi, validateAiSelection } from '@/lib/ai/gemini-client'
 import { buildMoodAiContext, ADAY_HAVUZU_BOYUTU } from '@/lib/ai/mood-ai-context'
+import { runCatalogEnrichment, type CatalogEnrichmentResult } from '@/lib/ai/catalog-enrichment'
+import { runUserIntelligence, type UserIntelligenceResult } from '@/lib/ai/user-intelligence'
+import { kuratorNotunuKaydet, runEditorial, type EditorialResult } from '@/lib/ai/editorial'
+import { havuzlaCalistir } from '@/lib/ai/concurrency'
+import { enerjiEgrisiUygula } from '@/lib/ai/enerji-egrisi'
 import { MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
 
 /**
@@ -56,6 +61,24 @@ export interface MoodPkgResult {
 type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>
 
 /**
+ * Eşzamanlılık sınırı — aynı anda kaç mood AI'a gidebilir.
+ *
+ * 🔴 ÖLÇÜLDÜ (2026-09-19): 12 mood `Promise.allSettled` ile AYNI ANDA
+ * gönderiliyordu ve Vertex bir çağrıyı **429 RESOURCE_EXHAUSTED** ile
+ * reddetti (`ai_generation_logs`'ta kayıtlı). O mood sessizce SQL fallback'ine
+ * düştü — yani kullanıcı bir şey kaybetmedi ama kürasyon kalitesi düştü ve
+ * daha kötüsü: her 429 devre kesici sayacını (günde 8 hata) artırıyor.
+ * Arka arkaya birkaç tur böyle giderse AI kendini gereksiz yere kapatırdı.
+ *
+ * `rosso-ai-integration.md` revizyon §3B zaten bunu söylüyor:
+ * *"concurrency = 3"*. Değer oradan alındı.
+ */
+const AI_ESZAMANLILIK = 3
+
+/* `havuzlaCalistir` ayrı dosyada (`@/lib/ai/concurrency`) — saf mantık,
+ * test edilebilir olsun diye. Bkz. o dosyanın başındaki 429 ölçümü. */
+
+/**
  * Tek bir mood'u üretir: önce AI kürasyonu dener, olmazsa SQL'e düşer.
  *
  * 🔴 AI ASLA ZORUNLU DEĞİL (Efendim, 2026-09-18): `curateMoodPlaylistWithAi`
@@ -63,13 +86,21 @@ type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>
  * sessizce `build_mood_pkg` (mevcut SQL yolu) ile devam eder. Kullanıcı
  * açısından tek fark listenin ne kadar "ince ayarlı" olduğudur.
  *
+ * @param aiSonTarih Bu zamandan (epoch ms) sonra YENİ bir AI çağrısı
+ *        başlatılmaz; mood doğrudan SQL yoluna düşer. Bkz. `AI_BASLATMA_PENCERESI_MS`.
  * @returns 'ai' | 'sql' | 'empty' — hangi yolla üretildiği (veya veri yok).
  */
 async function buildSingleMood(
   supabase: ServiceClient,
   userId: string,
   moodKey: MoodKey,
+  aiSonTarih?: number,
 ): Promise<'ai' | 'sql' | 'empty'> {
+  // Süre bütçesi dolduysa AI'a hiç girme — SQL yolu ~1 sn, AI ~7-30 sn.
+  if (aiSonTarih !== undefined && Date.now() >= aiSonTarih) {
+    return sqlIleUret(supabase, userId, moodKey)
+  }
+
   // ── AI yolu ────────────────────────────────────────────────────────────
   try {
     const { data: havuz, error: havuzErr } = await supabase.rpc('mood_playlist', {
@@ -118,13 +149,20 @@ async function buildSingleMood(
             MOOD_TRACK_LIMIT,
           )
           if (temiz.length > 0) {
-            // 2. bariyer (SQL): hidden_track_ids YENİDEN filtrelenir.
+            // §5.6 dizi optimizasyonu: ısınma → zirve → dingin kapanış.
+            // Deterministik, maliyet sıfır; enerji verisi zaten aday listesinde.
+            const sirali = enerjiEgrisiUygula(temiz, context.candidates)
+            // 2. bariyer (SQL): hidden_track_ids YENİDEN filtrelenir; sıra korunur.
             const { data: yazildi } = await supabase.rpc('save_mood_pkg_payload', {
               p_user_id: userId,
               p_mood_key: moodKey,
-              p_track_ids: temiz,
+              p_track_ids: sirali,
             })
-            if (yazildi === true) return 'ai'
+            if (yazildi === true) {
+              // Liner Notes: not listeyle birlikte değişir (yoksa eskisi silinir).
+              await kuratorNotunuKaydet(supabase, userId, moodKey, aiResult.curatorNote ?? null, sirali)
+              return 'ai'
+            }
           }
         }
       }
@@ -139,17 +177,28 @@ async function buildSingleMood(
     })
   }
 
-  // ── SQL fallback (mevcut, değişmedi) ───────────────────────────────────
+  return sqlIleUret(supabase, userId, moodKey)
+}
+
+/** SQL fallback (mevcut `build_mood_pkg` yolu, değişmedi). */
+async function sqlIleUret(
+  supabase: ServiceClient,
+  userId: string,
+  moodKey: MoodKey,
+): Promise<'sql' | 'empty'> {
   const { data, error } = await supabase.rpc('build_mood_pkg', {
     p_user_id: userId,
     p_mood_key: moodKey,
   })
   if (error) throw error
-  return data === false ? 'empty' : 'sql'
+  if (data === false) return 'empty'
+  // SQL listesi değişti → AI'ın eski liste için yazdığı küratör notu artık geçersiz.
+  await kuratorNotunuKaydet(supabase, userId, moodKey, null)
+  return 'sql'
 }
 
 /** Bayat paketi olan kullanıcılar için `build_mood_pkg` çağırır (10 mood). */
-export async function runMoodPkg(force = false): Promise<MoodPkgResult> {
+export async function runMoodPkg(force = false, aiSonTarih?: number): Promise<MoodPkgResult> {
   const supabase = await createServiceClient()
 
   let userIds: string[]
@@ -181,11 +230,30 @@ export async function runMoodPkg(force = false): Promise<MoodPkgResult> {
   let aiCurated = 0
 
   for (const uid of userIds) {
-    // ⚠ Mood-içi paralelleştirme: kullanıcı başına 12 mood eşzamanlı.
+    /*
+     * Katman B davranış metrikleri (§4.1, migration 0315) — SAF SQL, AI YOK,
+     * maliyet sıfır. Mood kürasyonundan ÖNCE çalışır ki AI context'i taze
+     * metrikleri okusun. Hatası turu bozmaz: metrikler eskir, o kadar.
+     */
+    try {
+      await supabase.rpc('compute_user_music_metrics', { p_user_id: uid })
+    } catch (err) {
+      void systemLog({
+        operation: 'user_music_metrics',
+        userId: uid,
+        severity: 'warn',
+        errorMessage: err instanceof Error ? err.message : String(err),
+      })
+    }
+
+    // ⚠ Mood-içi paralelleştirme SINIRLI: 12 mood aynı anda değil, en fazla
+    // `AI_ESZAMANLILIK` kadar (Vertex 429'u ölçüldü — bkz. sabitin yorumu).
     // Kullanıcılar ARASI sıralılık bilinçli korunuyor (hata izolasyonu).
     let userHadWrite = false
-    const results = await Promise.allSettled(
-      MOOD_KEYS.map(async (moodKey) => {
+    const results = await havuzlaCalistir(
+      MOOD_KEYS,
+      AI_ESZAMANLILIK,
+      async (moodKey) => {
         /*
          * DAVRANIŞ FRENİ (Efendim, 2026-09-18 §4): kullanıcı bu mood'da
          * hiçbir şey yapmadıysa (şarkı çıkarmadı, yeni dinleme yok) ve
@@ -202,9 +270,9 @@ export async function runMoodPkg(force = false): Promise<MoodPkgResult> {
           if (gerekli === false) return { moodKey, outcome: 'skipped' as const }
         }
 
-        const outcome = await buildSingleMood(supabase, uid, moodKey as MoodKey)
+        const outcome = await buildSingleMood(supabase, uid, moodKey as MoodKey, aiSonTarih)
         return { moodKey, outcome }
-      }),
+      },
     )
 
     for (const result of results) {
@@ -443,8 +511,41 @@ export async function runMoodPkgAndSync(): Promise<{
   moodPkg: MoodPkgResult
   weeklySync: MoodWeeklySyncResult | null
   yearPkg: YearPkgResult | null
+  userIntelligence: UserIntelligenceResult | null
+  catalogEnrichment: CatalogEnrichmentResult | null
+  editorial: EditorialResult | null
 }> {
-  const moodPkg = await runMoodPkg()
+  /*
+   * Tur saati. `/api/cron/mood-pkg` route'unun `maxDuration` değeri 60 sn;
+   * kullanıcıya dokunan adımlar bittikten sonra katalog zenginleştirmesine
+   * yalnız GERÇEKTEN kalan süre verilir. Yoksa tur ortasından kesilir ve bu
+   * hata sessiz kalır (mood paketi zaten yazılmış olurdu).
+   */
+  const turBaslangici = Date.now()
+  const CRON_BUTCESI_MS = 55_000
+
+  /*
+   * 🔴 MOOD DÖNGÜSÜNÜN KENDİ SÜRE BÜTÇESİ (2026-09-19 gözden geçirmesinde eklendi).
+   *
+   * ÖLÇÜLDÜ: tek bir turda bir Vertex çağrısı 30 sn zaman aşımına, bir diğeri
+   * 429'a düştü ve tur 71 sn sürdü — route `maxDuration` 60 sn. Vercel'de bu,
+   * turun ORTASINDAN kesilmesi demek: kalan mood'lar güncellenmez ve ondan
+   * sonra gelen Spotify senkronu (`runMoodWeeklySync`) o gün HİÇ çalışmaz.
+   * Hata da görünmez olur, çünkü yazılmış mood'lar yerinde durur.
+   *
+   * Bu pencere dolduktan sonra YENİ AI çağrısı başlatılmaz; kalan mood'lar
+   * SQL yoluna (~1 sn) düşer. Değer: bütçe (55) − bir mood'un en kötü süresi
+   * (~2 sn hazırlık + 18 sn toplam + ≤3 sn SDK geri çekilmesi ≈ 23, bkz.
+   * `gemini-client.ts::TOPLAM_SURE_MS`) − senkron/yıllık payı (~4) ≈ 28 sn.
+   *
+   * ÖLÇÜM (aynı gün): `mood-v1` ile çağrı ~7 sn sürüyor, pencereye yalnız 3
+   * dalga sığıyordu → aktif kullanıcıda her gün aynı 3 mood AI'sız kalıyordu.
+   * `mood-v2-indeks` ile çağrı ~2 sn; 12 mood'un AI kısmı ~12 sn'de bitiyor,
+   * pencerenin yarısından az. Vertex yavaşlarsa kalite değil süre korunur.
+   */
+  const AI_BASLATMA_PENCERESI_MS = 28_000
+
+  const moodPkg = await runMoodPkg(false, turBaslangici + AI_BASLATMA_PENCERESI_MS)
 
   let weeklySync: MoodWeeklySyncResult | null = null
   try {
@@ -471,5 +572,75 @@ export async function runMoodPkgAndSync(): Promise<{
     })
   }
 
-  return { moodPkg, weeklySync, yearPkg }
+  /*
+   * KATALOG ZENGİNLEŞTİRME — turun EN SONU, bilinçli.
+   * Kullanıcıya dokunan hiçbir iş (mood paketi, Spotify senkronu, yıllıklar)
+   * bunu beklemez; artakalan bütçeyle çalışır. Kendi günlük kota sayacı var
+   * (`catalog_enrichment`), mood kotasını YEMEZ.
+   */
+  /*
+   * KATMAN B SEMANTİK PROFİL (§4.2) — ayda 1, kullanıcı başına.
+   * Deterministik metrikler zaten yukarıda her turda hesaplandı; burası
+   * yalnız onların üzerine yorum ekler. Çoğu turda no-op.
+   */
+  let userIntelligence: UserIntelligenceResult | null = null
+  try {
+    const supabase = await createServiceClient()
+    const { data } = await supabase.rpc('recap_real_user_ids')
+    const userIds = Array.from(new Set((data as string[] | null)?.filter(Boolean) ?? [])).sort()
+    userIntelligence = await runUserIntelligence(userIds, CRON_BUTCESI_MS - (Date.now() - turBaslangici))
+  } catch (err) {
+    void systemLog({
+      operation: 'user_music_intelligence',
+      severity: 'warn',
+      errorMessage: `semantik profil basarisiz — tur etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
+    })
+  }
+
+  /*
+   * KATMAN D EDİTORYAL (§6) — Recap karakteri + Journey yıl notları.
+   * Hash kapılı: girdi değişmediyse model çağrılmaz; geçmiş Recap'ler günde en
+   * fazla birkaç çağrıyla kademeli tamamlanır. Katalog zenginleştirmesinden ÖNCE,
+   * çünkü kullanıcıya doğrudan görünür. Pencere en fazla 40 sn ve bütçenin son 6 sn'sini
+   * ASLA yemez: çağrı süresi kalan bütçeden türetilir, tur 60 sn sınırına dayanmaz.
+   */
+  let editorial: EditorialResult | null = null
+  try {
+    const supabase = await createServiceClient()
+    const { data } = await supabase.rpc('recap_real_user_ids')
+    const userIds = Array.from(new Set((data as string[] | null)?.filter(Boolean) ?? [])).sort()
+    const kalan = CRON_BUTCESI_MS - (Date.now() - turBaslangici)
+    editorial = await runEditorial(userIds, Math.min(kalan - 6_000, 40_000))
+  } catch (err) {
+    void systemLog({
+      operation: 'editorial',
+      severity: 'warn',
+      errorMessage: `editoryal tur basarisiz — tur etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
+    })
+  }
+
+  let catalogEnrichment: CatalogEnrichmentResult | null = null
+  try {
+    catalogEnrichment = await runCatalogEnrichment(CRON_BUTCESI_MS - (Date.now() - turBaslangici))
+  } catch (err) {
+    void systemLog({
+      operation: 'catalog_enrichment',
+      severity: 'warn',
+      errorMessage: `katalog zenginlestirme basarisiz — tur etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
+    })
+  }
+
+  /*
+   * LOG SAKLAMA — `ai_generation_logs` sınırsız büyürse bir gün YAZMA hatası
+   * verir ve bu sessizce AI turunu bozar (Supabase free tier disk sınırı).
+   * Günde bir kez, 90 günden eskiyi siler; hatası hiçbir şeyi etkilemez.
+   */
+  try {
+    const supabase = await createServiceClient()
+    await supabase.rpc('ai_generation_logs_temizle', { p_gun: 90 })
+  } catch {
+    /* temizlik ikincil — turu bozmaz */
+  }
+
+  return { moodPkg, weeklySync, yearPkg, userIntelligence, catalogEnrichment, editorial }
 }

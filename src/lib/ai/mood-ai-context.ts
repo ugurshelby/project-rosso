@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { moodByKey, type MoodKey } from '@/lib/analytics/mood'
+import { systemLog } from '@/lib/observability/logger'
 import type { AiCandidateTrack, MoodCurationRequest } from './gemini-client'
 
 /**
@@ -41,45 +42,130 @@ export interface MoodAiContextInput {
 async function buildTasteSummary(supabase: SupabaseClient, userId: string): Promise<string> {
   const parcalar: string[] = []
   try {
-    const { data: profil } = await supabase
+    /*
+     * ⚠ 2026-09-19'da DÜZELTİLDİ: buradaki select `dominant_genre` da
+     * istiyordu — ama o kolon `user_taste_profile`'da YOK, `user_genre_vectors`
+     * tablosunda. PostgREST bilinmeyen kolon için satır değil HATA döndürür;
+     * kod yalnız `data`ya baktığı ve `error`ı yok saydığı için blok sessizce
+     * boş geçiyordu. Sonuç: identity_words / peak_hour / is_night_owl AI'a
+     * HİÇ ulaşmamış. Ders 14'ün aynısı — "başarılı görünen" bir yol, bir
+     * katman aşağıda kırıktı. Artık `error` açıkça kontrol ediliyor.
+     */
+    const { data: profil, error } = await supabase
       .from('user_taste_profile')
-      .select('dominant_genre, identity_words, is_night_owl, peak_hour')
+      .select('identity_words, is_night_owl, peak_hour, entropy, exploration_rate')
       .eq('user_id', userId)
       .maybeSingle()
+
+    if (error) throw new Error(error.message)
 
     if (profil) {
       const p = profil as {
-        dominant_genre?: string | null
         identity_words?: string[] | null
         is_night_owl?: boolean | null
         peak_hour?: number | null
+        entropy?: number | null
+        exploration_rate?: number | null
       }
-      if (p.dominant_genre) parcalar.push(`Dominant genre: ${p.dominant_genre}`)
       if (p.identity_words?.length) parcalar.push(`Listener identity: ${p.identity_words.slice(0, 5).join(', ')}`)
       if (p.peak_hour != null) parcalar.push(`Peak listening hour: ${p.peak_hour}:00`)
       if (p.is_night_owl) parcalar.push('Night owl listener')
+      if (p.entropy != null) {
+        parcalar.push(
+          Number(p.entropy) >= 3 ? 'Taste is broad and scattered' : 'Taste is focused on a few genres',
+        )
+      }
+      if (p.exploration_rate != null && Number(p.exploration_rate) >= 0.5) {
+        parcalar.push('Open to unfamiliar tracks')
+      }
     }
-  } catch {
-    /* taste profili ikincil — yoksa AI diğer sinyallerle çalışır */
+  } catch (err) {
+    // Taste profili ikincil — yoksa AI diğer sinyallerle çalışır. Ama artık
+    // SESSİZ değil: şema kayması bir daha fark edilmeden geçmesin.
+    void systemLog({
+      operation: 'mood_ai_context',
+      userId,
+      severity: 'warn',
+      errorMessage: `taste profili okunamadi: ${err instanceof Error ? err.message : String(err)}`,
+    })
   }
 
   try {
-    const { data: vektor } = await supabase
+    const { data: vektor, error } = await supabase
       .from('user_genre_vectors')
-      .select('vector')
+      .select('vector, dominant_genre')
       .eq('user_id', userId)
       .maybeSingle()
 
-    const raw = (vektor as { vector?: Record<string, number> } | null)?.vector
-    if (raw) {
-      const top = Object.entries(raw)
+    if (error) throw new Error(error.message)
+
+    const v = vektor as { vector?: Record<string, number> | null; dominant_genre?: string | null } | null
+    if (v?.dominant_genre) parcalar.push(`Dominant genre: ${v.dominant_genre}`)
+    if (v?.vector) {
+      const top = Object.entries(v.vector)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 8)
         .map(([g]) => g)
       if (top.length) parcalar.push(`Top genres: ${top.join(', ')}`)
     }
-  } catch {
-    /* tür vektörü ikincil */
+  } catch (err) {
+    void systemLog({
+      operation: 'mood_ai_context',
+      userId,
+      severity: 'warn',
+      errorMessage: `tur vektoru okunamadi: ${err instanceof Error ? err.message : String(err)}`,
+    })
+  }
+
+  /*
+   * Katman B davranış metrikleri (§4.1, migration 0315). Tamamen deterministik
+   * ve AI'dan bağımsız üretilir — burada yalnız OKUNUYOR. Eşik altında
+   * kalan metrikler NULL gelir ve prompt'a HİÇ yazılmaz: modele "bilmiyorum"u
+   * sayı gibi sunmak, onu uydurmaya davet etmek olurdu.
+   */
+  try {
+    const { data: zeka, error } = await supabase
+      .from('user_music_intelligence')
+      .select('night_ratio, repeat_intensity, skip_rate, album_orientation, sonic_affinities, musical_paradox')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (error) throw new Error(error.message)
+
+    const z = zeka as {
+      night_ratio?: number | null
+      repeat_intensity?: number | null
+      skip_rate?: number | null
+      album_orientation?: number | null
+      sonic_affinities?: string[] | null
+      musical_paradox?: string | null
+    } | null
+
+    if (z) {
+      if (z.night_ratio != null && z.night_ratio >= 0.25) {
+        parcalar.push(`${Math.round(z.night_ratio * 100)}% of listening happens late at night (23:00-05:00)`)
+      }
+      if (z.repeat_intensity != null && z.repeat_intensity >= 0.4) {
+        parcalar.push('Tends to replay the same tracks obsessively rather than seeking novelty')
+      }
+      if (z.skip_rate != null && z.skip_rate >= 0.35) {
+        parcalar.push('Skips often — impatient listener, front-load the strongest tracks')
+      }
+      if (z.album_orientation != null && z.album_orientation >= 0.3) {
+        parcalar.push('Listens to albums end to end rather than single tracks')
+      }
+      if (z.sonic_affinities?.length) {
+        parcalar.push(`Sonic affinities: ${z.sonic_affinities.slice(0, 6).join(', ')}`)
+      }
+      if (z.musical_paradox) parcalar.push(`Musical paradox: ${z.musical_paradox.slice(0, 300)}`)
+    }
+  } catch (err) {
+    void systemLog({
+      operation: 'mood_ai_context',
+      userId,
+      severity: 'warn',
+      errorMessage: `muzik zekasi okunamadi: ${err instanceof Error ? err.message : String(err)}`,
+    })
   }
 
   return parcalar.length ? parcalar.join('. ') : 'No taste profile computed yet.'
@@ -165,6 +251,48 @@ export async function buildMoodAiContext(
 
   if (candidates.length === 0) return null
 
+  /*
+   * KATMAN A → KATMAN C bağlantısı (migration 0319).
+   * Aday parçalara katalog zenginleştirmesinden tür ve enerji etiketi eklenir.
+   * Etiketi olmayan adaya alan EKLENMEZ — boş string hem token harcar hem
+   * modele yanlış sinyal verir ("türü yok" ≠ "bilmiyoruz").
+   *
+   * Hata yutulur: etiketler bir iyileştirmedir, olmazsa kürasyon eskisi gibi
+   * başlık+sanatçı ile çalışır.
+   */
+  try {
+    const { data: etiketler, error } = await input.supabase.rpc('catalog_enrichment_for_tracks', {
+      p_track_ids: candidates.map((c) => c.id),
+    })
+    if (error) throw new Error(error.message)
+
+    const harita = new Map<string, { g?: string; e?: string }>()
+    for (const satir of (etiketler ?? []) as Array<{
+      track_id: string | null
+      primary_genre: string | null
+      energy_character: string | null
+    }>) {
+      if (!satir.track_id) continue
+      harita.set(satir.track_id, {
+        g: satir.primary_genre?.slice(0, 40) || undefined,
+        e: satir.energy_character || undefined,
+      })
+    }
+
+    for (const aday of candidates) {
+      const etiket = harita.get(aday.id)
+      if (etiket?.g) aday.g = etiket.g
+      if (etiket?.e) aday.e = etiket.e
+    }
+  } catch (err) {
+    void systemLog({
+      operation: 'mood_ai_context',
+      userId: input.userId,
+      severity: 'warn',
+      errorMessage: `katalog etiketleri okunamadi: ${err instanceof Error ? err.message : String(err)}`,
+    })
+  }
+
   const [userTasteSummary, recentListening, artistPenaltyNote] = await Promise.all([
     buildTasteSummary(input.supabase, input.userId),
     buildRecentListening(input.supabase, input.userId),
@@ -180,5 +308,6 @@ export async function buildMoodAiContext(
     artistPenaltyNote,
     candidates,
     targetCount: input.targetCount,
+    userId: input.userId,
   }
 }

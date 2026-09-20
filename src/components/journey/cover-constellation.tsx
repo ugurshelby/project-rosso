@@ -3,6 +3,7 @@
 import { memo, useMemo, type CSSProperties } from 'react'
 import { Music, Anchor, Moon, Flame } from 'lucide-react'
 import type { JourneyCover, YearPalette, JourneyLatentDimensions } from '@/lib/journey/types'
+import type { JourneyYilHikayesi } from '@/lib/analytics/editorial-read'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { displayTrackTitle } from '@/lib/journey/display-title'
 import styles from './cover-constellation.module.css'
@@ -12,6 +13,14 @@ interface CoverConstellationProps {
   covers: JourneyCover[]
   palette: YearPalette
   latent: JourneyLatentDimensions
+  /**
+   * `latent` GERÇEK ölçüm mü, yoksa `getYearLatent()` yedeği mi? Yedek, yıl numarasından
+   * üretilmiş SAHTE saat dağılımı ve sabit %40 gece payıdır (canlıda `journey_year_pkg`
+   * satırlarında `latent` yok). Sahte değer kullanıcıya gerçek gibi gösterilmez.
+   */
+  realLatent?: boolean
+  /** AI hikâye satırları — `journey_year_facts` (gerçek olgular) üzerine yazılmış. */
+  stories?: JourneyYilHikayesi
   isFirstYear?: boolean
 }
 
@@ -29,6 +38,8 @@ export const CoverConstellation = memo(function CoverConstellation({
   covers,
   palette,
   latent,
+  realLatent = false,
+  stories,
   isFirstYear = false,
 }: CoverConstellationProps) {
   const apex = covers[0] ?? null
@@ -39,6 +50,16 @@ export const CoverConstellation = memo(function CoverConstellation({
   const comet = latent.obsessionTopology.comets?.[0] ?? null
   const pillar = latent.obsessionTopology.pillars?.[0] ?? null
   const circadian = latent.circadianDrift
+
+  // Hikâye satırı kararı: AI yorumu (gerçek olgulardan) > gerçek ölçümün şablonu > HİÇBİRİ.
+  // Sahte yedekten satır ÜRETİLMEZ.
+  const circadianMetni = stories?.circadian ?? null
+  const cometMetni = stories?.comet ?? null
+  const pillarMetni = stories?.pillar ?? null
+  const gosterCircadian = Boolean(circadianMetni) || realLatent
+  const gosterComet = Boolean(cometMetni) || (realLatent && comet !== null)
+  const gosterPillar = Boolean(pillarMetni) || (realLatent && pillar !== null)
+  const anyStory = gosterCircadian || gosterComet || gosterPillar
 
   const nightPercent = Math.round((circadian?.nightShare ?? 0.4) * 100)
   const dayPercent = 100 - nightPercent
@@ -158,8 +179,10 @@ export const CoverConstellation = memo(function CoverConstellation({
       )}
 
       {/* ── Story-First Latent Insights (Field Notes) ────────────────── */}
+      {anyStory ? (
       <div className={styles.storyRow} role="region" aria-label={`${year} listening character`}>
         {/* Circadian */}
+        {gosterCircadian ? (
         <div className={styles.storyCard}>
           <div className={styles.storyIconBadge}>
             <Moon size={16} className={styles.storyIcon} aria-hidden />
@@ -167,15 +190,17 @@ export const CoverConstellation = memo(function CoverConstellation({
           <div className={styles.storyContent}>
             <span className={styles.storyLabel}>Circadian rhythm</span>
             <p className={styles.storyText}>
-              {nightPercent > 60
-                ? `The nights were yours. Most of your listening happened after dark (${nightPercent}%), and ${circadian.peakHour}:00 was the hour you kept coming back to.`
-                : `You kept daylight hours. Your listening followed the sun (${dayPercent}%), peaking around ${circadian.peakHour}:00.`}
+              {circadianMetni ??
+                (nightPercent > 60
+                  ? `The nights were yours. Most of your listening happened after dark (${nightPercent}%), and ${circadian.peakHour}:00 was the hour you kept coming back to.`
+                  : `You kept daylight hours. Your listening followed the sun (${dayPercent}%), peaking around ${circadian.peakHour}:00.`)}
             </p>
           </div>
         </div>
+        ) : null}
 
         {/* Comet */}
-        {comet && (
+        {gosterComet ? (
           <div className={styles.storyCard}>
             <div className={styles.storyIconBadge}>
               <Flame size={16} className={styles.storyIcon} aria-hidden />
@@ -183,14 +208,18 @@ export const CoverConstellation = memo(function CoverConstellation({
             <div className={styles.storyContent}>
               <span className={styles.storyLabel}>Orbital obsession</span>
               <p className={styles.storyText}>
-                Sometimes a song won’t let you go. <strong>{displayTrackTitle(comet.title)}</strong> was exactly that — you rewound it {comet.plays} times in just {comet.spanDays} days.
+                {cometMetni ?? (
+                  <>
+                    Sometimes a song won’t let you go. <strong>{displayTrackTitle(comet!.title)}</strong> was exactly that — you rewound it {comet!.plays} times in just {comet!.spanDays} days.
+                  </>
+                )}
               </p>
             </div>
           </div>
-        )}
+        ) : null}
 
         {/* Pillar */}
-        {pillar && (
+        {gosterPillar ? (
           <div className={styles.storyCard}>
             <div className={styles.storyIconBadge}>
               <Anchor size={16} className={styles.storyIcon} aria-hidden />
@@ -198,12 +227,17 @@ export const CoverConstellation = memo(function CoverConstellation({
             <div className={styles.storyContent}>
               <span className={styles.storyLabel}>A shelter in time</span>
               <p className={styles.storyText}>
-                One song stayed with you all year: <strong>{displayTrackTitle(pillar.title)}</strong>. You came back to it {pillar.plays} times across {pillar.activeMonths} months.
+                {pillarMetni ?? (
+                  <>
+                    One song stayed with you all year: <strong>{displayTrackTitle(pillar!.title)}</strong>. You came back to it {pillar!.plays} times across {pillar!.activeMonths} months.
+                  </>
+                )}
               </p>
             </div>
           </div>
-        )}
+        ) : null}
       </div>
+      ) : null}
     </div>
   )
 })

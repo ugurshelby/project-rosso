@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { moodByKey, getMoodPackage, getMoodWorkspace } from '@/lib/analytics/mood'
+import { getKuratorNotu } from '@/lib/analytics/editorial-read'
 import { MoodWorkspace } from '@/components/mood/mood-workspace'
 import { MoodHero } from '@/components/mood/mood-hero'
 import playlistDetailStyles from '@/components/playlists/playlist-detail.module.css'
@@ -40,9 +41,11 @@ export default async function MoodDetailPage({ params }: PageProps) {
   // Spotify'a bayat liste yazmamak için.
   // Paket (cron üretimi) ve çalışma alanı (kullanıcı niyeti) PARALEL okunur —
   // ikisi ayrı tablo (migration 0255), biri diğerini beklemez.
-  const [pkg, calismaAlani] = await Promise.all([
+  const [pkg, calismaAlani, kuratorNotu] = await Promise.all([
     getMoodPackage(user.id, mood.key),
     getMoodWorkspace(mood.key),
+    // Liner Notes (AI, opsiyonel): yoksa null → sayfa notsuz, eksiksiz.
+    getKuratorNotu(user.id, mood.key),
   ])
   const preparing = pkg === null
   const tracks = pkg ?? []
@@ -104,6 +107,8 @@ export default async function MoodDetailPage({ params }: PageProps) {
         exportedPlaylistId={calismaAlani.exportedPlaylistId}
         weeklySyncEnabled={calismaAlani.weeklySyncEnabled}
       />
+
+      {kuratorNotu && !preparing ? <p className={styles.kuratorNotu}>{kuratorNotu}</p> : null}
 
       <section className={playlistDetailStyles.trackSection} aria-label="Tracks">
         {preparing ? (

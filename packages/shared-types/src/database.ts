@@ -6,10 +6,9 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-// GOTCHA: bu satır `generate_typescript_types` (MCP/CLI) her çalıştığında
-// silinir — scripts/db-types-safe.mjs otomatik geri enjekte eder.
-// ⚠ 2026-07-28: Rosso saf Spotify oldu — `apple_music`/`yt_music` KOD
-// TARAFINDA artık kullanılmıyor (ölçüldü, logs/2026-08-04.md).
+/** Rosso saf Spotify platformudur (CLAUDE.md §4). Bu satır ELLE korunur:
+ * tip üretimi her çalıştığında siliniyor, `scripts/db-tipleri-yaz.mjs` geri ekler.
+ */
 export type Platform = 'spotify'
 
 export type Database = {
@@ -20,6 +19,102 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_generation_logs: {
+        Row: {
+          attempts: number
+          cached_tokens: number
+          created_at: string
+          error_code: string | null
+          error_message: string | null
+          estimated_cost: number | null
+          feature: string
+          generation_id: string
+          input_hash: string
+          latency_ms: number
+          model: string
+          model_version: string | null
+          output_payload: Json | null
+          output_tokens: number
+          prompt_tokens: number
+          prompt_version: string
+          status: string
+          total_tokens: number
+          user_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          cached_tokens?: number
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          estimated_cost?: number | null
+          feature: string
+          generation_id?: string
+          input_hash: string
+          latency_ms?: number
+          model: string
+          model_version?: string | null
+          output_payload?: Json | null
+          output_tokens?: number
+          prompt_tokens?: number
+          prompt_version: string
+          status: string
+          total_tokens?: number
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          cached_tokens?: number
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          estimated_cost?: number | null
+          feature?: string
+          generation_id?: string
+          input_hash?: string
+          latency_ms?: number
+          model?: string
+          model_version?: string | null
+          output_payload?: Json | null
+          output_tokens?: number
+          prompt_tokens?: number
+          prompt_version?: string
+          status?: string
+          total_tokens?: number
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      ai_model_pricing: {
+        Row: {
+          cached_input_usd_per_1m: number | null
+          dogrulandi_at: string
+          input_usd_per_1m: number
+          kaynak: string
+          model: string
+          output_usd_per_1m: number
+          updated_at: string
+        }
+        Insert: {
+          cached_input_usd_per_1m?: number | null
+          dogrulandi_at: string
+          input_usd_per_1m: number
+          kaynak: string
+          model: string
+          output_usd_per_1m: number
+          updated_at?: string
+        }
+        Update: {
+          cached_input_usd_per_1m?: number | null
+          dogrulandi_at?: string
+          input_usd_per_1m?: number
+          kaynak?: string
+          model?: string
+          output_usd_per_1m?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ai_usage_counter: {
         Row: {
           cagri_sayisi: number
@@ -290,6 +385,66 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      catalog_ai_enrichment: {
+        Row: {
+          confidence_score: number
+          created_at: string
+          energy_character: string | null
+          enrichment_version: number
+          era_context: string | null
+          id: string
+          item_id: string
+          item_type: string
+          language: string | null
+          model_used: string
+          moods: string[]
+          primary_genre: string
+          sonic_character: string[]
+          subgenres: string[]
+          tempo_character: string | null
+          updated_at: string
+          vibe: string[]
+        }
+        Insert: {
+          confidence_score: number
+          created_at?: string
+          energy_character?: string | null
+          enrichment_version?: number
+          era_context?: string | null
+          id?: string
+          item_id: string
+          item_type: string
+          language?: string | null
+          model_used: string
+          moods?: string[]
+          primary_genre: string
+          sonic_character?: string[]
+          subgenres?: string[]
+          tempo_character?: string | null
+          updated_at?: string
+          vibe?: string[]
+        }
+        Update: {
+          confidence_score?: number
+          created_at?: string
+          energy_character?: string | null
+          enrichment_version?: number
+          era_context?: string | null
+          id?: string
+          item_id?: string
+          item_type?: string
+          language?: string | null
+          model_used?: string
+          moods?: string[]
+          primary_genre?: string
+          sonic_character?: string[]
+          subgenres?: string[]
+          tempo_character?: string | null
+          updated_at?: string
+          vibe?: string[]
+        }
+        Relationships: []
       }
       comments: {
         Row: {
@@ -2043,6 +2198,63 @@ export type Database = {
         }
         Relationships: []
       }
+      user_music_intelligence: {
+        Row: {
+          ai_generated_at: string | null
+          ai_model_used: string | null
+          album_orientation: number | null
+          avoided_signatures: string[]
+          computed_at: string
+          genre_core: string[]
+          genre_peripheral: string[]
+          listening_habits: Json | null
+          musical_paradox: string | null
+          night_ratio: number | null
+          repeat_intensity: number | null
+          skip_rate: number | null
+          sonic_affinities: string[]
+          toplam_calma: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_generated_at?: string | null
+          ai_model_used?: string | null
+          album_orientation?: number | null
+          avoided_signatures?: string[]
+          computed_at?: string
+          genre_core?: string[]
+          genre_peripheral?: string[]
+          listening_habits?: Json | null
+          musical_paradox?: string | null
+          night_ratio?: number | null
+          repeat_intensity?: number | null
+          skip_rate?: number | null
+          sonic_affinities?: string[]
+          toplam_calma?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_generated_at?: string | null
+          ai_model_used?: string | null
+          album_orientation?: number | null
+          avoided_signatures?: string[]
+          computed_at?: string
+          genre_core?: string[]
+          genre_peripheral?: string[]
+          listening_habits?: Json | null
+          musical_paradox?: string | null
+          night_ratio?: number | null
+          repeat_intensity?: number | null
+          skip_rate?: number | null
+          sonic_affinities?: string[]
+          toplam_calma?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_pattern_pkg: {
         Row: {
           generated_at: string
@@ -2561,11 +2773,50 @@ export type Database = {
       _affinity_pct_v2: { Args: { p_score: number }; Returns: number }
       _is_test_profile: { Args: { p_user_id: string }; Returns: boolean }
       _ordered_pair: { Args: { x: string; y: string }; Returns: string[] }
+      ai_generation_logs_temizle: { Args: { p_gun?: number }; Returns: number }
       ai_gunluk_hata_sayisi: { Args: { p_operation: string }; Returns: number }
       ai_hata_kaydet: { Args: { p_operation: string }; Returns: number }
       ai_kota_tuket: {
         Args: { p_gunluk_tavan: number; p_operation: string }
         Returns: boolean
+      }
+      ai_log_generation: {
+        Args: {
+          p_attempts?: number
+          p_cached_tokens?: number
+          p_error_code?: string
+          p_error_message?: string
+          p_feature: string
+          p_input_hash: string
+          p_latency_ms: number
+          p_model: string
+          p_model_version?: string
+          p_output_payload?: Json
+          p_output_tokens: number
+          p_prompt_tokens: number
+          p_prompt_version: string
+          p_status: string
+          p_user_id?: string
+        }
+        Returns: string
+      }
+      ai_maliyet_ozeti: {
+        Args: { p_gun_sayisi?: number }
+        Returns: {
+          basarili: number
+          cagri: number
+          feature: string
+          fiyati_bilinmeyen: number
+          gun: string
+          hatali: number
+          model: string
+          onbellek_token: number
+          ort_gecikme_ms: number
+          p95_gecikme_ms: number
+          toplam_token: number
+          toplam_usd: number
+          yeniden_denenen: number
+        }[]
       }
       apply_catalog_backfill: { Args: { p_rows: Json }; Returns: number }
       apply_liked_songs_weight: {
@@ -2668,6 +2919,53 @@ export type Database = {
           total_hours: number
         }[]
       }
+      catalog_enrichment_artist_adaylari: {
+        Args: { p_havuz_tavani?: number; p_limit?: number }
+        Returns: {
+          artist_name: string
+          bilinen_tur: string
+          item_id: string
+          oncelik: number
+          ornek_parcalar: string
+        }[]
+      }
+      catalog_enrichment_durumu: {
+        Args: never
+        Returns: {
+          havuz_tavani: number
+          kalan: number
+          tur: string
+          zenginlesen: number
+        }[]
+      }
+      catalog_enrichment_for_tracks: {
+        Args: { p_track_ids: string[] }
+        Returns: {
+          energy_character: string
+          kaynak: string
+          moods: string[]
+          primary_genre: string
+          tempo_character: string
+          track_id: string
+        }[]
+      }
+      catalog_enrichment_track_adaylari: {
+        Args: { p_havuz_tavani?: number; p_limit?: number }
+        Returns: {
+          album: string
+          artist_name: string
+          bilinen_tur: string
+          item_id: string
+          oncelik: number
+          release_year: number
+          title: string
+          track_id: string
+        }[]
+      }
+      catalog_item_id: {
+        Args: { p_item_type: string; p_key: string }
+        Returns: string
+      }
       check_username_available: {
         Args: { p_username: string }
         Returns: boolean
@@ -2689,6 +2987,10 @@ export type Database = {
       compute_user_mainstream: {
         Args: { p_user_id: string }
         Returns: undefined
+      }
+      compute_user_music_metrics: {
+        Args: { p_user_id: string }
+        Returns: boolean
       }
       compute_user_track_weights: {
         Args: { p_user_id: string }
@@ -3539,10 +3841,12 @@ export type Database = {
           artist_hours: number
           artist_name: string
           artist_plays: number
+          artist_image_url: string | null
           track_artist: string
           track_hours: number
           track_plays: number
           track_title: string
+          track_image_url: string | null
         }[]
       }
       recap_obsession: {
@@ -3674,8 +3978,25 @@ export type Database = {
         Returns: string
       }
       rosso_bugun: { Args: never; Returns: string }
+      save_catalog_enrichment: {
+        Args: { p_item_type: string; p_items: Json; p_model: string }
+        Returns: number
+      }
       save_mood_pkg_payload: {
         Args: { p_mood_key: string; p_track_ids: string[]; p_user_id: string }
+        Returns: boolean
+      }
+      save_user_music_intelligence_ai: {
+        Args: {
+          p_avoided_signatures: string[]
+          p_genre_core: string[]
+          p_genre_peripheral: string[]
+          p_listening_habits: Json
+          p_model: string
+          p_musical_paradox: string
+          p_sonic_affinities: string[]
+          p_user_id: string
+        }
         Returns: boolean
       }
       save_year_milestones: {
@@ -3873,6 +4194,10 @@ export type Database = {
           total_ms: number
           track_id: string
         }[]
+      }
+      user_music_intelligence_needs_ai: {
+        Args: { p_user_id: string }
+        Returns: boolean
       }
       user_phase: {
         Args: { p_user?: string }

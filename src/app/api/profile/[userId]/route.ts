@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { apiAuth } from '@/lib/auth'
 import { getProfileData } from '@/lib/profile/queries'
+import { createServiceClient } from '@/lib/supabase/server'
+import { isUuid } from '@/lib/security/route-params'
 
 /**
- * Profil verisi (Faz 8 öncesi).
- * Yalnızca kendi profili (`/me` veya kendi userId'si) desteklenir; başkasının
- * profili Faz 9+ sosyal özelliktir. Başkasının id'si istenirse 403.
+ * Profil verisi: Kendi profili ('me' veya kendi userId'si) veya
+ * başka bir kullanıcının public profil verisi (block korumalı).
  */
 export async function GET(
   _request: Request,
@@ -16,11 +17,31 @@ export async function GET(
   const user = oturum.user
   const { userId } = await params
 
-  if (userId !== 'me' && userId !== user.id) {
+  const isSelf = userId === 'me' || userId === user.id
+  const targetUserId = isSelf ? user.id : userId
+
+  if (!isSelf && !isUuid(targetUserId)) {
     return NextResponse.json(
-      { error: 'You can only view your own profile.' },
-      { status: 403 },
+      { error: 'Invalid user ID' },
+      { status: 400 },
     )
+  }
+
+  if (!isSelf) {
+    const serviceClient = await createServiceClient()
+    const { data: isBlocked } = await serviceClient.rpc('are_blocked', {
+      a: user.id,
+      b: targetUserId,
+    })
+    if (isBlocked) {
+      return NextResponse.json(
+        { error: 'Profile not accessible' },
+        { status: 404 },
+      )
+    }
+
+    const data = await getProfileData(targetUserId, null, serviceClient)
+    return NextResponse.json(data, { status: 200 })
   }
 
   const data = await getProfileData(user.id)

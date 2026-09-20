@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
 import { getRecapDetail } from '@/lib/recap/read'
+import { getRecapKarakteri } from '@/lib/analytics/editorial-read'
 import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import { pickRecapCoverArt } from '@/lib/recap/cover-art'
 import { donemEtiketiTr } from '@/lib/recap/period-label'
@@ -45,11 +46,15 @@ function buildNumberOne(
   return {
     artistName: no.artist_name,
     artistHours: no.artist_hours,
-    artistImageUrl: no.artist_name ? findArtistImage(no.artist_name, topArtists) : null,
+    artistImageUrl: no.artist_name
+      ? (no.artist_image_url || findArtistImage(no.artist_name, topArtists))
+      : null,
     trackTitle: no.track_title,
     trackArtist: no.track_artist,
     trackHours: no.track_hours,
-    trackImageUrl: no.track_title ? findTrackImage(no.track_title, topTracks, peakDay) : null,
+    trackImageUrl: no.track_title
+      ? (no.track_image_url || findTrackImage(no.track_title, topTracks, peakDay))
+      : null,
   }
 }
 
@@ -98,6 +103,8 @@ export default async function RecapDetailPage({
 
   const recap = await getRecapDetail(user.id, decodeURIComponent(period_label))
   if (recap?.cover) {
+    // Editoryal karakter (AI, opsiyonel): yoksa null → kapanış kartı eskisi gibi.
+    const character = await getRecapKarakteri(user.id, recap.periodLabel)
     const coverArtId = pickRecapCoverArt(`${user.id}:${recap.periodLabel}`)
 
     let placard: import('@/components/recap/recap-deck').RecapDeckData['placard'] = null
@@ -113,6 +120,7 @@ export default async function RecapDetailPage({
         tracks: recap.manifesto.tracks,
         artists: recap.manifesto.artists,
         coverArtId,
+        character,
       }
     }
 
@@ -174,6 +182,7 @@ export default async function RecapDetailPage({
           obsession,
           numberOne: buildNumberOne(recap.extras, topArtists, topTracks, peakDay),
           placard,
+          coverTags: character?.tags,
         }}
       />
     )

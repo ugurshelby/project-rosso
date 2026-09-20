@@ -23,6 +23,13 @@ export interface PublicProfileStripItem {
   imageUrl?: string | null
 }
 
+export interface PublicProfileAlbumItem {
+  name: string
+  artist: string | null
+  imageUrl?: string | null
+  playCount?: number
+}
+
 /** Galerideki tek bir profil fotoğrafı (signed URL + yönetim için id). */
 export interface ProfilePhoto {
   id: string
@@ -47,6 +54,8 @@ export interface PublicProfile {
   topArtistsImages?: Record<string, string | null>
   /** Top-5 şarkı (hidden_set çıkarılmış — 'now' şeridi kaynaklı) */
   topTracks: PublicProfileStripItem[]
+  /** Top-5 albüm (history_top_albums veya zengin geçmiş kaynaklı) */
+  topAlbums: PublicProfileAlbumItem[]
   /** Son 1 yıl toplam dinleme (dakika, ham ms_played toplamından) */
   listeningMinutes: number | null
   /** Dominant tür (tür vektöründen) */
@@ -120,6 +129,7 @@ function emptyProfile(): PublicProfile {
     topArtists: [],
     topArtistsImages: {},
     topTracks: [],
+    topAlbums: [],
     listeningMinutes: null,
     dominantGenre: null,
     topGenres: [],
@@ -155,19 +165,26 @@ function emptyProfile(): PublicProfile {
  * Not: social_profiles_public VIEW zaten `are_blocked` filtresini uygular —
  * viewer'ın engellediği/engellendiği profiller view'dan hiç gelmez.
  */
-export async function getPublicProfile(username: string): Promise<PublicProfile> {
-  const normalized = username.trim().toLowerCase()
+export async function getPublicProfile(identifier: string): Promise<PublicProfile> {
+  const normalized = identifier.trim().toLowerCase()
   if (!normalized) return emptyProfile()
 
   try {
     const supabase = await createServiceClient()
     const viewer = await getCurrentUser()
 
-    const { data: prof } = await supabase
-      .from('social_profiles_public')
-      .select('user_id, username, display_name, bio, gender, age, zodiac, city, country, university, occupation, featured_playlist_id, is_discoverable')
-      .eq('username', normalized)
-      .maybeSingle()
+    const isIdentifierUuid = isUuid(normalized)
+    const { data: prof } = isIdentifierUuid
+      ? await supabase
+          .from('social_profiles_public')
+          .select('user_id, username, display_name, bio, gender, age, zodiac, city, country, university, occupation, featured_playlist_id, is_discoverable')
+          .eq('user_id', normalized)
+          .maybeSingle()
+      : await supabase
+          .from('social_profiles_public')
+          .select('user_id, username, display_name, bio, gender, age, zodiac, city, country, university, occupation, featured_playlist_id, is_discoverable')
+          .eq('username', normalized)
+          .maybeSingle()
 
     if (!prof || !prof.user_id) return emptyProfile()
 
@@ -184,7 +201,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     }
 
     // Paralel: taste kimliği + top strips + follow sayıları + follow durumu +
-    // dinleme özeti + main foto.
+    // dinleme özeti + main foto + albümler.
     const [
       tasteRes,
       stripsRes,
@@ -201,6 +218,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       richData,
       distanceRes,
       matchRes,
+      albumsRes,
     ] = await Promise.all([
       // ⚠ TABLOLARA DOĞRUDAN SORGU YAPILAMAZ (0253): `user_taste_profile`,
       // `user_top_strips` ve `user_genre_vectors` RLS'i `user_id = auth.uid()`.
@@ -265,7 +283,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       // P2: bakılan profilin gizli top öğeleri (herkese uygulanır).
       supabase.rpc('get_hidden_items', { p_user_id: profileUserId }),
       // P1 tam-ayna: zengin dinleme verisi (son çalınan, saatlik, streak, keşif...).
-      getProfileData(profileUserId, prof.featured_playlist_id ?? null),
+      getProfileData(profileUserId, prof.featured_playlist_id ?? null, supabase),
       // P3: viewer ile mesafe (server-side; ham koordinat sızmaz).
       viewer && !isSelf
         ? supabase.rpc('distance_between_users', { p_a: viewer.id, p_b: profileUserId })
@@ -301,6 +319,8 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
             )
             .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
+      // Top 5 albümler RPC (0254)
+      supabase.rpc('history_top_albums', { p_user_id: profileUserId, p_limit: 5 }),
     ])
 
     // P2: gizli öğe kümeleri (bakılan profilin — herkese uygulanır).
@@ -357,6 +377,20 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
         // Fallback
       }
     }
+
+    // Top-5 albüm
+    const rawAlbums = (albumsRes.data ?? []) as Array<{
+      album: string
+      artist_name: string | null
+      image_url: string | null
+      play_count: number | null
+    }>
+    const topAlbums: PublicProfileAlbumItem[] = rawAlbums.slice(0, 5).map((a) => ({
+      name: a.album,
+      artist: a.artist_name,
+      imageUrl: a.image_url,
+      playCount: a.play_count != null ? Number(a.play_count) : undefined,
+    }))
 
     // Dinleme dakikası: RPC dakikayı hazır döndürür (0251).
     //
@@ -495,6 +529,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       topArtists,
       topArtistsImages,
       topTracks,
+      topAlbums,
       listeningMinutes,
       dominantGenre,
       topGenres,

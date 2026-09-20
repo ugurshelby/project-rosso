@@ -224,10 +224,12 @@ export interface RecapExtrasPayload {
     artist_name: string | null
     artist_hours: number | null
     artist_plays: number
+    artist_image_url?: string | null
     track_title: string | null
     track_artist: string | null
     track_hours: number | null
     track_plays: number
+    track_image_url?: string | null
   }
   genre_variety?: {
     genre_count: number
@@ -276,6 +278,65 @@ export async function getRecapDetail(
     const payload = row.payload ?? {}
     const yearMatch = /^\d{4}$/.exec(row.period_label)
 
+    let extras = (payload.extras ?? null) as RecapExtrasPayload | null
+    if (extras?.number_one) {
+      const no = extras.number_one
+      let trackImg = no.track_image_url ?? null
+      let artistImg = no.artist_image_url ?? null
+
+      if (!trackImg && no.track_title) {
+        try {
+          const { data: trackRow } = await supabase
+            .from('tracks')
+            .select('image_url')
+            .ilike('title', no.track_title)
+            .not('image_url', 'is', null)
+            .limit(1)
+            .maybeSingle()
+          trackImg = trackRow?.image_url ?? null
+        } catch {
+          // Runtime fallback hatası sessizce yutulur
+        }
+      }
+
+      if (!artistImg && no.artist_name) {
+        try {
+          const { data: artistRow } = await supabase
+            .from('artists')
+            .select('image_url')
+            .ilike('name', no.artist_name)
+            .not('image_url', 'is', null)
+            .limit(1)
+            .maybeSingle()
+          artistImg = artistRow?.image_url ?? null
+
+          if (!artistImg) {
+            const { data: trackArtistRow } = await supabase
+              .from('tracks')
+              .select('image_url')
+              .contains('artists', [no.artist_name])
+              .not('image_url', 'is', null)
+              .limit(1)
+              .maybeSingle()
+            artistImg = trackArtistRow?.image_url ?? null
+          }
+        } catch {
+          // Runtime fallback hatası sessizce yutulur
+        }
+      }
+
+      if (trackImg !== no.track_image_url || artistImg !== no.artist_image_url) {
+        extras = {
+          ...extras,
+          number_one: {
+            ...no,
+            track_image_url: trackImg,
+            artist_image_url: artistImg,
+          },
+        }
+      }
+    }
+
     return {
       periodType: row.period_type,
       periodLabel: row.period_label,
@@ -289,7 +350,7 @@ export async function getRecapDetail(
       peakDay: (payload.peak_day ?? null) as RecapPeakDayPayload | null,
       obsession: (payload.obsession ?? null) as RecapObsessionPayload | null,
       topAlbums: (payload.top_albums ?? []) as RecapAlbumPayload[],
-      extras: (payload.extras ?? null) as RecapExtrasPayload | null,
+      extras,
     }
   } catch (err) {
     void systemLog({

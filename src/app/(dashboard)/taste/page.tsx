@@ -12,6 +12,9 @@ import type {
 import { IdentityHero } from '@/components/taste/identity-hero'
 import type { MusicalIdentity } from '@/components/taste/identity-hero'
 import { IdentityBadges } from '@/components/taste/identity-badges'
+import { ListeningNote } from '@/components/taste/listening-note'
+import { getDinlemeNotu } from '@/lib/analytics/music-intelligence'
+import { getTasteYorumlari } from '@/lib/analytics/editorial-read'
 import { HeatmapChrono } from '@/components/taste/heatmap-chrono'
 import { GenreDNA } from '@/components/taste/genre-dna'
 import { VibeCardHero } from '@/components/taste/vibe-card-hero'
@@ -132,11 +135,14 @@ export default async function TastePage() {
   // Zengin çıktı `/api/analytics/taste`'te aynen duruyor — orası değişmedi.
   // 2026-07-31 (Aşama 3, paket #2): Tür DNA + Kronotip artık TEK sorguda
   // `user_taste_pkg`'den geliyor (0,083 ms). Öncesi: iki ayrı RPC, 290 + 133 ms.
-  const [tastePkg, yearRange, tasteProfile, topStrips] = await Promise.all([
+  // Dinleme notu (Katman B, 2026-09-19): aynı Promise.all turunda — tek satırlık
+  // PK okuması, sayfaya ek bekleme eklemez. Yoksa null; bölüm çizilmez.
+  const [tastePkg, yearRange, tasteProfile, topStrips, dinlemeNotu] = await Promise.all([
     getTastePackage(user.id),
     getListeningYearRange(user.id),
     getTasteProfile(user.id),
     getTopStrips(user.id, 10),
+    getDinlemeNotu(user.id),
   ])
 
   // ⚠ PAKET YOKSA CANLI HESAP YAPILMAZ (§12.4-A bağlayıcı kuralı).
@@ -168,6 +174,8 @@ export default async function TastePage() {
   const identity = deriveMusicalIdentity(chronotype, genre, yearRange)
   const dominantGenreColor = getDominantGenreColor(genre)
   const vibeCardId = matchVibeCard(tasteProfile, user.id)
+  // Kişiye özel kimlik/vibe yorumları (Katman D, AI) — yoksa null, elle küratlı metinler çizilir.
+  const tasteYorumlari = await getTasteYorumlari(user.id, vibeCardId)
 
   return (
     <>
@@ -203,7 +211,7 @@ export default async function TastePage() {
         />
         <div className={styles.plateBlurLayer} aria-hidden="true" />
         <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} />
-        <VibeCardHero seed={user.id} vibeCardId={vibeCardId} />
+        <VibeCardHero seed={user.id} vibeCardId={vibeCardId} narrativeOverride={tasteYorumlari?.vibe} />
       </div>
 
       <div className={styles.l3BentoGrid}>
@@ -223,8 +231,12 @@ export default async function TastePage() {
           blurb={tasteProfile.identityBlurb}
           coveragePct={tasteProfile.genreCoveragePct}
           isMature={tasteProfile.isMature}
+          comments={tasteYorumlari?.axes}
         />
       )}
+
+      {/* Dinleme notu — kimlik bölümünün devamı; AI yoksa hiç çizilmez. */}
+      <ListeningNote note={dinlemeNotu} />
 
       {/* 2026-07-28 (Efendim onayı): FAZ A'da Tür DNA / Kronotip / Vibe küçük
           şeritli Triptych'e çevrilmişti — Efendim "eski tam-bölüm halleri iyiydi,

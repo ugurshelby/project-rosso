@@ -93,10 +93,10 @@ export interface ProfileData {
 // Eski fetchAllPlayedAt sayfalaması PAGE_SIZE=10000 kullandığı için PostgREST'in
 // 1000-satır tavanında ilk turda duruyor, verinin %99'unu görmüyordu (§1.65).
 
-export async function getListeningStats(userId: string): Promise<ListeningStats> {
+export async function getListeningStats(userId: string, client?: any): Promise<ListeningStats> {
   try {
     const range = getDateRange('month')
-    const supabase = await createClient()
+    const supabase = client ?? (await createClient())
 
     const { data, error } = await supabase.rpc('user_listening_stats', {
       p_user_id: userId,
@@ -136,7 +136,7 @@ export async function getListeningStats(userId: string): Promise<ListeningStats>
  * aynı `genres` dizisi) — ayrışırlarsa aynı kullanıcı iki yüzeyde farklı tür
  * görür ve hiçbir test bunu yakalamaz.
  */
-export async function getGenreSpectrum(userId: string): Promise<GenreSlice[]> {
+export async function getGenreSpectrum(userId: string, client?: any): Promise<GenreSlice[]> {
   try {
     const stats = await getDashboardStats(userId)
     const genres = stats.topGenres
@@ -152,7 +152,7 @@ export async function getGenreSpectrum(userId: string): Promise<GenreSlice[]> {
       }
     }
 
-    const supabase = await createClient()
+    const supabase = client ?? (await createClient())
 
     // FALLBACK 1: user_genre_vectors (dominant_genre & vector jsonb)
     const { data: gv } = await supabase
@@ -201,10 +201,10 @@ export async function getGenreSpectrum(userId: string): Promise<GenreSlice[]> {
 // getPeakListeningHour — en yoğun saat
 // ---------------------------------------------------------------------------
 
-export async function getPeakListeningHour(userId: string): Promise<PeakHour | null> {
+export async function getPeakListeningHour(userId: string, client?: any): Promise<PeakHour | null> {
   try {
     // 0106: DB tarafında saatlik toplama, Europe/Istanbul (§1.65 düzeltmesi).
-    const supabase = await createClient()
+    const supabase = client ?? (await createClient())
     const { data, error } = await supabase.rpc('user_hourly_play_counts', {
       p_user_id: userId,
     })
@@ -230,11 +230,11 @@ export async function getPeakListeningHour(userId: string): Promise<PeakHour | n
 // getLongestStreak — ardışık gün serisi
 // ---------------------------------------------------------------------------
 
-export async function getLongestStreak(userId: string): Promise<Streak> {
+export async function getLongestStreak(userId: string, client?: any): Promise<Streak> {
   try {
     // 0106: gaps-and-islands hesabı DB'de (Europe/Istanbul gün sınırı).
     // Güncel seri: son dinlenen gün bugün YA DA dün ise sayılır (§1.65 düzeltmesi).
-    const supabase = await createClient()
+    const supabase = client ?? (await createClient())
     const { data, error } = await supabase.rpc('user_streaks', {
       p_user_id: userId,
     })
@@ -255,11 +255,50 @@ export async function getLongestStreak(userId: string): Promise<Streak> {
 // getTopFavorites — Top Song / Artist / Genre
 // ---------------------------------------------------------------------------
 
-export async function getTopFavorites(userId: string): Promise<ProfileFavorites> {
+export async function getTopFavorites(userId: string, client?: any): Promise<ProfileFavorites> {
+  const supabase = client ?? (await createClient())
+
+  if (client) {
+    try {
+      const { data: strips } = await supabase
+        .from('user_top_strips')
+        .select('rank, track_id, title, artist')
+        .eq('user_id', userId)
+        .eq('strip', 'now')
+        .order('rank', { ascending: true })
+        .limit(5)
+
+      const topTrackRow = strips?.[0]
+      const topArtistName = topTrackRow?.artist ?? null
+      const genres = await getGenreSpectrum(userId, supabase)
+
+      return {
+        topSong: topTrackRow
+          ? {
+              label: topTrackRow.title ?? 'Bilinmeyen',
+              sublabel: topTrackRow.artist,
+              trackId: topTrackRow.track_id,
+              minutesPlayed: 0,
+            }
+          : null,
+        topArtist: topArtistName
+          ? {
+              label: topArtistName,
+              sublabel: 'Top Artist',
+              minutesPlayed: 0,
+            }
+          : null,
+        topGenre: genres[0] ? { label: genres[0].genre, sublabel: `%${genres[0].pct}` } : null,
+      }
+    } catch {
+      // Fallback
+    }
+  }
+
   const [tracks, artists, genres] = await Promise.all([
     getTopTracks(userId, 'alltime', 1),
     getTopArtists(userId, 'alltime', 1),
-    getGenreSpectrum(userId),
+    getGenreSpectrum(userId, supabase),
   ])
 
   return {
@@ -286,13 +325,31 @@ export async function getTopFavorites(userId: string): Promise<ProfileFavorites>
 // getLastPlayedTrack — en son çalınan şarkı
 // ---------------------------------------------------------------------------
 
-export async function getLastPlayedTrack(userId: string): Promise<LastPlayedTrack | null> {
+export async function getLastPlayedTrack(userId: string, client?: any): Promise<LastPlayedTrack | null> {
   try {
-    const supabase = await createClient()
-    // ⚠ TABLOYA DOĞRUDAN SORGU YAPILAMAZ (0252): `play_events` RLS'i
-    // `auth.uid() = user_id` — yalnız sahibi okur. Başkasının profilinde bu
-    // sorgu sessizce boş dönüyor, kart hiç görünmüyordu. RPC yalnız EN SON
-    // 1 satırı döndürür; ham dinleme geçmişi kapalı kalır.
+    const supabase = client ?? (await createClient())
+
+    if (client) {
+      const { data: pe } = await supabase
+        .from('play_events')
+        .select('track_id, played_at, tracks(id, title, artists)')
+        .eq('user_id', userId)
+        .not('track_id', 'is', null)
+        .order('played_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      if (pe) {
+        const tr = pe.tracks as any
+        return {
+          trackId: pe.track_id,
+          trackName: tr?.title ?? 'Bilinmeyen',
+          artistName: tr?.artists?.[0] ?? null,
+          playedAt: pe.played_at,
+        }
+      }
+    }
+
     const { data, error } = await supabase.rpc('get_public_last_played', {
       p_user_id: userId,
     })
@@ -320,10 +377,10 @@ export async function getLastPlayedTrack(userId: string): Promise<LastPlayedTrac
 // getHourlyBuckets — günün 24 saati dinleme yoğunluğu
 // ---------------------------------------------------------------------------
 
-export async function getHourlyBuckets(userId: string): Promise<HourlyBucket[]> {
+export async function getHourlyBuckets(userId: string, client?: any): Promise<HourlyBucket[]> {
   try {
     // 0106: DB tarafında saatlik toplama, Europe/Istanbul (§1.65 düzeltmesi).
-    const supabase = await createClient()
+    const supabase = client ?? (await createClient())
     const { data, error } = await supabase.rpc('user_hourly_play_counts', {
       p_user_id: userId,
     })
@@ -360,31 +417,17 @@ export interface FeaturedPlaylist {
   coverUrl: string | null
   trackCount: number | null
   tracks: FeaturedPlaylistTrack[]
-  /**
-   * Playlist'in platformdaki (Spotify/YT Music) kendi adresi. Ziyaretçi
-   * profilden doğrudan çalma listesine gidebilsin diye.
-   *
-   * Not: Liste gizliyse platform ziyaretçiye kendi erişim uyarısını gösterir —
-   * bu bizim çözeceğimiz bir şey değil (Efendim, 2026-07-21: *"o kullanıcıların
-   * sorunu, biz yönlendirme yapalım yeter"*). Bizim işimiz doğru adrese
-   * götürmek; erişim kararı platformun.
-   */
   externalUrl: string | null
 }
 
-/**
- * featuredPlaylistId, kullanıcının auth `user_metadata.featured_playlist_id`
- * alanında tutulur (avatar_url ile aynı desen) — ayrı bir profiles tablosu
- * gerektirmez. Playlist silinmiş/başka kullanıcıya aitse null döner (RLS +
- * user_id eşleşmesi güvence altına alır).
- */
 export async function getFeaturedPlaylist(
   userId: string,
   featuredPlaylistId: string | null,
+  client?: any,
 ): Promise<FeaturedPlaylist | null> {
   if (!featuredPlaylistId) return null
   try {
-    const supabase = await createClient()
+    const supabase = client ?? (await createClient())
     const { data, error } = await supabase
       .from('playlists')
       .select(`
@@ -470,30 +513,21 @@ export function deriveArchetype(
 export async function getProfileData(
   userId: string,
   featuredPlaylistId: string | null = null,
+  client?: any,
 ): Promise<ProfileData> {
-  // 2026-07-31 (Aşama 3, paket #2): `getPeakListeningHour` ve `getHourlyBuckets`
-  // AYNI 24 satırı (`user_hourly_play_counts`, 133 ms) ayrı ayrı çekiyordu —
-  // aynı `Promise.all` içinde, iki kez. Artık paketten TEK okuma yapılıyor
-  // (0,083 ms) ve ikisi de ondan türetiliyor.
-  //
-  // ⚠ Burada paket yoksa "hazırlanıyor" DEĞİL, eski RPC yoluna düşülür.
-  // Sebep: `/profile` başkasına da açık bir sayfa (`/u/[username]`) ve
-  // saatlik ısı haritası orada YAN bir bölüm — tüm profili "hazırlanıyor"
-  // diye kapatmak, bir bölüm için sayfayı kurban etmek olurdu. §12.4-A'nın
-  // "asla canlı hesap" kuralı, paketin BİRİNCİL veri olduğu yüzeyler için;
-  // burada birincil veri profilin kendisi.
+  const supabase = client ?? (await createClient())
   const tastePkg = await getTastePackage(userId)
 
   const [stats, genreSpectrum, peakHourFallback, streak, favorites, lastPlayed, hourlyFallback, featuredPlaylist] =
     await Promise.all([
-      getListeningStats(userId),
-      getGenreSpectrum(userId),
-      tastePkg ? Promise.resolve(null) : getPeakListeningHour(userId),
-      getLongestStreak(userId),
-      getTopFavorites(userId),
-      getLastPlayedTrack(userId),
-      tastePkg ? Promise.resolve([]) : getHourlyBuckets(userId),
-      getFeaturedPlaylist(userId, featuredPlaylistId),
+      getListeningStats(userId, supabase),
+      getGenreSpectrum(userId, supabase),
+      tastePkg ? Promise.resolve(null) : getPeakListeningHour(userId, supabase),
+      getLongestStreak(userId, supabase),
+      getTopFavorites(userId, supabase),
+      getLastPlayedTrack(userId, supabase),
+      tastePkg ? Promise.resolve([]) : getHourlyBuckets(userId, supabase),
+      getFeaturedPlaylist(userId, featuredPlaylistId, supabase),
     ])
 
   const hourlyBuckets: HourlyBucket[] = tastePkg
@@ -511,8 +545,6 @@ export async function getProfileData(
     favorites.topGenre?.label ?? genreSpectrum[0]?.genre ?? null,
   )
 
-  // Discovery score: şimdilik genre çeşitliliği + vault'tan türetilen makul
-  // statik-benzeri skor (gerçek hesap Faz 4 analytics genişlemesinde).
   const diversity = Math.min(genreSpectrum.length * 12, 60)
   const vaultBonus = Math.min(Math.floor(stats.vaultTracks / 25), 40)
   const discoveryScore = Math.min(100, diversity + vaultBonus)

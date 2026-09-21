@@ -20,24 +20,48 @@ import { AI_MODELS, aiKullanilabilir, callVertexJson } from './vertex-core'
  */
 
 const FEATURE = 'catalog_enrichment'
-const PROMPT_VERSION = 'catalog-v1'
 
 /**
- * Tek çağrıda kaç öğe. 20'de girdi ~1.500, çıktı ~2.500 token.
- * Daha büyük batch çıktı tavanına dayanır ve yarım JSON riski doğurur
- * (2026-09-18'de mood tarafında birebir yaşandı).
+ * Prompt sürümü. v2 (2026-09-20): KANONİK HİS SÖZLÜĞÜ eklendi.
+ *
+ * 🔴 NEDEN: model her çağrıda eşanlamlı üretiyordu — `melancholy`,
+ * `melancholic`, `wistful`, `somber`, `sad` aynı ekseni anlatıyor ama beş
+ * farklı dizge. `mood_definitions`'daki pozitif/negatif eksenlerle eşleştirme
+ * bu yüzden bir sözlük katmanı gerektirdi (`mood_tag_sozlugu`, migration 0325).
+ * Sözlük eski satırları kurtarıyor; bu prompt ise YENİ satırların doğrudan
+ * kanonik kelimelerle gelmesini sağlıyor — sözlükte olmayan bir etiket
+ * eşleştirmede sessizce ATILIYOR, yani sapma doğrudan kalite kaybı.
  */
-const BATCH_BOYUTU = 20
+const PROMPT_VERSION = 'catalog-v2-kanonik'
+
+/**
+ * Tek çağrıda kaç öğe. 20'de girdi ~1.500, çıktı ~2.600 token (ÖLÇÜLDÜ).
+ * 25'te çıktı ~3.300 — `MAX_OUTPUT_TOKENS` (8.000) hâlâ iki katın üstünde,
+ * yarım JSON riski yok. Daha büyük batch'e çıkmıyoruz: 2026-09-18'de mood
+ * tarafında yarım JSON birebir yaşandı, o sınırın yakınına gitmiyoruz.
+ */
+const BATCH_BOYUTU = 25
 
 /**
  * Günlük çağrı tavanı — operasyona ÖZEL (mood kotasından bağımsız sayaç).
- * 20 çağrı × 20 öğe = günde 400 öğe; ~$0,007/çağrı → ~$0,14/gün (~5,6 TL).
- * Katalogdaki ~10.000 dinlenmiş parça bu hızla ~25 günde kapanır, sonra
- * aday kalmadığı için kendiliğinden durur (tekrar ödeme yapılmaz).
+ *
+ * 🔴 20 → 80 (2026-09-20): kapsama, mood kalitesinin BAĞLAYICI kısıtı çıktı.
+ * Ölçüldü: metaverisi olmayan parçalar %68,5, parça etiketi olanlar %50,3
+ * oranında çıkarılmış — 18 puan fark. 0327 havuz tavanlarını 800 sanatçı /
+ * 3.500 parça yaptı; kuyruktaki iş ≈ 146 çağrı ≈ $1,02 BİR DEFALIK.
+ * 80/gün ile kuyruk ~2 günde kapanır, sonra aday kalmadığı için sistem
+ * kendiliğinden durur — günlük sürekli maliyet DEĞİL, tek seferlik yatırım.
+ * Tavanın işi normal işleyişi kısmak değil, bir bug/döngüde kotayı korumak.
  */
-const GUNLUK_CAGRI_TAVANI = 20
+const GUNLUK_CAGRI_TAVANI = 80
 
-/** Bir turda en fazla kaç çağrı (cron süresini kilitlememek için). */
+/**
+ * Bir turda en fazla kaç çağrı — VARSAYILAN, çağıran ezebilir.
+ *
+ * Mood cron'u (60 sn `maxDuration`) artakalan bütçeyle çalışır ve 4'ü zorlukla
+ * sığdırır. Kendi rotası (`/api/cron/catalog-enrichment`, 300 sn) çok daha
+ * fazlasını geçirir; oradaki değer çağrı anında veriliyor.
+ */
 const TUR_BASINA_MAKS_CAGRI = 4
 
 /**
@@ -121,6 +145,24 @@ function etiketler(dizi: string[] | undefined): string[] {
  *  - Bilinmeyen parça UYDURULMAZ: sanatçının genel profilinden sınıflandırılır
  *    ve `confidence_score` düşürülür. Knowledge cutoff dürüstlüğü.
  */
+/**
+ * 🔴 KANONİK HİS SÖZLÜĞÜ — `mood_tag_sozlugu` (migration 0325) ile AYNI eksenler.
+ *
+ * Bu liste modele "şu kelimeleri kullan" diye verilir. Sebebi ölçüm: model
+ * serbest bırakıldığında `melancholy`/`melancholic`/`wistful`/`somber` gibi
+ * beş eşanlamlı üretiyordu ve mood tanımlarındaki eksenlerle eşleştirme
+ * dizgi bazında tutmuyordu. Sözlükte OLMAYAN etiket eşleştirmede atılır —
+ * yani sapma doğrudan kalite kaybı demek.
+ *
+ * ⚠ Bu liste `mood_tag_sozlugu`'ndan SAPMAMALI. Yeni eksen eklenecekse önce
+ * migration ile sözlüğe girer, sonra buraya yazılır.
+ */
+const KANONIK_HIS_SOZLUGU = [
+  'calm', 'melancholy', 'dreamy', 'introspective', 'atmospheric', 'romantic',
+  'dark', 'aggressive', 'energetic', 'confident', 'party', 'nostalgic',
+  'epic', 'gritty', 'nocturnal', 'hopeful',
+] as const
+
 function buildPrompt(tur: 'track' | 'artist', satirlar: string[]): string {
   const neyi = tur === 'track' ? 'tracks' : 'artists'
   return `You are a music taxonomy expert. Classify each ${neyi} below into structured musical attributes.
@@ -134,7 +176,24 @@ RULES:
 - "known_genre" is existing catalogue data (Last.fm/Deezer). Treat it as a strong hint, not gospel; it is often too generic.
 - primary_genre must be specific (e.g. "neo-psychedelia", not "rock"). Use English lowercase genre terms.
 - confidence_score: 0.9+ only if you genuinely know this ${tur}; 0.4-0.6 if inferring from the artist; below 0.4 if largely guessing.
-- language refers to the vocal language: English, Turkish, Instrumental, Multilingual, etc.`
+- language refers to the vocal language: English, Turkish, Instrumental, Multilingual, etc.
+
+🔴 "moods" IS THE MOST IMPORTANT FIELD and it is a CONTROLLED VOCABULARY.
+Pick 2-4 words for "moods" from THIS LIST ONLY, spelled exactly as written:
+${KANONIK_HIS_SOZLUGU.join(', ')}
+Do not use synonyms ("melancholic", "sad", "wistful" → use "melancholy"; "chill",
+"peaceful", "mellow" → use "calm"; "intense", "angry", "heavy" → use "aggressive";
+"upbeat", "driving", "anthemic" → use "energetic"; "grand", "majestic", "dramatic"
+→ use "epic"; "urban", "street" → use "gritty"). A word outside this list is
+silently discarded downstream, so it is worse than useless.
+
+"vibe" is FREE-FORM and secondary: put the colour there (e.g. "rainy-window",
+"stadium", "basement-club"). Never repeat a "moods" word in "vibe".
+
+- energy_character describes how the track acts on the BODY, not its genre:
+  low = you could fall asleep to it · medium = it keeps you company ·
+  high = it pushes you forward · explosive = it forces you to move.
+  A sad, slow rap song is "low" even though rap is usually "high".`
 }
 
 /** Bir batch'i AI'a gönderir, yazar; kaç satır yazıldığını döner. */
@@ -206,7 +265,10 @@ export interface CatalogEnrichmentResult {
  *
  * Her hata yutulur: bu modülün başarısızlığı cron turunu bozmaz.
  */
-export async function runCatalogEnrichment(kalanSureMs = 45_000): Promise<CatalogEnrichmentResult> {
+export async function runCatalogEnrichment(
+  kalanSureMs = 45_000,
+  maksCagri = TUR_BASINA_MAKS_CAGRI,
+): Promise<CatalogEnrichmentResult> {
   // Kimlik freni — AI kapalıysa DB'ye hiç dokunma.
   if (!aiKullanilabilir()) {
     return { outcome: 'disabled', tracksEnriched: 0, artistsEnriched: 0, calls: 0, errors: 0, sureDoldu: 0 }
@@ -240,8 +302,9 @@ export async function runCatalogEnrichment(kalanSureMs = 45_000): Promise<Catalo
    * Dönüşümlü sıra her turda iki türe de sıra garanti eder; bir tür biterse
    * (aday kalmadıysa) diğeri kalan bütçeyi kullanır.
    */
+  const cagriTavani = Math.max(maksCagri, 1)
   const sira: Array<'artist' | 'track'> = []
-  for (let n = 0; n < TUR_BASINA_MAKS_CAGRI; n += 1) {
+  for (let n = 0; n < cagriTavani; n += 1) {
     sira.push(n % 2 === 0 ? 'artist' : 'track')
   }
 

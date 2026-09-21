@@ -67,6 +67,7 @@ async function context(ek?: Partial<Parameters<typeof buildMoodAiContext>[0]>) {
     moodKey: 'quiet_side',
     candidates: ADAYLAR,
     hiddenTrackIds: [],
+    approvedTrackIds: [],
     previousTrackIds: [],
     targetCount: 50,
     ...ek,

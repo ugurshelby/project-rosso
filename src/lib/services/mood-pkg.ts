@@ -9,7 +9,7 @@ import { runUserIntelligence, type UserIntelligenceResult } from '@/lib/ai/user-
 import { kuratorNotunuKaydet, runEditorial, type EditorialResult } from '@/lib/ai/editorial'
 import { havuzlaCalistir } from '@/lib/ai/concurrency'
 import { enerjiEgrisiUygula } from '@/lib/ai/enerji-egrisi'
-import { MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
+import { MOOD_MIN_TRACKS, MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
 
 /**
  * Mood (an) listeleri paketi üretimi + haftalık Spotify senkronu.
@@ -119,11 +119,20 @@ async function buildSingleMood(
 
     if (adaylar.length > 0) {
       const [{ data: wsRow }, { data: pkgRow }] = await Promise.all([
-        supabase.from('mood_workspace').select('hidden_track_ids').eq('user_id', userId).eq('mood_key', moodKey).maybeSingle(),
+        supabase
+          .from('mood_workspace')
+          .select('hidden_track_ids, approved_track_ids')
+          .eq('user_id', userId)
+          .eq('mood_key', moodKey)
+          .maybeSingle(),
         supabase.from('mood_pkg').select('payload').eq('user_id', userId).eq('mood_key', moodKey).maybeSingle(),
       ])
 
-      const hiddenTrackIds = ((wsRow as { hidden_track_ids?: string[] } | null)?.hidden_track_ids ?? [])
+      const ws = wsRow as { hidden_track_ids?: string[]; approved_track_ids?: string[] } | null
+      const hiddenTrackIds = ws?.hidden_track_ids ?? []
+      // Kullanıcının temizlik turunda BIRAKTIĞI parçalar (migration 0326) —
+      // prompt'ta pozitif örnek olarak kullanılır.
+      const approvedTrackIds = ws?.approved_track_ids ?? []
       const previousTrackIds = (((pkgRow as { payload?: Array<{ track_id?: string }> } | null)?.payload ?? [])
         .map((t) => t.track_id)
         .filter((x): x is string => Boolean(x)))
@@ -134,6 +143,7 @@ async function buildSingleMood(
         moodKey,
         candidates: adaylar,
         hiddenTrackIds,
+        approvedTrackIds,
         previousTrackIds,
         targetCount: MOOD_TRACK_LIMIT,
       })
@@ -142,11 +152,14 @@ async function buildSingleMood(
         const aiResult = await curateMoodPlaylistWithAi(context)
         if (aiResult) {
           // 1. bariyer (TS): halüsinasyon + hard rule temizliği.
+          // ⚠ `MOOD_MIN_TRACKS`: tamamlama artık 50'ye DEĞİL tabana kadar —
+          // modelin "burada yalnız 30 parça uyuyor" kararı iptal edilmiyor.
           const temiz = validateAiSelection(
             aiResult.selectedTrackIds,
             context.candidates,
             hiddenTrackIds,
             MOOD_TRACK_LIMIT,
+            MOOD_MIN_TRACKS,
           )
           if (temiz.length > 0) {
             // §5.6 dizi optimizasyonu: ısınma → zirve → dingin kapanış.
@@ -507,7 +520,15 @@ export async function runYearPkg(userIds: string[]): Promise<YearPkgResult> {
  * aynı günlük turun son adımı, çoğu günde no-op (yeni yıl yoksa).
  * Her adımın hatası bir sonrakini bozmaz.
  */
-export async function runMoodPkgAndSync(): Promise<{
+/**
+ * @param force Davranış frenini (`mood_needs_ai_recuration`) atla ve 12 mood'u
+ *        koşulsuz yeniden üret. YALNIZ denetim/ölçüm için: normal cron turu
+ *        `false` geçer, yoksa her gün 12 mood boşuna AI kotası yer.
+ *        🔴 Neden gerekti (2026-09-20): kalite ölçümü için aynı turu üst üste
+ *        çalıştırmak gerekiyordu, ama ilk tur paketleri tazelediği için
+ *        ikincisi 12 mood'u da "gerek yok" diye atlıyordu ve ölçüm yapılamıyordu.
+ */
+export async function runMoodPkgAndSync(force = false): Promise<{
   moodPkg: MoodPkgResult
   weeklySync: MoodWeeklySyncResult | null
   yearPkg: YearPkgResult | null
@@ -522,7 +543,11 @@ export async function runMoodPkgAndSync(): Promise<{
    * hata sessiz kalır (mood paketi zaten yazılmış olurdu).
    */
   const turBaslangici = Date.now()
-  const CRON_BUTCESI_MS = 55_000
+  /*
+   * 55_000 → 280_000 (2026-09-20). Route `maxDuration` 60 → 300 sn oldu;
+   * gerekçe o dosyanın başındaki ölçümde. 280, 300'ün altında güvenlik payı.
+   */
+  const CRON_BUTCESI_MS = 280_000
 
   /*
    * 🔴 MOOD DÖNGÜSÜNÜN KENDİ SÜRE BÜTÇESİ (2026-09-19 gözden geçirmesinde eklendi).
@@ -542,10 +567,18 @@ export async function runMoodPkgAndSync(): Promise<{
    * dalga sığıyordu → aktif kullanıcıda her gün aynı 3 mood AI'sız kalıyordu.
    * `mood-v2-indeks` ile çağrı ~2 sn; 12 mood'un AI kısmı ~12 sn'de bitiyor,
    * pencerenin yarısından az. Vertex yavaşlarsa kalite değil süre korunur.
+   *
+   * 🔴 28_000 → 150_000 (2026-09-20 kalite denetimi, ÖLÇÜMLE).
+   * `mood-v4-semantik` prompt'u çağrıyı 2,5 → 5,0 sn'ye çıkardı (en kötü
+   * 10,4 sn). 28 sn'lik pencerede 12 mood'un yalnız 6'sı AI aldı; kalan 6
+   * SESSİZCE SQL'e düştü. Yani pencere, kalite tavanı hâline gelmişti.
+   * Route `maxDuration` 300 sn olduğu için pencere de büyüyebiliyor:
+   * 150 sn, en kötü durumda (12 mood × 10,4 sn ÷ eşzamanlılık 3 ≈ 42 sn)
+   * üç kat pay bırakır ve senkron/yıllık/editoryal adımlarına 130 sn kalır.
    */
-  const AI_BASLATMA_PENCERESI_MS = 28_000
+  const AI_BASLATMA_PENCERESI_MS = 150_000
 
-  const moodPkg = await runMoodPkg(false, turBaslangici + AI_BASLATMA_PENCERESI_MS)
+  const moodPkg = await runMoodPkg(force, turBaslangici + AI_BASLATMA_PENCERESI_MS)
 
   let weeklySync: MoodWeeklySyncResult | null = null
   try {

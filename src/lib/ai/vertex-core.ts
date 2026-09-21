@@ -364,14 +364,50 @@ export async function callVertexJson<S extends z.ZodType>(
         p_model_version: a.modelVersion ?? undefined,
       })
       .then(
-        () => undefined,
-        () => undefined,
+        ({ error }) => (error ? `rpc: ${error.message}` : null),
+        (err: unknown) => `throw: ${err instanceof Error ? err.message : String(err)}`,
       )
 
-    await Promise.race([
+    /*
+     * 🔴 SESSİZ LOG KAYBI (ÖLÇÜLDÜ, 2026-09-20).
+     *
+     * `ai_usage_counter` 2026-09-20 turunda 12 mood çağrısı saydı (ve bir
+     * hata), yani AI GERÇEKTEN çalıştı; ama `ai_generation_logs`'ta o güne
+     * ait TEK SATIR yoktu. Aynı durum 2026-09-19 02:30 turunda da var —
+     * o günün logları yalnız elle tetiklenen koşumlardan geliyor. Yani:
+     * **cron bağlamında log yazımı düşüyor ve bu tamamen görünmez.**
+     *
+     * Eski kod iki sonucu da yutuyordu: `.then(() => undefined, () => undefined)`
+     * hem RPC hatasını hem fırlatmayı siliyordu, `Promise.race` de 3 sn'de
+     * sessizce devam ediyordu. Yani "log yazıldı" ile "log kayboldu" ayırt
+     * EDİLEMİYORDU — ölçüme güvenilen bir sistemde en kötü hata sınıfı.
+     *
+     * Sebep hâlâ bilinmiyor (yerelde aynı RPC service_role ile 200 dönüyor).
+     * Bu yüzden burada sebep TAHMİN EDİLMİYOR, yalnız GÖRÜNÜR yapılıyor:
+     * hata da zaman aşımı da `system_logs`'a yazılır. Bir sonraki cron turu
+     * sebebi kendi kaydıyla söyleyecek.
+     */
+    const AŞIM = Symbol('log-yazma-asimi')
+    const sonuc = await Promise.race([
       yazma,
-      new Promise<void>((resolve) => setTimeout(resolve, LOG_YAZMA_TAVANI_MS).unref?.()),
+      new Promise<typeof AŞIM>((resolve) => setTimeout(() => resolve(AŞIM), LOG_YAZMA_TAVANI_MS).unref?.()),
     ])
+
+    if (sonuc === AŞIM) {
+      void systemLog({
+        operation: istek.feature,
+        userId: istek.userId,
+        severity: 'warn',
+        errorMessage: `ai_generation_logs yazimi ${LOG_YAZMA_TAVANI_MS} ms icinde bitmedi (status=${status}) — kayit KAYBOLMUS olabilir`,
+      })
+    } else if (typeof sonuc === 'string') {
+      void systemLog({
+        operation: istek.feature,
+        userId: istek.userId,
+        severity: 'warn',
+        errorMessage: `ai_generation_logs yazilamadi (status=${status}): ${sonuc}`,
+      })
+    }
   }
 
   // 2. DEVRE KESİCİ — bugün çok NİHAİ hata aldıysak hiç deneme.

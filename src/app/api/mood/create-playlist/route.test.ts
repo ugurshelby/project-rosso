@@ -7,6 +7,9 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('@/lib/analytics/mood', () => ({
   moodByKey: vi.fn(),
+  // 2026-09-20: export artık ÖNCE paketi okuyor (kullanıcının ekranda gördüğü
+  // liste), yalnız paket yoksa canlı RPC'ye düşüyor.
+  getMoodPackage: vi.fn(),
   getMoodPlaylist: vi.fn(),
   getMoodWorkspace: vi.fn(),
   MOOD_TRACK_LIMIT: 50,
@@ -25,7 +28,7 @@ vi.mock('@/lib/security/rate-limit', () => ({
 
 import { POST } from './route'
 import { createClient } from '@/lib/supabase/server'
-import { moodByKey, getMoodPlaylist, getMoodWorkspace } from '@/lib/analytics/mood'
+import { moodByKey, getMoodPackage, getMoodPlaylist, getMoodWorkspace } from '@/lib/analytics/mood'
 import { createPlaylistFromTracks } from '@/lib/playlists/generate'
 import { uploadMoodCoverToSpotify } from '@/lib/playlists/mood-cover-upload'
 import { checkRateLimit } from '@/lib/security/rate-limit'
@@ -99,6 +102,52 @@ describe('POST /api/mood/create-playlist', () => {
     // (enum aynı listeden), ama savunma kontrolü test edilir.
     const res = await POST(makeRequest({ moodKey: MOOD_KEY }))
     expect(res.status).toBe(404)
+  })
+
+  /*
+   * 🔴 2026-09-20 kalite denetimi: SAYFA ile EXPORT aynı listeyi kullanmalı.
+   *
+   * Sayfa `mood_pkg`'yi (AI kürasyonu) gösteriyor; bu uç eskiden HER ZAMAN
+   * canlı `mood_playlist` RPC'sini çağırıyordu. Kullanıcı ekranda gözden
+   * geçirdiği listeyi gönderdiğini sanıyor, Spotify'a hiç görmediği parçalar
+   * gidiyordu. Bu iki test o eşleşmeyi kilitler.
+   */
+  it('paket varsa EXPORT paketi kullanır (kullanıcının gördüğü liste)', async () => {
+    mockAuth({ id: 'u1' })
+    mockRateLimit(true)
+    vi.mocked(moodByKey).mockReturnValue(MOOD_DEF)
+    vi.mocked(getMoodPackage).mockResolvedValue([{ trackId: 'paket-1' }] as never)
+    vi.mocked(getMoodPlaylist).mockResolvedValue([{ trackId: 'rpc-1' }] as never)
+    vi.mocked(getMoodWorkspace).mockResolvedValue({ hiddenTrackIds: [] } as never)
+    vi.mocked(createPlaylistFromTracks).mockResolvedValue({
+      ok: true, name: 'X', totalTracks: 1,
+      outcomes: [{ platform: 'spotify', status: 'completed', playlistId: 'pl-1', playlistDbId: 'db-1', trackCount: 1 }],
+    })
+    vi.mocked(uploadMoodCoverToSpotify).mockResolvedValue({ ok: true })
+
+    await POST(makeRequest({ moodKey: MOOD_KEY }))
+
+    expect(getMoodPlaylist).not.toHaveBeenCalled()
+    expect(vi.mocked(createPlaylistFromTracks).mock.calls[0][1]).toEqual(['paket-1'])
+  })
+
+  it('paket YOKSA canlı RPC yoluna düşer (ilk tur / henüz üretilmemiş)', async () => {
+    mockAuth({ id: 'u1' })
+    mockRateLimit(true)
+    vi.mocked(moodByKey).mockReturnValue(MOOD_DEF)
+    vi.mocked(getMoodPackage).mockResolvedValue(null)
+    vi.mocked(getMoodPlaylist).mockResolvedValue([{ trackId: 'rpc-1' }] as never)
+    vi.mocked(getMoodWorkspace).mockResolvedValue({ hiddenTrackIds: [] } as never)
+    vi.mocked(createPlaylistFromTracks).mockResolvedValue({
+      ok: true, name: 'X', totalTracks: 1,
+      outcomes: [{ platform: 'spotify', status: 'completed', playlistId: 'pl-1', playlistDbId: 'db-1', trackCount: 1 }],
+    })
+    vi.mocked(uploadMoodCoverToSpotify).mockResolvedValue({ ok: true })
+
+    await POST(makeRequest({ moodKey: MOOD_KEY }))
+
+    expect(getMoodPlaylist).toHaveBeenCalled()
+    expect(vi.mocked(createPlaylistFromTracks).mock.calls[0][1]).toEqual(['rpc-1'])
   })
 
   it('returns 404 when no tracks available after hiding excluded ones', async () => {

@@ -3,23 +3,57 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { moodByKey, type MoodKey } from '@/lib/analytics/mood'
 import { systemLog } from '@/lib/observability/logger'
-import type { AiCandidateTrack, MoodCurationRequest } from './gemini-client'
+import type { AiCandidateTrack, MoodCurationRequest, MoodOrnek, MoodTanimi } from './gemini-client'
 
 /**
- * AI kürasyonu için minimal context hazırlar.
+ * AI kürasyonu için context hazırlar.
  *
  * Efendim'in kuralı (2026-09-18, §7): *"Her AI çağrısında bütün kullanıcı
- * datasını göndermek yerine yalnızca gerekli context gönderilmeli."* Bu
- * dosya tam olarak o yedi parçayı toplar ve fazlasını GÖNDERMEZ — hem
- * gizlilik hem token maliyeti için.
+ * datasını göndermek yerine yalnızca gerekli context gönderilmeli."*
+ *
+ * 🔴 2026-09-20 DENETİMİ — burada ÜÇ ölçülmüş boşluk kapatıldı:
+ *
+ *  1. `catalog_enrichment_for_tracks` ZATEN `moods` döndürüyordu; bu dosya onu
+ *     okuyup ATIYORDU. Modele yalnız `primary_genre` + `energy_character`
+ *     gidiyordu. Yani "bu parça hangi türden" sorusunun cevabı gidiyor,
+ *     "hangi hissi veriyor" sorusunun cevabı elimizde durup gitmiyordu — Mood
+ *     sisteminin tam da yanlış yaptığı soru. Artık mood/vibe/tempo/güven de
+ *     gidiyor.
+ *
+ *  2. `playlistDefinition` tek satırdı: `"Dusk" — The hour when the day starts
+ *     letting go.` Modelden "Dusk" ile "Nocturne"ü ayırt etmesini isteyip
+ *     farkı ona hiç söylememiştik. Artık `mood_definitions` (migration 0325)
+ *     tablosundan kimlik / olmalı / OLMAMALI / enerji bandı / pozitif-negatif
+ *     eksenler geliyor.
+ *
+ *  3. Kullanıcının çıkardığı parçalar yalnız SAYI olarak gidiyordu
+ *     ("removed 41 track(s)"). Şimdi hem çıkarılanlar NEGATİF ÖRNEK hem
+ *     kullanıcının bıraktıkları POZİTİF ÖRNEK olarak gidiyor (migration 0326).
  *
  * ⚠ Cron bağlamında (service_role) çalışır; `taste-profile.ts`'teki
  * fonksiyonlar kullanıcı oturumuna (`auth.uid()`) dayandığı için burada
  * KULLANILMAZ — tablolar service client ile doğrudan okunur.
  */
 
-/** Aday havuzu boyutu — AI bunlar arasından `MOOD_TRACK_LIMIT` kadar seçer. */
+/**
+ * Aday havuzu boyutu.
+ *
+ * 🔴 ÖLÇÜLDÜ (2026-09-20): darboğaz aday SAYISI değil, havuzun KALİTESİYDİ.
+ * Bazı mood'larda havuz hedefin (50) ALTINA düşüyordu — `gece_217` yalnız 33
+ * aday döndürüyordu (sebep: 0272'nin sanatçı blacklist'i; migration 0325'te
+ * kaldırıldı, havuz 304'e çıktı).
+ *
+ * 260 denendi ve GERİ ALINDI: aday satırları mood/vibe/tempo alanlarıyla
+ * genişleyince girdi 5.845 → 15.161 token'a, gecikme 2,5 → 5,0 sn'ye çıktı
+ * (canlı ölçüm, `ai_generation_logs`). 12 mood'un yalnız 6'sı AI penceresine
+ * sığdı, kalanı SQL'e düştü — yani "daha çok aday" kararı, kürasyonun
+ * YARISINI kaybettirdi. Aday sayısı 200'e döndü ve satır başına alan sayısı
+ * kırpıldı (bkz. `buildMoodAiContext` içindeki `m` tavanı).
+ */
 export const ADAY_HAVUZU_BOYUTU = 200
+
+/** Prompt'a yazılacak en fazla örnek sayısı (pozitif ve negatif, ayrı ayrı). */
+const MAKS_ORNEK = 12
 
 interface MoodPlaylistRow {
   track_id: string | null
@@ -34,6 +68,7 @@ export interface MoodAiContextInput {
   moodKey: MoodKey
   candidates: MoodPlaylistRow[]
   hiddenTrackIds: string[]
+  approvedTrackIds: string[]
   previousTrackIds: string[]
   targetCount: number
 }
@@ -47,9 +82,7 @@ async function buildTasteSummary(supabase: SupabaseClient, userId: string): Prom
      * istiyordu — ama o kolon `user_taste_profile`'da YOK, `user_genre_vectors`
      * tablosunda. PostgREST bilinmeyen kolon için satır değil HATA döndürür;
      * kod yalnız `data`ya baktığı ve `error`ı yok saydığı için blok sessizce
-     * boş geçiyordu. Sonuç: identity_words / peak_hour / is_night_owl AI'a
-     * HİÇ ulaşmamış. Ders 14'ün aynısı — "başarılı görünen" bir yol, bir
-     * katman aşağıda kırıktı. Artık `error` açıkça kontrol ediliyor.
+     * boş geçiyordu. Artık `error` açıkça kontrol ediliyor.
      */
     const { data: profil, error } = await supabase
       .from('user_taste_profile')
@@ -201,7 +234,8 @@ async function buildRecentListening(supabase: SupabaseClient, userId: string): P
 /**
  * Sanatçı ceza notu — `hidden_track_ids`'ten türetilir (SQL'deki
  * `mood_artist_penalty_carpan` ile AYNI kaynak, migration 0311).
- * AI'ın yumuşak önceliklendirme yapması için; hard rule değil.
+ * AI'ın yumuşak önceliklendirme yapması için; hard rule DEĞİL —
+ * Efendim'in §14 kuralı: "Artist kötü ≠ artistin bütün şarkıları kötü."
  */
 async function buildArtistPenaltyNote(
   supabase: SupabaseClient,
@@ -220,20 +254,92 @@ async function buildArtistPenaltyNote(
       if (sanatci) sayac.set(sanatci, (sayac.get(sanatci) ?? 0) + 1)
     }
     const cezali = [...sayac.entries()]
-      .filter(([, n]) => n >= 1)
+      .filter(([, n]) => n >= 2)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 15)
       .map(([a, n]) => `${a} (${n} removed)`)
 
     return cezali.length
-      ? `Artists the user has removed tracks from (give these lower priority, but do not exclude them entirely): ${cezali.join(', ')}.`
+      ? `Artists the user has removed MORE THAN ONE track from (lower their priority, but never exclude them outright — a different track by the same artist can still be exactly right): ${cezali.join(', ')}.`
       : ''
   } catch {
     return ''
   }
 }
 
-/** Yedi parçalık AI context'ini kurar. */
+/**
+ * `başlık — sanatçı` biçiminde örnek listesi. Prompt'a POZİTİF ve NEGATİF
+ * örnek olarak girer; Efendim'in elle yaptığı temizlik burada modele
+ * doğrudan gösterilen kanıta dönüşür (§8, §12).
+ */
+async function buildOrnekler(
+  supabase: SupabaseClient,
+  trackIds: string[],
+): Promise<MoodOrnek[]> {
+  if (trackIds.length === 0) return []
+  try {
+    const { data, error } = await supabase
+      .from('tracks')
+      .select('title, artists')
+      .in('id', trackIds.slice(0, MAKS_ORNEK))
+    if (error) throw new Error(error.message)
+    return ((data ?? []) as Array<{ title?: string | null; artists?: string[] | null }>)
+      .map((t) => ({
+        t: (t.title ?? '').slice(0, 90),
+        a: (t.artists?.[0] ?? '').slice(0, 60),
+      }))
+      .filter((o) => o.t.length > 0)
+  } catch {
+    return []
+  }
+}
+
+/** `mood_definitions` (migration 0325) satırını okur. */
+async function buildMoodTanimi(
+  supabase: SupabaseClient,
+  moodKey: MoodKey,
+): Promise<MoodTanimi | null> {
+  try {
+    const { data, error } = await supabase.rpc('mood_definition_for_key', { p_mood_key: moodKey })
+    if (error) throw new Error(error.message)
+    const row = (Array.isArray(data) ? data[0] : null) as {
+      energy_allow?: string[] | null
+      energy_ideal?: string[] | null
+      pozitif_tags?: string[] | null
+      negatif_tags?: string[] | null
+      enstrumantal?: string | null
+      kimlik?: string | null
+      olmali?: string | null
+      olmamali?: string | null
+      pozitif_genres?: string[] | null
+      negatif_genres?: string[] | null
+    } | null
+    if (!row?.kimlik) return null
+    return {
+      kimlik: row.kimlik,
+      olmali: row.olmali ?? '',
+      olmamali: row.olmamali ?? '',
+      energyAllow: row.energy_allow ?? [],
+      energyIdeal: row.energy_ideal ?? [],
+      pozitif: row.pozitif_tags ?? [],
+      negatif: row.negatif_tags ?? [],
+      enstrumantal: (row.enstrumantal as MoodTanimi['enstrumantal']) ?? 'none',
+      pozitifGenres: row.pozitif_genres ?? [],
+      negatifGenres: row.negatif_genres ?? [],
+    }
+  } catch (err) {
+    // Tanım okunamazsa prompt eski (zayıf) tek satırlık tanımla çalışır —
+    // kürasyon durmaz, yalnız kalitesi düşer. Ama SESSİZ kalmaz.
+    void systemLog({
+      operation: 'mood_ai_context',
+      severity: 'warn',
+      errorMessage: `mood tanimi okunamadi (${moodKey}): ${err instanceof Error ? err.message : String(err)}`,
+    })
+    return null
+  }
+}
+
+/** AI context'ini kurar. */
 export async function buildMoodAiContext(
   input: MoodAiContextInput,
 ): Promise<MoodCurationRequest | null> {
@@ -252,10 +358,32 @@ export async function buildMoodAiContext(
   if (candidates.length === 0) return null
 
   /*
-   * KATMAN A → KATMAN C bağlantısı (migration 0319).
-   * Aday parçalara katalog zenginleştirmesinden tür ve enerji etiketi eklenir.
+   * 🔴 ONAY BAYRAĞI (`k`) — sistemin sahip olduğu EN GÜÇLÜ sinyal.
+   *
+   * ÖLÇÜLDÜ (2026-09-20): deterministik havuzun ilk 50'si kullanıcının
+   * bıraktığı parçaların %91'ini taşırken, AI kürasyonundan sonra bu oran
+   * %48'e düşüyordu. Sebep basit: modele o parçaların onaylı olduğunu HİÇ
+   * söylemiyorduk — yalnız 12 tanesini "pozitif örnek" olarak gösteriyorduk,
+   * aday listesinde işaretlenmiş değillerdi. Model de kendi tercihini
+   * kullanıcının kararının önüne koyuyordu.
+   *
+   * Bayrak modele gider; zorunluluk ise `validateAiSelection`'daki onay
+   * kotasında uygulanır (AI prompt'u ezemez — Efendim'in hard rule kuralı).
+   */
+  const onaySeti = new Set(input.approvedTrackIds)
+  if (onaySeti.size > 0) {
+    for (const aday of candidates) {
+      if (onaySeti.has(aday.id)) aday.k = true
+    }
+  }
+
+  /*
+   * KATMAN A → KATMAN C bağlantısı (migration 0319, 0325'te genişletildi).
+   *
    * Etiketi olmayan adaya alan EKLENMEZ — boş string hem token harcar hem
-   * modele yanlış sinyal verir ("türü yok" ≠ "bilmiyoruz").
+   * modele yanlış sinyal verir ("türü yok" ≠ "bilmiyoruz"). Etiket YOKLUĞU
+   * modele `unknown_metadata` listesiyle AYRICA söylenir (§16): model
+   * "bu parça hakkında yeterince güvenilir metaveri yok"u bilebilsin.
    *
    * Hata yutulur: etiketler bir iyileştirmedir, olmazsa kürasyon eskisi gibi
    * başlık+sanatçı ile çalışır.
@@ -266,23 +394,52 @@ export async function buildMoodAiContext(
     })
     if (error) throw new Error(error.message)
 
-    const harita = new Map<string, { g?: string; e?: string }>()
+    const harita = new Map<string, Partial<AiCandidateTrack>>()
     for (const satir of (etiketler ?? []) as Array<{
       track_id: string | null
       primary_genre: string | null
       energy_character: string | null
+      tempo_character: string | null
+      moods: string[] | null
+      vibe: string[] | null
+      language: string | null
+      confidence: number | null
+      kaynak: string | null
     }>) {
       if (!satir.track_id) continue
+      // mood + vibe TEK listede: model için ikisi de "bu parça ne hissettirir"
+      // sorusunun cevabı; ayrı iki alan token harcar, ayrım bilgi taşımıyor.
+      // ⚠ TAVAN 4, ölçümle: 6 etiket × 200 aday, girdiyi 15k token'a çıkardı
+      // ve çağrıyı 2 kat yavaşlattı (12 mood'un 6'sı AI'sız kaldı). Kanonik
+      // eksenler önce geliyor (`moods`), serbest `vibe` kuyrukta — kırpma
+      // önce renk bilgisini atar, karakteri korur.
+      const his = [...(satir.moods ?? []), ...(satir.vibe ?? [])]
+        .map((x) => x.slice(0, 20))
+        .filter(Boolean)
       harita.set(satir.track_id, {
         g: satir.primary_genre?.slice(0, 40) || undefined,
         e: satir.energy_character || undefined,
+        tc: satir.tempo_character || undefined,
+        m: his.length ? Array.from(new Set(his)).slice(0, 4) : undefined,
+        l: satir.language?.slice(0, 20) || undefined,
+        // Yalnız DÜŞÜK güven yazılır: 0.9 yazmak token harcar, 0.4 bilgi taşır.
+        lc: satir.confidence != null && satir.confidence < 0.5 ? true : undefined,
+        // Sanatçıdan devşirilen etiket parça bazlı olandan zayıftır (§17):
+        // model "bu etiket parçanın kendisinden mi geliyor" ayrımını bilmeli.
+        src: satir.kaynak === 'artist' ? 'artist' : undefined,
       })
     }
 
     for (const aday of candidates) {
       const etiket = harita.get(aday.id)
-      if (etiket?.g) aday.g = etiket.g
-      if (etiket?.e) aday.e = etiket.e
+      if (!etiket) continue
+      if (etiket.g) aday.g = etiket.g
+      if (etiket.e) aday.e = etiket.e
+      if (etiket.tc) aday.tc = etiket.tc
+      if (etiket.m) aday.m = etiket.m
+      if (etiket.l) aday.l = etiket.l
+      if (etiket.lc) aday.lc = etiket.lc
+      if (etiket.src) aday.src = etiket.src
     }
   } catch (err) {
     void systemLog({
@@ -293,19 +450,33 @@ export async function buildMoodAiContext(
     })
   }
 
-  const [userTasteSummary, recentListening, artistPenaltyNote] = await Promise.all([
-    buildTasteSummary(input.supabase, input.userId),
-    buildRecentListening(input.supabase, input.userId),
-    buildArtistPenaltyNote(input.supabase, input.hiddenTrackIds),
-  ])
+  const [userTasteSummary, recentListening, artistPenaltyNote, moodTanimi, negatifOrnekler, pozitifOrnekler] =
+    await Promise.all([
+      buildTasteSummary(input.supabase, input.userId),
+      buildRecentListening(input.supabase, input.userId),
+      buildArtistPenaltyNote(input.supabase, input.hiddenTrackIds),
+      buildMoodTanimi(input.supabase, input.moodKey),
+      buildOrnekler(input.supabase, input.hiddenTrackIds),
+      buildOrnekler(input.supabase, input.approvedTrackIds),
+    ])
+
+  const metaverisizOran =
+    candidates.length > 0
+      ? candidates.filter((c) => !c.g && !c.e && !c.m).length / candidates.length
+      : 0
 
   return {
+    playlistTitle: mood.title,
     playlistDefinition: `"${mood.title}" — ${mood.tagline}`,
+    moodTanimi,
     userTasteSummary,
     recentListening,
     previousTrackIds: input.previousTrackIds,
     hiddenCount: input.hiddenTrackIds.length,
     artistPenaltyNote,
+    negatifOrnekler,
+    pozitifOrnekler,
+    metaverisizOran,
     candidates,
     targetCount: input.targetCount,
     userId: input.userId,

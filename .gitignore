@@ -139,3 +139,8 @@ rosso-yedek-*
 *parola*.txt
 *password*.txt
 *secret*.txt
+
+# Hero videolari Vercel Blob'da (store: rosso-medya, 2026-09-21 karari).
+# 36 MB'lik mp4 git gecmisine kalici olarak yazilmasin; yerel kopyalar burada
+# durur, yayindaki kaynak hero-ambient-video.tsx icindeki BLOB_TEMEL'dir.
+public/hero-videos/

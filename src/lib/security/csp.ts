@@ -248,6 +248,24 @@ export function buildCsp(nonce: string | null, isProd: boolean): string {
      */
     "style-src 'self' 'unsafe-inline'",
     'img-src \'self\' data: blob: https:',
+    /*
+     * media-src — 2026-09-21'de EKLENDİ, ÖLÇÜMLE.
+     *
+     * Landing hero videoları Vercel Blob'a taşındıktan sonra production'da
+     * HİÇ oynamadı: `video.error.code = 4` (SRC_NOT_SUPPORTED), readyState 0.
+     * Yerelde ve `curl` ile aynı URL 200 dönüyordu — fark CSP'ydi. Konsol
+     * açıkça söyledi: *"'media-src' was not explicitly set, so 'default-src'
+     * is used as a fallback"* ve `default-src 'self'` dış medyayı kesiyordu.
+     *
+     * Ders: `img-src`'ye `https:` vermek medyayı KAPSAMAZ. Video/audio ayrı
+     * bir direktiftir ve yazılmadığında sessizce `default-src`'ye düşer —
+     * "resimler çalışıyorsa video da çalışır" varsayımı yanlıştır.
+     *
+     * Kapsam bilinçli olarak DAR: yalnız Vercel Blob'un public alt alanları,
+     * `https:` geneli değil. Blob store'ları `<id>.public.blob.vercel-storage.com`
+     * biçiminde; store değişse bile desen tutar.
+     */
+    "media-src 'self' blob: https://*.public.blob.vercel-storage.com",
     "font-src 'self' data:",
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co data: https://vercel.live",
     "frame-src 'self' https://vercel.live",

@@ -25,10 +25,18 @@ interface MoodHeroProps {
   /** Aktarılan playlist kimliği — "Spotify'da aç" bağlantısı için. */
   exportedPlaylistId?: string | null
   /**
-   * Haftalık senkron açık mı (migration 0270, Efendim: "senkron et
-   * seçeneğini de açarak haftalık olarak playlistin güncellenmesini
-   * seçebilir"). Yalnız Spotify'a aktarılmışsa (`exportedPlaylistId` dolu)
-   * gösterilir — henüz eklenmemiş bir mood'da senkron edecek playlist yok.
+   * Senkron açık mı. Yalnız Spotify'a aktarılmışsa (`exportedPlaylistId`
+   * dolu) gösterilir — henüz eklenmemiş bir mood'da senkron edecek
+   * playlist yok.
+   *
+   * ⚠ AD YANILTICI, DAVRANIŞ GÜNLÜK. Kolon `mood_workspace.
+   * weekly_sync_enabled` (migration 0270) ve prop adı "weekly" diyor, ama
+   * `get_mood_weekly_sync_candidates`'te HİÇBİR zaman aralığı filtresi yok
+   * ve `runMoodWeeklySync` günlük mood-pkg turunun içinde koşuyor. Yani
+   * senkron 0270'ten beri fiilen GÜNLÜK. 2026-09-21'de arayüz etiketleri
+   * gerçeğe uyduruldu ("Sync daily"); kolon adı geriye dönük uyumluluk
+   * için değişmedi. Buraya dokunan biri kolonun adına değil bu nota
+   * güvensin.
    */
   weeklySyncEnabled?: boolean
 }
@@ -90,6 +98,28 @@ export function MoodHero({
   async function addToSpotify() {
     setAddState('loading')
     setMessage(null)
+    setSonuc('loading')
+
+    /*
+     * 🔴 SEKMEYİ ŞİMDİ AÇ, jestin İÇİNDE — sonra değil.
+     *
+     * Efendim: "sonrasında direkt spotifydaki listeye yönlendirme".
+     * `await fetch`'ten SONRA `window.open` çağırmak tarayıcıların pop-up
+     * engeline takılır: kullanıcı jesti ile açılış arasındaki bağ kopar.
+     * Bu yüzden boş sekme tıklama anında açılır, hedefi cevap gelince
+     * yazılır. Başarısızlıkta sekme kapatılır (yoksa kullanıcıda boş bir
+     * sekme kalırdı).
+     *
+     * YENİ SEKME, aynı sekme DEĞİL — ölçülmüş bir gerekçeyle: eski akış
+     * `router.push('/playlists/<dbId>')` ile Rosso'nun kendi playlist
+     * sayfasına gidiyordu. Efendim'in *"senkronize et toggle'ını görmedim"*
+     * gözlemi tam olarak bunun sonucu: toggle mood sayfasında duruyor ama
+     * kullanıcı 900 ms sonra oradan GÖTÜRÜLÜYORDU. Artık mood sayfası
+     * altta kalıyor; Spotify listesi yeni sekmede açılıyor ve geri
+     * dönüldüğünde "Spotify'da aç" + "Senkronize et" ikisi de orada.
+     */
+    const spotifySekmesi = window.open('', '_blank', 'noopener,noreferrer')
+
     try {
       const res = await fetch('/api/mood/create-playlist', {
         method: 'POST',
@@ -105,6 +135,8 @@ export function MoodHero({
       if (!res.ok || !outcome || outcome.status === 'failed') {
         throw new Error(data?.error ?? 'Couldn’t create')
       }
+      const spotifyId: string | undefined = outcome.playlistId ?? undefined
+
       setAddState('done')
       setMessage(`${outcome.trackCount} tracks added to Spotify.`)
       setSonuc('success')
@@ -112,22 +144,33 @@ export function MoodHero({
       /* Damga AKTARIMDAN SONRA atılır — sıra önemli. Önce damgalayıp
          sonra Spotify çağrısı yapsaydık, çağrı patladığında kullanıcı
          "eklendi" görür ama aslında eklenmemiş olurdu. */
-      void moodExportDamgala(moodKey, outcome.playlistId ?? undefined)
+      await moodExportDamgala(moodKey, spotifyId)
+      /* Damga yazıldıktan SONRA sunucudan tazele: `exportedPlaylistId`
+         prop'u dolsun ki "Spotify'da aç" + "Senkronize et" bu turda
+         görünür olsun. `await` bilinçli — `void` bıraksaydık refresh
+         damgadan önce koşabilir ve toggle yine görünmezdi. */
+      router.refresh()
 
-      // Kısa onay animasyonundan sonra doğrudan playlist detayına git
-      // (Efendim: "o playlsite yönlendirme olmalı") — DB senkronu
-      // başarısız olduysa (nadiren) mood sayfasında kal, "Spotify'da aç"
-      // linki zaten yeterli bir çıkış yolu.
-      if (outcome.playlistDbId) {
-        setTimeout(() => {
-          router.push(`/playlists/${outcome.playlistDbId}`)
-        }, 900)
-      } else {
-        // DB senkronu başarısız oldu — yönlendirme yok, overlay kendi
-        // kendine kapansın (aksi halde süresiz ekranda asılı kalırdı).
-        setTimeout(() => setSonuc(null), 1600)
-      }
+      /*
+       * Onay animasyonunun okunması için kısa bir bekleme, sonra Spotify.
+       * 900 ms ölçülmüş bir değer değil ama gerekçesi var: `SPRING_REVEAL`
+       * 550 ms sürüyor, onay ikonu + etiket ondan sonra ~200 ms okunur
+       * kalıyor. Daha kısası "bir şey oldu ama ne?" bırakır.
+       */
+      setTimeout(() => {
+        if (spotifyId && spotifySekmesi) {
+          spotifySekmesi.location.href = `https://open.spotify.com/playlist/${spotifyId}`
+        } else {
+          // Pop-up engellendi ya da Spotify id dönmedi: sekme açmaya
+          // ZORLAMA. Kullanıcı mood sayfasında kalır ve "Spotify'da aç"
+          // butonu zaten orada — sessiz bir başarısızlık değil, görünür
+          // bir alternatif.
+          spotifySekmesi?.close()
+        }
+        setSonuc(null)
+      }, 900)
     } catch (err) {
+      spotifySekmesi?.close()
       setAddState('error')
       setSonuc('error')
       setMessage(err instanceof Error ? err.message : 'Something went wrong.')
@@ -172,6 +215,30 @@ export function MoodHero({
             </a>
           )}
 
+          {/*
+            🔴 GÜNLÜK, "haftalık" DEĞİL. Etiket yanlıştı: arka uçta
+            `get_mood_weekly_sync_candidates`'in hiçbir zaman aralığı
+            filtresi yok ve `runMoodWeeklySync` GÜNLÜK mood-pkg turunun
+            içinde koşuyor — yani senkron zaten her gün oluyordu, yalnız
+            adı "weekly" kalmıştı. Efendim'in beklentisi de günlük
+            ("günlük olarak spotifyda da öyle olmalı"), o yüzden davranış
+            değil ETİKET düzeltildi.
+
+            🔴 GİRİŞ ANİMASYONU YOK — denendi, sonra KALDIRILDI.
+            İlk hâlde bu buton ve "Spotify'da aç" bağlantısı Motion ile
+            `opacity: 0 → 1` beliriyordu. Kaldırma gerekçesi `animate`
+            skill'inin 1. kapısı: amaç zayıf ("nadir bir eylemden sonra
+            beliren bir kontrolün sert geçişini yumuşatmak"), bedel ise
+            ağır — kullanıcının BULMAK ZORUNDA olduğu bir kontrolün
+            görünürlüğü bir animasyonun tamamlanmasına bağlanıyor.
+            Efendim'in şikâyeti zaten "toggle'ı görmedim"di; onu bir
+            `opacity: 0` başlangıç durumunun arkasına koymak, çözdüğümüz
+            problemi başka kapıdan geri getirir. Skill'in kendi ifadesiyle:
+            "animating something that shouldn't animate" en kötü
+            başarısızlık türüdür.
+            Delight bütçesi overlay'de duruyor (yükleniyor → onay): o
+            geçici bir katman, hiçbir kontrolü kilitlemiyor.
+          */}
           {isDone && exportedPlaylistId && (
             <button
               type="button"
@@ -181,13 +248,22 @@ export function MoodHero({
               aria-pressed={syncOn}
               aria-label={
                 syncOn
-                  ? 'Weekly sync on — tap to turn off'
-                  : 'Weekly sync off — tap to turn on'
+                  ? 'Daily sync on — tap to turn off'
+                  : 'Daily sync off — tap to turn on'
+              }
+              title={
+                syncOn
+                  ? 'Rosso keeps this Spotify playlist identical to the list here, every day.'
+                  : 'Turn on to keep the Spotify playlist identical to this list, every day.'
               }
             >
-              <RefreshCw size={14} aria-hidden />
+              <RefreshCw
+                size={14}
+                aria-hidden
+                className={syncBusy ? styles.moodSpin : undefined}
+              />
               <span className={styles.moodSyncToggleLabel}>
-                {syncOn ? 'Weekly sync on' : 'Sync weekly'}
+                {syncOn ? 'Daily sync on' : 'Sync daily'}
               </span>
             </button>
           )}
@@ -225,6 +301,7 @@ export function MoodHero({
 
       <PlaylistActionOverlay
         state={sonuc}
+        loadingLabel="Adding to Spotify…"
         successLabel="Added to Spotify"
         errorLabel="Couldn’t add to Spotify"
       />

@@ -218,26 +218,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--color-accent);
-  border-radius: 3px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
-  box-shadow: 0 0 16px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  overflow: hidden;
 }
 
-.brandDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  animation: navDotPulse 2.5s ease-in-out infinite;
+.brandImage {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
 }
 
-@keyframes navDotPulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.35; }
-}
 
 .navLinks {
   display: flex;
@@ -347,120 +343,20 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  /* FAZ 1: `dvh` → `svh` — hero tam ekran açılışta adres çubuğu yüzünden
-     zıplıyordu (bkz. `.page`). */
   min-height: 100svh;
-  overflow: hidden;
-  background:
-    radial-gradient(
-      ellipse 90% 65% at 22% 0%,
-      color-mix(in srgb, var(--landing-glow-rose) 8%, var(--landing-bg-base)) 0%,
-      color-mix(in srgb, var(--landing-glow-silver) 6%, var(--landing-bg-base)) 38%,
-      color-mix(in srgb, var(--landing-bg-sunken) 92%, #000) 58%,
-      #000 100%
-    );
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: #06040a;
 }
 
-/* ── Sinematik atmosfer katmanları (dekoratif) ── */
+/* ── Sinematik atmosfer katmanları (video tam viewport olarak devraldı) ── */
 .heroAtmosphere {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.heroAtmosphereOrbWarm {
-  position: absolute;
-  width: min(72vw, 920px);
-  height: min(58vw, 720px);
-  top: -8%;
-  left: -8%;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse 55% 48% at 42% 38%,
-    color-mix(in srgb, var(--landing-glow-rose) 36%, transparent) 0%,
-    color-mix(in srgb, var(--landing-glow-silver) 10%, transparent) 48%,
-    transparent 68%
-  );
-  filter: blur(56px);
-  opacity: 1;
-}
-
-.heroAtmosphereOrbCool {
-  position: absolute;
-  width: min(44vw, 480px);
-  height: min(44vw, 480px);
-  top: 18%;
-  right: -4%;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--landing-glow-violet) 32%, transparent) 0%,
-    color-mix(in srgb, var(--landing-glow-wine) 12%, transparent) 42%,
-    transparent 68%
-  );
-  filter: blur(72px);
-  opacity: 0.95;
-}
-
-/* İki kolon arasından sızan ışık — kapı aralığı */
-.heroAtmospherePortal {
   display: none;
-}
-
-@media (min-width: 1024px) {
-  .heroAtmospherePortal {
-    display: block;
-    position: absolute;
-    top: 12%;
-    bottom: 18%;
-    left: 54%;
-    width: 1px;
-    transform: translateX(-50%);
-    background: linear-gradient(
-      180deg,
-      transparent 0%,
-      color-mix(in srgb, var(--color-accent) 55%, #fff) 35%,
-      color-mix(in srgb, var(--color-accent) 80%, #fff) 50%,
-      color-mix(in srgb, var(--color-accent) 45%, transparent) 72%,
-      transparent 100%
-    );
-    box-shadow:
-      0 0 48px 10px color-mix(in srgb, var(--color-accent) 18%, transparent),
-      0 0 120px 32px color-mix(in srgb, var(--color-accent) 9%, transparent);
-    opacity: 0.68;
-  }
-}
-
-.heroAtmosphereVignette {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      ellipse 78% 62% at 50% 44%,
-      transparent 32%,
-      rgba(0, 0, 0, 0.52) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.55) 0%,
-      transparent 22%,
-      transparent 78%,
-      rgba(0, 0, 0, 0.72) 100%
-    ),
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.45) 0%,
-      transparent 28%,
-      transparent 72%,
-      rgba(0, 0, 0, 0.5) 100%
-    );
 }
 
 .hero {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   width: 100%;
   max-width: var(--container-xl);
   margin: 0 auto;
@@ -468,182 +364,83 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: clamp(6rem, 12vh, 8rem) var(--space-6) clamp(2rem, 5vh, 3.5rem);
+  padding: clamp(6rem, 12vh, 8.5rem) var(--space-6) clamp(2.5rem, 5vh, 4rem);
 }
 
 .heroContent {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  max-width: min(44rem, 94vw);
-  min-height: min(48vh, 480px);
-  padding-left: clamp(var(--space-5), 2.8vw, var(--space-8));
+  max-width: min(44rem, 92vw);
 }
 
-/* Gümüş spot — başlığın üstünden düşen sinema ışığı */
 .heroContent::after {
-  content: '';
-  position: absolute;
-  top: -35%;
-  left: -25%;
-  width: 150%;
-  height: 75%;
-  pointer-events: none;
-  z-index: -1;
-  background: radial-gradient(
-    ellipse 52% 42% at 32% 0%,
-    var(--landing-spot-core),
-    var(--landing-spot-soft) 38%,
-    transparent 72%
-  );
-  filter: blur(8px);
+  display: none;
 }
 
-/* Sol kenar gümüş ışık şeridi */
-.heroContent::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.5rem;
-  bottom: 0.5rem;
-  width: 2px;
-  border-radius: 2px;
-    background: linear-gradient(
-      180deg,
-      transparent 0%,
-      color-mix(in srgb, var(--landing-glow-rose) 55%, #fff) 18%,
-      color-mix(in srgb, var(--landing-glow-violet) 45%, var(--color-accent)) 52%,
-      color-mix(in srgb, var(--landing-glow-wine) 35%, transparent) 100%
-    );
-  opacity: 0.82;
+/* iOS Frosted Glass Marka Rozeti */
+.heroBrandBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.35rem 0.85rem 0.35rem 0.45rem;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
-    0 0 28px color-mix(in srgb, var(--landing-glow-rose) 14%, transparent),
-    0 0 48px color-mix(in srgb, var(--landing-glow-violet) 10%, transparent);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 4px 16px rgba(0, 0, 0, 0.25);
+  margin-bottom: var(--space-4);
+  width: fit-content;
 }
 
-/* Sağ görsel sütun — yalnız geniş masaüstünde (asimetrik hero). Mobil/tablette
-   gizli → yatay scroll yok, metin tam genişlik. */
+.heroBrandMarkWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+.heroBrandMark {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.heroBrandLabel {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.88);
+}
+
 .heroVisual {
   display: none;
 }
 
-@media (min-width: 1024px) {
-  .hero {
-    display: grid;
-    /* Asimetrik: sol metin daha geniş (7), sağ görsel dar (5). 3 eşit kart
-       değil — landing-design.md §5 asimetri kuralı. */
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    align-items: center;
-    gap: clamp(2rem, 5vw, 4.5rem);
-  }
-  .heroVisual {
-    display: block;
-    position: relative;
-    min-height: 420px;
-  }
+.heroFootDesktop,
+.heroFootMobile {
+  display: block;
 }
 
-/* FAZ 1 (2026-08-05) — tablet: `transform: scale(0.82)` KALDIRILDI.
-   `scale` düzeni gerçekten küçültmez, yalnız boyar: kart 300px yer kaplamaya
-   devam eder ama 246px görünür, altında ölü boşluk kalır; metin de bulanık
-   ölçeklenir ve dokunma hedefleri küçülür (44px kural altına düşebilir).
-   Bunun yerine kartların KENDİ genişlikleri küçültülüyor — gerçek düzen. */
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (max-width: 767px) {
   .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    align-items: center;
-    gap: var(--space-6);
-    padding-top: clamp(5rem, 10vh, 6.5rem);
-    padding-bottom: clamp(2rem, 4vh, 3rem);
+    padding: clamp(5.5rem, 12vh, 7rem) var(--space-4) clamp(3.5rem, 6vh, 4.5rem);
   }
 
   .heroContent {
-    min-height: 0;
-    padding-left: clamp(var(--space-4), 2vw, var(--space-6));
-  }
-
-  .heroVisual {
-    display: block;
-    position: relative;
-    min-height: 360px;
-    margin-top: 0;
-  }
-  .floatCards {
-    min-height: 340px;
-  }
-  .floatCardBack {
-    width: 208px;
-    top: 2px;
-    right: 20px;
-  }
-  .floatCardMid {
-    width: 248px;
-    top: 88px;
-    right: 36px;
-  }
-  .floatCardFront {
-    width: 240px;
-    top: 200px;
-  }
-}
-
-/* FAZ 1 (2026-08-05) — mobil (<768px): kartlar artık GİZLİ DEĞİL.
-   Önceden `display: none` ile tamamen kaldırılıyordu; ürünün yüzünü
-   telefonda kimse görmüyordu — landing'in tek işi ürünü göstermekken.
-
-   Neden dikey yığın değil: kartlar mutlak konumlu ve üst üste biniyor;
-   mobilde alt alta dizmek 3 × ~200px ≈ 600px dikey bütçe yerdi ve vitrini
-   ekrandan iterdi. Bunun yerine **yatay scroll-snap şerit**: tek ekran
-   yüksekliği, kullanıcı kaydırarak üçünü de görüyor.
-
-   ⚠ Bu şerit kendi taşma bağlamında (`overflow-x: auto`) — sayfa gövdesi
-   yatay scroll etmiyor (feedback_no_horizontal_scroll kuralı korunuyor). */
-@media (max-width: 767px) {
-  .heroVisual {
-    display: block;
-    position: relative;
-    min-height: 0;
-    margin-top: var(--space-6);
-    /* Şerit kenardan kenara aksın — hero'nun yan boşluğunu iptal et. */
-    margin-inline: calc(-1 * var(--mkt-space-md));
-  }
-
-  /* ⚠ Bu blok dekoratif (`aria-hidden`). Kaydırılabilir kutu tarayıcıda
-     klavyeyle odaklanabilir hâle gelir; `aria-hidden` + odaklanabilir =
-     ekran okuyucu kullanıcısının "boş" bir yere düşmesi. `page.tsx`'te
-     `inert` ile klavye sırasından çıkarıldı. */
-  .floatCards {
-    display: flex;
-    gap: var(--mkt-space-sm);
-    min-height: 0;
-    height: auto;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    padding-inline: var(--mkt-space-md);
-    padding-block: var(--space-2);
-    scrollbar-width: none;
-  }
-  .floatCards::-webkit-scrollbar {
-    display: none;
-  }
-  /* Arkadaki ışık halesi mutlak konumluydu; şeritte yeri yok. */
-  .floatCards::before {
-    display: none;
-  }
-
-  .floatCard {
-    position: static;
-    flex: 0 0 auto;
-    width: min(78vw, 300px);
-    /* Yığın eğimleri (rotate) burada geçersiz — şerit düz durmalı. */
-    transform: none;
-    opacity: 1;
-    scroll-snap-align: center;
+    max-width: 100%;
   }
 }
 
@@ -1183,16 +980,16 @@
    dramatik ölçek. */
 .heroTitle {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(5rem, 18vw, 15rem);
+  font-size: clamp(3.25rem, 11vw, 11rem);
   font-weight: 900;
   letter-spacing: -0.055em;
-  line-height: 0.78;
+  line-height: 0.82;
   color: var(--color-text-primary);
-  margin: 0 0 clamp(var(--space-8), 5vh, var(--space-12));
+  margin: 0 0 clamp(1rem, 2.5vh, 1.75rem);
   -webkit-font-smoothing: antialiased;
-  /* Son savunma: yine de sığmazsa kesilmek yerine küçülemeyeceği için
-     en azından taşmayı görünür kılma — kenar boşluğu korunur. */
   max-width: 100%;
+  word-break: normal;
+  overflow-wrap: normal;
 }
 
 /* M2 (2026-08-09): bu span **LCP elemanı** — canlı ölçümde en büyük
@@ -1242,9 +1039,9 @@
 .heroLead {
   display: flex;
   flex-direction: column;
-  gap: clamp(var(--space-4), 2vh, var(--space-6));
-  margin: 0 0 clamp(var(--space-9), 5vh, var(--space-12));
-  max-width: 32ch;
+  gap: clamp(0.5rem, 1.5vh, 1rem);
+  margin: 0 0 clamp(1.5rem, 3.5vh, 2.5rem);
+  max-width: min(34ch, 100%);
 }
 
 .heroLeadMuted {
@@ -1332,77 +1129,92 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  font-family: var(--font-geist-mono), monospace;
-  font-weight: 800;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  gap: 0.625rem;
+  font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   text-decoration: none;
+  text-transform: none;
   white-space: nowrap;
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   cursor: pointer;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--landing-cta-border);
+  border-radius: 9999px;
   background: linear-gradient(
     180deg,
-    var(--landing-cta-highlight) 0%,
-    var(--landing-cta-mid) 46%,
-    var(--landing-cta-deep) 100%
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.1) 100%
   );
-  color: var(--landing-cta-text);
+  backdrop-filter: blur(36px) saturate(200%);
+  -webkit-backdrop-filter: blur(36px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff;
   -webkit-font-smoothing: antialiased;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -2px 8px rgba(0, 0, 0, 0.1),
-    0 10px 32px -8px color-mix(in srgb, var(--landing-cta-mid) 58%, transparent);
+    inset 0 1.25px 0 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.18),
+    inset 0 0 14px 0 rgba(255, 255, 255, 0.08),
+    0 0 20px -2px rgba(255, 255, 255, 0.18),
+    0 0 24px -4px rgba(168, 85, 247, 0.18),
+    0 10px 32px -4px rgba(0, 0, 0, 0.4);
   transition:
-    background var(--duration-base) ease,
-    border-color var(--duration-base) ease,
-    transform var(--duration-slow) var(--ease-default),
-    box-shadow var(--duration-slow) ease,
-    filter var(--duration-base) ease;
+    background 180ms ease,
+    border-color 180ms ease,
+    transform 100ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms ease;
 }
 
-.navCta::before,
-.ctaPrimary::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 52%;
-  border-radius: 5px 5px 0 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.navCta > *,
-.ctaPrimary > * {
-  position: relative;
-  z-index: 1;
+.navCta {
+  padding: 0.45rem 1.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 .ctaPrimary {
-  padding: 0.9rem 1.85rem;
-  font-size: 0.6875rem;
+  padding: 0.9rem 2.1rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.ctaPrimary svg {
+  color: #ffffff;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .navCta:hover,
 .ctaPrimary:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--landing-cta-border) 88%, #fff);
-  filter: brightness(1.04);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.68);
+  transform: translateY(-1px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -2px 8px rgba(0, 0, 0, 0.08),
-    0 0 28px color-mix(in srgb, var(--landing-cta-mid) 42%, transparent),
-    0 14px 40px -8px color-mix(in srgb, var(--landing-cta-mid) 62%, transparent);
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.14),
+    inset 0 0 18px 0 rgba(255, 255, 255, 0.14),
+    0 0 26px 0 rgba(255, 255, 255, 0.28),
+    0 0 32px -2px rgba(168, 85, 247, 0.26),
+    0 14px 40px -4px rgba(0, 0, 0, 0.46);
+}
+
+.ctaPrimary:hover svg {
+  transform: translateX(3px);
 }
 
 .navCta:active,
 .ctaPrimary:active {
-  transform: translateY(0) scale(0.99);
-  filter: brightness(0.98);
+  transform: scale(0.97);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.6),
+    0 4px 16px rgba(0, 0, 0, 0.3);
+  transition: transform 60ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1411,7 +1223,7 @@
   .navCta:active,
   .ctaPrimary:active {
     transform: none;
-    filter: none;
+    box-shadow: none;
   }
 }
 
@@ -2934,45 +2746,73 @@
 }
 
 /* ════════════════════════════════════════════
-   HERO — kısa ekran (laptop) sıkılaştırması
-   1366×768 / 1440×900 gibi viewport'larda marquee dahil ilk ekrana sığsın.
+   HERO — Tablet, Mobil & Kısa Ekran Duyarlılığı (Apple Responsive)
    ════════════════════════════════════════════ */
-@media (min-width: 601px) and (max-height: 820px) {
+
+/* Tablet & Kompakt Masaüstü (601px - 1024px) */
+@media (min-width: 601px) and (max-width: 1024px) {
   .hero {
-    padding-top: clamp(5rem, 10vh, 7rem);
-    padding-bottom: var(--space-6);
+    padding: clamp(5rem, 11vh, 7rem) clamp(1.5rem, 4vw, 2.5rem) clamp(2rem, 4vh, 3rem);
+  }
+
+  .heroContent {
+    max-width: min(38rem, 90vw);
   }
 
   .heroTitle {
-    font-size: clamp(4.5rem, 9vh, 7.5rem);
-    margin-bottom: var(--space-5);
-  }
-
-  .eyebrowWrap {
-    margin-bottom: var(--space-4);
+    font-size: clamp(3.75rem, 9.5vw, 6.5rem);
+    line-height: 0.84;
+    margin-bottom: 1.25rem;
   }
 
   .heroLead {
-    margin-bottom: var(--space-4);
-  }
-
-  .heroLayerTrail {
-    margin-bottom: var(--space-5);
+    margin-bottom: clamp(1.5rem, 3vh, 2rem);
   }
 }
 
-/* Mobil: nav alt bara taşınır, marquee'yi dibe sabitlemek çakışır.
-   Bu yüzden mobilde tam-ekran hero davranışını kapatıp doğal akışa döneriz. */
+/* Kısa Ekranlar / Mobil Yatay (Landscape) & Düşük Yükseklikli Viewport */
+@media (max-height: 640px) {
+  .hero {
+    padding-top: clamp(3.5rem, 8vh, 5rem);
+    padding-bottom: 1rem;
+  }
+
+  .heroTitle {
+    font-size: clamp(2.5rem, 8vh, 4.5rem);
+    margin-bottom: 0.65rem;
+  }
+
+  .heroLead {
+    margin-bottom: 0.85rem;
+    gap: 0.35rem;
+  }
+
+  .heroBrandBadge {
+    margin-bottom: 0.5rem;
+  }
+
+  .heroFoot {
+    gap: 0.5rem 1rem;
+  }
+}
+
+/* Mobil Cihazlar (<= 600px) */
 @media (max-width: 600px) {
   .heroViewport {
-    display: block;
-    min-height: 0;
+    min-height: 100svh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
 
   .hero {
-    display: block;
-    justify-content: initial;
-    padding: clamp(6rem, 20vw, 8rem) var(--space-6) clamp(3rem, 8vw, 4rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(2rem, 6vh, 3.5rem) 1.25rem 1.25rem;
+    flex: 1 1 auto;
+    width: 100%;
   }
 
   .heroAtmospherePortal {
@@ -2980,19 +2820,54 @@
   }
 
   .heroContent {
-    max-width: none;
-    padding-left: clamp(var(--space-4), 4vw, var(--space-6));
-  }
-
-  .heroFoot {
-    flex-direction: column;
+    max-width: 100%;
+    padding-left: 0;
     align-items: flex-start;
   }
 
+  .heroBrandBadge {
+    padding: 0.3rem 0.75rem 0.3rem 0.4rem;
+    font-size: 0.6875rem;
+    margin-bottom: 0.65rem;
+  }
+
   .heroTitle {
-    font-size: clamp(3.75rem, 15vw, 6rem);
-    line-height: 0.82;
-    margin-bottom: var(--space-6);
+    font-size: clamp(2.85rem, 13.5vw, 4.25rem);
+    line-height: 0.88;
+    margin-bottom: 0.85rem;
+  }
+
+  .heroLead {
+    margin-bottom: 1.5rem;
+    gap: 0.45rem;
+    max-width: 100%;
+  }
+
+  .heroLeadMuted {
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .heroLeadStatement {
+    font-size: clamp(1.35rem, 5.2vw, 1.75rem);
+    line-height: 1.22;
+  }
+
+  .heroFoot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.875rem 1.25rem;
+  }
+
+  .ctaPrimary {
+    padding: 0.8rem 1.65rem;
+    font-size: 0.875rem;
+  }
+
+  .marqueeWrap {
+    /* Mobil alt sabit nav ile çakışmayı önleyen güvenli pay */
+    margin-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
   }
 
   .sectionTag {

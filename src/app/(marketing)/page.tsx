@@ -11,6 +11,7 @@ import {
 import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@rosso/shared-types'
 import { HeroReveal } from '@/components/marketing/HeroReveal'
+import { HeroAmbientVideo } from '@/components/marketing/hero-ambient-video'
 import { IdentityMarquee } from '@/components/marketing/IdentityMarquee'
 import { RecapJourneyScroll } from '@/components/marketing/RecapJourneyScroll'
 import styles from './marketing.module.css'
@@ -111,29 +112,34 @@ export default function LandingPage() {
   return (
     <main className={styles.main}>
       <AnaSayfaYapisalVeri />
-      {/* ── Hero viewport ── Reklam & ikna paneli: sinematik koyu kapı */}
+      {/* ── Hero viewport ── Tam viewport sinematik Apple-design sahnesi */}
       <div className={styles.heroViewport}>
-        <div className={styles.heroAtmosphere} aria-hidden>
-          <div className={styles.heroAtmosphereOrbWarm} />
-          <div className={styles.heroAtmosphereOrbCool} />
-          <div className={styles.heroAtmospherePortal} />
-          <div className={styles.heroAtmosphereVignette} />
-        </div>
+        {/* Tam ekran / tam yatay viewport video katmanı */}
+        <HeroAmbientVideo />
 
-      {/* ── Hero ── KATMAN 2 (2026-07-24): masaüstünde asimetrik iki-kolon
-          (landing-design.md §5 "masaüstünde asimetrik"). Sol = metin/CTA,
-          sağ = dekoratif floating recap kart yığını — "hero sağı boş" +
-          "müzik kimliği yok" şikayetini (bug raporu) çözer. Mobilde tek kolon,
-          görsel sütun gizlenir (yatay scroll yok). */}
-      <section className={styles.hero}>
-        <div className={styles.heroContent}>
+        {/* Ön plan metin & CTA katmanı */}
+        <section className={styles.hero}>
+          <div className={styles.heroContent}>
             <HeroReveal delay={0}>
+              <div className={styles.heroBrandBadge}>
+                <span className={styles.heroBrandMarkWrap}>
+                  <Image
+                    src="/brand/rosso-mark.png"
+                    alt=""
+                    width={18}
+                    height={18}
+                    className={styles.heroBrandMark}
+                    priority
+                  />
+                </span>
+                <span className={styles.heroBrandLabel}>Müzik Kimliği Platformu</span>
+              </div>
               <h1 className={styles.heroTitle}>
                 <span className={styles.heroAccent}>ROSSO</span>
               </h1>
             </HeroReveal>
 
-            <HeroReveal delay={0.1}>
+            <HeroReveal delay={0.08}>
               <p className={styles.heroLead}>
                 <span className={styles.heroLeadMuted}>
                   Spotify ne dinlediğini gösterir.
@@ -144,7 +150,7 @@ export default function LandingPage() {
               </p>
             </HeroReveal>
 
-            <HeroReveal delay={0.16}>
+            <HeroReveal delay={0.14}>
               <div className={styles.heroFoot}>
                 <Link href="/register" prefetch={false} className={styles.ctaPrimary}>
                   Ücretsiz başla
@@ -168,147 +174,11 @@ export default function LandingPage() {
                 </div>
               </div>
             </HeroReveal>
-        </div>
-
-        {/* Sağ görsel sütun — Journey / Recap / Kimlik önizleme yığını. */}
-        <HeroReveal delay={0.2} className={styles.heroVisual}>
-          {/* `inert`: mobilde bu yığın yatay scroll-snap şeride dönüşüyor
-              (FAZ 1). Kaydırılabilir kutular klavyeyle odaklanabilir olur;
-              `aria-hidden` bir öğeye odaklanmak ekran okuyucu kullanıcısını
-              "duyurulmayan" bir alana düşürür. `inert` hem odağı hem
-              etkileşimi kapatır — dekoratif olduğu için kayıp yok. */}
-          {/* 🔴 M7 (2026-08-09) — LCP KÖK NEDENİ BURASIYDI.
-              Ölçüm (canlı, 4x CPU + Slow 4G): LCP zinciri
-                3.252ms brand → 6.916ms IMG → 6.988ms heroAccent
-              Yani hero METNİ, bir GÖRSELİN arkasında sıraya girmişti.
-              Üç kart ~1.1 MB indiriyordu (twilight-seeker tek başına 403 KB)
-              ve hepsi 420ms'de AYNI ANDA başlıyordu — Slow 4G'de bant
-              genişliği için yarışıyorlardı.
-
-              Bu blok zaten `aria-hidden inert` — yani DEKORATİF. Dekoratif
-              bir görselin LCP metnini 4 saniye geciktirmesi kabul edilemez.
-              Üçü de `loading="lazy"` + `fetchPriority="low"` yapıldı;
-              `night-melancholist` "high" idi, o da düşürüldü. */}
-          <div className={styles.floatCards} aria-hidden inert>
-            {/* Journey — arka katman */}
-            <div
-              className={`${styles.floatCard} ${styles.floatCardBack} ${styles.floatCardJourney}`}
-            >
-              <span className={styles.floatCardEyebrow}>Journey · 2024</span>
-              <div className={styles.floatCardArt}>
-                <Image
-                  src="/vibe-cards/memory-collector.webp"
-                  alt=""
-                  width={1500}
-                  height={1500}
-                  /*
-                   * Kaynak 1500×1500 ama floatCardArt — ölçüldü: en geniş 288px.
-                   * `sizes` OLMADAN Next tam boyutu indirir — twilight-seeker
-                   * 93px kutuda 403KB iniyordu (260 kat fazla piksel).
-                   */
-                  sizes="288px"
-                  loading="lazy"
-                  draggable={false}
-                />
-              </div>
-              <p className={styles.floatCardTitle}>
-                <span className={styles.floatCardTitleLine}>Keşif patlaması</span>
-                <span className={styles.floatCardTitleAccent}>yılı</span>
-              </p>
-              <span className={styles.floatCardMeta}>Hip-Hop · 6 yıl veri</span>
-            </div>
-
-            {/* Recap — orta katman */}
-            <div
-              className={`${styles.floatCard} ${styles.floatCardMid} ${styles.floatCardRecap}`}
-            >
-              <div className={styles.floatCardCoverStage}>
-                <Image
-                  src="/vibe-cards/night-melancholist.webp"
-                  alt=""
-                  width={1500}
-                  height={1500}
-                  /*
-                   * Kaynak 1500×1500 ama floatCardCoverStage — ölçüldü: 288px.
-                   * `sizes` OLMADAN Next tam boyutu indirir — twilight-seeker
-                   * 93px kutuda 403KB iniyordu (260 kat fazla piksel).
-                   */
-                  sizes="288px"
-                  loading="lazy"
-                  draggable={false}
-                />
-                <div className={styles.floatCardCoverScrim} />
-                <div className={styles.floatCardCoverTop}>
-                  <span className={styles.floatCardPeriod}>Nisan 2026</span>
-                  <span className={styles.floatCardCounter}>02 / 05</span>
-                </div>
-                <div className={styles.floatCardCoverBottom}>
-                  <p className={styles.floatCardCoverTitle}>Melankolik Indie Ayı</p>
-                  <span className={styles.floatCardCoverStats}>1.980 dk · 34 sanatçı</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Kimlik — ön katman */}
-            <div
-              className={`${styles.floatCard} ${styles.floatCardFront} ${styles.floatCardIdentity}`}
-            >
-              <span className={styles.floatCardEyebrow}>Müzikal kimlik</span>
-              <div className={styles.floatCardIdentityBody}>
-                <div className={styles.floatCardIdentityArt}>
-                  <Image
-                    src="/vibe-cards/twilight-seeker.webp"
-                    alt=""
-                    width={1500}
-                    height={1500}
-                    /*
-                     * Kaynak 1500×1500 ama floatCardIdentityArt — CSS max-height 132px.
-                     * `sizes` OLMADAN Next tam boyutu indirir — twilight-seeker
-                     * 93px kutuda 403KB iniyordu (260 kat fazla piksel).
-                     */
-                    sizes="132px"
-                    loading="lazy"
-                    draggable={false}
-                  />
-                </div>
-                <div className={styles.floatCardIdentityCopy}>
-                  <p className={styles.floatCardIdentityName}>Gece Kurdu</p>
-                  <p className={styles.floatCardTraits}>
-                    <span className={styles.floatCardTrait} data-tone="calm">
-                      Sakin
-                    </span>
-                    <span className={styles.floatCardTraitSep} aria-hidden>
-                      ·
-                    </span>
-                    <span className={styles.floatCardTrait} data-tone="layered">
-                      Katmanlı
-                    </span>
-                    <span className={styles.floatCardTraitSep} aria-hidden>
-                      ·
-                    </span>
-                    <span className={styles.floatCardTrait} data-tone="night">
-                      Gece
-                    </span>
-                  </p>
-                </div>
-              </div>
-              <div className={styles.floatCardDots}>
-                {PLATFORMS.map((p) => (
-                  <span
-                    key={p}
-                    className={styles.floatCardDot}
-                    style={{ background: platformConfig[p].color }}
-                  />
-                ))}
-                <span className={styles.floatCardDotLabel}>Spotify bağlı</span>
-              </div>
-            </div>
           </div>
-        </HeroReveal>
-      </section>
+        </section>
 
-      {/* ── Identity marquee ── Persona motorunun örnek çıktıları. */}
-      <IdentityMarquee />
+        {/* ── Identity marquee ── Persona motorunun örnek çıktıları */}
+        <IdentityMarquee />
       </div>
 
       {/* ── Vitrin — önce kanıt: uygulama içi yüz (landing-page-rehberi §2) ── */}

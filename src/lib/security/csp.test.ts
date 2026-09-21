@@ -132,6 +132,20 @@ describe('buildCsp — her iki modda korunan direktifler', () => {
     it(`${label}: Tailwind için style-src 'unsafe-inline' korunur`, () => {
       expect(buildCsp(nonce, true)).toContain("style-src 'self' 'unsafe-inline'")
     })
+
+    /*
+     * 2026-09-21: landing hero videoları Blob'a taşındı ve production'da
+     * CSP tarafından SESSİZCE kesildi (`video.error.code = 4`). Konsol
+     * dışında hiçbir belirti yoktu; sayfa yüklendi, yalnız video siyah
+     * kaldı. Bu test o hatanın geri gelmesini engelliyor.
+     */
+    it(`${label}: Vercel Blob medyası açık ve kapsam DAR`, () => {
+      const csp = buildCsp(nonce, true)
+      expect(csp).toContain('media-src')
+      expect(csp).toContain('https://*.public.blob.vercel-storage.com')
+      // `media-src https:` yazılmamalı — dar kapsam bilinçli.
+      expect(csp).not.toContain('media-src \'self\' blob: https:;')
+    })
   }
 })
 

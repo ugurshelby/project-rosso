@@ -12,7 +12,18 @@ export type ExportStagePresentation = {
   countLabel: string | null
 }
 
-/** Worker pipeline_step → kullanıcıya Türkçe aşama etiketi. Bilinmeyen adım jargonsuz kalır. */
+/**
+ * Worker pipeline_step → kullanıcıya aşama etiketi. Bilinmeyen adım jargonsuz kalır.
+ *
+ * 🔴 BU SÖZLÜK ŞU AN HİÇ EŞLEŞMİYOR — ÖLÇÜLDÜ (2026-09-21):
+ *   SELECT pipeline_step, count(*) FROM export_jobs GROUP BY 1;
+ *   → NULL, 3 satır. Worker'daki `tracked_step` yardımcısı tanımlı ama
+ *   hiçbir yerden çağrılmıyor, `pipeline_events` tablosu da yok.
+ *   Yani başlık her zaman aşağıdaki genel yedeğe düşüyor.
+ *   Sözlük SİLİNMEDİ: worker adım takibini bağladığı gün çalışmaya başlar.
+ *   Ama bu yüzden ekranın "canlı" hissi buna DEĞİL, `export-stage-ticker.ts`
+ *   içindeki gerçek alanlardan türeyen dönen satırlara dayanıyor.
+ */
 const STEP_HEADLINES: Record<string, string> = {
   queued: 'Queued',
   parsing: 'Reading listening records',
@@ -46,7 +57,17 @@ export function exportStagePresentation(job: ExportJobState | null): ExportStage
   if (job.status === 'queued') {
     return {
       headline: 'Queued',
-      detail: 'Your upload is in — processing will start shortly.',
+      /*
+       * 🔴 "processing will start shortly" DEĞİL — ölçülmüş bir yalandı.
+       * 122.996 olaylı ZIP 10:54'te kuyruğa girdi, worker 11:40'ta aldı:
+       * 46 dakika. İşleme ise 31 saniye sürdü. Yani bekleyişin neredeyse
+       * tamamı worker'ın kalkmasını beklemek ve "shortly" o 46 dakika
+       * boyunca ekranda duruyordu.
+       * Sebebi de gizlemek gerekmiyor: Rosso 7/24 sunucu çalıştırmıyor
+       * (project rules §1, sıfır maliyet), worker talep üzerine kalkıyor.
+       * Kullanıcı bunu bilirse bekleyiş arıza değil tasarım olarak okunur.
+       */
+      detail: 'Rosso has no always-on server, so a worker boots for your file. You can close this page.',
       mode: 'queued',
       percent: 0,
       countLabel: null,

@@ -7,6 +7,7 @@ import { Upload, CheckCircle2, AlertTriangle, RotateCcw, FileArchive, Clock, XCi
 import { Button } from '@/components/ui/button'
 import { MatrixLoader } from '@/components/export/matrix-loader'
 import { ExportStageProgress, exportStagePresentation } from '@/components/export/export-stage-progress'
+import { ProcessingTicker } from '@/components/export/processing-ticker'
 import { useExportProgress } from '@/lib/export/use-export-progress'
 import { useToast } from '@/components/ui/toast'
 import { createClient } from '@/lib/supabase/client'
@@ -155,6 +156,10 @@ function ProcessingView({ job }: { job: ExportJobState | null }) {
       <div className={styles.processingInfo}>
         <span className={styles.processingHeadline}>{stage.headline}</span>
         <span className={styles.processingMessage}>{stage.detail}</span>
+        {/* Dönen gerçek durum satırı — ekranın statik kalmamasının tek
+            dürüst yolu. Satırlar `export-stage-ticker.ts`'te ve hepsi
+            gerçekten dolu olan alanlardan türüyor. */}
+        <ProcessingTicker job={job} />
         <ExportStageProgress job={job} />
         {job?.file_name && (
           <span className={styles.processingFileName}>
@@ -424,7 +429,12 @@ export function SpotifyExport() {
   const [newJobId, setNewJobId] = useState<string | null>(null)
 
   const [error, setError] = useState<string | null>(null)
-  const [uploadProgress, setUploadProgress] = useState(0)
+  /*
+   * `null` = ilerleme BİLİNMİYOR (Storage SDK geri çağrı sunmuyor) →
+   * arayüz belirsiz şerit çizer. `100` = dosya sunucuda, bu gerçek bilgi.
+   * Aradaki hiçbir sayı uydurulmaz; bkz. `uploadWithProgress` yorumu.
+   */
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [uploadSpeed, setUploadSpeed] = useState<number | null>(null)
   const [uploadStartedAt, setUploadStartedAt] = useState<number | null>(null)
   const [pendingFile, setPendingFile] = useState<File | null>(null)
@@ -506,22 +516,35 @@ export function SpotifyExport() {
     }
     const { jobId, signedUrl, path, token } = await initRes.json() as { jobId: string; signedUrl: string; path: string; token: string }
 
-    // Faz 2 — ZIP'i Storage'a Supabase SDK ile yükle (signed token üzerinden)
-    // XHR yerine SDK: signed URL endpoint'inin doğru path formatını SDK biliyor.
-    // Progress: SDK upload sırasında simüle et (0→50 upload, 50→100 işleme hazırlığı).
-    const progressInterval = setInterval(() => {
-      setUploadProgress(prev => prev < 85 ? prev + 2 : prev)
-    }, 300)
-    try {
-      const supabase = createClient()
-      const { error: uploadError } = await supabase.storage
-        .from('spotify-exports')
-        .uploadToSignedUrl(path, token, file, { contentType: 'application/zip', upsert: true })
-      if (uploadError) throw new Error(`Storage upload error — ${uploadError.message}`)
-    } finally {
-      clearInterval(progressInterval)
-    }
-    setUploadProgress(95)
+    /*
+     * Faz 2 — ZIP'i Storage'a Supabase SDK ile yükle (signed token üzerinden).
+     * XHR yerine SDK: signed URL endpoint'inin doğru path formatını SDK biliyor.
+     *
+     * 🔴 SAHTE YÜZDE KALDIRILDI (2026-09-21). Eskiden burada şu vardı:
+     *     setInterval(() => setUploadProgress(p => p < 85 ? p + 2 : p), 300)
+     *   Yani çubuk, gerçek yüklemeyle HİÇ İLGİSİ OLMADAN 300 ms'de %2
+     *   tırmanıp %85'te duruyordu. 10 MB'lık ve 400 MB'lık dosya aynı hızda
+     *   "ilerliyor" görünüyordu; bağlantı kopsa çubuk yine %85'e çıkıyordu.
+     *   Bu, `export-stage-presentation.ts`'in kendi kuralını ihlal ediyordu:
+     *   *"Sahte yüzde yok: total_events yokken indeterminate."*
+     *
+     *   SDK `uploadToSignedUrl` ilerleme geri çağrısı SUNMUYOR, dolayısıyla
+     *   dürüst tek seçenek BELİRSİZ (indeterminate) göstergedir. `null`
+     *   yüzde = "ne kadar gittiğini bilmiyorum" ve arayüz bunu bilerek
+     *   çubuk yerine akan bir şerit olarak çiziyor.
+     *   XHR'a dönmek gerçek ilerleme verirdi ama path/token formatını elle
+     *   kurmak gerekiyor; ZIP testinden hemen önce o riski almadım.
+     *   Bilmemek, yanlış bilmekten iyidir.
+     */
+    setUploadProgress(null)
+    const supabase = createClient()
+    const { error: uploadError } = await supabase.storage
+      .from('spotify-exports')
+      .uploadToSignedUrl(path, token, file, { contentType: 'application/zip', upsert: true })
+    if (uploadError) throw new Error(`Storage upload error — ${uploadError.message}`)
+
+    // Yükleme bitti: bu ANDAN İTİBAREN gerçek bir bilgi var — dosya sunucuda.
+    setUploadProgress(100)
 
     // Faz 3 — Worker kuyruğuna ekle
     const queueRes = await fetch('/api/export/queue', {
@@ -540,7 +563,7 @@ export function SpotifyExport() {
   const handleFile = useCallback(async (file: File) => {
     setError(null)
     setUploading(true)
-    setUploadProgress(0)
+    setUploadProgress(null)
     setUploadSpeed(null)
     setUploadStartedAt(Date.now())
     setPendingFile(file)
@@ -615,9 +638,15 @@ export function SpotifyExport() {
 
   // Upload devam ediyor
   if (uploading && pendingFile) {
-    const loaded = (uploadProgress / 100) * pendingFile.size
-    const remaining = uploadSpeed && uploadSpeed > 0
-      ? Math.ceil((pendingFile.size - loaded) / uploadSpeed)
+    const bilinmiyor = uploadProgress === null
+    /*
+     * Kalan süre yalnız GERÇEK hız biliniyorsa gösterilir. `uploadSpeed`
+     * hiçbir zaman set edilmiyor (SDK vermiyor), yani bu satır pratikte hiç
+     * çizilmiyor — bilinçli: uydurma bir "12s left" bekleyişi daha da kötü
+     * yapar. Alan, XHR'a geçilirse çalışmaya hazır kalsın diye duruyor.
+     */
+    const remaining = uploadSpeed && uploadSpeed > 0 && uploadProgress !== null
+      ? Math.ceil((pendingFile.size * (1 - uploadProgress / 100)) / uploadSpeed)
       : null
 
     return (
@@ -628,15 +657,29 @@ export function SpotifyExport() {
             <span className={styles.uploadingFileName}>{pendingFile.name}</span>
             <span className={styles.uploadingSize}>{formatBytes(pendingFile.size)}</span>
           </div>
-          <div className={styles.progressBarTrack} role="progressbar" aria-valuenow={uploadProgress} aria-valuemin={0} aria-valuemax={100}>
-            <div className={styles.progressBarFill} style={{ width: `${uploadProgress}%` }} />
+          <div
+            className={styles.progressBarTrack}
+            role="progressbar"
+            aria-valuenow={bilinmiyor ? undefined : uploadProgress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuetext={bilinmiyor ? 'Uploading — progress unknown' : `${uploadProgress}%`}
+            aria-busy
+          >
+            {bilinmiyor ? (
+              <div className={styles.progressBarIndeterminate} />
+            ) : (
+              <div className={styles.progressBarFill} style={{ width: `${uploadProgress}%` }} />
+            )}
           </div>
           <div className={styles.uploadingMeta}>
-            <span className={styles.uploadingPercent}>{uploadProgress}%</span>
+            <span className={styles.uploadingPercent}>
+              {bilinmiyor ? 'Uploading…' : `${uploadProgress}%`}
+            </span>
             <div className={styles.uploadingStats}>
               {uploadSpeed !== null && <span>{formatBytes(Math.round(uploadSpeed))}/s</span>}
               {remaining !== null && remaining > 0 && <span>{remaining}s left</span>}
-              {uploadProgress === 100 && <span>Processing on the server…</span>}
+              {uploadProgress === 100 && <span>Handing off to the worker…</span>}
             </div>
           </div>
         </div>

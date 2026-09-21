@@ -41,17 +41,47 @@
   pointer-events: none;
 }
 
-.dropzone:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
-  background: color-mix(in srgb, var(--color-bg-elevated) 80%, var(--color-accent) 4%);
-  box-shadow:
-    0 1px 0 rgba(255,255,255,0.06) inset,
-    0 8px 32px rgba(0,0,0,0.12),
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 20%, transparent);
+/* ═══════════════════════════════════════════════════════════════
+   HOVER POINTER KAPISINA ALINDI (2026-09-21)
+   Dokunmatikte tap sahte bir :hover tetikler ve parmak kalkınca da
+   durum yapışık kalır — kullanıcı "seçili mi?" diye bakar.
+   review-animations 8. standart: ungated :hover bir bulgudur.
+   ═══════════════════════════════════════════════════════════════ */
+@media (hover: hover) and (pointer: fine) {
+  .dropzone:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
+    background: color-mix(in srgb, var(--color-bg-elevated) 80%, var(--color-accent) 4%);
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.06) inset,
+      0 8px 32px rgba(0,0,0,0.12),
+      0 0 0 1px color-mix(in srgb, var(--color-accent) 20%, transparent);
+  }
+
+  .dropzone:hover::before {
+    opacity: 1;
+  }
 }
 
-.dropzone:hover::before {
-  opacity: 1;
+/* ═══════════════════════════════════════════════════════════════
+   BASMA GERİ BİLDİRİMİ (2026-09-21)
+   apple-design §1: "Respond on pointer-down, not on release."
+   Dropzone tıklanabilir bir yüzey ama basıldığında hiçbir şey
+   olmuyordu; dosya seçici açılana kadar arayüz ölü görünüyordu.
+
+   scale(0.995): ~500px genişliğinde bir yüzeyde 0.97 aşırı olurdu —
+   büyük yüzeyler daha AZ ölçeklenir, yoksa hareket "kayma" gibi
+   okunur. 120 ms: animate skill "button press feedback 100–160ms".
+   ═══════════════════════════════════════════════════════════════ */
+.dropzone:active {
+  transform: scale(0.995);
+  transition-duration: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropzone:active {
+    transform: none;
+    border-color: var(--color-accent);
+  }
 }
 
 .dropzoneActive {
@@ -79,9 +109,11 @@
   transition: color 250ms ease, transform 250ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.dropzone:hover .dropIcon {
-  color: var(--color-accent);
-  transform: translateY(-3px);
+@media (hover: hover) and (pointer: fine) {
+  .dropzone:hover .dropIcon {
+    color: var(--color-accent);
+    transform: translateY(-3px);
+  }
 }
 
 .dropzoneActive .dropIcon {
@@ -238,10 +270,48 @@
   flex-shrink: 0;
 }
 .progressBarTrack {
+  position: relative;
   height: 4px;
   border-radius: var(--radius-full);
   background: var(--color-border-strong);
   overflow: hidden;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BELİRSİZ YÜKLEME ŞERİDİ (2026-09-21)
+
+   Storage SDK ilerleme geri çağrısı sunmuyor, yani yüklemenin ne kadarı
+   gitti BİLİNMİYOR. Eski kod bunu %2'lik sahte artışlarla dolduruyordu;
+   kaldırıldı (bkz. `spotify-export.tsx::uploadWithProgress`).
+
+   Belirsiz gösterge, `export-stage-progress.module.css` içindeki
+   `.indeterminate` ile AYNI reçete — iki ekranda iki farklı bekleme dili
+   olmasın (`animate` skill: "extend the codebase's tokens, don't fork
+   them"). Süre 1.4 sn, `ease-in-out`: ekranda ileri geri giden sürekli
+   hareket için doğru eğri (skill tablosu: "moving on screen").
+   ═══════════════════════════════════════════════════════════════ */
+.progressBarIndeterminate {
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  animation: uploadIndeterminate 1.4s ease-in-out infinite;
+}
+
+@keyframes uploadIndeterminate {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+
+/* Hareket kapalı: kayma gider, "çalışıyor" bilgisi soluk bir dolgu olarak
+   kalır — sıfırlamak kullanıcıyı bilgisiz bırakırdı. */
+@media (prefers-reduced-motion: reduce) {
+  .progressBarIndeterminate {
+    animation: none;
+    width: 100%;
+    opacity: 0.35;
+  }
 }
 .progressBarFill {
   height: 100%;

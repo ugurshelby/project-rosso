@@ -8,7 +8,7 @@ import { runCatalogEnrichment, type CatalogEnrichmentResult } from '@/lib/ai/cat
 import { runUserIntelligence, type UserIntelligenceResult } from '@/lib/ai/user-intelligence'
 import { kuratorNotunuKaydet, runEditorial, type EditorialResult } from '@/lib/ai/editorial'
 import { havuzlaCalistir } from '@/lib/ai/concurrency'
-import { enerjiEgrisiUygula } from '@/lib/ai/enerji-egrisi'
+// enerjiEgrisiUygula: 0334'te devre dışı (bkz. aşağıdaki gerekçe). Modül duruyor.
 import { MOOD_MIN_TRACKS, MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
 
 /**
@@ -162,10 +162,24 @@ async function buildSingleMood(
             MOOD_MIN_TRACKS,
           )
           if (temiz.length > 0) {
-            // §5.6 dizi optimizasyonu: ısınma → zirve → dingin kapanış.
-            // Deterministik, maliyet sıfır; enerji verisi zaten aday listesinde.
-            const sirali = enerjiEgrisiUygula(temiz, context.candidates)
-            // 2. bariyer (SQL): hidden_track_ids YENİDEN filtrelenir; sıra korunur.
+            /*
+             * 🔴 ENERJİ EĞRİSİ KALDIRILDI (2026-09-21, Efendim'in talimatı):
+             * *"mood listeleri oluşturulduktan sonra her zaman en çok
+             * dinlenenden en az dinlenene doğru sıralansın kendi içinde"*
+             *
+             * §5.6'nın ısınma → zirve → dingin kapanış dizisi bununla
+             * ÇELİŞİYOR; ikisi aynı anda mümkün değil ve talimat kazandı.
+             * Sıraya artık `save_mood_pkg_payload` karar veriyor
+             * (migration 0334: `ORDER BY play_count DESC, ord`) — yani
+             * sıralama tek bir yerde, SQL'de yaşıyor. AI'ın işi hangi
+             * parçaların GİRECEĞİNE karar vermek; sırayı belirlemek değil.
+             *
+             * `enerji-egrisi.ts` ve testleri bilinçli olarak SİLİNMEDİ:
+             * ileride "dizi modu" bir kullanıcı seçeneği olarak geri
+             * gelebilir, o gün sıfırdan yazılmasın.
+             */
+            const sirali = temiz
+            // 2. bariyer (SQL): hidden_track_ids YENİDEN filtrelenir.
             const { data: yazildi } = await supabase.rpc('save_mood_pkg_payload', {
               p_user_id: userId,
               p_mood_key: moodKey,

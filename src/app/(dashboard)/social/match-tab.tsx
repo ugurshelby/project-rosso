@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState, useTransition, useCallback } from 'react'
 import { Sparkles, Heart, Music2, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -8,11 +9,14 @@ import { useToast } from '@/components/ui/toast'
 import type { DiscoverCandidate, MatchSlot } from '@/lib/social/discover'
 import { requestMatch, passCandidate, dismissSuggestion } from '@/lib/social/discover-actions'
 import { Modal } from '@/components/ui/modal'
+import { MatchFiltersPanel } from '@/components/social/match-filters-panel'
+import type { MatchFilters } from '@/lib/social/match-filters-shared'
 import styles from './social.module.css'
 
 interface MatchTabProps {
   initialSlots: MatchSlot[]
   initialSuggestions: DiscoverCandidate[]
+  filters: MatchFilters
 }
 
 // FAZ SOCIAL S4 — Keşif client (Bento Grid + Swiss).
@@ -22,10 +26,25 @@ interface MatchTabProps {
 export function MatchTab({
   initialSlots,
   initialSuggestions,
+  filters,
 }: MatchTabProps) {
+  const router = useRouter()
   const [slots, setSlots] = useState<MatchSlot[]>(initialSlots)
   const [suggestions, setSuggestions] =
     useState<DiscoverCandidate[]>(initialSuggestions)
+
+  // Filtre uygulanınca sayfa tazelenir → sunucudan yeni paket gelir; oynanmış
+  // yerel kopya ("Geç"/"Tanış") yeni prop'a eşitlenir (render sırasında ayarlama).
+  const [oncekiSlots, setOncekiSlots] = useState(initialSlots)
+  if (initialSlots !== oncekiSlots) {
+    setOncekiSlots(initialSlots)
+    setSlots(initialSlots)
+  }
+  const [oncekiOneriler, setOncekiOneriler] = useState(initialSuggestions)
+  if (initialSuggestions !== oncekiOneriler) {
+    setOncekiOneriler(initialSuggestions)
+    setSuggestions(initialSuggestions)
+  }
   const [pending, startTransition] = useTransition()
   const [busyId, setBusyId] = useState<string | null>(null)
   const { toast } = useToast()
@@ -113,6 +132,7 @@ export function MatchTab({
       {/* Sayfa başlığı artık /social'da (sekme şeridiyle). */}
       <div className={styles.headerTop}>
         <p className={styles.lede}>Your music taste discovers matches and recommendations for you.</p>
+        <MatchFiltersPanel initial={filters} onApplied={() => router.refresh()} />
       </div>
 
       {/* ── Eşleşmeler (üst bölüm) ── */}

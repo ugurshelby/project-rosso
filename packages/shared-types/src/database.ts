@@ -542,6 +542,69 @@ export type Database = {
         }
         Relationships: []
       }
+      editorial_notes: {
+        Row: {
+          body: Json
+          generated_at: string
+          input_hash: string
+          kind: string
+          model: string
+          prompt_version: string
+          scope: string
+          user_id: string
+        }
+        Insert: {
+          body: Json
+          generated_at?: string
+          input_hash: string
+          kind: string
+          model: string
+          prompt_version: string
+          scope: string
+          user_id: string
+        }
+        Update: {
+          body?: Json
+          generated_at?: string
+          input_hash?: string
+          kind?: string
+          model?: string
+          prompt_version?: string
+          scope?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      editorial_tag_pool: {
+        Row: {
+          category: string
+          created_at: string
+          label_en: string
+          label_tr: string
+          model: string
+          prompt_version: string
+          slug: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          label_en: string
+          label_tr: string
+          model: string
+          prompt_version: string
+          slug: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          label_en?: string
+          label_tr?: string
+          model?: string
+          prompt_version?: string
+          slug?: string
+        }
+        Relationships: []
+      }
       export_jobs: {
         Row: {
           completed_at: string | null
@@ -1146,6 +1209,7 @@ export type Database = {
       }
       mood_workspace: {
         Row: {
+          approved_track_ids: string[]
           exported_at: string | null
           exported_playlist_id: string | null
           hidden_track_ids: string[]
@@ -1155,6 +1219,7 @@ export type Database = {
           weekly_sync_enabled: boolean
         }
         Insert: {
+          approved_track_ids?: string[]
           exported_at?: string | null
           exported_playlist_id?: string | null
           hidden_track_ids?: string[]
@@ -1164,6 +1229,7 @@ export type Database = {
           weekly_sync_enabled?: boolean
         }
         Update: {
+          approved_track_ids?: string[]
           exported_at?: string | null
           exported_playlist_id?: string | null
           hidden_track_ids?: string[]
@@ -2941,13 +3007,42 @@ export type Database = {
       catalog_enrichment_for_tracks: {
         Args: { p_track_ids: string[] }
         Returns: {
+          // migration 0325 — elle genisletildi (supabase CLI tip uretemiyor).
+          confidence: number
           energy_character: string
+          kanonik: string[]
           kaynak: string
+          language: string
           moods: string[]
           primary_genre: string
           tempo_character: string
           track_id: string
+          vibe: string[]
         }[]
+      }
+      mood_definition_for_key: {
+        Args: { p_mood_key: string }
+        Returns: {
+          energy_allow: string[]
+          energy_ideal: string[]
+          enstrumantal: string
+          kimlik: string
+          mood_key: string
+          negatif_tags: string[]
+          olmali: string
+          olmamali: string
+          pozitif_tags: string[]
+          pozitif_genres: string[]
+          negatif_genres: string[]
+        }[]
+      }
+      mood_approved_tracks: {
+        Args: { p_mood_key: string; p_user_id: string }
+        Returns: string[]
+      }
+      mood_kanonik_etiketler: {
+        Args: { p_etiketler: string[] }
+        Returns: string[]
       }
       catalog_enrichment_track_adaylari: {
         Args: { p_havuz_tavani?: number; p_limit?: number }
@@ -3243,6 +3338,7 @@ export type Database = {
           year: number
         }[]
       }
+      get_match_filters: { Args: never; Returns: Json }
       get_match_slots: {
         Args: { p_user_id?: string }
         Returns: {
@@ -3295,6 +3391,10 @@ export type Database = {
       get_mood_workspace: {
         Args: { p_mood_key: string }
         Returns: {
+          // migration 0326 — elle eklendi: supabase CLI hesabının tip-üretme
+          // yetkisi yok (`npm run db:types` LegacyGenTypesUnexpectedStatusError
+          // veriyor), bu yüzden tüm dosya yeniden üretilemedi.
+          approved_track_ids: string[]
           exported_at: string
           exported_playlist_id: string
           hidden_track_ids: string[]
@@ -3552,6 +3652,7 @@ export type Database = {
           track_id: string
         }[]
       }
+      journey_year_facts: { Args: { p_user_id: string }; Returns: Json }
       kullanici_sanatcilari: {
         Args: { p_user_id: string }
         Returns: {
@@ -3839,14 +3940,14 @@ export type Database = {
         Args: { p_from: string; p_to: string; p_user_id: string }
         Returns: {
           artist_hours: number
+          artist_image_url: string
           artist_name: string
           artist_plays: number
-          artist_image_url: string | null
           track_artist: string
           track_hours: number
+          track_image_url: string
           track_plays: number
           track_title: string
-          track_image_url: string | null
         }[]
       }
       recap_obsession: {
@@ -4041,6 +4142,15 @@ export type Database = {
       send_message: {
         Args: { p_body: string; p_conversation: string }
         Returns: string
+      }
+      set_match_filters: {
+        Args: {
+          p_age_max: number
+          p_age_min: number
+          p_gender_pref: string[]
+          p_same_city: boolean
+        }
+        Returns: boolean
       }
       set_mood_hidden_tracks: {
         Args: { p_hidden: string[]; p_mood_key: string }

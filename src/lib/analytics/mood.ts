@@ -47,6 +47,23 @@ export type MoodKey =
  */
 export const MOOD_TRACK_LIMIT = 50
 
+/**
+ * Listenin altına düşülmemesi gereken en az parça sayısı.
+ *
+ * 🔴 NEDEN VAR (2026-09-20 kalite denetimi): `MOOD_TRACK_LIMIT` bir ÜST SINIR
+ * olarak belgelenmişti ama pratikte bir ALT SINIR gibi davranıyordu —
+ * `validateAiSelection` modelin seçimini her koşulda 50'ye TAMAMLIYORDU.
+ * Yani model "burada yalnız 30 parça uyuyor" dese bile geri kalan 20 havuzun
+ * dibinden ekleniyordu. Ölçülen 7 mood'daki %55 çıkarma oranının bir kısmı
+ * doğrudan bunun sonucu.
+ *
+ * Artık tamamlama YALNIZ buraya kadar yapılıyor: ekranda neredeyse boş bir
+ * sayfa çıkmasın diye bir zemin var, ama 50'yi doldurma zorunluluğu YOK.
+ * 25 seçildi çünkü ~1,5 saatlik dinleme; kullanıcının "liste hazırlanmamış"
+ * hissetmeyeceği en kısa uzunluk.
+ */
+export const MOOD_MIN_TRACKS = 25
+
 export interface MoodDef {
   key: MoodKey
   emoji: string
@@ -230,6 +247,12 @@ export async function getMoodPlaylist(
 export interface MoodWorkspace {
   /** Kullanıcının listeden çıkardığı şarkılar. */
   hiddenTrackIds: string[]
+  /**
+   * Kullanıcının bir temizlik turunda listede BIRAKTIĞI şarkılar
+   * (migration 0326). `hiddenTrackIds`'in pozitif ikizi: skorda ödüllendirilir
+   * ve AI prompt'una pozitif örnek olarak gider.
+   */
+  approvedTrackIds: string[]
   /** Spotify'a en son aktarım zamanı — `null` ise hiç aktarılmadı. */
   exportedAt: string | null
   /** Aktarılan Spotify playlist kimliği ("Spotify'da aç" için). */
@@ -245,6 +268,7 @@ export interface MoodWorkspace {
 
 const BOS_CALISMA_ALANI: MoodWorkspace = {
   hiddenTrackIds: [],
+  approvedTrackIds: [],
   exportedAt: null,
   exportedPlaylistId: null,
   weeklySyncEnabled: false,
@@ -269,6 +293,7 @@ export async function getMoodWorkspace(moodKey: MoodKey): Promise<MoodWorkspace>
     if (!row) return BOS_CALISMA_ALANI
     return {
       hiddenTrackIds: row.hidden_track_ids ?? [],
+      approvedTrackIds: row.approved_track_ids ?? [],
       exportedAt: row.exported_at ?? null,
       exportedPlaylistId: row.exported_playlist_id ?? null,
       weeklySyncEnabled: row.weekly_sync_enabled ?? false,

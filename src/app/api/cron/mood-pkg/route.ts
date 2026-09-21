@@ -3,7 +3,27 @@ import { runMoodPkgAndSync } from '@/lib/services/mood-pkg'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+
+/**
+ * 🔴 60 → 300 (2026-09-20 kalite denetimi, ÖLÇÜMLE).
+ *
+ * 60 sn'lik pencere kürasyon KALİTESİNİ kesiyordu, performansı değil:
+ * `mood-v4-semantik` prompt'u (mood/vibe etiketleri + semantik playlist
+ * tanımı + pozitif/negatif örnekler) çağrı gecikmesini 2,5 sn'den 5,0 sn'ye
+ * çıkardı. Canlı koşumda 12 mood'un yalnız 6'sı AI penceresine sığdı, kalan
+ * 6'sı SQL'e düştü — yani listelerin yarısı kürasyonsuz kaldı ve bu HİÇBİR
+ * hata üretmedi (tasarım gereği sessiz fallback). `aiCurated: 6` olmasa
+ * fark edilmezdi.
+ *
+ * Maliyet açısından güvenli: günde BİR kez çalışan bir serverless fonksiyon,
+ * 7/24 açık konteyner değil (Sıfır Maliyet Disiplini korunuyor). Gerçek turda
+ * ölçülen süre ~41 sn; 300 bir TAVAN, hedef değil.
+ *
+ * ⚠ `invoke_mood_pkg_cron`'un `timeout_milliseconds` değeri de bununla
+ * birlikte 300000'e çıkarıldı (migration 0330) — yoksa pg_net 60 sn'de
+ * bağlantıyı kesip turu "timeout" diye kaydederdi.
+ */
+export const maxDuration = 300
 
 /**
  * Supabase pg_cron Tetikli Mood Paketi + Haftalık Senkron Endpoint'i.
@@ -29,9 +49,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized: Invalid cron secret' }, { status: 401 })
   }
 
+  /*
+   * `?force=1` — davranış frenini atlar (12 mood koşulsuz yeniden üretilir).
+   * Aynı CRON_SECRET'la korunuyor; pg_cron ASLA göndermez. Yalnız denetim/
+   * ölçüm için: paket tazeyken tur normalde her mood'u atlar ve bir
+   * değişikliğin etkisi ölçülemez hâle gelir (2026-09-20'de birebir yaşandı).
+   */
+  const force = new URL(req.url).searchParams.get('force') === '1'
+
   const startTime = Date.now()
   try {
-    const { moodPkg, weeklySync, yearPkg, userIntelligence, catalogEnrichment, editorial } = await runMoodPkgAndSync()
+    const { moodPkg, weeklySync, yearPkg, userIntelligence, catalogEnrichment, editorial } =
+      await runMoodPkgAndSync(force)
     return NextResponse.json({
       ok: true,
       moodPkg,

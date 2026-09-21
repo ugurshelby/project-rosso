@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
-import { moodByKey, getMoodPlaylist, getMoodWorkspace, MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
+import {
+  moodByKey,
+  getMoodPackage,
+  getMoodPlaylist,
+  getMoodWorkspace,
+  MOOD_TRACK_LIMIT,
+  type MoodKey,
+} from '@/lib/analytics/mood'
 import { createPlaylistFromTracks } from '@/lib/playlists/generate'
 import { uploadMoodCoverToSpotify } from '@/lib/playlists/mood-cover-upload'
 import { moodCoverSrc } from '@/lib/analytics/mood-cover-art'
@@ -51,11 +58,30 @@ export async function POST(req: NextRequest) {
   const mood = moodByKey(parsed.data.moodKey)
   if (!mood) return NextResponse.json({ error: 'Bilinmeyen mood' }, { status: 404 })
 
-  // Mood listesini SUNUCUDA üret — istemci track ID'si gönderemez (güvenlik + tutarlılık).
-  // 2026-07-30: 40 sabiti `MOOD_TRACK_LIMIT`e (50) bağlandı. Eskiden kullanıcı
-  // detay sayfasında 40 şarkı görüyordu ama karar 50'ye çıkınca burası 40'ta
-  // kalsaydı, gördüğünden AZ şarkı Spotify'a yazılırdı.
-  const tracks = await getMoodPlaylist(user.id, parsed.data.moodKey as MoodKey, MOOD_TRACK_LIMIT)
+  /*
+   * Mood listesi SUNUCUDA üretilir — istemci track ID'si gönderemez
+   * (güvenlik + tutarlılık).
+   *
+   * 🔴 KAYNAK DEĞİŞTİ (2026-09-20 kalite denetimi): artık ÖNCE `mood_pkg`,
+   * yalnız paket yoksa canlı RPC.
+   *
+   * ESKİSİ: bu uç her zaman `getMoodPlaylist` (canlı `mood_playlist` RPC'si)
+   * çağırıyordu. Gerekçe belgede duruyordu — *"Spotify'a bayat liste
+   * yazmayalım"*. Ama sonucu şuydu: SAYFA `mood_pkg`'yi (AI kürasyonu)
+   * gösteriyor, EXPORT ise başka bir liste (deterministik ham skor sırası)
+   * yazıyordu. Kullanıcı ekranda gözden geçirip temizlediği listeyi Spotify'a
+   * gönderdiğini sanıyor, oysa hiç görmediği parçalar gidiyordu. AI kürasyonu
+   * devreye girdiğinden beri iki listenin ayrışması KURAL, istisna değil.
+   *
+   * Bayatlık riski bilinçli kabul ediliyor ve sınırı belli: paket günde bir
+   * üretiliyor, yani en fazla 24 saatlik. "Kullanıcının gördüğü liste" ile
+   * "Spotify'a giden liste" arasındaki farkın maliyeti bundan büyük.
+   */
+  const paket = await getMoodPackage(user.id, parsed.data.moodKey as MoodKey)
+  const tracks =
+    paket && paket.length > 0
+      ? paket
+      : await getMoodPlaylist(user.id, parsed.data.moodKey as MoodKey, MOOD_TRACK_LIMIT)
 
   /* Kullanıcının ÇIKARDIĞI şarkılar hariç tutulur (migration 0255) —
      Efendim: *"düzenlenmiş final liste Spotify'a gitsin."*

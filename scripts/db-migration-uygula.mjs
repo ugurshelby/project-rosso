@@ -59,11 +59,29 @@ function defterKaydi(dosyaAdi) {
   return { version, name }
 }
 
+/*
+ * ⚠ 2026-09-20'de EKLENDİ — NÖBETÇİ HATASI SESSİZ KALIYORDU.
+ *
+ * ÖLÇÜLDÜ: 0326 migration'ının nöbetçisi `RAISE EXCEPTION` ile düştü, ama bu
+ * döngü onu "bu host olmadı" sayıp sıradaki host'a geçti; en sonda YALNIZ
+ * SON host'un bağlantı hatası basıldı: "(ENOTFOUND) tenant/user ... not found".
+ * Yani gerçek sebep (nöbetçi mesajı, satır numarası, NOTICE çıktısı) tamamen
+ * kayboldu ve migration "bağlantı sorunu" gibi göründü. 14. dersin aynısı.
+ *
+ * Artık: bağlantı kurulduktan SONRAKİ hata SQL hatasıdır → başka host denenmez,
+ * hata olduğu gibi basılır. Yalnız bağlan(a)mama durumunda sıradaki host denenir.
+ * NOTICE'lar da basılıyor: nöbetçilerin ölçümleri görünür olsun.
+ */
 let lastErr
 for (const connectionString of hosts) {
   const client = new pg.Client({ connectionString, ssl: { rejectUnauthorized: false } })
+  let baglandi = false
+  client.on('notice', (n) => {
+    if (n?.message) console.log(`  ${n.message}`)
+  })
   try {
     await client.connect()
+    baglandi = true
     await client.query(sql)
 
     // Deftere yaz. Aynı `name` zaten varsa (yeniden uygulama) tekrar eklenmez.
@@ -91,8 +109,17 @@ for (const connectionString of hosts) {
     } catch {
       /* */
     }
+    if (baglandi) {
+      // SQL hatası — host değiştirmek hiçbir şeyi düzeltmez, üstelik gerçek
+      // sebebi gizler. Olduğu gibi bildir ve dur.
+      console.error(`✗ SQL hatası (${file}): ${err?.message ?? err}`)
+      if (err?.code) console.error(`  kod: ${err.code}`)
+      if (err?.where) console.error(`  yer: ${err.where}`)
+      if (err?.position) console.error(`  konum: ${err.position}`)
+      process.exit(1)
+    }
   }
 }
 
-console.error(`✗ Bağlantı/uygulama hatası: ${lastErr?.message ?? lastErr}`)
+console.error(`✗ Hiçbir host'a bağlanılamadı: ${lastErr?.message ?? lastErr}`)
 process.exit(1)

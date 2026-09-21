@@ -11,6 +11,7 @@ import type {
   MatchRequestInboxItem,
 } from '@/lib/social/messages'
 import { MatchTab } from './match-tab'
+import type { MatchFilters } from '@/lib/social/match-filters-shared'
 import { RequestsTab, ChatsTab } from './message-tabs'
 import styles from './social.module.css'
 
@@ -44,12 +45,14 @@ export function SocialClient({
   conversations,
   comments,
   matchRequests,
+  matchFilters,
 }: {
   initialSlots: MatchSlot[]
   initialSuggestions: DiscoverCandidate[]
   conversations: ConversationSummary[]
   comments: CommentInboxItem[]
   matchRequests: MatchRequestInboxItem[]
+  matchFilters: MatchFilters
 }) {
   const bekleyenIstek = matchRequests.length + comments.length
   const okunmamis = conversations.reduce((n, c) => n + (c.unreadCount ?? 0), 0)
@@ -106,6 +109,7 @@ export function SocialClient({
           <MatchTab
             initialSlots={initialSlots}
             initialSuggestions={initialSuggestions}
+            filters={matchFilters}
           />
         </section>
       )}

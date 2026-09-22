@@ -9,7 +9,11 @@ import {
   MOCK_PLAYLISTS,
   MOCK_PROFILE,
   MOCK_TASTE,
+  VIBE_SHOWCASE_CARDS,
+  type VibeCardKey,
 } from '@/lib/marketing/product-showcase'
+import type { Dil } from '@/lib/marketing/dil'
+import { SOZLUK } from '@/lib/marketing/sozluk'
 import { getGenreColor } from '@/lib/genre-colors'
 import styles from './showcase-mockups.module.css'
 
@@ -348,67 +352,77 @@ export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: s
   )
 })
 
+/** Kart → yelpazedeki konum sınıfları ve kapak (sıra: A · B · C). */
+const VIBE_YERLESIM: Record<
+  VibeCardKey,
+  { kart: string; satir: string; kapak: string; eager?: boolean }
+> = {
+  'neon-drifter': { kart: styles.vibeCardA, satir: styles.vibeCaptionLineA, kapak: MOCK_COVERS.vibeA },
+  'synthwave-romantic': {
+    kart: styles.vibeCardB,
+    satir: styles.vibeCaptionLineB,
+    kapak: MOCK_COVERS.vibeB,
+    eager: true,
+  },
+  stormbearer: { kart: styles.vibeCardC, satir: styles.vibeCaptionLineC, kapak: MOCK_COVERS.vibeC },
+}
+
+/** "NEON DRIFTER" → "Neon Drifter" — yelpaze altı başlık biçimi. */
+function baslikHarfi(ad: string): string {
+  return ad
+    .toLowerCase()
+    .split(' ')
+    .map((k) => k.charAt(0).toUpperCase() + k.slice(1))
+    .join(' ')
+}
+
 export const VibeMockup = memo(function VibeMockup({
   accent,
   activeVibeId = 'synthwave-romantic',
   onSelectVibe,
+  dil = 'tr',
 }: {
   accent: string
   activeVibeId?: string
   onSelectVibe?: (id: string) => void
+  dil?: Dil
 }) {
+  const kartEtiketi = SOZLUK[dil].vibe.kartEtiketi
+
   return (
     <MockShell label="Vibe" accent={accent}>
       <div className={styles.vibeStage}>
         <div className={styles.vibeGlow} aria-hidden />
         <div className={styles.vibeFan}>
-          <button
-            type="button"
-            className={`${styles.vibeCard} ${styles.vibeCardA} ${activeVibeId === 'neon-drifter' ? styles.vibeCardActive : ''}`}
-            aria-label="Neon Drifter vibe kartı"
-            aria-pressed={activeVibeId === 'neon-drifter'}
-            onClick={() => onSelectVibe?.('neon-drifter')}
-          >
-            <ArtFrame src={MOCK_COVERS.vibeA} />
-          </button>
-          <button
-            type="button"
-            className={`${styles.vibeCard} ${styles.vibeCardB} ${activeVibeId === 'synthwave-romantic' ? styles.vibeCardActive : ''}`}
-            aria-label="Synthwave Romantic vibe kartı"
-            aria-pressed={activeVibeId === 'synthwave-romantic'}
-            onClick={() => onSelectVibe?.('synthwave-romantic')}
-          >
-            <ArtFrame src={MOCK_COVERS.vibeB} eager />
-          </button>
-          <button
-            type="button"
-            className={`${styles.vibeCard} ${styles.vibeCardC} ${activeVibeId === 'stormbearer' ? styles.vibeCardActive : ''}`}
-            aria-label="Stormbearer vibe kartı"
-            aria-pressed={activeVibeId === 'stormbearer'}
-            onClick={() => onSelectVibe?.('stormbearer')}
-          >
-            <ArtFrame src={MOCK_COVERS.vibeC} />
-          </button>
+          {VIBE_SHOWCASE_CARDS.map((kart) => {
+            const yer = VIBE_YERLESIM[kart.id]
+            const aktif = activeVibeId === kart.id
+            return (
+              <button
+                key={kart.id}
+                type="button"
+                className={`${styles.vibeCard} ${yer.kart} ${aktif ? styles.vibeCardActive : ''}`}
+                aria-label={`${baslikHarfi(kart.name)} ${kartEtiketi}`}
+                aria-pressed={aktif}
+                onClick={() => onSelectVibe?.(kart.id)}
+              >
+                <ArtFrame src={yer.kapak} eager={yer.eager} />
+              </button>
+            )
+          })}
           <div className={styles.vibeCaption} aria-live="polite">
             <div className={styles.vibeCaptionSet}>
-              <span
-                className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineA} ${activeVibeId === 'neon-drifter' ? styles.vibeCaptionLineActive : ''}`}
-              >
-                <span className={styles.vibeLabel}>Neon Drifter</span>
-                <span className={styles.vibeSub}>Gece · synth · tekrar</span>
-              </span>
-              <span
-                className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineB} ${activeVibeId === 'synthwave-romantic' ? styles.vibeCaptionLineActive : ''}`}
-              >
-                <span className={styles.vibeLabel}>Synthwave Romantic</span>
-                <span className={styles.vibeSub}>Retro · neon · gece yarısı</span>
-              </span>
-              <span
-                className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineC} ${activeVibeId === 'stormbearer' ? styles.vibeCaptionLineActive : ''}`}
-              >
-                <span className={styles.vibeLabel}>Stormbearer</span>
-                <span className={styles.vibeSub}>Güç · dram · derin bas</span>
-              </span>
+              {VIBE_SHOWCASE_CARDS.map((kart) => (
+                <span
+                  key={kart.id}
+                  className={`${styles.vibeCaptionLine} ${VIBE_YERLESIM[kart.id].satir} ${activeVibeId === kart.id ? styles.vibeCaptionLineActive : ''}`}
+                >
+                  <span className={styles.vibeLabel}>{baslikHarfi(kart.name)}</span>
+                  <span className={styles.vibeSub}>
+                    {dil === 'tr' ? kart.subTagsTr : kart.subTagsEn}
+                  </span>
+                </span>
+              ))}
             </div>
           </div>
         </div>
@@ -916,11 +930,14 @@ export const ShowcaseMockup = memo(function ShowcaseMockup({
   accent,
   activeVibeId,
   onSelectVibe,
+  dil,
 }: {
   sceneKey: string
   accent: string
   activeVibeId?: string
   onSelectVibe?: (id: string) => void
+  /** Yalnız vibe sahnesi iki dilli; diğer sahneler landing'de kullanılmıyor. */
+  dil?: Dil
 }) {
   if (sceneKey === 'vibe') {
     return (
@@ -928,6 +945,7 @@ export const ShowcaseMockup = memo(function ShowcaseMockup({
         accent={accent}
         activeVibeId={activeVibeId}
         onSelectVibe={onSelectVibe}
+        dil={dil}
       />
     )
   }

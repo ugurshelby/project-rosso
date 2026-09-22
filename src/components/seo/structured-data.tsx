@@ -1,4 +1,6 @@
 import { siteUrl, mutlakUrl } from '@/lib/seo/site-url'
+import { DIL_ETIKETI, yerelYol, type Dil } from '@/lib/marketing/dil'
+import { SOZLUK } from '@/lib/marketing/sozluk'
 
 /**
  * JSON-LD yapısal veri — arama motorunun sayfayı "anlaması" için.
@@ -57,19 +59,44 @@ function JsonLd({ veri }: { veri: Record<string, unknown> }) {
  * uygulama, satılan bir nesne değil. Google bu tipte kategori ve platform
  * bilgisini arama sonucunda gösterebiliyor.
  */
-export function AnaSayfaYapisalVeri() {
+export function AnaSayfaYapisalVeri({ dil = 'tr' }: { dil?: Dil }) {
   const kok = siteUrl()
+  const sayfa = mutlakUrl(yerelYol(dil, '/'))
+  const dilEtiketi = DIL_ETIKETI[dil]
 
   return (
     <>
+      {/*
+       * `WebSite` — Google arama sonucunda gösterilen SİTE ADINI buradan
+       * okur (2026-09-22). Olmadan sonuçta "project-rosso.site" yazar.
+       * `alternateName`: domain "project-rosso" ama marka "Rosso"; Google'a
+       * ikisinin aynı site olduğunu söyler — "project rosso" aramasının
+       * doğrudan buraya düşmesi için.
+       */}
+      <JsonLd
+        veri={{
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: 'Rosso',
+          alternateName: ['Project Rosso', 'project-rosso.site'],
+          url: `${kok}/`,
+          inLanguage: [DIL_ETIKETI.tr, DIL_ETIKETI.en],
+        }}
+      />
       <JsonLd
         veri={{
           '@context': 'https://schema.org',
           '@type': 'Organization',
           name: 'Rosso',
+          alternateName: 'Project Rosso',
           url: kok,
+          // Kare, 512px, şeffaf zeminli marka işareti — Google logo için
+          // en az 112×112 ve taranabilir bir URL istiyor.
+          logo: mutlakUrl('/icon.png'),
           description:
-            'An app that turns listening history into a personal identity story.',
+            dil === 'tr'
+              ? 'Dinleme geçmişini kişisel bir müzik kimliği hikâyesine dönüştüren uygulama.'
+              : 'An app that turns listening history into a personal identity story.',
         }}
       />
       <JsonLd
@@ -77,13 +104,15 @@ export function AnaSayfaYapisalVeri() {
           '@context': 'https://schema.org',
           '@type': 'SoftwareApplication',
           name: 'Rosso',
-          url: kok,
+          url: sayfa,
           applicationCategory: 'MultimediaApplication',
-          operatingSystem: 'Web, Android',
-          inLanguage: 'en-US',
-          description:
-            'Spotify shows what you listened to. Rosso tells who you are. ' +
-            'Bring your listening history together; find recap, journey, and musical identity.',
+          // Yalnız Web: Android istemcisi yerel APK, mağazada yayında değil
+          // (CLAUDE.md §1) — "Android" demek bulunamayan bir uygulama vaat eder.
+          operatingSystem: 'Web',
+          inLanguage: dilEtiketi,
+          // Ücretsiz alfa — Google uygulama sonucunda "Ücretsiz" gösterebilir.
+          offers: { '@type': 'Offer', price: '0', priceCurrency: dil === 'tr' ? 'TRY' : 'USD' },
+          description: SOZLUK[dil].anaSayfa.metaAciklama,
         }}
       />
     </>
@@ -101,12 +130,15 @@ export function YaziYapisalVeri({
   ozet,
   tarih,
   slug,
+  dil = 'tr',
 }: {
   baslik: string
   ozet: string
   tarih: string
   slug: string
+  dil?: Dil
 }) {
+  const adres = mutlakUrl(yerelYol(dil, `/blog/${slug}`))
   return (
     <JsonLd
       veri={{
@@ -116,9 +148,9 @@ export function YaziYapisalVeri({
         description: ozet,
         datePublished: tarih,
         dateModified: tarih,
-        inLanguage: 'en-US',
-        url: mutlakUrl(`/blog/${slug}`),
-        mainEntityOfPage: { '@type': 'WebPage', '@id': mutlakUrl(`/blog/${slug}`) },
+        inLanguage: DIL_ETIKETI[dil],
+        url: adres,
+        mainEntityOfPage: { '@type': 'WebPage', '@id': adres },
         author: { '@type': 'Organization', name: 'Rosso', url: siteUrl() },
         publisher: { '@type': 'Organization', name: 'Rosso', url: siteUrl() },
       }}

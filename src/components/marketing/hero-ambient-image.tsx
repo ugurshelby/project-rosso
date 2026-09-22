@@ -21,7 +21,7 @@ export function HeroAmbientImage() {
             priority
             quality={92}
             className={styles.heroImage}
-            sizes="(max-width: 640px) 96vw, (max-width: 1080px) 85vw, 58vw"
+            sizes="100vw"
           />
         </div>
       </div>

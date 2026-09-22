@@ -1,13 +1,35 @@
+export interface AcceptCookiesMetni {
+  baslik: string
+  metinOnce: string
+  link: string
+  metinSonra: string
+  reddet: string
+  kabul: string
+}
+
+/** Varsayılan metin Türkçe — marketing ana dili (2026-09-22). */
+const VARSAYILAN_METIN: AcceptCookiesMetni = {
+  baslik: 'Gizliliğin önemli',
+  metinOnce:
+    'Siteyi çalıştırmak ve geliştirmek için yalnızca temel çerezler kullanıyoruz. Ayrıntılar için ',
+  link: 'gizlilik politikasına',
+  metinSonra: ' bakabilirsin.',
+  reddet: 'Reddet',
+  kabul: 'Kabul et',
+}
+
 export interface AcceptCookiesProps {
   onAccept?: () => void
   onDecline?: () => void
   privacyPolicyHref?: string
+  metin?: AcceptCookiesMetni
 }
 
 export function AcceptCookies({
   onAccept,
   onDecline,
   privacyPolicyHref = '/privacy',
+  metin = VARSAYILAN_METIN,
 }: AcceptCookiesProps) {
   return (
     <div className="[--shadow:rgba(60,64,67,0.3)_0_1px_2px_0,rgba(60,64,67,0.15)_0_2px_6px_2px] w-4/5 h-auto rounded-2xl bg-white dark:bg-zinc-900 [box-shadow:var(--shadow)] max-w-[300px]">
@@ -30,18 +52,17 @@ export function AcceptCookies({
             başlık sırası kırılıyordu. Bu bir başlık değil, bir bildirim
             etiketi — `<p>` + görsel stil doğru karşılığı. */}
         <p className="text-sm font-semibold mb-2 text-left mr-auto text-zinc-700 dark:text-zinc-200">
-          Your privacy matters
+          {metin.baslik}
         </p>
         <p className="w-full mb-4 text-sm text-zinc-600 dark:text-zinc-400">
-          Sitemizi ve hizmetlerimizi geliştirmek için temel çerezler kullanıyoruz.
-          Ayrıntılar için{' '}
+          {metin.metinOnce}
           <a
             href={privacyPolicyHref}
             className="mb-2 text-sm cursor-pointer font-semibold transition-colors underline underline-offset-2 hover:text-[var(--color-accent)]"
           >
-            privacy policy
-          </a>{' '}
-          bakabilirsin.
+            {metin.link}
+          </a>
+          {metin.metinSonra}
         </p>
         {/*
           🔴 İKİ BUTON ARTIK AYNI SATIRDA (düzeltildi 2026-08-21).
@@ -63,7 +84,7 @@ export function AcceptCookies({
             onClick={onDecline}
             type="button"
           >
-            Reddet
+            {metin.reddet}
           </button>
         {/* 🔴 KONTRAST + PALET (ölçüldü 2026-08-08):
             Eski hâl `text-[#634647]` üzerine `bg-[#ddad81]` = **4.15:1** —
@@ -81,7 +102,7 @@ export function AcceptCookies({
             type="button"
             onClick={onAccept}
           >
-            Kabul et
+            {metin.kabul}
           </button>
         </div>
       </div>

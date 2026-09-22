@@ -248,28 +248,57 @@
   border-radius: 2px;
   opacity: 0.9;
   box-shadow: 0 0 24px color-mix(in srgb, var(--scene-accent, var(--color-accent)) 35%, transparent);
+  transition: background 0.4s ease, box-shadow 0.4s ease;
+}
+
+@keyframes vibeCopyEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.copyContent {
+  animation: vibeCopyEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity, filter;
 }
 
 .eyebrow {
   display: block;
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
-  font-weight: 500;
-  letter-spacing: 0.22em;
+  font-weight: 600;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: var(--color-text-tertiary);
-  margin-bottom: var(--space-3);
+  color: color-mix(in srgb, var(--scene-accent, var(--color-accent)) 85%, #fff);
+  margin-bottom: var(--space-2);
+}
+
+.vibeTitle {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.4rem, 2.6vw, 1.95rem);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-3);
+  text-transform: uppercase;
 }
 
 .sceneHook {
   margin: 0;
-  font-family: var(--font-display), var(--font-sans), sans-serif;
-  font-size: clamp(var(--text-base), 2vw, 1.25rem);
-  font-weight: 400;
-  line-height: 1.45;
-  font-style: italic;
-  color: color-mix(in srgb, var(--scene-accent, var(--color-accent)) 72%, var(--color-text-primary));
-  max-width: 36ch;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(var(--text-base), 1.8vw, 1.125rem);
+  font-weight: 300;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, #fff);
+  max-width: 38ch;
 }
 
 @media (min-width: 900px) {
@@ -324,6 +353,13 @@
 @media (prefers-reduced-motion: reduce) {
   .staticShowcase::after {
     display: none;
+  }
+
+  .copyContent {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
   }
 }
 

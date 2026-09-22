@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: 'Privacy and data policy',
   description:
     'What data Rosso processes, why, and how you control it. GDPR-aligned data policy.',
+  alternates: { canonical: '/privacy' },
 }
 
 const DATA_CATEGORIES: { name: string; purpose: string; retention: string }[] = [

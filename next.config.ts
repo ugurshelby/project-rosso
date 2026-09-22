@@ -129,6 +129,18 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
+      /*
+       * 2026-09-22 — `*.vercel.app` adresleri (production alias'ı dahil)
+       * kanonik domainle AYNI içeriği sunuyor. Yönlendirme yerine başlık:
+       * OAuth geri dönüş adresleri bu host'a bağlı olabilir, 308 vermek
+       * girişi kırabilirdi. Başlık yalnız botlara "burayı indeksleme" der;
+       * kanonik `project-rosso.site` etkilenmez.
+       */
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "(?<vercelHost>.*\\.vercel\\.app)" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
     ];
   },
 };

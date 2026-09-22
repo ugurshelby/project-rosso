@@ -348,7 +348,15 @@ export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: s
   )
 })
 
-export const VibeMockup = memo(function VibeMockup({ accent }: { accent: string }) {
+export const VibeMockup = memo(function VibeMockup({
+  accent,
+  activeVibeId = 'synthwave-romantic',
+  onSelectVibe,
+}: {
+  accent: string
+  activeVibeId?: string
+  onSelectVibe?: (id: string) => void
+}) {
   return (
     <MockShell label="Vibe" accent={accent}>
       <div className={styles.vibeStage}>
@@ -356,36 +364,48 @@ export const VibeMockup = memo(function VibeMockup({ accent }: { accent: string 
         <div className={styles.vibeFan}>
           <button
             type="button"
-            className={`${styles.vibeCard} ${styles.vibeCardA}`}
+            className={`${styles.vibeCard} ${styles.vibeCardA} ${activeVibeId === 'neon-drifter' ? styles.vibeCardActive : ''}`}
             aria-label="Neon Drifter vibe kartı"
+            aria-pressed={activeVibeId === 'neon-drifter'}
+            onClick={() => onSelectVibe?.('neon-drifter')}
           >
             <ArtFrame src={MOCK_COVERS.vibeA} />
           </button>
           <button
             type="button"
-            className={`${styles.vibeCard} ${styles.vibeCardB}`}
+            className={`${styles.vibeCard} ${styles.vibeCardB} ${activeVibeId === 'synthwave-romantic' ? styles.vibeCardActive : ''}`}
             aria-label="Synthwave Romantic vibe kartı"
+            aria-pressed={activeVibeId === 'synthwave-romantic'}
+            onClick={() => onSelectVibe?.('synthwave-romantic')}
           >
             <ArtFrame src={MOCK_COVERS.vibeB} eager />
           </button>
           <button
             type="button"
-            className={`${styles.vibeCard} ${styles.vibeCardC}`}
+            className={`${styles.vibeCard} ${styles.vibeCardC} ${activeVibeId === 'stormbearer' ? styles.vibeCardActive : ''}`}
             aria-label="Stormbearer vibe kartı"
+            aria-pressed={activeVibeId === 'stormbearer'}
+            onClick={() => onSelectVibe?.('stormbearer')}
           >
             <ArtFrame src={MOCK_COVERS.vibeC} />
           </button>
           <div className={styles.vibeCaption} aria-live="polite">
             <div className={styles.vibeCaptionSet}>
-              <span className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineA}`}>
+              <span
+                className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineA} ${activeVibeId === 'neon-drifter' ? styles.vibeCaptionLineActive : ''}`}
+              >
                 <span className={styles.vibeLabel}>Neon Drifter</span>
                 <span className={styles.vibeSub}>Gece · synth · tekrar</span>
               </span>
-              <span className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineB}`}>
+              <span
+                className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineB} ${activeVibeId === 'synthwave-romantic' ? styles.vibeCaptionLineActive : ''}`}
+              >
                 <span className={styles.vibeLabel}>Synthwave Romantic</span>
                 <span className={styles.vibeSub}>Retro · neon · gece yarısı</span>
               </span>
-              <span className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineC}`}>
+              <span
+                className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineC} ${activeVibeId === 'stormbearer' ? styles.vibeCaptionLineActive : ''}`}
+              >
                 <span className={styles.vibeLabel}>Stormbearer</span>
                 <span className={styles.vibeSub}>Güç · dram · derin bas</span>
               </span>
@@ -894,10 +914,23 @@ const MOCKUP_BY_KEY = {
 export const ShowcaseMockup = memo(function ShowcaseMockup({
   sceneKey,
   accent,
+  activeVibeId,
+  onSelectVibe,
 }: {
   sceneKey: string
   accent: string
+  activeVibeId?: string
+  onSelectVibe?: (id: string) => void
 }) {
+  if (sceneKey === 'vibe') {
+    return (
+      <VibeMockup
+        accent={accent}
+        activeVibeId={activeVibeId}
+        onSelectVibe={onSelectVibe}
+      />
+    )
+  }
   const Mock = MOCKUP_BY_KEY[sceneKey as keyof typeof MOCKUP_BY_KEY]
   if (!Mock) return null
   return <Mock accent={accent} />

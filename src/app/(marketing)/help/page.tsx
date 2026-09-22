@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: 'Help',
   description:
     'Frequently asked questions about Rosso and how to reach support.',
+  alternates: { canonical: '/help' },
 }
 
 const FAQ: { q: string; a: string }[] = [

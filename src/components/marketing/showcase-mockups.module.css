@@ -845,6 +845,40 @@
   transform: scale(1.06);
 }
 
+.vibeCardA.vibeCardActive {
+  transform: rotate(-8deg) translateX(-44%) translateY(-10%) scale(1.045);
+  z-index: 5;
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--mock-accent, #c084fc) 50%, rgba(255, 255, 255, 0.3));
+  box-shadow:
+    0 32px 72px -16px rgba(0, 0, 0, 0.75),
+    0 0 56px color-mix(in srgb, var(--mock-accent, #c084fc) 34%, transparent);
+}
+
+.vibeCardB.vibeCardActive {
+  transform: rotate(0deg) translateY(-12%) scale(1.05);
+  z-index: 5;
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--mock-accent, #c084fc) 55%, rgba(255, 255, 255, 0.32));
+  box-shadow:
+    0 36px 80px -14px rgba(0, 0, 0, 0.78),
+    0 0 64px color-mix(in srgb, var(--mock-accent, #c084fc) 38%, transparent);
+}
+
+.vibeCardC.vibeCardActive {
+  transform: rotate(8deg) translateX(44%) translateY(-10%) scale(1.045);
+  z-index: 5;
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--mock-accent, #c084fc) 50%, rgba(255, 255, 255, 0.3));
+  box-shadow:
+    0 32px 72px -16px rgba(0, 0, 0, 0.75),
+    0 0 56px color-mix(in srgb, var(--mock-accent, #c084fc) 34%, transparent);
+}
+
+.vibeCard.vibeCardActive .artFrame img {
+  transform: scale(1.06);
+}
+
 /* Klavye kullanıcısı için görünür halka (fare/dokunmada gereksiz gürültü). */
 .vibeCard:focus-visible {
   outline: 2px solid #fff;
@@ -946,7 +980,7 @@
     transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.vibeCaptionLineB {
+.vibeCaptionLineActive {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }

@@ -55,6 +55,15 @@ export async function resolveOrCreateTrackByIdentity(
     return bySpotifyId.id as string
   }
 
+  // Birleştirilmiş eski ID (0335, 2026-09-22): "B aslında A'dır" notu.
+  // Canlı dinleme ISRC vermez; not olmadan B her gelişinde yeni satır açardı.
+  const { data: byAlias } = await supabase
+    .from('track_spotify_alias')
+    .select('track_id')
+    .eq('spotify_id', identity.spotifyId)
+    .maybeSingle()
+  if (byAlias) return byAlias.track_id
+
   if (identity.isrc) {
     const { data: byIsrc } = await supabase
       .from('tracks')
@@ -62,7 +71,19 @@ export async function resolveOrCreateTrackByIdentity(
       .eq('isrc', identity.isrc)
       .limit(1)
       .maybeSingle()
-    if (byIsrc) return byIsrc.id as string
+    if (byIsrc) {
+      // Bu varyantı not et: aynı ID bir dahaki sefere ISRC'siz gelirse (canlı
+      // dinleme, ZIP) de doğru şarkıya bağlansın. Hata dönerse akış bozulmaz
+      // (sonuç yok sayılır). `await` ŞART: PostgREST sorgusu `then` çağrılmadan
+      // hiç gönderilmez — `void` ile bırakılsa bu satır hiç çalışmazdı.
+      await supabase
+        .from('track_spotify_alias')
+        .upsert(
+          { spotify_id: identity.spotifyId, track_id: byIsrc.id as string, kaynak: 'isrc' },
+          { onConflict: 'spotify_id', ignoreDuplicates: true },
+        )
+      return byIsrc.id as string
+    }
   }
 
   const { data: inserted, error } = await supabase

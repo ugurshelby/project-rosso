@@ -65,6 +65,15 @@ vi.mock('@/lib/supabase/server', () => ({
       // `tracks` — `resolveOrCreateTrackByIdentity` bunu spotify_id/isrc
       // lookup + insert için kullanır. Diğer tablolar (events) eski deseni
       // korur.
+      // 0335: birleştirilmiş eski ID notları — bu testlerde alias yok.
+      if (table === 'track_spotify_alias') {
+        return {
+          select: () => ({
+            eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }),
+          }),
+          upsert: () => Promise.resolve({ error: null }),
+        }
+      }
       if (table === 'tracks') {
         return {
           select: () => ({

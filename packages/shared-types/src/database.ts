@@ -2034,6 +2034,35 @@ export type Database = {
         }
         Relationships: []
       }
+      track_spotify_alias: {
+        Row: {
+          created_at: string
+          kaynak: string
+          spotify_id: string
+          track_id: string
+        }
+        Insert: {
+          created_at?: string
+          kaynak?: string
+          spotify_id: string
+          track_id: string
+        }
+        Update: {
+          created_at?: string
+          kaynak?: string
+          spotify_id?: string
+          track_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "track_spotify_alias_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tracks: {
         Row: {
           album: string | null

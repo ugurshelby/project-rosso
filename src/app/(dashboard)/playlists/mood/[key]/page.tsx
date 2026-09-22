@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
-import { moodByKey, getMoodPackage, getMoodWorkspace } from '@/lib/analytics/mood'
+import { moodByKey, getMoodPackage, getMoodWorkspace, getMoodEtiketleri } from '@/lib/analytics/mood'
 import { getKuratorNotu } from '@/lib/analytics/editorial-read'
 import { MoodWorkspace } from '@/components/mood/mood-workspace'
 import { MoodHero } from '@/components/mood/mood-hero'
@@ -17,7 +17,9 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { key } = await params
   const mood = moodByKey(key)
-  return { title: mood ? `${mood.title} — Rosso` : 'Anlar — Rosso' }
+  // Marka son eki kök şablondan (`%s — Rosso`) gelir; burada da yazmak
+  // başlığı "The Quiet Side — Rosso — Rosso" yapıyordu (2026-09-22, ölçüldü).
+  return { title: mood ? mood.title : 'Anlar' }
 }
 
 /**
@@ -41,11 +43,13 @@ export default async function MoodDetailPage({ params }: PageProps) {
   // Spotify'a bayat liste yazmamak için.
   // Paket (cron üretimi) ve çalışma alanı (kullanıcı niyeti) PARALEL okunur —
   // ikisi ayrı tablo (migration 0255), biri diğerini beklemez.
-  const [pkg, calismaAlani, kuratorNotu] = await Promise.all([
+  const [pkg, calismaAlani, kuratorNotu, etiketler] = await Promise.all([
     getMoodPackage(user.id, mood.key),
     getMoodWorkspace(mood.key),
     // Liner Notes (AI, opsiyonel): yoksa null → sayfa notsuz, eksiksiz.
     getKuratorNotu(user.id, mood.key),
+    // Uygunluk etiketleri (migration 0338): yoksa boş → etiketsiz liste.
+    getMoodEtiketleri(mood.key),
   ])
   const preparing = pkg === null
   const tracks = pkg ?? []
@@ -120,6 +124,7 @@ export default async function MoodDetailPage({ params }: PageProps) {
             moodKey={mood.key}
             rows={trackRows}
             initialHidden={calismaAlani.hiddenTrackIds}
+            initialEtiketler={etiketler}
           />
         )}
       </section>

@@ -1207,6 +1207,41 @@ export type Database = {
         }
         Relationships: []
       }
+      mood_track_feedback: {
+        Row: {
+          created_at: string
+          etiket: string
+          mood_key: string
+          track_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          etiket: string
+          mood_key: string
+          track_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          etiket?: string
+          mood_key?: string
+          track_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mood_track_feedback_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mood_workspace: {
         Row: {
           approved_track_ids: string[]
@@ -4183,6 +4218,10 @@ export type Database = {
       }
       set_mood_hidden_tracks: {
         Args: { p_hidden: string[]; p_mood_key: string }
+        Returns: undefined
+      }
+      set_mood_track_feedback: {
+        Args: { p_etiket: string | null; p_mood_key: string; p_track_id: string }
         Returns: undefined
       }
       set_mood_weekly_sync: {

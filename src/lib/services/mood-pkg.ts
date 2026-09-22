@@ -10,6 +10,12 @@ import { kuratorNotunuKaydet, runEditorial, type EditorialResult } from '@/lib/a
 import { havuzlaCalistir } from '@/lib/ai/concurrency'
 // enerjiEgrisiUygula: 0334'te devre dışı (bkz. aşağıdaki gerekçe). Modül duruyor.
 import { MOOD_MIN_TRACKS, MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
+import {
+  aiNegatifOrnekleri,
+  aiPozitifOrnekSirasi,
+  gecerliMoodEtiketi,
+  type MoodEtiketi,
+} from '@/lib/analytics/mood-etiket'
 
 /**
  * Mood (an) listeleri paketi üretimi + haftalık Spotify senkronu.
@@ -118,7 +124,7 @@ async function buildSingleMood(
     }> | null) ?? []
 
     if (adaylar.length > 0) {
-      const [{ data: wsRow }, { data: pkgRow }] = await Promise.all([
+      const [{ data: wsRow }, { data: pkgRow }, { data: etiketSatirlari }] = await Promise.all([
         supabase
           .from('mood_workspace')
           .select('hidden_track_ids, approved_track_ids')
@@ -126,13 +132,30 @@ async function buildSingleMood(
           .eq('mood_key', moodKey)
           .maybeSingle(),
         supabase.from('mood_pkg').select('payload').eq('user_id', userId).eq('mood_key', moodKey).maybeSingle(),
+        // Uygunluk etiketleri (migration 0338). Okunamazsa boş: etiketsiz yol
+        // bugünkü davranışın aynısı.
+        supabase.from('mood_track_feedback').select('track_id, etiket').eq('user_id', userId).eq('mood_key', moodKey),
       ])
 
       const ws = wsRow as { hidden_track_ids?: string[]; approved_track_ids?: string[] } | null
+      // HARD RULE listesi: bütün gizlenenler (etiketli ya da değil) —
+      // `validateAiSelection` bunu kullanır, hiçbiri listeye giremez.
       const hiddenTrackIds = ws?.hidden_track_ids ?? []
+      const etiketler = new Map<string, MoodEtiketi>()
+      for (const s of (etiketSatirlari ?? []) as Array<{ track_id: string; etiket: string }>) {
+        if (gecerliMoodEtiketi(s.etiket)) etiketler.set(s.track_id, s.etiket)
+      }
+      /*
+       * 🔴 0338: modele gösterilen NEGATİF örnekler "Uygun, sevmedim"i İÇERMEZ.
+       * O parça listeye AİT; yalnız kullanıcının zevkine uymuyor. Negatif
+       * örnek yapılsaydı model "bu türden parça seçme" diye yanlış ders
+       * çıkarırdı. Parça yine de seçilemez — yukarıdaki hard rule listesinde.
+       */
+      const ornekGizlenenler = aiNegatifOrnekleri(hiddenTrackIds, etiketler)
       // Kullanıcının temizlik turunda BIRAKTIĞI parçalar (migration 0326) —
-      // prompt'ta pozitif örnek olarak kullanılır.
-      const approvedTrackIds = ws?.approved_track_ids ?? []
+      // prompt'ta pozitif örnek olarak kullanılır. Açık etiketler (çok sevdim,
+      // uygun) öne: örnek listesi kırpıldığında önce onlar modele ulaşır.
+      const approvedTrackIds = aiPozitifOrnekSirasi(ws?.approved_track_ids ?? [], etiketler)
       const previousTrackIds = (((pkgRow as { payload?: Array<{ track_id?: string }> } | null)?.payload ?? [])
         .map((t) => t.track_id)
         .filter((x): x is string => Boolean(x)))
@@ -142,7 +165,7 @@ async function buildSingleMood(
         userId,
         moodKey,
         candidates: adaylar,
-        hiddenTrackIds,
+        hiddenTrackIds: ornekGizlenenler,
         approvedTrackIds,
         previousTrackIds,
         targetCount: MOOD_TRACK_LIMIT,

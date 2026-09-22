@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { MOOD_TINTS } from '@/lib/mood-tints'
+import { gecerliMoodEtiketi, type MoodEtiketi } from '@/lib/analytics/mood-etiket'
 
 /**
  * FAZ MOOD (Efendim 2026-07-26): his/an bazlı öneri playlist'leri.
@@ -301,6 +302,30 @@ export async function getMoodWorkspace(moodKey: MoodKey): Promise<MoodWorkspace>
   } catch (err) {
     console.error('[mood] getMoodWorkspace başarısız:', err)
     return BOS_CALISMA_ALANI
+  }
+}
+
+/**
+ * Kullanıcının bu mood'daki uygunluk etiketleri (migration 0338) —
+ * `trackId → etiket`. RLS yalnız kendi satırlarını döndürür. Okunamazsa boş
+ * döner: etiketler bir iyileştirmedir, sayfa onlarsız da eksiksiz çalışır.
+ */
+export async function getMoodEtiketleri(moodKey: MoodKey): Promise<Record<string, MoodEtiketi>> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase
+      .from('mood_track_feedback')
+      .select('track_id, etiket')
+      .eq('mood_key', moodKey)
+    if (error) throw error
+    const sonuc: Record<string, MoodEtiketi> = {}
+    for (const satir of (data ?? []) as Array<{ track_id: string; etiket: string }>) {
+      if (gecerliMoodEtiketi(satir.etiket)) sonuc[satir.track_id] = satir.etiket
+    }
+    return sonuc
+  } catch (err) {
+    console.error('[mood] getMoodEtiketleri başarısız:', err)
+    return {}
   }
 }
 

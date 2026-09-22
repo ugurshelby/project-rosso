@@ -21,7 +21,8 @@ import { systemLog } from '@/lib/observability/logger'
  *     turda süpürmesin.
  *
  * Ne siler (admin route ile aynı sıra):
- *   1. profile-photos/{user_id}/ altındaki yetim dosyalar (Storage).
+ *   1. profile-photos/{user_id}/ ve spotify-exports/{user_id}/ altındaki
+ *      dosyalar (Storage) — bkz. `BUCKETS` notu.
  *   2. auth.users kaydı → CASCADE ile play_events/playlists/taste/mesajlar/…
  *      hepsi gider. GERİ DÖNÜŞSÜZ; ama 30 gün grace + soft-delete guard'ı
  *      zaten kullanıcıya kurtarma penceresi verdi.
@@ -32,7 +33,19 @@ import { systemLog } from '@/lib/observability/logger'
  */
 
 const PURGE_AFTER_DAYS = 30
-const BUCKET = 'profile-photos'
+
+/**
+ * Temizlenecek Storage kovaları — ikisi de `{user_id}/…` önekiyle yazar.
+ *
+ * ⚠ `spotify-exports` 2026-09-22 KVKK denetiminde eklendi. Önceden yalnız
+ * `profile-photos` süpürülüyordu; oysa yüklenen Spotify ZIP'i çok daha
+ * kişisel bir veri (tüm dinleme geçmişi). Normalde worker işledikten sonra
+ * dosyayı siler — ama iş YARIDA kalırsa ya da yükleme başarısız olursa dosya
+ * kovada kalır. `export_jobs` satırı CASCADE ile gider, Storage nesnesi
+ * GİTMEZ: kayıt silinince dosya artık sahipsiz ve kimsenin göremediği ama
+ * duran bir kişisel veri olurdu. "Unutulma hakkı" dosyayı da kapsar.
+ */
+const BUCKETS = ['profile-photos', 'spotify-exports'] as const
 
 export interface AccountPurgeResult {
   outcome: 'empty' | 'success' | 'partial' | 'error'
@@ -46,19 +59,20 @@ export interface AccountPurgeResult {
 async function deleteStorageFolder(
   supabase: Awaited<ReturnType<typeof createServiceClient>>,
   userId: string,
+  bucket: string,
 ): Promise<number> {
   try {
-    const { data: files } = await supabase.storage.from(BUCKET).list(userId)
+    const { data: files } = await supabase.storage.from(bucket).list(userId)
     if (!files || files.length === 0) return 0
     const paths = files.filter((f) => f.name).map((f) => `${userId}/${f.name}`)
     if (paths.length === 0) return 0
-    const { error } = await supabase.storage.from(BUCKET).remove(paths)
+    const { error } = await supabase.storage.from(bucket).remove(paths)
     if (error) {
       void systemLog({
         operation: 'account_purge',
         userId,
         severity: 'warn',
-        errorMessage: `Storage remove başarısız: ${error.message}`,
+        errorMessage: `Storage remove başarısız (${bucket}): ${error.message}`,
       })
       return 0
     }
@@ -68,10 +82,22 @@ async function deleteStorageFolder(
       operation: 'account_purge',
       userId,
       severity: 'warn',
-      errorMessage: `Storage list başarısız: ${err instanceof Error ? err.message : String(err)}`,
+      errorMessage: `Storage list başarısız (${bucket}): ${err instanceof Error ? err.message : String(err)}`,
     })
     return 0
   }
+}
+
+/** Kullanıcının TÜM kovalardaki dosyalarını siler; silinen dosya sayısını döner. */
+async function deleteAllUserFiles(
+  supabase: Awaited<ReturnType<typeof createServiceClient>>,
+  userId: string,
+): Promise<number> {
+  let toplam = 0
+  for (const bucket of BUCKETS) {
+    toplam += await deleteStorageFolder(supabase, userId, bucket)
+  }
+  return toplam
 }
 
 export async function runAccountPurge(batchLimit = 25): Promise<AccountPurgeResult> {
@@ -108,7 +134,7 @@ export async function runAccountPurge(batchLimit = 25): Promise<AccountPurgeResu
   for (const row of rows) {
     const userId = row.user_id as string
     try {
-      storageFiles += await deleteStorageFolder(supabase, userId)
+      storageFiles += await deleteAllUserFiles(supabase, userId)
 
       const { error: deleteError } = await supabase.auth.admin.deleteUser(userId)
       if (deleteError) throw deleteError

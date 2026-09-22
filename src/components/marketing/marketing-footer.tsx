@@ -30,7 +30,7 @@ export function MarketingFooter() {
           <Link href={yerelYol(dil, '/help')} className={styles.footerLink}>
             {t.yardim}
           </Link>
-          <Link href="/privacy" className={styles.footerLink}>
+          <Link href={yerelYol(dil, '/privacy')} className={styles.footerLink}>
             {t.gizlilik}
           </Link>
           <DilDegistirici className={styles.footerLink} />

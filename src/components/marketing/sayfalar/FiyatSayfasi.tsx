@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight, Check } from 'lucide-react'
 import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
-import type { Dil } from '@/lib/marketing/dil'
+import { yerelYol, type Dil } from '@/lib/marketing/dil'
 import { SOZLUK } from '@/lib/marketing/sozluk'
 import styles from '@/app/(marketing)/pricing/pricing.module.css'
 
@@ -16,7 +16,8 @@ import styles from '@/app/(marketing)/pricing/pricing.module.css'
  */
 export function FiyatSayfasi({ dil }: { dil: Dil }) {
   const t = SOZLUK[dil].fiyat
-  const gizlilik = '/privacy'
+  // Gizlilik metni 2026-09-22'den beri iki dilli — bağlantı da dile uymalı.
+  const gizlilik = yerelYol(dil, '/privacy')
 
   return (
     <main className={`mkt-page ${styles.wrapper}`}>

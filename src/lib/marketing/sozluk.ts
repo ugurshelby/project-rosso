@@ -30,11 +30,20 @@ const tr = {
     karsiDilKisa: 'EN',
     karsiDilEtiketi: 'Switch to English',
   },
+  /*
+   * ⚠ Metin DAVRANIŞI anlatmak zorunda (2026-09-22, KVKK denetimi).
+   * Eski cümle "yalnızca temel çerezler kullanıyoruz" diyordu; oysa Vercel
+   * Web Analytics de yükleniyordu ve "Reddet" onu kapatmıyordu. Artık
+   * "Reddet" ölçümü fiilen kapatıyor, metin de bunu söylüyor.
+   */
   cerez: {
     baslik: 'Gizliliğin önemli',
-    metinOnce: 'Siteyi çalıştırmak ve geliştirmek için yalnızca temel çerezler kullanıyoruz. Ayrıntılar için ',
-    link: 'gizlilik politikasına',
-    metinSonra: ' bakabilirsin.',
+    metinOnce:
+      'Site için gereken temel çerezler her hâlükârda çalışır. Bunun dışında ' +
+      'yalnızca isimsiz ziyaret ölçümü var ve onu sen açıyorsun — "Reddet" ' +
+      'dersen hiç yüklenmez. Ayrıntılar ',
+    link: 'gizlilik politikasında',
+    metinSonra: '.',
     reddet: 'Reddet',
     kabul: 'Kabul et',
     bildirimEtiketi: 'Çerez bildirimi',
@@ -198,9 +207,12 @@ const en: MarketingSozluk = {
   },
   cerez: {
     baslik: 'Your privacy matters',
-    metinOnce: 'We only use essential cookies to run and improve the site. See our ',
+    metinOnce:
+      'Essential cookies always run so the site works. Beyond that there is ' +
+      'only anonymous visit measurement, and you turn it on — choose ' +
+      '“Decline” and it never loads. Details in our ',
     link: 'privacy policy',
-    metinSonra: ' for details.',
+    metinSonra: '.',
     reddet: 'Decline',
     kabul: 'Accept',
     bildirimEtiketi: 'Cookie notice',

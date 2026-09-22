@@ -23,6 +23,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  *   - Türetilmiş kimlik (kullanıcıyı doğrudan ilgilendirir): recaps,
  *     user_taste_profile, user_genre_vectors, journey_arc,
  *     journey_year_milestones, journey_ritual_answers
+ *   - Mood kararları (kullanıcının kendi verdiği sinyal): mood_workspace,
+ *     mood_track_feedback
  *   - Bağlantı META'sı: platform_connections — ⚠ access/refresh TOKEN HARİÇ
  *     (şifreli sır; kullanıcıya ham token vermek güvenlik açığı). Yalnız hangi
  *     platform, ne zaman bağlandı, aktif mi.
@@ -59,6 +61,16 @@ const DIRECT_TABLES = [
   'car_sessions',
   'user_export_signals',
   'podcast_events',
+  /*
+   * Mood çalışma alanı + uygunluk etiketleri (2026-09-22, KVKK denetimi).
+   * İkisi de kullanıcının KENDİ verdiği veri: hangi parçayı listeden
+   * çıkardı, hangisini onayladı, hangi parçaya hangi etiketi verdi.
+   * Migration 0338 tabloyu ekledi ama paket güncellenmemişti — "yeni tablo
+   * açıldı, dışa aktarma unutuldu" kalıbı. Kullanıcının sağladığı her veri
+   * m.11 kapsamında geri verilebilmeli.
+   */
+  'mood_workspace',
+  'mood_track_feedback',
 ] as const
 
 export interface DataExportBundle {

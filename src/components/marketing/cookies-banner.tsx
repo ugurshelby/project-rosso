@@ -3,9 +3,9 @@
 import { useState, useEffect } from 'react'
 import { AcceptCookies } from '@/components/design/accept-cookies'
 import { SOZLUK } from '@/lib/marketing/sozluk'
+import { CEREZ_OLAYI, cerezKarariniOku, cerezKarariniYaz } from '@/lib/privacy/cerez-onay'
+import { yerelYol } from '@/lib/marketing/dil'
 import { useMarketingDil } from './use-marketing-dil'
-
-const STORAGE_KEY = 'rosso_cookies_accepted'
 
 export function CookiesBanner() {
   const [visible, setVisible] = useState(false)
@@ -13,14 +13,19 @@ export function CookiesBanner() {
   const t = SOZLUK[dil].cerez
 
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (!stored) setVisible(true) // eslint-disable-line react-hooks/set-state-in-effect
+    /*
+     * 🔴 "Reddet" ARTIK GERÇEKTEN REDDEDİYOR (2026-09-22, KVKK denetimi).
+     * Eskiden iki düğme de `dismiss()` çağırıyor, `'true'` yazıp banner'ı
+     * kapatıyordu; ölçüm (`<Analytics />`) her hâlükârda yükleniyordu.
+     * Karar artık `lib/privacy/cerez-onay.ts`te ve ölçümü fiilen açıp
+     * kapatıyor. Gizlilik sayfasından kararı sıfırlayan kullanıcıda banner
+     * yeniden çıksın diye olayı da dinliyoruz.
+     */
+    const uygula = () => setVisible(cerezKarariniOku() === null)
+    uygula()
+    window.addEventListener(CEREZ_OLAYI, uygula)
+    return () => window.removeEventListener(CEREZ_OLAYI, uygula)
   }, [])
-
-  function dismiss() {
-    localStorage.setItem(STORAGE_KEY, 'true')
-    setVisible(false)
-  }
 
   if (!visible) return null
 
@@ -57,7 +62,18 @@ export function CookiesBanner() {
           .rossoCookiesBanner { animation: none; }
         }
       `}</style>
-      <AcceptCookies onAccept={dismiss} onDecline={dismiss} metin={t} />
+      <AcceptCookies
+        onAccept={() => {
+          cerezKarariniYaz('kabul')
+          setVisible(false)
+        }}
+        onDecline={() => {
+          cerezKarariniYaz('ret')
+          setVisible(false)
+        }}
+        privacyPolicyHref={yerelYol(dil, '/privacy')}
+        metin={t}
+      />
     </div>
   )
 }

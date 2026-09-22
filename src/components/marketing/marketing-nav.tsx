@@ -32,9 +32,10 @@ export function MarketingNav() {
         <Link href={yerelYol(dil, '/help')} className={cn(styles.navLink, styles.navLinkHideMobile)}>
           {t.yardim}
         </Link>
-        {/* Gizlilik metni KVKK denetimine kadar tek sürüm (İş 13) — iki
-            dilden de aynı sayfaya gider. */}
-        <Link href="/privacy" className={cn(styles.navLink, styles.navLinkHideMobile)}>
+        <Link
+          href={yerelYol(dil, '/privacy')}
+          className={cn(styles.navLink, styles.navLinkHideMobile)}
+        >
           {t.gizlilik}
         </Link>
         <DilDegistirici className={styles.navLink} />

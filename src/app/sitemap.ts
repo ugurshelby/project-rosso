@@ -18,7 +18,9 @@ import { DILLER, DIL_ETIKETI, yerelYol } from '@/lib/marketing/dil'
  * sitemap'te hreflang önerisi. Sayfadaki `<link rel="alternate">` ile aynı
  * bilgi; ikisi tutarlı olmalı (tek kaynak: `lib/marketing/dil.ts`).
  *
- * ⚠ Gizlilik (`/privacy`) tek sürüm: KVKK denetiminde iki dilli yazılacak.
+ * Gizlilik (`/privacy`) 2026-09-22 KVKK denetiminde iki dilli yazıldı ve
+ * artık o da diğerleri gibi `ikiDilde()` üzerinden giriyor — tek istisna
+ * kalmadı.
  *
  * ⚠ Preview/localhost'ta BOŞ döner: preview adresi indekslenirse aynı
  * içerik iki yerde görünür (duplicate content) ve kanonik sayfa zayıflar.
@@ -64,6 +66,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
     },
     { yol: '/help', lastModified: bugun, changeFrequency: 'monthly', priority: 0.6 },
+    {
+      // Gizlilik metni nadiren değişir ama ARAMA SONUCUNDA görünmesi bir
+      // güven sinyalidir — düşük öncelikle dahil.
+      yol: '/privacy',
+      lastModified: bugun,
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
   ]
 
   const yaziGirdileri: Girdi[] = yazilarTr.map((yazi) => ({
@@ -75,16 +85,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.5,
   }))
 
-  return [
-    ...sabitSayfalar.flatMap(ikiDilde),
-    ...yaziGirdileri.flatMap(ikiDilde),
-    {
-      // Gizlilik metni nadiren değişir ama ARAMA SONUCUNDA görünmesi
-      // güven sinyalidir — düşük öncelikle dahil. Tek sürüm (bkz. üst not).
-      url: mutlakUrl('/privacy'),
-      lastModified: bugun,
-      changeFrequency: 'yearly',
-      priority: 0.3,
-    },
-  ]
+  return [...sabitSayfalar.flatMap(ikiDilde), ...yaziGirdileri.flatMap(ikiDilde)]
 }

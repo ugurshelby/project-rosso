@@ -8,7 +8,7 @@ import {
   Bodoni_Moda,
 } from 'next/font/google'
 import { Suspense } from 'react'
-import { Analytics } from '@vercel/analytics/next'
+import { OlcumRizasi } from '@/components/privacy/olcum-rizasi'
 import { NavigationProgress } from '@/components/ui/navigation-progress'
 import { ScrollToTop } from '@/components/ui/scroll-to-top'
 import './globals.css'
@@ -237,7 +237,10 @@ export default function RootLayout({
             2026-08-10: styled-components paketi de projeden silindi (ölü 20
             bileşenle birlikte); artık ne render yolunda ne bağımlılıkta. */}
         {children}
-        {process.env.VERCEL && <Analytics />}
+        {/* Ölçüm YALNIZ açık rızayla yüklenir (2026-09-22, KVKK denetimi):
+            eskiden koşulsuzdu ve banner'daki "Reddet" hiçbir şeyi
+            reddetmiyordu — bkz. `lib/privacy/cerez-onay.ts`. */}
+        {process.env.VERCEL && <OlcumRizasi />}
       </body>
     </html>
   )

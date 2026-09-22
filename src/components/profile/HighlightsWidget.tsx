@@ -41,53 +41,45 @@ export function HighlightsWidget({
   showTitle = false,
   className,
 }: HighlightsWidgetProps) {
-  const initialArtist = propArtist !== undefined ? propArtist : profileData?.favorites?.topArtist ?? null
-  const initialSong = propSong !== undefined ? propSong : profileData?.favorites?.topSong ?? null
-
-  const [topArtist, setTopArtist] = useState<Favorite | null>(initialArtist)
-  const [topSong, setTopSong] = useState<Favorite | null>(initialSong)
-  const [loading, setLoading] = useState<boolean>(!initialArtist && !initialSong && Boolean(userId))
+  // Prop/profileData verildiyse değer RENDER'da türetilir; state yalnız
+  // fetch sonucunu tutar. Eskiden prop'lar effect içinde state'e kopyalanıyordu
+  // (`react-hooks/set-state-in-effect` hatası, her prop değişiminde fazladan
+  // render). Fetch sonucu userId ile etiketli: kullanıcı değişince eski
+  // kullanıcının verisi bir kare bile görünmez.
+  type Cift = { artist: Favorite | null; song: Favorite | null }
+  const fav = profileData?.favorites
+  const propVar = propArtist !== undefined || propSong !== undefined
+  const given: Cift | undefined = propVar
+    ? {
+        artist: propArtist !== undefined ? propArtist : fav?.topArtist ?? null,
+        song: propSong !== undefined ? propSong : fav?.topSong ?? null,
+      }
+    : fav
+      ? { artist: fav.topArtist, song: fav.topSong }
+      : undefined
+  const needsFetch = given === undefined && Boolean(userId)
+  const [fetched, setFetched] = useState<{ userId: string; value: Cift | null } | null>(null)
 
   useEffect(() => {
-    if (propArtist !== undefined || propSong !== undefined) {
-      if (propArtist !== undefined) setTopArtist(propArtist)
-      if (propSong !== undefined) setTopSong(propSong)
-      setLoading(false)
-      return
-    }
-
-    if (profileData?.favorites) {
-      setTopArtist(profileData.favorites.topArtist)
-      setTopSong(profileData.favorites.topSong)
-      setLoading(false)
-      return
-    }
-
-    if (!userId) {
-      setLoading(false)
-      return
-    }
-
+    if (!needsFetch || !userId) return
     let active = true
-    setLoading(true)
-
     fetch(`/api/profile/${encodeURIComponent(userId)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: ProfileData | null) => {
-        if (active) {
-          setTopArtist(data?.favorites?.topArtist ?? null)
-          setTopSong(data?.favorites?.topSong ?? null)
-          setLoading(false)
-        }
+        if (active) setFetched({ userId, value: { artist: data?.favorites?.topArtist ?? null, song: data?.favorites?.topSong ?? null } })
       })
       .catch(() => {
-        if (active) setLoading(false)
+        if (active) setFetched({ userId, value: null })
       })
-
     return () => {
       active = false
     }
-  }, [userId, propArtist, propSong, profileData])
+  }, [needsFetch, userId])
+
+  const cift = given ?? (fetched && fetched.userId === userId ? fetched.value : null)
+  const topArtist = cift?.artist ?? null
+  const topSong = cift?.song ?? null
+  const loading = needsFetch && fetched?.userId !== userId
 
   if (loading) {
     return (

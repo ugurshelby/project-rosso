@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import Image from 'next/image'
+import { useMediaQuery } from '@/lib/hooks/use-media-query'
 import styles from './hero-ambient-video.module.css'
 
 export interface HeroVideoItem {
@@ -72,7 +73,7 @@ export const HERO_VIDEOS: HeroVideoItem[] = [
 export function HeroAmbientVideo() {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [activeSlot, setActiveSlot] = useState<'A' | 'B'>('A')
-  const [reducedMotion, setReducedMotion] = useState(false)
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 
   // Slot states
   const [slotASrc, setSlotASrc] = useState(HERO_VIDEOS[0].src)
@@ -82,15 +83,6 @@ export function HeroAmbientVideo() {
   const videoBRef = useRef<HTMLVideoElement | null>(null)
   const transitionTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const transitioningLockRef = useRef(false)
-
-  // Check prefers-reduced-motion
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReducedMotion(mq.matches)
-    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches)
-    mq.addEventListener('change', handler)
-    return () => mq.removeEventListener('change', handler)
-  }, [])
 
   // Advance to next video with smooth crossfade
   const transitionToNext = useCallback((targetIdx?: number) => {

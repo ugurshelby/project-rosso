@@ -17,6 +17,7 @@ import {
 import type { DashboardAlert } from '@/lib/platform/dashboard-alerts.types'
 import { formatWaitLabel } from '@/lib/platform/format-wait-label'
 import { cn } from '@/lib/cn'
+import { useMediaQuery } from '@/lib/hooks/use-media-query'
 import styles from './notification-menu.module.css'
 
 interface NotificationMenuProps {
@@ -39,7 +40,7 @@ export function NotificationMenu({
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
+  const isMobile = useMediaQuery('(max-width: 639px)')
   const [dismissedKeys, setDismissedKeys] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') return new Set()
     try {
@@ -59,16 +60,6 @@ export function NotificationMenu({
     () => false,
   )
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const mql = window.matchMedia('(max-width: 639px)')
-    setIsMobile(mql.matches)
-    function onChange(e: MediaQueryListEvent) {
-      setIsMobile(e.matches)
-    }
-    mql.addEventListener('change', onChange)
-    return () => mql.removeEventListener('change', onChange)
-  }, [])
 
   async function handleManualSync(key: string) {
     if (isSyncing) return

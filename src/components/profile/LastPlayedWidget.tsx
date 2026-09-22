@@ -46,46 +46,33 @@ export function LastPlayedWidget({
   showTitle = true,
   className,
 }: LastPlayedWidgetProps) {
-  const initialTrack = propTrack !== undefined ? propTrack : profileData?.lastPlayed ?? null
-  const [track, setTrack] = useState<LastPlayedTrack | null>(initialTrack)
-  const [loading, setLoading] = useState<boolean>(!initialTrack && Boolean(userId))
+  // Prop/profileData verildiyse değer RENDER'da türetilir; state yalnız
+  // fetch sonucunu tutar. Eskiden prop'lar effect içinde state'e kopyalanıyordu
+  // (`react-hooks/set-state-in-effect` hatası, her prop değişiminde fazladan
+  // render). Fetch sonucu userId ile etiketli: kullanıcı değişince eski
+  // kullanıcının verisi bir kare bile görünmez.
+  const given = propTrack !== undefined ? propTrack : profileData?.lastPlayed
+  const needsFetch = given === undefined && Boolean(userId)
+  const [fetched, setFetched] = useState<{ userId: string; value: LastPlayedTrack | null } | null>(null)
 
   useEffect(() => {
-    if (propTrack !== undefined) {
-      setTrack(propTrack)
-      setLoading(false)
-      return
-    }
-    if (profileData?.lastPlayed !== undefined) {
-      setTrack(profileData.lastPlayed)
-      setLoading(false)
-      return
-    }
-
-    if (!userId) {
-      setLoading(false)
-      return
-    }
-
+    if (!needsFetch || !userId) return
     let active = true
-    setLoading(true)
-
     fetch(`/api/profile/${encodeURIComponent(userId)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: ProfileData | null) => {
-        if (active) {
-          setTrack(data?.lastPlayed ?? null)
-          setLoading(false)
-        }
+        if (active) setFetched({ userId, value: data?.lastPlayed ?? null })
       })
       .catch(() => {
-        if (active) setLoading(false)
+        if (active) setFetched({ userId, value: null })
       })
-
     return () => {
       active = false
     }
-  }, [userId, propTrack, profileData])
+  }, [needsFetch, userId])
+
+  const track = given !== undefined ? given : fetched && fetched.userId === userId ? fetched.value : null
+  const loading = needsFetch && fetched?.userId !== userId
 
   return (
     <div className={`${styles.widget} ${className ?? ''}`}>

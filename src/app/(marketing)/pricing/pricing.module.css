@@ -56,6 +56,12 @@
   align-items: stretch;
 }
 
+/* Tek plan (2026-09-22) — kart ortada, okunur genişlikte. */
+.planGridSingle {
+  grid-template-columns: 1fr;
+  max-width: 480px;
+}
+
 /* ─── Plan Card ─── */
 .planCard {
   display: flex;

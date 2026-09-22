@@ -1,6 +1,7 @@
-/* ── Hero Ambient Image (Sinematik 4:3 Görsel Sahnesi) ──
-   Video kaldırıldı; tekil 4:3 vintage Macintosh & çiçek tarlası sahnesi.
-   Mümkün olduğunca crop etmeden, viewport kenarlarına doğru pürüzsüz karartmalı (vignette). ── */
+/* ── Hero Ambient Image (Sinematik Çevre & Atmosfer Katmanı) ──
+   Vintage Macintosh ve kır çiçekleri sahnesi tüm hero viewport'una
+   kesintisiz, organik bir çevre olarak yayılır.
+   Yapay bölünmüş ekran (split-screen) veya kutu hissi tamamen kaldırılmıştır. ── */
 
 .imageStageWrap {
   position: absolute;
@@ -17,144 +18,115 @@
   position: relative;
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end; /* Desktop'ta sağ yarıda görsel, solda tipografi */
 }
 
-/* 4:3 Oran Kapsayıcısı — Kırpılmayı (crop) önleyen odak alanı */
 .imageContainer {
-  position: relative;
-  width: min(58vw, 980px);
-  height: auto;
-  aspect-ratio: 4 / 3;
-  max-height: min(84svh, 780px);
-  margin-right: clamp(0px, 4vw, 60px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .heroImage {
   width: 100%;
   height: 100%;
-  object-fit: contain; /* 4:3 oranını tam korur, crop yapmaz */
-  object-position: center right;
-  filter: contrast(1.04) brightness(0.95);
+  object-fit: cover;
+  /* Masaüstünde Macintosh sağ-ortada (%78) konumlanır;
+     sol taraf ise doğal koyu alacakaranlık gökyüzü ve dağ silüetiyle tipografiye ferah alan açar. */
+  object-position: 78% 46%;
+  filter: contrast(1.02) brightness(0.92);
   transform: translateZ(0);
 }
 
-/* ── Çok Yönlü Sinematik Karartma (Vignette & Edge Fade) ──
-   Görselin kenarlarını yumuşatarak karanlık gece zeminine (#06040a) kaynaştırır. */
+/* ── Kesintisiz Atmosferik Scrim & Radyal Karartma (Seamless Ambient Mask) ──
+   Tipografinin nefes aldığı sol bölgede kadife yumuşaklığında radyal gölge havuzu,
+   sağa doğru ise gün batımı ışığının ve kır çiçeklerinin parlamasına izin verir. */
 .vignetteOverlay {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
   background:
-    /* Sol kenar & metin arkası karartması (sol taraf %100 okunabilir) */
-    linear-gradient(
-      90deg,
-      #06040a 0%,
-      rgba(6, 4, 10, 0.94) 38%,
-      rgba(6, 4, 10, 0.65) 55%,
-      rgba(6, 4, 10, 0.2) 75%,
-      transparent 90%
+    /* Tipografi okuma havuzu (sol alanda derinleşir, sağdaki bilgisayar ve çiçeklere doğru yumuşakça erir) */
+    radial-gradient(
+      ellipse 65% 85% at 18% 48%,
+      rgba(6, 4, 10, 0.92) 0%,
+      rgba(6, 4, 10, 0.74) 38%,
+      rgba(6, 4, 10, 0.22) 72%,
+      transparent 100%
     ),
-    /* Üst kenar (navbar arkası koyulaşma) */
+    /* Üst kenar (navbar arkasında yumuşak koyulaşma) */
     linear-gradient(
       180deg,
-      rgba(6, 4, 10, 0.9) 0%,
-      rgba(6, 4, 10, 0.45) 15%,
-      transparent 30%
+      rgba(6, 4, 10, 0.88) 0%,
+      rgba(6, 4, 10, 0.35) 12%,
+      transparent 26%
     ),
-    /* Alt kenar (Marquee'ye pürüzsüz geçiş) */
+    /* Alt kenar (Marquee'ye kesintisiz geçiş sağlayan zemin karartması) */
     linear-gradient(
       0deg,
       #06040a 0%,
-      rgba(6, 4, 10, 0.88) 18%,
-      rgba(6, 4, 10, 0.4) 35%,
-      transparent 60%
+      rgba(6, 4, 10, 0.85) 10%,
+      rgba(6, 4, 10, 0.3) 24%,
+      transparent 45%
     ),
-    /* Sağ kenar yumuşak çerçeve fade */
+    /* Sağ kenar vinyeti */
     linear-gradient(
       270deg,
-      #06040a 0%,
-      rgba(6, 4, 10, 0.5) 8%,
-      transparent 22%
+      rgba(6, 4, 10, 0.5) 0%,
+      transparent 12%
     );
 }
 
-/* Tablet ve Geniş Mobil Düzeni */
+/* Tablet ve Geniş Mobil Düzeni (Dikey / Portre Ekranlar) */
 @media (max-width: 1080px) {
-  .imageStage {
-    justify-content: center;
-  }
-
-  .imageContainer {
-    width: min(85vw, 680px);
-    max-height: 60svh;
-    margin-right: 0;
-    opacity: 0.85;
-    transform: translateY(10%);
-  }
-
   .heroImage {
-    object-position: center;
+    /* Tablette bilgisayarın sağdan kesilmesini engelleyen odaklama */
+    object-position: 80% 50%;
   }
 
   .vignetteOverlay {
     background:
-      /* Tablette merkez odaklı radyal ve dikey koruma */
       radial-gradient(
-        ellipse 90% 75% at 50% 40%,
-        rgba(6, 4, 10, 0.72) 0%,
-        rgba(6, 4, 10, 0.4) 60%,
+        ellipse 80% 90% at 20% 50%,
+        rgba(6, 4, 10, 0.94) 0%,
+        rgba(6, 4, 10, 0.78) 48%,
+        rgba(6, 4, 10, 0.3) 82%,
         transparent 100%
       ),
       linear-gradient(
         180deg,
-        rgba(6, 4, 10, 0.95) 0%,
-        rgba(6, 4, 10, 0.5) 20%,
-        transparent 40%
+        rgba(6, 4, 10, 0.92) 0%,
+        rgba(6, 4, 10, 0.4) 14%,
+        transparent 28%
       ),
       linear-gradient(
         0deg,
         #06040a 0%,
-        rgba(6, 4, 10, 0.92) 25%,
-        transparent 65%
+        rgba(6, 4, 10, 0.9) 14%,
+        rgba(6, 4, 10, 0.4) 30%,
+        transparent 50%
       );
   }
 }
 
-/* Küçük Mobil Ekranlar */
+/* Telefon Düzeni (Dar Dikey Ekranlar <= 640px) */
 @media (max-width: 640px) {
-  .imageContainer {
-    width: 96vw;
-    max-height: 52svh;
-    opacity: 0.75;
-    transform: translateY(16%);
+  .heroImage {
+    /* Mobilde Macintosh'u kadrajın içine ve orta-alt bölgeye alarak kesilmeyi önler */
+    object-position: 74% 68%;
+    filter: contrast(1.02) brightness(0.82);
   }
 
   .vignetteOverlay {
     background:
-      radial-gradient(
-        ellipse 100% 85% at 50% 45%,
-        rgba(6, 4, 10, 0.82) 0%,
-        rgba(6, 4, 10, 0.5) 60%,
-        transparent 100%
-      ),
       linear-gradient(
         180deg,
-        rgba(6, 4, 10, 0.95) 0%,
-        rgba(6, 4, 10, 0.6) 25%,
-        transparent 45%
-      ),
-      linear-gradient(
-        0deg,
-        #06040a 0%,
-        rgba(6, 4, 10, 0.96) 32%,
-        transparent 75%
+        rgba(6, 4, 10, 0.96) 0%,
+        rgba(6, 4, 10, 0.85) 32%,
+        rgba(6, 4, 10, 0.42) 58%,
+        rgba(6, 4, 10, 0.86) 84%,
+        #06040a 100%
       );
   }
 }

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
-import { POSTS } from './(marketing)/blog/posts'
+import { yazilar } from './(marketing)/blog/posts'
 import { mutlakUrl, indekslenebilir } from '@/lib/seo/site-url'
+import { DILLER, DIL_ETIKETI, yerelYol } from '@/lib/marketing/dil'
 
 /**
  * `/sitemap.xml` — arama motorlarına hangi sayfaların var olduğunu ve ne
@@ -11,53 +12,62 @@ import { mutlakUrl, indekslenebilir } from '@/lib/seo/site-url'
  * yönlenir; sitemap'e koymak arama motoruna var olmayan içerik vaat etmek
  * olurdu. `robots.ts` de aynı yolları zaten kapatıyor — ikisi tutarlı.
  *
+ * ─── İki dil (2026-09-22) ───────────────────────────────────────────────
+ * Her sayfa iki kez girer (Türkçe `/…`, İngilizce `/en/…`) ve her girdi
+ * `alternates.languages` ile KARŞI dildeki eşini bildirir — Google'ın
+ * sitemap'te hreflang önerisi. Sayfadaki `<link rel="alternate">` ile aynı
+ * bilgi; ikisi tutarlı olmalı (tek kaynak: `lib/marketing/dil.ts`).
+ *
+ * ⚠ Gizlilik (`/privacy`) tek sürüm: KVKK denetiminde iki dilli yazılacak.
+ *
  * ⚠ Preview/localhost'ta BOŞ döner: preview adresi indekslenirse aynı
  * içerik iki yerde görünür (duplicate content) ve kanonik sayfa zayıflar.
  */
+
+type Girdi = {
+  yol: string
+  lastModified: Date
+  changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency']
+  priority: number
+}
+
+/** Bir sayfayı iki dilde, karşılıklı hreflang eşleşmesiyle üretir. */
+function ikiDilde(g: Girdi): MetadataRoute.Sitemap {
+  const languages = Object.fromEntries(
+    DILLER.map((d) => [DIL_ETIKETI[d], mutlakUrl(yerelYol(d, g.yol))]),
+  )
+  return DILLER.map((d) => ({
+    url: mutlakUrl(yerelYol(d, g.yol)),
+    lastModified: g.lastModified,
+    changeFrequency: g.changeFrequency,
+    priority: g.priority,
+    alternates: { languages },
+  }))
+}
+
 export default function sitemap(): MetadataRoute.Sitemap {
   if (!indekslenebilir()) return []
 
   const bugun = new Date()
+  const yazilarTr = yazilar('tr')
 
-  const sabitSayfalar: MetadataRoute.Sitemap = [
+  const sabitSayfalar: Girdi[] = [
+    // 1.0 yalnız ana sayfada: öncelik SİTE İÇİ sıralamadır, mutlak bir
+    // değer değil. Her sayfaya 1.0 vermek sinyali tamamen anlamsızlaştırır.
+    { yol: '/', lastModified: bugun, changeFrequency: 'weekly', priority: 1 },
+    { yol: '/pricing', lastModified: bugun, changeFrequency: 'monthly', priority: 0.8 },
     {
-      url: mutlakUrl('/'),
-      lastModified: bugun,
-      changeFrequency: 'weekly',
-      // 1.0 yalnız ana sayfada: öncelik SİTE İÇİ sıralamadır, mutlak bir
-      // değer değil. Her sayfaya 1.0 vermek sinyali tamamen anlamsızlaştırır.
-      priority: 1,
-    },
-    {
-      url: mutlakUrl('/pricing'),
-      lastModified: bugun,
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: mutlakUrl('/blog'),
-      lastModified: enYeniYaziTarihi() ?? bugun,
+      yol: '/blog',
+      // `/blog` listesinin gerçek güncellenme anı: en yeni yazının tarihi.
+      lastModified: yazilarTr[0] ? new Date(yazilarTr[0].date) : bugun,
       changeFrequency: 'weekly',
       priority: 0.7,
     },
-    {
-      url: mutlakUrl('/help'),
-      lastModified: bugun,
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-    {
-      // Gizlilik metni nadiren değişir ama ARAMA SONUCUNDA görünmesi
-      // güven sinyalidir — düşük öncelikle dahil.
-      url: mutlakUrl('/privacy'),
-      lastModified: bugun,
-      changeFrequency: 'yearly',
-      priority: 0.3,
-    },
+    { yol: '/help', lastModified: bugun, changeFrequency: 'monthly', priority: 0.6 },
   ]
 
-  const yazilar: MetadataRoute.Sitemap = POSTS.map((yazi) => ({
-    url: mutlakUrl(`/blog/${yazi.slug}`),
+  const yaziGirdileri: Girdi[] = yazilarTr.map((yazi) => ({
+    yol: `/blog/${yazi.slug}`,
     // Yazının KENDİ tarihi — `new Date()` vermek her taramada "değişti"
     // sinyali üretir ve zamanla güvenilmez hale gelir.
     lastModified: new Date(yazi.date),
@@ -65,12 +75,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.5,
   }))
 
-  return [...sabitSayfalar, ...yazilar]
-}
-
-/** En yeni blog yazısının tarihi — `/blog` listesinin gerçek güncellenme anı. */
-function enYeniYaziTarihi(): Date | null {
-  if (POSTS.length === 0) return null
-  const enYeni = POSTS.reduce((a, b) => (a.date > b.date ? a : b))
-  return new Date(enYeni.date)
+  return [
+    ...sabitSayfalar.flatMap(ikiDilde),
+    ...yaziGirdileri.flatMap(ikiDilde),
+    {
+      // Gizlilik metni nadiren değişir ama ARAMA SONUCUNDA görünmesi
+      // güven sinyalidir — düşük öncelikle dahil. Tek sürüm (bkz. üst not).
+      url: mutlakUrl('/privacy'),
+      lastModified: bugun,
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
+  ]
 }

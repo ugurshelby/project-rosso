@@ -1,32 +1,22 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import type { Dil } from '@/lib/marketing/dil'
+import { SOZLUK } from '@/lib/marketing/sozluk'
 import styles from '@/app/(marketing)/marketing.module.css'
 
-// Bu kelimeler rosso-recap-module.md §4'teki "Persona Motoru & Karakterizasyon
-// Matrisi" tablosundan geliyor — jenerik bir "features" şeridi değil, Rosso'nun
-// persona motorunun gerçek çıktıları. Yeni sinyal kombinasyonu eklendikçe (§4
-// tablosu genişledikçe) buraya da eklenmeli; tek doğru kaynak §4'tür.
-const IDENTITY_WORDS = [
-  'Gece Kuşu',
-  'Şafak Dinleyicisi',
-  'Erken Keşifçi',
-  'Sadık Küratör',
-  'Gezgin Dinleyici',
-  'Uykusuz Indie Ayı',
-  'Sürpriz Kombinasyon',
-  'Odaklı Dinleyici',
-  'Eklektik Ruh',
-  'Arşiv Bekçisi',
-  'Keşif Modunda',
-] as const
-
-// İki kopya art arda — CSS animasyonu -50% kaydığında dikişsiz döngüye giriyor.
-const LOOP = [...IDENTITY_WORDS, ...IDENTITY_WORDS]
+// Kelimeler (`SOZLUK[dil].kimlikSeridi`) rosso-recap-module.md §4'teki
+// "Persona Motoru & Karakterizasyon Matrisi" tablosundan geliyor — jenerik bir
+// "features" şeridi değil, Rosso'nun persona motorunun gerçek çıktıları. Yeni
+// sinyal kombinasyonu eklendikçe (§4 tablosu genişledikçe) İKİ dile de
+// eklenmeli; tek doğru kaynak §4'tür.
 
 const MARQUEE_TONES = ['rose', 'violet', 'wine', 'silver'] as const
 
-export function IdentityMarquee() {
+export function IdentityMarquee({ dil = 'tr' }: { dil?: Dil }) {
+  const { kelimeler, ekranOkuyucu } = SOZLUK[dil].kimlikSeridi
+  // İki kopya art arda — CSS animasyonu -50% kaydığında dikişsiz döngüye giriyor.
+  const LOOP = [...kelimeler, ...kelimeler]
   const wrapRef = useRef<HTMLDivElement>(null)
   const [paused, setPaused] = useState(false)
 
@@ -45,8 +35,8 @@ export function IdentityMarquee() {
   return (
     <div ref={wrapRef} className={styles.marqueeWrap}>
       <span className="sr-only">
-        Rosso&apos;nun gösterdiği dinleme profili örnekleri:{' '}
-        {IDENTITY_WORDS.join(', ')}.
+        {ekranOkuyucu}
+        {kelimeler.join(', ')}.
       </span>
       <div
         className={`${styles.marqueeTrack} ${paused ? styles.marqueeTrackPaused : ''}`}

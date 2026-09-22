@@ -1,12 +1,21 @@
+'use client'
+
 import Link from 'next/link'
 import Image from 'next/image'
 import { cn } from '@/lib/cn'
+import { yerelYol } from '@/lib/marketing/dil'
+import { SOZLUK } from '@/lib/marketing/sozluk'
 import styles from '@/app/(marketing)/marketing.module.css'
+import { useMarketingDil } from './use-marketing-dil'
+import { DilDegistirici } from './dil-degistirici'
 
 export function MarketingNav() {
+  const { dil } = useMarketingDil()
+  const t = SOZLUK[dil].kabuk
+
   return (
-    <nav className={styles.nav} aria-label="Site menüsü">
-      <Link href="/" className={styles.brand}>
+    <nav className={styles.nav} aria-label={t.menuEtiketi}>
+      <Link href={yerelYol(dil, '/')} className={styles.brand}>
         <span className={styles.brandMark} aria-hidden>
           <Image
             src="/brand/rosso-mark.png"
@@ -20,14 +29,17 @@ export function MarketingNav() {
         ROSSO
       </Link>
       <div className={styles.navLinks}>
-        <Link href="/help" className={cn(styles.navLink, styles.navLinkHideMobile)}>
-          Yardım
+        <Link href={yerelYol(dil, '/help')} className={cn(styles.navLink, styles.navLinkHideMobile)}>
+          {t.yardim}
         </Link>
+        {/* Gizlilik metni KVKK denetimine kadar tek sürüm (İş 13) — iki
+            dilden de aynı sayfaya gider. */}
         <Link href="/privacy" className={cn(styles.navLink, styles.navLinkHideMobile)}>
-          Gizlilik
+          {t.gizlilik}
         </Link>
+        <DilDegistirici className={styles.navLink} />
         <Link href="/login" prefetch={false} className={styles.navCta}>
-          Giriş yap
+          {t.girisYap}
         </Link>
       </div>
     </nav>

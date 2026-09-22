@@ -2,11 +2,15 @@
 
 import { useState, useEffect } from 'react'
 import { AcceptCookies } from '@/components/design/accept-cookies'
+import { SOZLUK } from '@/lib/marketing/sozluk'
+import { useMarketingDil } from './use-marketing-dil'
 
 const STORAGE_KEY = 'rosso_cookies_accepted'
 
 export function CookiesBanner() {
   const [visible, setVisible] = useState(false)
+  const { dil } = useMarketingDil()
+  const t = SOZLUK[dil].cerez
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY)
@@ -32,7 +36,7 @@ export function CookiesBanner() {
       }}
       aria-live="polite"
       role="dialog"
-      aria-label="Cookie notice"
+      aria-label={t.bildirimEtiketi}
     >
       {/*
         Animasyon SATIR İÇİ `style` yerine burada tanımlı olmalı (2026-09-17).
@@ -53,7 +57,7 @@ export function CookiesBanner() {
           .rossoCookiesBanner { animation: none; }
         }
       `}</style>
-      <AcceptCookies onAccept={dismiss} onDecline={dismiss} />
+      <AcceptCookies onAccept={dismiss} onDecline={dismiss} metin={t} />
     </div>
   )
 }

@@ -21,8 +21,11 @@ export async function generateMetadata({
   const { slug } = await params
   const post = getPost(slug)
   return {
-    title: post ? `${post.title} — Rosso` : 'Yazı bulunamadı — Rosso',
+    // Marka son eki kök şablondan (`%s — Rosso`) gelir; burada da yazmak
+    // başlığı "… — Rosso — Rosso" yapıyordu.
+    title: post ? post.title : 'Yazı bulunamadı',
     description: post?.excerpt,
+    alternates: { canonical: `/blog/${slug}` },
   }
 }
 

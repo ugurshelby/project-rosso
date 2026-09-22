@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: 'Fiyatlandırma',
   description:
     'Kimlik ve recap ücretsiz kalır. Taşıma ve eşitleme Pro katmanında — alfa boyunca hepsi açık.',
+  alternates: { canonical: '/pricing' },
 }
 
 type PlanFeature = { label: string; planned?: boolean }

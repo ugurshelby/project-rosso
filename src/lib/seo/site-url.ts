@@ -57,7 +57,13 @@ export function mutlakUrl(yol: string): string {
  * Preview deploy'ları ve localhost indekslenmemeli — aynı içeriğin iki
  * adreste görünmesi (duplicate content) kanonik sayfayı zayıflatır.
  * `VERCEL_ENV` production değilse kapatıyoruz.
+ *
+ * `*.vercel.app` production alias'ı da aynı build'i sunar; onu
+ * `next.config.ts`'teki host'a özel `X-Robots-Tag` başlığı kapatır.
  */
 export function indekslenebilir(): boolean {
-  return false
+  const vercelOrtam = process.env.VERCEL_ENV
+  if (vercelOrtam && vercelOrtam !== 'production') return false
+  const url = siteUrl()
+  return !url.includes('localhost') && !url.endsWith('.vercel.app')
 }

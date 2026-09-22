@@ -11,6 +11,7 @@ const [featured, ...rest] = sortedPosts
 export const metadata: Metadata = {
   title: 'Notlar',
   description: 'Müzik verisi, platform taşıma ve gizlilik üzerine notlar.',
+  alternates: { canonical: '/blog' },
 }
 
 export default function BlogPage() {

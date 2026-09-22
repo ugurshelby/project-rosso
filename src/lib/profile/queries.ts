@@ -1,6 +1,9 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
+
+/** Çağıranın verdiği istemci (servis ya da oturum) — ikisi de aynı tipli Supabase istemcisi. */
+type Db = Awaited<ReturnType<typeof createClient>>
 import { getDateRange, getTopTracks, getTopArtists, getDashboardStats } from '@/lib/analytics/engine'
 import { getTastePackage } from '@/lib/analytics/identity'
 import { getPlaylistExternalUrl } from '@/lib/platforms'
@@ -93,7 +96,7 @@ export interface ProfileData {
 // Eski fetchAllPlayedAt sayfalaması PAGE_SIZE=10000 kullandığı için PostgREST'in
 // 1000-satır tavanında ilk turda duruyor, verinin %99'unu görmüyordu (§1.65).
 
-export async function getListeningStats(userId: string, client?: any): Promise<ListeningStats> {
+export async function getListeningStats(userId: string, client?: Db): Promise<ListeningStats> {
   try {
     const range = getDateRange('month')
     const supabase = client ?? (await createClient())
@@ -136,7 +139,7 @@ export async function getListeningStats(userId: string, client?: any): Promise<L
  * aynı `genres` dizisi) — ayrışırlarsa aynı kullanıcı iki yüzeyde farklı tür
  * görür ve hiçbir test bunu yakalamaz.
  */
-export async function getGenreSpectrum(userId: string, client?: any): Promise<GenreSlice[]> {
+export async function getGenreSpectrum(userId: string, client?: Db): Promise<GenreSlice[]> {
   try {
     const stats = await getDashboardStats(userId)
     const genres = stats.topGenres
@@ -201,7 +204,7 @@ export async function getGenreSpectrum(userId: string, client?: any): Promise<Ge
 // getPeakListeningHour — en yoğun saat
 // ---------------------------------------------------------------------------
 
-export async function getPeakListeningHour(userId: string, client?: any): Promise<PeakHour | null> {
+export async function getPeakListeningHour(userId: string, client?: Db): Promise<PeakHour | null> {
   try {
     // 0106: DB tarafında saatlik toplama, Europe/Istanbul (§1.65 düzeltmesi).
     const supabase = client ?? (await createClient())
@@ -230,7 +233,7 @@ export async function getPeakListeningHour(userId: string, client?: any): Promis
 // getLongestStreak — ardışık gün serisi
 // ---------------------------------------------------------------------------
 
-export async function getLongestStreak(userId: string, client?: any): Promise<Streak> {
+export async function getLongestStreak(userId: string, client?: Db): Promise<Streak> {
   try {
     // 0106: gaps-and-islands hesabı DB'de (Europe/Istanbul gün sınırı).
     // Güncel seri: son dinlenen gün bugün YA DA dün ise sayılır (§1.65 düzeltmesi).
@@ -255,7 +258,7 @@ export async function getLongestStreak(userId: string, client?: any): Promise<St
 // getTopFavorites — Top Song / Artist / Genre
 // ---------------------------------------------------------------------------
 
-export async function getTopFavorites(userId: string, client?: any): Promise<ProfileFavorites> {
+export async function getTopFavorites(userId: string, client?: Db): Promise<ProfileFavorites> {
   const supabase = client ?? (await createClient())
 
   if (client) {
@@ -325,7 +328,7 @@ export async function getTopFavorites(userId: string, client?: any): Promise<Pro
 // getLastPlayedTrack — en son çalınan şarkı
 // ---------------------------------------------------------------------------
 
-export async function getLastPlayedTrack(userId: string, client?: any): Promise<LastPlayedTrack | null> {
+export async function getLastPlayedTrack(userId: string, client?: Db): Promise<LastPlayedTrack | null> {
   try {
     const supabase = client ?? (await createClient())
 
@@ -340,7 +343,7 @@ export async function getLastPlayedTrack(userId: string, client?: any): Promise<
         .maybeSingle()
 
       if (pe) {
-        const tr = pe.tracks as any
+        const tr = pe.tracks as { title?: string | null; artists?: string[] | null } | null
         return {
           trackId: pe.track_id,
           trackName: tr?.title ?? 'Bilinmeyen',
@@ -377,7 +380,7 @@ export async function getLastPlayedTrack(userId: string, client?: any): Promise<
 // getHourlyBuckets — günün 24 saati dinleme yoğunluğu
 // ---------------------------------------------------------------------------
 
-export async function getHourlyBuckets(userId: string, client?: any): Promise<HourlyBucket[]> {
+export async function getHourlyBuckets(userId: string, client?: Db): Promise<HourlyBucket[]> {
   try {
     // 0106: DB tarafında saatlik toplama, Europe/Istanbul (§1.65 düzeltmesi).
     const supabase = client ?? (await createClient())
@@ -423,7 +426,7 @@ export interface FeaturedPlaylist {
 export async function getFeaturedPlaylist(
   userId: string,
   featuredPlaylistId: string | null,
-  client?: any,
+  client?: Db,
 ): Promise<FeaturedPlaylist | null> {
   if (!featuredPlaylistId) return null
   try {
@@ -513,7 +516,7 @@ export function deriveArchetype(
 export async function getProfileData(
   userId: string,
   featuredPlaylistId: string | null = null,
-  client?: any,
+  client?: Db,
 ): Promise<ProfileData> {
   const supabase = client ?? (await createClient())
   const tastePkg = await getTastePackage(userId)

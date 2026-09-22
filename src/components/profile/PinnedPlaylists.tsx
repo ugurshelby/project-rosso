@@ -64,48 +64,35 @@ export function PinnedPlaylists({
   showTitle = true,
   className,
 }: PinnedPlaylistsProps) {
-  const initialPlaylist = propPlaylist !== undefined ? propPlaylist : profileData?.featuredPlaylist ?? null
-  const [playlist, setPlaylist] = useState<FeaturedPlaylist | null>(initialPlaylist)
-  const [loading, setLoading] = useState<boolean>(!initialPlaylist && Boolean(userId))
+  // Prop/profileData verildiyse değer RENDER'da türetilir; state yalnız
+  // fetch sonucunu tutar. Eskiden prop'lar effect içinde state'e kopyalanıyordu
+  // (`react-hooks/set-state-in-effect` hatası, her prop değişiminde fazladan
+  // render). Fetch sonucu userId ile etiketli: kullanıcı değişince eski
+  // kullanıcının verisi bir kare bile görünmez.
+  const given = propPlaylist !== undefined ? propPlaylist : profileData?.featuredPlaylist
+  const needsFetch = given === undefined && Boolean(userId)
+  const [fetched, setFetched] = useState<{ userId: string; value: FeaturedPlaylist | null } | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const router = useRouter()
 
   useEffect(() => {
-    if (propPlaylist !== undefined) {
-      setPlaylist(propPlaylist)
-      setLoading(false)
-      return
-    }
-    if (profileData?.featuredPlaylist !== undefined) {
-      setPlaylist(profileData.featuredPlaylist)
-      setLoading(false)
-      return
-    }
-
-    if (!userId) {
-      setLoading(false)
-      return
-    }
-
+    if (!needsFetch || !userId) return
     let active = true
-    setLoading(true)
-
     fetch(`/api/profile/${encodeURIComponent(userId)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: ProfileData | null) => {
-        if (active) {
-          setPlaylist(data?.featuredPlaylist ?? null)
-          setLoading(false)
-        }
+        if (active) setFetched({ userId, value: data?.featuredPlaylist ?? null })
       })
       .catch(() => {
-        if (active) setLoading(false)
+        if (active) setFetched({ userId, value: null })
       })
-
     return () => {
       active = false
     }
-  }, [userId, propPlaylist, profileData])
+  }, [needsFetch, userId])
+
+  const playlist = given !== undefined ? given : fetched && fetched.userId === userId ? fetched.value : null
+  const loading = needsFetch && fetched?.userId !== userId
 
   if (loading) {
     return (

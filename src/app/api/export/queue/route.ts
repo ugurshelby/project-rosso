@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { after, NextResponse, type NextRequest } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { checkRateLimit, PAHALI_URETIM_LIMIT, rateLimitRetryAfterSeconds } from '@/lib/security/rate-limit'
 import { isUuid } from '@/lib/security/route-params'
@@ -68,7 +68,15 @@ export async function POST(request: NextRequest) {
   // tetiklenir. Bu çağrı ZIP yükleme akışını ASLA bloke etmemeli: hata
   // sessizce loglanır, job kaydı ve status='queued' korunur (bir sonraki
   // manuel/otomatik tetiklemede iş yine işlenir).
-  void dispatchWorkerEvent('process_new_export', { job_id: job.id }, 'export_queue_wake_worker')
+  //
+  // `after()` ŞART, `void` DEĞİL (ÖLÇÜLDÜ 2026-09-21): `void` ile yanıt
+  // döndükten sonra Vercel fonksiyonu donduruyor, GitHub isteği hiç
+  // tamamlanmıyordu. 13:25'te yüklenen ZIP 7 saat 42 dakika 'queued' kaldı;
+  // rosso-worker'da tek bir repository_dispatch çalışması bile yok ve
+  // system_logs boş (hata logu da aynı donmuş fonksiyonda kalıyordu).
+  // `after()` yanıtı yine bekletmez, ama Vercel'in `waitUntil`'i ile
+  // fonksiyon bu iş bitene kadar yaşar.
+  after(() => dispatchWorkerEvent('process_new_export', { job_id: job.id }, 'export_queue_wake_worker'))
 
   return NextResponse.json({ jobId: job.id }, { status: 202 })
 }

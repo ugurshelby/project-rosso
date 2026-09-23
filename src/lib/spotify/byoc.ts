@@ -96,6 +96,34 @@ export async function resolveSpotifyCredentialsForConnection(
   return null
 }
 
+/**
+ * Kullanıcının Spotify çağrılarının hangi app KOTASINA yazılacağı.
+ *
+ * Spotify kotası client_id başınadır. Kota kapısı (`api-gate`) ve ceza
+ * damgası (`api_cooldowns`) bu anahtarla tutulur (migration 0342):
+ *   paylaşılan app (NULL ya da env id) → 'spotify'           (eski anahtar)
+ *   BYOC app                          → 'spotify@<client_id>'
+ * Böylece bir kullanıcının app'i 429 yerse YALNIZ o app durur; diğer 999
+ * kullanıcı ve Efendim'in paylaşılan app'i etkilenmez.
+ */
+export async function spotifyAppAnahtari(userId: string): Promise<string> {
+  const service = await createServiceClient()
+  const { data: conn } = await service
+    .from('platform_connections')
+    .select('oauth_client_id')
+    .eq('user_id', userId)
+    .eq('platform', 'spotify')
+    .maybeSingle()
+  const kurucu = conn?.oauth_client_id ?? null
+  if (kurucu === null || kurucu === serverEnv.SPOTIFY_CLIENT_ID) return 'spotify'
+  return `spotify@${kurucu}`
+}
+
+/** 'spotify' + 'user' → 'spotify:user'; 'spotify@abc' + 'user' → 'spotify@abc:user'. */
+export function spotifyKapsami(appAnahtari: string, tur: 'user' | 'catalog' | 'search'): string {
+  return `${appAnahtari}:${tur}`
+}
+
 async function getVerifiedByocClientId(userId: string): Promise<string | null> {
   const service = await createServiceClient()
   const { data, error } = await service

@@ -3,7 +3,12 @@ import { runAccountPurge } from '@/lib/services/account-purge'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+/*
+ * 60 → 300 (2026-09-23, 1000 kullanıcı ölçeği): silme başına Storage +
+ * Auth çağrıları var; 25 hesap 60 sn'ye sığmayabilirdi. Cron saatte bir
+ * (0343) → günde en fazla 600 silme, kuyruk birikmez.
+ */
+export const maxDuration = 300
 
 /**
  * Supabase pg_cron Tetikli Otomatik Hesap Silme Endpoint'i.

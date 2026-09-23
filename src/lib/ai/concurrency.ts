@@ -47,3 +47,37 @@ export async function havuzlaCalistir<T, R>(
   await Promise.all(Array.from({ length: isciSayisi }, isci))
   return sonuclar
 }
+
+/**
+ * Süreç içi sayaçlı semafor — AYNI ANDA en fazla `limit` iş.
+ *
+ * `havuzlaCalistir` tek bir listenin eşzamanlılığını sınırlar; bu ise farklı
+ * listelerden gelen işlerin TOPLAMINI sınırlar. Neden gerekti (2026-09-23,
+ * 1000 kullanıcı ölçeği): mood turu artık iki kullanıcıyı paralel işliyor;
+ * her kullanıcının 12 mood'u kendi içinde 3'lü havuzda koşarken Vertex'e
+ * giden toplam çağrı 6 olurdu. Ölçülen 429 eşiği (12 eşzamanlı) altında
+ * kalmak için AI çağrısının KENDİSİ bu semafordan geçer.
+ */
+export class Semafor {
+  private bos: number
+  private readonly bekleyenler: Array<() => void> = []
+
+  constructor(limit: number) {
+    this.bos = Math.max(Math.floor(limit), 1)
+  }
+
+  async calistir<R>(fn: () => Promise<R>): Promise<R> {
+    if (this.bos > 0) {
+      this.bos -= 1
+    } else {
+      await new Promise<void>((coz) => this.bekleyenler.push(coz))
+    }
+    try {
+      return await fn()
+    } finally {
+      const siradaki = this.bekleyenler.shift()
+      if (siradaki) siradaki()
+      else this.bos += 1
+    }
+  }
+}

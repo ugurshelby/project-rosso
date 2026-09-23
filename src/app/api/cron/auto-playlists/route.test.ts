@@ -47,6 +47,7 @@ describe('/api/cron/auto-playlists', () => {
     vi.mocked(runAutoPlaylists).mockResolvedValue({
       rulesProcessed: 1,
       successful: 1,
+      deadlineReached: false,
       results: [
         {
           ruleId: 'rule-1',
@@ -70,5 +71,7 @@ describe('/api/cron/auto-playlists', () => {
     expect(json.ok).toBe(true)
     expect(json.successful).toBe(1)
     expect(runAutoPlaylists).toHaveBeenCalledTimes(1)
+    // Süre sınırı verilmeli — yoksa ölçekte çağrı 300 sn'ye dayanır.
+    expect(vi.mocked(runAutoPlaylists).mock.calls[0][0]).toBeGreaterThan(Date.now())
   })
 })

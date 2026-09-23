@@ -18,6 +18,7 @@ import {
   type RemotePlaylistItem,
 } from '@/lib/spotify/playlists-fetch'
 import { resolveOrCreateTrackByIdentity } from '@/lib/catalog/resolve-track'
+import { spotifyAppAnahtari, spotifyKapsami } from '@/lib/spotify/byoc'
 
 /**
  * Playlist tazeleme akışı — snapshot_id ucuz kontrolü, değişmişse tam senkron.
@@ -45,17 +46,32 @@ export interface PlaylistRefreshResult {
 
 /**
  * Aktif Spotify bağlantıları için playlist tazeleme.
- * `userId` verilirse YALNIZ o kullanıcı (anlık tazelik); verilmezse tüm
- * aktif bağlantılar (cron).
+ * `userId` verilirse YALNIZ o kullanıcı; verilmezse tüm aktif bağlantılar.
+ *
+ * Kayan sıra (0342) cron'u artık HER ZAMAN `userId` ile çağırır — kullanıcı
+ * başına bir iş. Tüm-kullanıcı yolu elle/geriye uyum için duruyor.
+ *
+ * @param secenek.oncelik Kota kapısı önceliği. Verilmezse: `userId` varsa
+ *        HIGH (kullanıcı ekranda bekliyor), yoksa NORMAL. Cron NORMAL geçer.
  */
-export async function runPlaylistRefresh(userId?: string): Promise<PlaylistRefreshResult> {
+export async function runPlaylistRefresh(
+  userId?: string,
+  secenek: { oncelik?: number } = {},
+): Promise<PlaylistRefreshResult> {
   const supabase = await createServiceClient()
 
   // ── Merkezî geçit ─────────────────────────────────────────────────────
-  // Anlık tazelik yolunda (userId verilmiş = kullanıcı ekranda bekliyor)
-  // öncelik HIGH'a çıkar; cron turunda NORMAL.
-  const priority = userId !== undefined ? PRIORITY_HIGH : PRIORITY_NORMAL
-  const gate = await checkGate(SCOPE_USER, { priority })
+  const priority = secenek.oncelik ?? (userId !== undefined ? PRIORITY_HIGH : PRIORITY_NORMAL)
+  /*
+   * 🔴 KAPSAM APP BAŞINA (2026-09-23, 1000 kullanıcı ölçeği). Eskiden tek
+   * 'spotify:user' bütçesi (günde 300) TÜM kullanıcılara ortaktı: 1000
+   * kullanıcıda günde 2 tazeleme = 2000 geçit → ilk 300'den sonrası hep
+   * 'budget' ile atlanırdı. BYOC'de her kullanıcının app'i kendi kotasını
+   * taşır; kapsam da onun app'ine yazılır (satır SQL'de otomatik açılır).
+   */
+  const kapsam =
+    userId !== undefined ? spotifyKapsami(await spotifyAppAnahtari(userId), 'user') : SCOPE_USER
+  const gate = await checkGate(kapsam, { priority })
   if (!gate.allowed) {
     return {
       outcome: gate.reason === 'blocked' ? 'blocked' : 'skipped',
@@ -74,7 +90,7 @@ export async function runPlaylistRefresh(userId?: string): Promise<PlaylistRefre
   const { data: connections } = await query
   if (!connections || connections.length === 0) {
     // İstek atılmadı → ayrılan bütçeyi iade et.
-    await refund(SCOPE_USER)
+    await refund(kapsam)
     return { outcome: 'empty', playlistsUpdated: 0 }
   }
 
@@ -124,7 +140,7 @@ export async function runPlaylistRefresh(userId?: string): Promise<PlaylistRefre
       }
       if (exc instanceof SpotifyHttpError && exc.status === 429) {
         // Ceza damgası + bütçe kapatma — Retry-After yoksa 1 saat varsayılır.
-        await record429(SCOPE_USER, exc.retryAfterSeconds, 'playlist_refresh_429')
+        await record429(kapsam, exc.retryAfterSeconds, 'playlist_refresh_429')
         void systemLog({
           operation: 'playlist_refresh',
           severity: 'warn',

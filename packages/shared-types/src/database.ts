@@ -211,6 +211,36 @@ export type Database = {
         }
         Relationships: []
       }
+      cron_kullanici_sirasi: {
+        Row: {
+          ardisik_hata: number
+          guncellendi: string
+          is_adi: string
+          kilit_bitis: string | null
+          son_hata: string | null
+          son_tamamlanma: string | null
+          user_id: string
+        }
+        Insert: {
+          ardisik_hata?: number
+          guncellendi?: string
+          is_adi: string
+          kilit_bitis?: string | null
+          son_hata?: string | null
+          son_tamamlanma?: string | null
+          user_id: string
+        }
+        Update: {
+          ardisik_hata?: number
+          guncellendi?: string
+          is_adi?: string
+          kilit_bitis?: string | null
+          son_hata?: string | null
+          son_tamamlanma?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       artists: {
         Row: {
           created_at: string | null
@@ -3197,6 +3227,34 @@ export type Database = {
         Args: { p_blocked_until: string; p_provider: string; p_reason: string }
         Returns: undefined
       }
+      cron_sira_al: {
+        Args: {
+          p_aralik: string
+          p_is: string
+          p_kilit?: string
+          p_limit?: number
+          p_tur_baslangici?: string
+        }
+        Returns: string[]
+      }
+      cron_sira_birak: {
+        Args: { p_is: string; p_user_id: string }
+        Returns: undefined
+      }
+      cron_sira_durumu: {
+        Args: { p_aralik: string; p_is: string }
+        Returns: {
+          en_eski_tamamlanma: string | null
+          hatali: number
+          toplam: number
+          vadesi_gecmis: number
+        }[]
+      }
+      cron_sira_tamamla: {
+        Args: { p_hata?: string | null; p_is: string; p_user_id: string }
+        Returns: undefined
+      }
+      cron_uygun_kullanicilar: { Args: { p_is: string }; Returns: string[] }
       cover_backfill_candidates: {
         Args: { p_limit?: number }
         Returns: {
@@ -4147,6 +4205,10 @@ export type Database = {
           p_stats: Json
         }
         Returns: string
+      }
+      refresh_active_users_batch: {
+        Args: { p_butce_sn?: number }
+        Returns: Json
       }
       refresh_all_active_users_data: { Args: never; Returns: Json }
       refresh_artist_idf: { Args: never; Returns: number }

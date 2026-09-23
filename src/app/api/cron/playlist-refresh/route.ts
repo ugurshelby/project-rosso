@@ -1,20 +1,26 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { runPlaylistRefresh } from '@/lib/services/playlist-refresh'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { PRIORITY_NORMAL } from '@/lib/spotify/api-gate'
+import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+/*
+ * 60 → 300 (2026-09-23, 1000 kullanıcı ölçeği). Eskiden tek çağrıda tüm
+ * bağlantılar; artık kayan sıra (0342), pg_cron 15 dakikada bir (0343).
+ */
+export const maxDuration = 300
+
+const SURE_BUTCESI_MS = 240_000
 
 /**
- * Supabase pg_cron Tetikli Playlist Tazeleme Endpoint'i.
- *
- * 01-yillik-kontrolsuz-calisma-plani.md devamı (2026-09-16) — eskiden
- * GitHub Actions/Python'da yaşayan playlist_refresh (api_gate rate-limit
- * mantığı dahil), Efendim'in açık kararıyla TS'e taşındı. Triggered by
- * rosso-playlist-refresh-cron.
- *
- * Security: Diğer /api/cron/* route'larıyla aynı — Bearer CRON_SECRET.
+ * Kullanıcılar KENDİ app kotalarıyla çalışır (kota kapısı app başına), ama
+ * `pacedFetch` süreç içinde istekleri 250 ms aralıkla dizer — yüksek
+ * paralellik hız kazandırmaz. 3 işçi, biri Spotify'ı beklerken diğerinin
+ * veritabanı yazmasını örtüştürmeye yeter.
  */
+const ESZAMANLILIK = 3
+
 export async function POST(req: NextRequest) {
   const authHeader = req.headers.get('authorization')
   const expectedSecret = process.env.CRON_SECRET || process.env.WORKER_SHARED_SECRET
@@ -30,14 +36,36 @@ export async function POST(req: NextRequest) {
   }
 
   const startTime = Date.now()
-  try {
-    const result = await runPlaylistRefresh()
-    return NextResponse.json({ ok: true, ...result, durationMs: Date.now() - startTime })
-  } catch (err) {
-    console.error('[cron/playlist-refresh] Unexpected error:', err)
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : String(err) },
-      { status: 500 },
-    )
-  }
+  let playlistsUpdated = 0
+  let playlistsDeleted = 0
+
+  const sonuc = await siraylaIsle('playlist_refresh', {
+    eszamanlilik: ESZAMANLILIK,
+    baslangic: startTime,
+    butceMs: SURE_BUTCESI_MS,
+    isle: async (uid) => {
+      const r = await runPlaylistRefresh(uid, { oncelik: PRIORITY_NORMAL })
+      playlistsUpdated += r.playlistsUpdated
+      playlistsDeleted += r.playlistsDeleted ?? 0
+      /*
+       * Kota kapısı kapalıysa (o app'in cezası / bütçesi) iş YAPILMADI —
+       * tamamlandı sayılırsa kullanıcı 11 saat bekler. Hata olarak yazılır;
+       * sıra onu geri çekilmeyle (5 dk → 6 sa) yeniden dener.
+       */
+      if (r.outcome === 'blocked' || r.outcome === 'skipped') {
+        throw new Error(`kota kapısı: ${r.gateReason ?? r.outcome}`)
+      }
+      if (r.outcome === 'error') throw new Error('playlist tazeleme hatası')
+    },
+  })
+
+  return NextResponse.json({
+    ok: true,
+    usersProcessed: sonuc.islenen,
+    usersFailed: sonuc.hatali,
+    budgetExhausted: sonuc.butceDoldu,
+    playlistsUpdated,
+    playlistsDeleted,
+    durationMs: Date.now() - startTime,
+  })
 }

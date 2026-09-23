@@ -68,6 +68,34 @@ export default async function DataPage({ searchParams }: DataPageProps) {
       />
 
       <div className={styles.wrap}>
+        {/*
+          Yerleşim (2026-09-23, Efendim): önce "ne yapacağım" (iki rehber),
+          sonra "yap" (bağlantı durumu + ZIP yükleme). Rehberler yükleme
+          alanına "aşağıdaki" diye atıfta bulunur — sıra değişirse metni de güncelle.
+        */}
+        {/* ── Spotify Canlı Senkronizasyon (BYOC Sihirbazı) ── */}
+        <section>
+          <h2 className={styles.sectionLabel}>
+            <Radio size={13} strokeWidth={1.75} aria-hidden />
+            <span lang="en">SPOTIFY</span> CANLI SENKRON (BYOC)
+          </h2>
+          <SpotifyByocWizard
+            initialStatus={byocStatus}
+            isSpotifyConnected={isSpotifyConnected}
+            errorCode={params.error}
+            redirectUri={redirectUri}
+          />
+        </section>
+
+        {/* ── Spotify Geçmiş Veri Alma Rehberi (ZIP) ── */}
+        <section>
+          <h2 className={styles.sectionLabel}>
+            <FileQuestion size={13} strokeWidth={1.75} aria-hidden />
+            <span lang="en">SPOTIFY</span> GEÇMİŞ VERİ REHBERİ
+          </h2>
+          <SpotifyZipGuide />
+        </section>
+
         {/* ── Platform Bağlantıları — 3 yan yana kart ── */}
         <section>
           <h2 className={styles.sectionLabel}>
@@ -95,28 +123,6 @@ export default async function DataPage({ searchParams }: DataPageProps) {
           <SpotifyExport />
         </section>
 
-        {/* ── Spotify Canlı Senkronizasyon (BYOC Sihirbazı) ── */}
-        <section>
-          <h2 className={styles.sectionLabel}>
-            <Radio size={13} strokeWidth={1.75} aria-hidden />
-            <span lang="en">SPOTIFY</span> CANLI SENKRON (BYOC)
-          </h2>
-          <SpotifyByocWizard
-            initialStatus={byocStatus}
-            isSpotifyConnected={isSpotifyConnected}
-            errorCode={params.error}
-            redirectUri={redirectUri}
-          />
-        </section>
-
-        {/* ── Spotify Geçmiş Veri Alma Rehberi (ZIP) ── */}
-        <section>
-          <h2 className={styles.sectionLabel}>
-            <FileQuestion size={13} strokeWidth={1.75} aria-hidden />
-            <span lang="en">SPOTIFY</span> GEÇMİŞ VERİ REHBERİ
-          </h2>
-          <SpotifyZipGuide />
-        </section>
       </div>
     </>
   )

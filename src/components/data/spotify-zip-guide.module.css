@@ -136,6 +136,10 @@
   box-shadow: 0 0 20px -4px rgba(29, 185, 84, 0.2);
 }
 
+.packageCardRecommended {
+  border-color: rgba(29, 185, 84, 0.4);
+}
+
 .packageHeader {
   display: flex;
   align-items: flex-start;
@@ -159,6 +163,12 @@
   border-color: #1db954;
   background: #1db954;
   color: #000000;
+}
+
+.packageRadioIconRecommended {
+  border-color: rgba(29, 185, 84, 0.6);
+  background: rgba(29, 185, 84, 0.18);
+  color: #1db954;
 }
 
 .packageTitleGroup {
@@ -186,6 +196,11 @@
   padding: 0.125rem 0.5rem;
   border-radius: 9999px;
   width: fit-content;
+}
+
+.packageTagSoft {
+  color: #a7a7a7;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .packageDesc {

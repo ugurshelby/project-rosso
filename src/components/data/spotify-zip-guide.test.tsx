@@ -19,7 +19,8 @@ describe('SpotifyZipGuide', () => {
     render(<SpotifyZipGuide />)
 
     expect(screen.getByText('Ayrıntılı Çevrimiçi Dinleme Geçmişi')).toBeInTheDocument()
-    expect(screen.getByText('★ Rosso İçin Bu Paketi İsteyin')).toBeInTheDocument()
+    expect(screen.getByText('★ Zorunlu')).toBeInTheDocument()
+    expect(screen.getAllByText('Önerilir')).toHaveLength(2)
     expect(screen.getByText('Hesap Verileri')).toBeInTheDocument()
     expect(screen.getByText('Teknik Günlük Verileri')).toBeInTheDocument()
   })

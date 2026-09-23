@@ -376,7 +376,17 @@ export function SpotifyByocWizard({
                   Client Secret değerlerini buraya yapıştırıp doğrulayın:
                 </p>
 
-                <form className={styles.inputForm} onSubmit={handleVerifyAndConnect}>
+                {/*
+                  Tarayıcılar metin + şifre alanı ikilisini giriş formu sanıp
+                  kayıtlı e-posta/şifreyi otomatik dolduruyordu. autoComplete="off"
+                  şifre alanında yok sayılır; "new-password" + alan adları +
+                  şifre yöneticisi işaretleri doldurmayı keser.
+                */}
+                <form
+                  className={styles.inputForm}
+                  onSubmit={handleVerifyAndConnect}
+                  autoComplete="off"
+                >
                   <div className={styles.formField}>
                     <div className={styles.fieldLabelRow}>
                       <label htmlFor="byoc-client-id" className={styles.fieldLabel}>
@@ -387,11 +397,15 @@ export function SpotifyByocWizard({
                     <div className={styles.inputWrapper}>
                       <input
                         id="byoc-client-id"
+                        name="spotify-app-client-id"
                         type="text"
                         autoComplete="off"
+                        data-1p-ignore
+                        data-lpignore="true"
+                        data-bwignore
                         spellCheck="false"
                         className={styles.textInput}
-                        placeholder="Örn: 7d8f3c4e2a1b90..."
+                        placeholder="Client ID’yi buraya yapıştır"
                         value={clientId}
                         onChange={(e) => setClientId(e.target.value)}
                         disabled={isVerifying}
@@ -409,11 +423,15 @@ export function SpotifyByocWizard({
                     <div className={styles.inputWrapper}>
                       <input
                         id="byoc-client-secret"
+                        name="spotify-app-client-secret"
                         type={showSecret ? 'text' : 'password'}
-                        autoComplete="off"
+                        autoComplete="new-password"
+                        data-1p-ignore
+                        data-lpignore="true"
+                        data-bwignore
                         spellCheck="false"
                         className={styles.textInput}
-                        placeholder="Örn: 9a8b7c6d5e4f3a..."
+                        placeholder="Client Secret’ı buraya yapıştır"
                         value={clientSecret}
                         onChange={(e) => setClientSecret(e.target.value)}
                         disabled={isVerifying}

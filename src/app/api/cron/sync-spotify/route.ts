@@ -5,7 +5,20 @@ import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+/*
+ * 60 → 300 (2026-09-23, çok kullanıcı denetimi). ÖLÇÜLDÜ: tek kullanıcıda tur
+ * 6,4–19,2 sn (canlı net._http_response). 60 sn'de ~3–9 kullanıcı sığıyordu;
+ * BYOC ile kullanıcı sayısı artık tek app'in 5 kişilik tavanına bağlı değil.
+ * Asıl koruma aşağıdaki `SURE_BUTCESI_MS` — bu değer yalnız ona alan açar.
+ */
+export const maxDuration = 300
+
+/**
+ * Tur bütçesi: bu süre dolunca YENİ kullanıcıya başlanmaz, kalanlar bir
+ * sonraki saatlik tura kalır. `maxDuration`'ın altında; en yavaş ölçülen
+ * kullanıcı (~19 sn) bittikten sonra bile sınıra dayanmaz.
+ */
+const SURE_BUTCESI_MS = 240_000
 
 /**
  * Supabase pg_cron / Edge Triggered Spotify Background Sync Endpoint.
@@ -42,7 +55,7 @@ export async function POST(req: NextRequest) {
   // Find all users with Spotify connected (refresh_token must exist, is_active=true)
   const { data: rawConnections, error } = await supabase
     .from('platform_connections')
-    .select('user_id, last_synced_at, is_active')
+    .select('user_id, last_synced_at, is_active, oauth_client_id')
     .eq('platform', 'spotify')
     .not('refresh_token', 'is', null)
 
@@ -111,8 +124,50 @@ export async function POST(req: NextRequest) {
     error?: string
   }[] = []
 
-  for (const conn of connections) {
+  /*
+   * EN ESKİ SENKRON ÖNCE (2026-09-23). Bütçe dolduğunda kesilen hep aynı
+   * kullanıcılar olmasın: en uzun süredir senkronlanmamış olan başa alınır,
+   * bu turda yetişemeyen bir sonraki turda ilk sıraya çıkar. Hiç
+   * senkronlanmamış (null) en başa.
+   */
+  const sirali = [...connections].sort((a, b) => {
+    const ta = (a as { last_synced_at?: string | null }).last_synced_at
+    const tb = (b as { last_synced_at?: string | null }).last_synced_at
+    if (!ta) return tb ? -1 : 0
+    if (!tb) return 1
+    return ta.localeCompare(tb)
+  })
+
+  /*
+   * 429 KAPSAMI APP BAŞINA (2026-09-23, BYOC). Spotify kotası client_id
+   * başınadır. Eskiden tek bir 429 BÜTÜN turu durduruyordu — o zaman tek app
+   * vardı, doğruydu. BYOC'de A kullanıcısının kendi app'i 429 yerse B'nin
+   * app'i bundan etkilenmez; yalnız AYNI app'le bağlı kalanlar atlanır.
+   * `oauth_client_id` NULL (0341 öncesi) = paylaşılan app.
+   */
+  const paylasilanId = process.env.SPOTIFY_CLIENT_ID ?? 'paylasilan'
+  const kotaAnahtari = (conn: { oauth_client_id?: string | null }) =>
+    conn.oauth_client_id ?? paylasilanId
+  const kotasiDolanApp = new Set<string>()
+
+  for (const conn of sirali) {
     if ((conn as { is_active?: boolean }).is_active === false) {
+      continue
+    }
+
+    if (Date.now() - startTime >= SURE_BUTCESI_MS) {
+      results.push({ userId: conn.user_id, outcome: 'deferred', eventsWritten: 0 })
+      continue
+    }
+
+    const anahtar = kotaAnahtari(conn as { oauth_client_id?: string | null })
+    if (kotasiDolanApp.has(anahtar)) {
+      results.push({
+        userId: conn.user_id,
+        outcome: 'rate_limited',
+        eventsWritten: 0,
+        error: 'Aynı Spotify app bu turda 429 aldı — atlandı',
+      })
       continue
     }
 
@@ -120,14 +175,15 @@ export async function POST(req: NextRequest) {
       const syncRes = await syncRecentlyPlayed(conn.user_id, { force: true })
 
       if (syncRes.outcome === 'rate_limited') {
-        console.warn(`[cron/sync-spotify] Rate limit hit for user ${conn.user_id}. Stopping batch to protect quota.`)
+        console.warn(`[cron/sync-spotify] Rate limit hit for user ${conn.user_id}. Skipping the rest of this app's users.`)
+        kotasiDolanApp.add(anahtar)
         results.push({
           userId: conn.user_id,
           outcome: 'rate_limited',
           eventsWritten: 0,
           error: 'Spotify rate limited (429)',
         })
-        break
+        continue
       }
 
       if (syncRes.eventsWritten > 0) {
@@ -162,6 +218,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     ok: true,
     usersProcessed: connections.length,
+    usersDeferred: results.filter((r) => r.outcome === 'deferred').length,
     totalEventsWritten,
     durationMs,
     results,

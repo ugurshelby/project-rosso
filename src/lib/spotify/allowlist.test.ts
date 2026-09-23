@@ -85,6 +85,18 @@ describe('recordSpotifyAccess', () => {
   })
 })
 
+describe('recordSpotifyAccess — BYOC', () => {
+  it('kendi app’iyle bağlanan, paylaşılan listedeki rejected kararına takılmaz', async () => {
+    maybeSingle.mockResolvedValue({ data: { status: 'rejected' } })
+    await recordSpotifyAccess(
+      'u1',
+      { spotifyUserId: 'sp_1', spotifyEmail: 'a@x.test', forbidden: false },
+      'byoc',
+    )
+    expect(upsert.mock.calls[0]?.[0]).toMatchObject({ status: 'active' })
+  })
+})
+
 describe('spotifyEpostasiBiliniyorMu (B17)', () => {
   it('e-posta doluysa TRUE — kullaniciya sorulmaz', async () => {
     maybeSingle.mockResolvedValue({ data: { spotify_email: 'a@spotify.test' } })

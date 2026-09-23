@@ -322,6 +322,16 @@ export function SpotifyByocWizard({
                   Spotify Developer Dashboard’a gidin, <strong>Create app</strong> butonuna
                   tıklayın ve form alanlarını aşağıdaki gibi doldurun:
                 </p>
+                {/*
+                  Claude Code (2026-09-23): Spotify'ın Şubat 2026 kuralı — geliştirici
+                  modundaki app yalnız sahibi Premium'dayken çalışır; Premium biterse
+                  app durur ve Rosso'nun canlı senkronu da durur. Kullanıcı bunu
+                  kurulumdan ÖNCE bilmeli, sonradan anlamsız 403'le değil.
+                */}
+                <p className={styles.fieldHint}>
+                  Spotify, geliştirici uygulamalarını yalnız Premium hesaplara açıyor. Premium
+                  sona ererse uygulaman ve canlı senkron durur.
+                </p>
 
                 <div className={styles.spotifyFormMock}>
                   <div className={mockFieldWrap(styles)}>

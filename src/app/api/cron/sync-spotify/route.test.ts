@@ -173,4 +173,75 @@ describe('/api/cron/sync-spotify', () => {
     expect(syncRecentlyPlayed).toHaveBeenCalledTimes(1)
     expect(syncRecentlyPlayed).toHaveBeenCalledWith('organic-1', { force: true })
   })
+
+  it('429 yalnız AYNI app’in kullanıcılarını atlar, BYOC kullanıcısı devam eder', async () => {
+    process.env.SPOTIFY_CLIENT_ID = 'shared-id'
+    const mockSupabase = {
+      from: vi.fn().mockImplementation((table: string) => {
+        if (table === 'platform_connections') {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                not: vi.fn().mockResolvedValue({
+                  data: [
+                    { user_id: 'a', is_active: true, oauth_client_id: null, last_synced_at: '2026-09-23T01:00:00Z' },
+                    { user_id: 'b', is_active: true, oauth_client_id: 'shared-id', last_synced_at: '2026-09-23T02:00:00Z' },
+                    { user_id: 'c', is_active: true, oauth_client_id: 'byoc-c', last_synced_at: '2026-09-23T03:00:00Z' },
+                  ],
+                  error: null,
+                }),
+              }),
+            }),
+          }
+        }
+        return { select: vi.fn().mockReturnValue({ in: vi.fn().mockResolvedValue({ data: [], error: null }) }) }
+      }),
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    vi.mocked(createServiceClient).mockResolvedValue(mockSupabase as any)
+    vi.mocked(syncRecentlyPlayed).mockImplementation(async (uid: string) =>
+      uid === 'a'
+        ? { outcome: 'rate_limited', eventsWritten: 0, latestPlayedAt: null }
+        : { outcome: 'success', eventsWritten: 3, latestPlayedAt: null },
+    )
+
+    const req = new NextRequest('http://localhost:3847/api/cron/sync-spotify', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-secret-123' },
+    })
+    const json = await (await POST(req)).json()
+
+    // a (paylaşılan, NULL) 429 aldı → b (paylaşılan) atlandı; c (kendi app'i) çalıştı.
+    expect(vi.mocked(syncRecentlyPlayed).mock.calls.map((c) => c[0])).toEqual(['a', 'c'])
+    expect(json.totalEventsWritten).toBe(3)
+  })
+
+  it('en uzun süredir senkronlanmayan kullanıcı önce işlenir', async () => {
+    const mockSupabase = {
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            not: vi.fn().mockResolvedValue({
+              data: [
+                { user_id: 'yeni', is_active: true, last_synced_at: '2026-09-23T10:00:00Z' },
+                { user_id: 'hic', is_active: true, last_synced_at: null },
+                { user_id: 'eski', is_active: true, last_synced_at: '2026-09-20T10:00:00Z' },
+              ],
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    vi.mocked(createServiceClient).mockResolvedValue(mockSupabase as any)
+    vi.mocked(syncRecentlyPlayed).mockResolvedValue({ outcome: 'success', eventsWritten: 0, latestPlayedAt: null })
+
+    const req = new NextRequest('http://localhost:3847/api/cron/sync-spotify', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-secret-123' },
+    })
+    await POST(req)
+    expect(vi.mocked(syncRecentlyPlayed).mock.calls.map((c) => c[0])).toEqual(['hic', 'eski', 'yeni'])
+  })
 })

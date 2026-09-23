@@ -1,6 +1,5 @@
 import 'server-only'
 import type { ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies'
-import { ZAMAN_ASIMI_KIMLIK } from '@/lib/fetch/zaman-asimi'
 
 /**
  * Güvenilir app origin. NEXT_PUBLIC_APP_URL env yoksa
@@ -29,50 +28,10 @@ export function oauthCookieOptions(path: string): Partial<ResponseCookie> {
   }
 }
 
-/** Spotify access token'ı refresh token ile yeniler. Hata → null döner.
- *  Spotify bazen yeni refresh_token döndürmez — döndürürse sakla, yoksa eskiyi koru.
- *
- *  ⚠ DB'deki platform_connections token'ları şifrelidir — canlı yenileme için
- *  `@/lib/services/token-refresh` (`ensureValidToken` / `refreshPlatformTokensIfNeeded`)
- *  kullanın. Bu fonksiyon yalnızca düz (decrypt edilmiş) refresh token bekler.
+/*
+ * ⚠ Buradaki `refreshSpotifyToken` KALDIRILDI (2026-09-23, BYOC denetimi).
+ * Hiçbir yerden çağrılmıyordu ve yenilemeyi her zaman PAYLAŞILAN app'le
+ * yapıyordu — BYOC kullanıcısının refresh_token'ı ona karşı geçersizdir.
+ * Tek doğru yol: `@/lib/services/token-refresh` (`ensureValidToken`), o da
+ * kimliği `resolveSpotifyCredentialsForConnection`'dan alır.
  */
-export async function refreshSpotifyToken(
-  refreshToken: string,
-): Promise<{ access_token: string; expires_in: number; refresh_token?: string } | null> {
-  const clientId = process.env.SPOTIFY_CLIENT_ID
-  const clientSecret = process.env.SPOTIFY_CLIENT_SECRET
-  if (!clientId || !clientSecret) return null
-
-  try {
-    const res = await fetch('https://accounts.spotify.com/api/token', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
-      },
-      body: new URLSearchParams({
-        grant_type: 'refresh_token',
-        refresh_token: refreshToken,
-      }),
-      // Zaman aşımı olmadan takılan bir token ucu isteği 300sn (Vercel
-      // varsayılanı) asılı bırakır; `try/catch` bunu yakalamaz.
-      signal: AbortSignal.timeout(ZAMAN_ASIMI_KIMLIK),
-    })
-    if (!res.ok) {
-      // 400 = revoke/geçersiz grant (beklenen); 5xx = geçici — revoke'da error gürültüsü yok
-      if (res.status >= 500) {
-        console.error('[platform-auth] token refresh reddedildi: HTTP', res.status)
-      }
-      return null
-    }
-    const data = (await res.json()) as { access_token: string; expires_in: number; refresh_token?: string }
-    return {
-      access_token: data.access_token,
-      expires_in: data.expires_in,
-      ...(data.refresh_token ? { refresh_token: data.refresh_token } : {}),
-    }
-  } catch (err) {
-    console.error('[platform-auth] token refresh ağ hatası:', err)
-    return null
-  }
-}

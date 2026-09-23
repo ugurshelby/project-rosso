@@ -42,6 +42,7 @@ describe('GET /api/spotify/byoc', () => {
     vi.mocked(getByocStatus).mockResolvedValue({
       configured: true,
       verified: true,
+      active: true,
       clientId: 'abc',
       verifiedAt: '2026-09-23T00:00:00Z',
     })

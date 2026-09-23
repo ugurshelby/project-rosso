@@ -2,7 +2,7 @@ import 'server-only'
 import { encrypt, decrypt } from '@/lib/crypto/token-cipher'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ZAMAN_ASIMI_KIMLIK } from '@/lib/fetch/zaman-asimi'
-import { resolveSpotifyClientCredentials } from '@/lib/spotify/byoc'
+import { resolveSpotifyCredentialsForConnection } from '@/lib/spotify/byoc'
 
 /**
  * ⚠ NEDEN `createServiceClient` (2026-08-13, migration 0275):
@@ -39,12 +39,13 @@ async function refreshSpotifyToken(
   /*
    * BYOC (2026-09-23): bağlantı hangi app'in client_id'siyle KURULDUYSA
    * yenileme de AYNI çiftle yapılmalı — Spotify refresh_token'ı yalnızca
-   * onu üreten app'e karşı kabul eder. Kullanıcı bazlı çözümleme
-   * (`resolveSpotifyClientCredentials`) BYOC satırı varsa onu, yoksa
-   * paylaşılan env'i döner; token-refresh.ts'nin TEK sorumluluğu bu satırı
-   * doğru çağırmak, geri kalan davranış değişmedi.
+   * onu üreten app'e karşı kabul eder. `resolveSpotifyCredentialsForConnection`
+   * bunu `platform_connections.oauth_client_id`'den okur (migration 0341) —
+   * "BYOC kaydı var mı" değil, "bu bağlantı HANGİ app'le kuruldu" sorusu.
+   * İlk sürüm BYOC kaydına bakıyordu; OAuth yarıda kalınca paylaşılan
+   * app'in refresh_token'ı BYOC kimliğiyle denenip bağlantı düşerdi.
    */
-  const credentials = await resolveSpotifyClientCredentials(userId)
+  const credentials = await resolveSpotifyCredentialsForConnection(userId)
   if (!credentials) {
     return false
   }

@@ -26,25 +26,32 @@ vi.mock('@/lib/env.server', () => ({
 
 const upsertMock = vi.fn(async (_row: Record<string, unknown>) => ({ error: null }))
 const deleteEqMock = vi.fn(async () => ({ error: null }))
+/** `spotify_byoc_credentials` satırı. */
 let maybeSingleResult: { data: Record<string, unknown> | null; error: unknown }
+/** `platform_connections` satırı (0341: oauth_client_id). */
+let connResult: { data: Record<string, unknown> | null; error: unknown }
 
 vi.mock('@/lib/supabase/server', () => ({
   createServiceClient: vi.fn(async () => ({
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => maybeSingleResult,
-        }),
-      }),
-      upsert: upsertMock,
-      delete: () => ({ eq: deleteEqMock }),
-    }),
+    from: (table: string) => {
+      const sonuc = () => (table === 'platform_connections' ? connResult : maybeSingleResult)
+      const zincir = {
+        eq: () => zincir,
+        maybeSingle: async () => sonuc(),
+      }
+      return {
+        select: () => zincir,
+        upsert: upsertMock,
+        delete: () => ({ eq: deleteEqMock }),
+      }
+    },
   })),
 }))
 
 import {
   resolveSpotifyClientId,
   resolveSpotifyClientCredentials,
+  resolveSpotifyCredentialsForConnection,
   getByocStatus,
   verifyAndSaveByocCredentials,
   deleteByocCredentials,
@@ -57,6 +64,7 @@ const VALID_SECRET = 'b'.repeat(32)
 beforeEach(() => {
   vi.clearAllMocks()
   maybeSingleResult = { data: null, error: null }
+  connResult = { data: null, error: null }
 })
 
 afterEach(() => {
@@ -113,10 +121,69 @@ describe('resolveSpotifyClientCredentials', () => {
   })
 })
 
+describe('resolveSpotifyCredentialsForConnection (0341 — bağlantıyı kuran app)', () => {
+  const byocSatiri = {
+    client_id: 'user-own-id',
+    client_secret: 'enc:user-secret',
+    verified_at: '2026-09-23T00:00:00Z',
+  }
+
+  it('🔴 paylaşılan app\'le kurulmuş bağlantı, BYOC kaydı OLSA BİLE paylaşılanla yenilenir', async () => {
+    // Asıl koruma: BYOC OAuth'u yarıda kalan kullanıcının mevcut bağlantısı
+    // BYOC kimliğiyle denenip düşürülmemeli.
+    maybeSingleResult = { data: byocSatiri, error: null }
+    connResult = { data: { oauth_client_id: 'shared-id' }, error: null }
+    const creds = await resolveSpotifyCredentialsForConnection('user-1')
+    expect(creds).toEqual({ clientId: 'shared-id', clientSecret: 'shared-secret', source: 'shared' })
+  })
+
+  it('0341 öncesi bağlantı (oauth_client_id NULL) paylaşılanla yenilenir', async () => {
+    maybeSingleResult = { data: byocSatiri, error: null }
+    connResult = { data: { oauth_client_id: null }, error: null }
+    const creds = await resolveSpotifyCredentialsForConnection('user-1')
+    expect(creds?.source).toBe('shared')
+  })
+
+  it('BYOC app\'iyle kurulmuş bağlantı BYOC kimliğiyle yenilenir', async () => {
+    maybeSingleResult = { data: byocSatiri, error: null }
+    connResult = { data: { oauth_client_id: 'user-own-id' }, error: null }
+    const creds = await resolveSpotifyCredentialsForConnection('user-1')
+    expect(creds).toEqual({ clientId: 'user-own-id', clientSecret: 'user-secret', source: 'byoc' })
+  })
+
+  it('bağlantıyı kuran BYOC kimliği artık yoksa null döner (yanlış kimlikle denenmez)', async () => {
+    maybeSingleResult = { data: null, error: null }
+    connResult = { data: { oauth_client_id: 'user-own-id' }, error: null }
+    const creds = await resolveSpotifyCredentialsForConnection('user-1')
+    expect(creds).toBeNull()
+  })
+})
+
 describe('getByocStatus', () => {
   it('satır yoksa configured=false döner', async () => {
     const status = await getByocStatus('user-1')
-    expect(status).toEqual({ configured: false, verified: false, clientId: null, verifiedAt: null })
+    expect(status).toEqual({
+      configured: false,
+      verified: false,
+      active: false,
+      clientId: null,
+      verifiedAt: null,
+    })
+  })
+
+  it('doğrulanmış ama bağlantı paylaşılan app\'le kuruluysa active=false', async () => {
+    maybeSingleResult = { data: { client_id: 'user-own-id', verified_at: '2026-09-23T00:00:00Z' }, error: null }
+    connResult = { data: { is_active: true, oauth_client_id: 'shared-id' }, error: null }
+    const status = await getByocStatus('user-1')
+    expect(status.verified).toBe(true)
+    expect(status.active).toBe(false)
+  })
+
+  it('bağlantı BYOC app\'iyle kurulu ve aktifse active=true', async () => {
+    maybeSingleResult = { data: { client_id: 'user-own-id', verified_at: '2026-09-23T00:00:00Z' }, error: null }
+    connResult = { data: { is_active: true, oauth_client_id: 'user-own-id' }, error: null }
+    const status = await getByocStatus('user-1')
+    expect(status.active).toBe(true)
   })
 
   it('satır var ama doğrulanmamışsa verified=false, configured=true', async () => {

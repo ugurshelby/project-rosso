@@ -1,9 +1,13 @@
-import { Link2, History } from 'lucide-react'
+import { Link2, History, Radio, FileQuestion } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { SpotifyExport } from '../settings/spotify-export'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { getByocStatus } from '@/lib/spotify/byoc'
+import { getAppOrigin } from '@/lib/platform-auth'
 import { PlatformConnectionsGrid } from '@/components/settings/platform-connections-grid'
+import { SpotifyByocWizard } from '@/components/data/spotify-byoc-wizard'
+import { SpotifyZipGuide } from '@/components/data/spotify-zip-guide'
 import styles from './data.module.css'
 
 async function getPlatformStatuses(userId: string) {
@@ -37,10 +41,24 @@ interface DataPageProps {
 
 export default async function DataPage({ searchParams }: DataPageProps) {
   const user = await requireAuth()
-  const [platforms, params] = await Promise.all([
+  const [platforms, byocStatus, params] = await Promise.all([
     getPlatformStatuses(user.id),
+    getByocStatus(user.id),
     searchParams,
   ])
+
+  /*
+   * ⚠ "BYOC bağlı" ≠ "Spotify bağlı" (2026-09-23, Claude Code gözden geçirmesi).
+   * Kullanıcı paylaşılan app'le bağlıyken BYOC kimliğini doğrulayıp OAuth'u
+   * yarıda bırakabilir — o durumda Spotify bağlı AMA BYOC değil. Kilit kartı
+   * yalnız bağlantı gerçekten BYOC app'iyle kurulduysa gösterilmeli
+   * (`byocStatus.active`, migration 0341'in `oauth_client_id`'sinden gelir).
+   */
+  const isSpotifyConnected = byocStatus.active
+
+  // Redirect URI ortama göre: prod'da project-rosso.site, yerelde 127.0.0.1:3847 —
+  // sabit prod adresi yerel testte OAuth'u "uyuşmazlık"la kırardı.
+  const redirectUri = `${getAppOrigin()}/api/spotify/callback`
 
   return (
     <>
@@ -63,7 +81,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
           />
         </section>
 
-        {/* ── Spotify Export ── */}
+        {/* ── Spotify Export (ZIP Yükleme & Geçmiş) ── */}
         <section>
           <h2 className={styles.sectionLabel}>
             <History size={13} strokeWidth={1.75} aria-hidden />
@@ -76,7 +94,31 @@ export default async function DataPage({ searchParams }: DataPageProps) {
           </h2>
           <SpotifyExport />
         </section>
+
+        {/* ── Spotify Canlı Senkronizasyon (BYOC Sihirbazı) ── */}
+        <section>
+          <h2 className={styles.sectionLabel}>
+            <Radio size={13} strokeWidth={1.75} aria-hidden />
+            <span lang="en">SPOTIFY</span> CANLI SENKRON (BYOC)
+          </h2>
+          <SpotifyByocWizard
+            initialStatus={byocStatus}
+            isSpotifyConnected={isSpotifyConnected}
+            errorCode={params.error}
+            redirectUri={redirectUri}
+          />
+        </section>
+
+        {/* ── Spotify Geçmiş Veri Alma Rehberi (ZIP) ── */}
+        <section>
+          <h2 className={styles.sectionLabel}>
+            <FileQuestion size={13} strokeWidth={1.75} aria-hidden />
+            <span lang="en">SPOTIFY</span> GEÇMİŞ VERİ REHBERİ
+          </h2>
+          <SpotifyZipGuide />
+        </section>
       </div>
     </>
   )
 }
+

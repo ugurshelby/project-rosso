@@ -33,6 +33,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   spotify_token_failed: 'Couldn’t get a Spotify token. Try again.',
   spotify_config: 'Spotify configuration is missing.',
   spotify_db: 'Connection couldn’t be saved.',
+  // BYOC (2026-09-23): BYOC akışının OAuth dönüşü artık `/data`'ya geliyor.
+  spotify_byoc_redirect_uri:
+    'Spotify rejected the connection. Check that your own Spotify app’s Redirect URIs include exactly the address shown below, then try again.',
+  spotify_pending_access: 'Spotify connected, but access is still pending.',
 }
 
 const PLATFORM_META: Record<PlatformId, {

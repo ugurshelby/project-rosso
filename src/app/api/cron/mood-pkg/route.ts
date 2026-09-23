@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { runMoodPkgAndSync } from '@/lib/services/mood-pkg'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { recordPipelineRun } from '@/lib/observability/pipeline-run'
 
 export const dynamic = 'force-dynamic'
 
@@ -61,6 +62,28 @@ export async function POST(req: NextRequest) {
   try {
     const { moodPkg, weeklySync, yearPkg, userIntelligence, catalogEnrichment, editorial } =
       await runMoodPkgAndSync(force)
+
+    /*
+     * 🔴 `pipeline_runs` kaydı (2026-09-23) — bkz. lib/observability/pipeline-run.ts
+     * başlık notu. Bu cron 2026-09-16'da Python worker'dan TS'e taşınırken
+     * `record_run` çağrısı unutulmuştu; admin paneli 3 Eylül'den beri bu
+     * işin durumunu göremiyordu (iş kendisi kesintisiz çalışmaya devam etti).
+     * `moodPkg.outcome` zaten hesaplanmış durumda — onu aynen kullanıyoruz.
+     */
+    void recordPipelineRun({
+      runType: 'mood_pkg',
+      outcome: moodPkg.outcome,
+      stats: {
+        moodPkg,
+        weeklySync,
+        yearPkg,
+        userIntelligence,
+        catalogEnrichment,
+        editorial,
+        durationMs: Date.now() - startTime,
+      },
+    })
+
     return NextResponse.json({
       ok: true,
       moodPkg,
@@ -72,10 +95,14 @@ export async function POST(req: NextRequest) {
       durationMs: Date.now() - startTime,
     })
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
     console.error('[cron/mood-pkg] Unexpected error:', err)
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : String(err) },
-      { status: 500 },
-    )
+    void recordPipelineRun({
+      runType: 'mood_pkg',
+      outcome: 'error',
+      error: message,
+      stats: { durationMs: Date.now() - startTime },
+    })
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 }

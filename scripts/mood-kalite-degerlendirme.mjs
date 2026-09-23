@@ -127,8 +127,39 @@ function yuzde(a, b) {
   return `${Math.round((100 * a) / b)}%`
 }
 
+/*
+ * 🔴 TAZELİK UYARISI (2026-09-23, canlı yaşandı): `--anlik`, `mood_pkg`
+ * TABLOSUNU okur — cron'un en son ne zaman ürettiğiyse odur, ŞU AN DEĞİL.
+ * Efendim bir mood'u elle temizleyip HEMEN `--anlik` çalıştırırsa (cron
+ * henüz yeniden üretmeden), ölçüm bugünkü etiketleme ÖNCESİ pakete bakar —
+ * "çıkardığım parça geri geldi" gibi sahte hard-rule ihlalleri üretir.
+ * Bu, tam olarak canlıda ölçülen bir durumdu (76 sahte "tekrar").
+ *
+ * Kontrol: etiketlenen her (kullanıcı, mood) için mood_pkg.generated_at,
+ * mood_workspace.updated_at'ten ESKİYSE paket bayat demektir.
+ */
+async function anlikTazelikUyarisiVer() {
+  const { rows } = await client.query(`
+    SELECT w.mood_key, p.generated_at, w.updated_at
+    FROM public.mood_workspace w
+    JOIN public.mood_pkg p ON p.user_id = w.user_id AND p.mood_key = w.mood_key
+    WHERE array_length(w.hidden_track_ids, 1) > 0 AND array_length(w.approved_track_ids, 1) > 0
+      AND p.generated_at < w.updated_at
+  `)
+  if (rows.length > 0) {
+    console.log('')
+    console.log(`⚠ BAYAT PAKET: ${rows.length} mood, en son cron paketinden SONRA etiketlenmiş`)
+    console.log('  (' + rows.map((r) => r.mood_key).join(', ') + ')')
+    console.log('  Bu ölçüm bugünkü etiketlemeyi YANSITMIYOR OLABİLİR — cron\'u zorla')
+    console.log('  yeniden çalıştır (POST /api/cron/mood-pkg?force=1) ya da bir sonraki')
+    console.log('  günlük turu bekle, sonra tekrar ölç.')
+    console.log('')
+  }
+}
+
 try {
   await client.connect()
+  if (ANLIK) await anlikTazelikUyarisiVer()
   const { rows } = await client.query(SORGU, [ANLIK])
 
   if (rows.length === 0) {

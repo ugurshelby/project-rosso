@@ -140,7 +140,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   // FAZ 6: erişim kaydını aç. 403 aldıysak 'pending' (admin elle eklemeli),
   // /v1/me çalıştıysa kullanıcı zaten allowlist'te → 'active'.
-  await recordSpotifyAccess(user.id, identity)
+  await recordSpotifyAccess(user.id, identity, credentials.source)
 
   /*
    * BACKEND TURU (2026-08-25) — aynı Spotify hesabı birden çok Rosso

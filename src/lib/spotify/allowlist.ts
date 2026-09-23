@@ -85,6 +85,14 @@ export async function fetchSpotifyIdentity(accessToken: string): Promise<Spotify
 export async function recordSpotifyAccess(
   userId: string,
   identity: SpotifyIdentity,
+  /**
+   * BYOC (2026-09-23): allowlist, PAYLAŞILAN app'in 5 kişilik listesidir.
+   * Kullanıcı kendi app'iyle bağlandıysa admin'in o listeye dair eski kararı
+   * (`approved`/`rejected`) geçersizdir; /v1/me çalıştıysa kayıt `active`
+   * olur. Yoksa eskiden reddedilmiş biri kendi app'iyle bağlansa bile saatlik
+   * senkron onu `rejected` diye atlardı.
+   */
+  kaynak: 'shared' | 'byoc' = 'shared',
 ): Promise<void> {
   try {
     const supabase = await createServiceClient()
@@ -95,7 +103,8 @@ export async function recordSpotifyAccess(
       .eq('user_id', userId)
       .maybeSingle()
 
-    const alreadyHandled = existing?.status === 'approved' || existing?.status === 'rejected'
+    const alreadyHandled =
+      kaynak === 'shared' && (existing?.status === 'approved' || existing?.status === 'rejected')
     const nextStatus = alreadyHandled
       ? existing.status
       : identity.forbidden

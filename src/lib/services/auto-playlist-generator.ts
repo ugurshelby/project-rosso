@@ -119,18 +119,41 @@ function resolveRuleParameters(ruleType: string, now = new Date()) {
 /**
  * Executes all enabled auto playlist rules across users.
  */
-export async function runAutoPlaylists(): Promise<{
+/** Bir kural en fazla bu sıklıkla çalışır (eski aylık cron + 20 gün kuralıyla aynı). */
+const KURAL_ARALIGI_GUN = 20
+
+/** Tek çağrıda en fazla bu kadar kural okunur (bellek + sorgu sınırı). */
+const CAGRI_BASINA_KURAL = 300
+
+/**
+ * Vadesi gelmiş kuralları çalıştırır.
+ *
+ * 🔴 1000 kullanıcı ölçeği (2026-09-23): eskiden ayın 1'inde TEK çağrıda
+ * TÜM kurallar (her biri Spotify'da playlist oluşturup şarkı ekliyor, 60 sn
+ * sınır). Kullanıcı başına birkaç kural × 1000 kullanıcı bir çağrıya sığmaz
+ * ve kesilen kurallar bir sonraki AYA kalırdı. Artık:
+ *   • yalnız vadesi gelmiş kurallar (son çalışma 20 günden eski), en eski önce;
+ *   • `bitis` geçince durur — kalanlar bir sonraki saatlik çağrıda (0343:
+ *     ayın 1–3'ü saatte bir) devam eder.
+ *
+ * @param bitis Bu zamandan (epoch ms) sonra YENİ kural başlatılmaz.
+ */
+export async function runAutoPlaylists(bitis?: number): Promise<{
   rulesProcessed: number
   successful: number
   results: RuleExecutionResult[]
+  deadlineReached: boolean
 }> {
   const supabase = await createServiceClient()
 
-  // Fetch all enabled rules
+  const vadeSiniri = new Date(Date.now() - KURAL_ARALIGI_GUN * 24 * 60 * 60 * 1000).toISOString()
   const { data: rules, error: rulesErr } = await supabase
     .from('auto_playlist_rules')
     .select('*')
     .eq('enabled', true)
+    .or(`last_run_at.is.null,last_run_at.lt.${vadeSiniri}`)
+    .order('last_run_at', { ascending: true, nullsFirst: true })
+    .limit(CAGRI_BASINA_KURAL)
 
   if (rulesErr) {
     throw new Error(`Failed to query auto_playlist_rules: ${rulesErr.message}`)
@@ -138,7 +161,12 @@ export async function runAutoPlaylists(): Promise<{
 
   const results: RuleExecutionResult[] = []
 
+  let deadlineReached = false
   for (const rule of (rules as AutoPlaylistRule[] | null) || []) {
+    if (bitis !== undefined && Date.now() >= bitis) {
+      deadlineReached = true
+      break
+    }
     try {
       // Check if rule ran very recently (less than 20 days ago for monthly/yearly)
       if (rule.last_run_at && (rule.rule_type === 'top_month' || rule.rule_type === 'top_year')) {
@@ -272,5 +300,6 @@ export async function runAutoPlaylists(): Promise<{
     rulesProcessed: results.length,
     successful,
     results,
+    deadlineReached,
   }
 }

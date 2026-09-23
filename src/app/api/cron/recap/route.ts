@@ -1,16 +1,33 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { createServiceClient } from '@/lib/supabase/server'
 import { generateUserRecaps } from '@/lib/services/recap-generator'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+/*
+ * 60 → 300 (2026-09-23, 1000 kullanıcı ölçeği). Eskiden tek çağrıda TÜM
+ * kullanıcılar işleniyordu; 60 sn'de kesilen hep aynı kullanıcılardı
+ * (sıra `recap_user_ids`'e bağlıydı). Artık kayan sıra (0342): asıl sınır
+ * `SURE_BUTCESI_MS`, pg_cron 30 dakikada bir çağırır (0343).
+ */
+export const maxDuration = 300
+
+/** Bu süre dolunca yeni kullanıcı alınmaz. */
+const SURE_BUTCESI_MS = 240_000
+
+/**
+ * Recap üretimi saf SQL + AI yok; kullanıcılar birbirinden bağımsız.
+ * KAPASİTE: 4 × 240 sn ÷ ~3 sn ≈ 300 kullanıcı/çağrı; 30 dakikada bir →
+ * günde 48 çağrı. 1000 kullanıcının günlük turu ilk birkaç çağrıda biter.
+ */
+const ESZAMANLILIK = 4
 
 /**
  * Autonomous Recap Generation & Freezing Endpoint.
  *
  * Triggered by Supabase pg_cron (rosso-recap-cron).
  * Analyzes completed listening periods and freezes card payloads into public.recaps.
+ * Kullanıcı kümesi SQL'de: `cron_uygun_kullanicilar('recap')`.
  */
 export async function POST(req: NextRequest) {
   const authHeader = req.headers.get('authorization')
@@ -33,41 +50,30 @@ export async function POST(req: NextRequest) {
   }
 
   const startTime = Date.now()
-  const supabase = await createServiceClient()
-
-  // Get active users who have listening history
-  const { data: userIds, error: userErr } = await supabase.rpc('recap_user_ids')
-
-  if (userErr) {
-    console.error('[cron/recap] Failed to fetch user IDs:', userErr.message)
-    return NextResponse.json({ error: userErr.message }, { status: 500 })
-  }
-
-  const users = (userIds as string[] | null) || []
-  const results = []
   let totalRecapsWritten = 0
 
-  for (const uid of users) {
-    try {
+  const sonuc = await siraylaIsle('recap', {
+    eszamanlilik: ESZAMANLILIK,
+    baslangic: startTime,
+    butceMs: SURE_BUTCESI_MS,
+    isle: async (uid) => {
       const res = await generateUserRecaps(uid)
       totalRecapsWritten += res.recapsWritten
-      results.push(res)
-    } catch (err) {
-      console.error(`[cron/recap] Error generating recaps for user ${uid}:`, err)
-      results.push({
-        userId: uid,
-        recapsProcessed: 0,
-        recapsWritten: 0,
-        errors: [err instanceof Error ? err.message : String(err)],
-      })
-    }
-  }
+      // Kısmi hata (bazı dönemler) başarı sayılır; hiçbir şey yazılamadı ve
+      // hata varsa sıra kullanıcıyı geri çekilmeyle yeniden dener.
+      if (res.errors.length > 0 && res.recapsWritten === 0) {
+        throw new Error(res.errors.join('; ').slice(0, 400))
+      }
+    },
+  })
 
   return NextResponse.json({
     ok: true,
-    usersCount: users.length,
+    usersCount: sonuc.islenen + sonuc.hatali,
+    usersFailed: sonuc.hatali,
+    budgetExhausted: sonuc.butceDoldu,
     totalRecapsWritten,
-    results,
+    results: sonuc.ayrinti,
     durationMs: Date.now() - startTime,
   })
 }

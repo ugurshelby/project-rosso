@@ -3,7 +3,14 @@ import { runAutoPlaylists } from '@/lib/services/auto-playlist-generator'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+/*
+ * 60 → 300 (2026-09-23): kurallar artık bütçeyle işleniyor ve kalanlar bir
+ * sonraki saatlik çağrıya devrediliyor (bkz. `runAutoPlaylists`).
+ */
+export const maxDuration = 300
+
+/** Bu süreden sonra yeni kural başlatılmaz (kural başına ~2-5 sn Spotify). */
+const SURE_BUTCESI_MS = 240_000
 
 /**
  * Autonomous Auto-Playlists Cron Endpoint.
@@ -34,7 +41,7 @@ export async function POST(req: NextRequest) {
   const startTime = Date.now()
 
   try {
-    const res = await runAutoPlaylists()
+    const res = await runAutoPlaylists(startTime + SURE_BUTCESI_MS)
     return NextResponse.json({
       ok: true,
       durationMs: Date.now() - startTime,

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { runMoodPkgAndSync } from '@/lib/services/mood-pkg'
+import { runMoodTuru } from '@/lib/services/mood-pkg'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
 import { recordPipelineRun } from '@/lib/observability/pipeline-run'
 
@@ -60,8 +60,14 @@ export async function POST(req: NextRequest) {
 
   const startTime = Date.now()
   try {
-    const { moodPkg, weeklySync, yearPkg, userIntelligence, catalogEnrichment, editorial } =
-      await runMoodPkgAndSync(force)
+    /*
+     * Kayan sıra (0342, 2026-09-23): tur artık TÜM kullanıcıları değil,
+     * sıradan vadesi gelmiş olanları işler; pg_cron 10 dakikada bir çağırır
+     * (0343). 1000 kullanıcıda da hiçbir kullanıcı kalıcı olarak AI'sız
+     * kalmaz — bkz. `runMoodTuru` kapasite notu.
+     */
+    const { moodPkg, weeklySync, yearPkg, userIntelligence, catalogEnrichment, editorial, budgetExhausted } =
+      await runMoodTuru(force)
 
     /*
      * 🔴 `pipeline_runs` kaydı (2026-09-23) — bkz. lib/observability/pipeline-run.ts
@@ -80,6 +86,7 @@ export async function POST(req: NextRequest) {
         userIntelligence,
         catalogEnrichment,
         editorial,
+        budgetExhausted,
         durationMs: Date.now() - startTime,
       },
     })
@@ -92,6 +99,7 @@ export async function POST(req: NextRequest) {
       userIntelligence,
       catalogEnrichment,
       editorial,
+      budgetExhausted,
       durationMs: Date.now() - startTime,
     })
   } catch (err) {

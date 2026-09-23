@@ -7,7 +7,8 @@ import { buildMoodAiContext, ADAY_HAVUZU_BOYUTU } from '@/lib/ai/mood-ai-context
 import { runCatalogEnrichment, type CatalogEnrichmentResult } from '@/lib/ai/catalog-enrichment'
 import { runUserIntelligence, type UserIntelligenceResult } from '@/lib/ai/user-intelligence'
 import { kuratorNotunuKaydet, runEditorial, type EditorialResult } from '@/lib/ai/editorial'
-import { havuzlaCalistir } from '@/lib/ai/concurrency'
+import { havuzlaCalistir, Semafor } from '@/lib/ai/concurrency'
+import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
 // enerjiEgrisiUygula: 0334'te devre dışı (bkz. aşağıdaki gerekçe). Modül duruyor.
 import { MOOD_MIN_TRACKS, MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
 import {
@@ -101,6 +102,7 @@ async function buildSingleMood(
   userId: string,
   moodKey: MoodKey,
   aiSonTarih?: number,
+  aiSemafor?: Semafor,
 ): Promise<'ai' | 'sql' | 'empty'> {
   // Süre bütçesi dolduysa AI'a hiç girme — SQL yolu ~1 sn, AI ~7-30 sn.
   if (aiSonTarih !== undefined && Date.now() >= aiSonTarih) {
@@ -172,7 +174,11 @@ async function buildSingleMood(
       })
 
       if (context) {
-        const aiResult = await curateMoodPlaylistWithAi(context)
+        // Semafor: paralel işlenen kullanıcıların AI çağrılarının TOPLAMI
+        // sınırlı kalır (bkz. `Semafor` — Vertex 429 eşiği).
+        const aiResult = aiSemafor
+          ? await aiSemafor.calistir(() => curateMoodPlaylistWithAi(context))
+          : await curateMoodPlaylistWithAi(context)
         if (aiResult) {
           // 1. bariyer (TS): halüsinasyon + hard rule temizliği.
           // ⚠ `MOOD_MIN_TRACKS`: tamamlama artık 50'ye DEĞİL tabana kadar —
@@ -247,120 +253,99 @@ async function sqlIleUret(
   return 'sql'
 }
 
-/** Bayat paketi olan kullanıcılar için `build_mood_pkg` çağırır (10 mood). */
-export async function runMoodPkg(force = false, aiSonTarih?: number): Promise<MoodPkgResult> {
-  const supabase = await createServiceClient()
+export interface KullaniciMoodSonucu {
+  moodsWritten: number
+  skipped: number
+  empty: number
+  errors: number
+  aiCurated: number
+}
 
-  let userIds: string[]
+/**
+ * TEK kullanıcının 12 mood paketini üretir (kayan sıranın iş birimi, 0342).
+ *
+ * Eskiden `runMoodPkg` tüm kullanıcıları tek döngüde, user_id sırasıyla
+ * geziyordu ve AI penceresi (150 sn) HEPSİNE ortaktı: kullanıcı sayısı
+ * arttıkça listenin sonundakiler her gün AI'sız (SQL) kalırdı. Artık her
+ * cron çağrısı sıradan en eski kullanıcıyı alır; AI penceresi yalnız o
+ * çağrının kullanıcılarına bölünür.
+ *
+ * Mood'ların HİÇBİRİ yazılamadıysa fırlatır — sıra kullanıcıyı geri
+ * çekilmeyle yeniden dener. Kısmi hata (bazı mood'lar) başarı sayılır;
+ * hatalı mood'lar systemLog'a düşer ve ertesi gün yeniden denenir.
+ */
+export async function kullanicininMoodlariniUret(
+  supabase: ServiceClient,
+  uid: string,
+  force = false,
+  aiSonTarih?: number,
+  aiSemafor?: Semafor,
+): Promise<KullaniciMoodSonucu> {
+  const sonuc: KullaniciMoodSonucu = { moodsWritten: 0, skipped: 0, empty: 0, errors: 0, aiCurated: 0 }
+
+  /*
+   * Katman B davranış metrikleri (§4.1, migration 0315) — SAF SQL, AI YOK,
+   * maliyet sıfır. Mood kürasyonundan ÖNCE çalışır ki AI context'i taze
+   * metrikleri okusun. Hatası turu bozmaz: metrikler eskir, o kadar.
+   */
   try {
-    const { data } = await supabase.rpc('recap_real_user_ids')
-    userIds = Array.from(new Set((data as string[] | null)?.filter(Boolean) ?? [])).sort()
+    await supabase.rpc('compute_user_music_metrics', { p_user_id: uid })
   } catch (err) {
-    return {
-      outcome: 'error',
-      usersProcessed: 0,
-      moodsWritten: 0,
-      skipped: 0,
-      empty: 0,
-      errors: 0,
-      aiCurated: 0,
-      error: err instanceof Error ? err.message : String(err),
-    }
+    void systemLog({
+      operation: 'user_music_metrics',
+      userId: uid,
+      severity: 'warn',
+      errorMessage: err instanceof Error ? err.message : String(err),
+    })
   }
 
-  if (userIds.length === 0) {
-    return { outcome: 'empty', usersProcessed: 0, moodsWritten: 0, skipped: 0, empty: 0, errors: 0, aiCurated: 0 }
-  }
-
-  let processed = 0
-  let moodsWritten = 0
-  let skipped = 0
-  let emptyMoods = 0
-  let errors = 0
-  let aiCurated = 0
-
-  for (const uid of userIds) {
+  // ⚠ Mood-içi paralellik SINIRLI (`AI_ESZAMANLILIK`); kullanıcılar arası
+  // toplam AI yükünü ayrıca `aiSemafor` sınırlar.
+  const results = await havuzlaCalistir(MOOD_KEYS, AI_ESZAMANLILIK, async (moodKey) => {
     /*
-     * Katman B davranış metrikleri (§4.1, migration 0315) — SAF SQL, AI YOK,
-     * maliyet sıfır. Mood kürasyonundan ÖNCE çalışır ki AI context'i taze
-     * metrikleri okusun. Hatası turu bozmaz: metrikler eskir, o kadar.
+     * DAVRANIŞ FRENİ (Efendim, 2026-09-18 §4): kullanıcı bu mood'da
+     * hiçbir şey yapmadıysa (şarkı çıkarmadı, yeni dinleme yok) ve
+     * paket 7 günden yeniyse — NE AI NE SQL çalışır, pakete hiç
+     * dokunulmaz. Hem gereksiz kaymayı hem Gemini kotasını korur.
      */
-    try {
-      await supabase.rpc('compute_user_music_metrics', { p_user_id: uid })
-    } catch (err) {
+    if (!force) {
+      const { data: gerekli } = await supabase.rpc('mood_needs_ai_recuration', {
+        p_user_id: uid,
+        p_mood_key: moodKey,
+      })
+      if (gerekli === false) return { moodKey, outcome: 'skipped' as const }
+    }
+
+    const outcome = await buildSingleMood(supabase, uid, moodKey as MoodKey, aiSonTarih, aiSemafor)
+    return { moodKey, outcome }
+  })
+
+  for (const result of results) {
+    if (result.status === 'fulfilled') {
+      const { outcome } = result.value
+      if (outcome === 'skipped') {
+        sonuc.skipped += 1
+      } else if (outcome === 'empty') {
+        sonuc.empty += 1
+      } else {
+        sonuc.moodsWritten += 1
+        if (outcome === 'ai') sonuc.aiCurated += 1
+      }
+    } else {
+      sonuc.errors += 1
       void systemLog({
-        operation: 'user_music_metrics',
+        operation: 'mood_pkg',
         userId: uid,
         severity: 'warn',
-        errorMessage: err instanceof Error ? err.message : String(err),
+        errorMessage: `${result.reason instanceof Error ? result.reason.message : String(result.reason)}`,
       })
     }
-
-    // ⚠ Mood-içi paralelleştirme SINIRLI: 12 mood aynı anda değil, en fazla
-    // `AI_ESZAMANLILIK` kadar (Vertex 429'u ölçüldü — bkz. sabitin yorumu).
-    // Kullanıcılar ARASI sıralılık bilinçli korunuyor (hata izolasyonu).
-    let userHadWrite = false
-    const results = await havuzlaCalistir(
-      MOOD_KEYS,
-      AI_ESZAMANLILIK,
-      async (moodKey) => {
-        /*
-         * DAVRANIŞ FRENİ (Efendim, 2026-09-18 §4): kullanıcı bu mood'da
-         * hiçbir şey yapmadıysa (şarkı çıkarmadı, yeni dinleme yok) ve
-         * paket 7 günden yeniyse — NE AI NE SQL çalışır, pakete hiç
-         * dokunulmaz. Hem gereksiz kaymayı hem Gemini kotasını korur.
-         * (Eski `STALE_AFTER_HOURS=20` kullanıcı-seviyesi kontrolünün
-         * yerini aldı; artık mood-bazlı ve davranış-bazlı.)
-         */
-        if (!force) {
-          const { data: gerekli } = await supabase.rpc('mood_needs_ai_recuration', {
-            p_user_id: uid,
-            p_mood_key: moodKey,
-          })
-          if (gerekli === false) return { moodKey, outcome: 'skipped' as const }
-        }
-
-        const outcome = await buildSingleMood(supabase, uid, moodKey as MoodKey, aiSonTarih)
-        return { moodKey, outcome }
-      },
-    )
-
-    for (const result of results) {
-      if (result.status === 'fulfilled') {
-        const { outcome } = result.value
-        if (outcome === 'skipped') {
-          skipped += 1
-        } else if (outcome === 'empty') {
-          emptyMoods += 1
-        } else {
-          moodsWritten += 1
-          userHadWrite = true
-          if (outcome === 'ai') aiCurated += 1
-        }
-      } else {
-        errors += 1
-        void systemLog({
-          operation: 'mood_pkg',
-          userId: uid,
-          severity: 'warn',
-          errorMessage: `${result.reason instanceof Error ? result.reason.message : String(result.reason)}`,
-        })
-      }
-    }
-
-    if (userHadWrite) processed += 1
   }
 
-  const outcome: MoodPkgResult['outcome'] =
-    processed === 0 && errors > 0
-      ? 'error'
-      : errors > 0
-        ? 'partial'
-        : processed === 0
-          ? 'empty' // hepsi taze ya da verisiz — normal durum
-          : 'success'
-
-  return { outcome, usersProcessed: processed, moodsWritten, skipped, empty: emptyMoods, errors, aiCurated }
+  if (sonuc.errors > 0 && sonuc.moodsWritten === 0 && sonuc.skipped === 0 && sonuc.empty === 0) {
+    throw new Error(`mood_pkg: ${sonuc.errors} mood'un hiçbiri üretilemedi`)
+  }
+  return sonuc
 }
 
 // ─────────────────────── haftalık Spotify senkronu ───────────────────────
@@ -378,16 +363,32 @@ export interface MoodWeeklySyncResult {
 
 /**
  * Senkron açık mood'ların Spotify playlist'ini taze pakete göre günceller.
- * `mood_pkg_runner`'dan SONRA çalışmalı (paket taze olmalı) — bkz. `runMoodPkgAndSync`.
+ * `mood_pkg_runner`'dan SONRA çalışmalı (paket taze olmalı) — bkz. `runMoodTuru`.
  */
-export async function runMoodWeeklySync(): Promise<MoodWeeklySyncResult> {
+export async function runMoodWeeklySync(userId?: string): Promise<MoodWeeklySyncResult> {
   const supabase = await createServiceClient()
 
   let candidates: Array<{ user_id: string; mood_key: string; exported_playlist_id: string }>
   try {
-    const { data, error } = await supabase.rpc('get_mood_weekly_sync_candidates')
-    if (error) throw error
-    candidates = (data as typeof candidates | null) ?? []
+    if (userId) {
+      /*
+       * Kayan sıra (0342): senkron artık o kullanıcının mood'larıyla BİRLİKTE,
+       * paketi tazelendiği anda çalışır. Tüm kullanıcıların adaylarını her
+       * çağrıda çekmek 1000 kullanıcıda gereksiz yük olurdu.
+       */
+      const { data, error } = await supabase
+        .from('mood_workspace')
+        .select('user_id, mood_key, exported_playlist_id')
+        .eq('user_id', userId)
+        .eq('weekly_sync_enabled', true)
+        .not('exported_playlist_id', 'is', null)
+      if (error) throw error
+      candidates = (data as typeof candidates | null) ?? []
+    } else {
+      const { data, error } = await supabase.rpc('get_mood_weekly_sync_candidates')
+      if (error) throw error
+      candidates = (data as typeof candidates | null) ?? []
+    }
   } catch (err) {
     return { outcome: 'error', synced: 0, skipped: 0, errors: 0, error: err instanceof Error ? err.message : String(err) }
   }
@@ -551,147 +552,164 @@ export async function runYearPkg(userIds: string[]): Promise<YearPkgResult> {
 }
 
 /**
- * Orkestrasyon: mood_pkg → mood_weekly_sync → year_pkg (Python `mood_pkg.py`
- * `main()` ile aynı sıra — senkron TAZE pakete göre çalışmalı, ters sırada
- * dünün paketi Spotify'a yazılırdı). `year_pkg` ayrı cron maliyeti YARATMAZ —
- * aynı günlük turun son adımı, çoğu günde no-op (yeni yıl yoksa).
- * Her adımın hatası bir sonrakini bozmaz.
+ * Mood turu — kayan sıra (0342). Bir cron çağrısının gövdesi.
+ *
+ * KULLANICI BİRİMİ (sıradan alınan her kullanıcı için, bu sırayla):
+ *   mood paketleri → o kullanıcının Spotify senkronu → yıllık paket.
+ *   Senkron TAZE pakete göre çalışmalı (ters sırada dünün paketi yazılırdı).
+ * TUR SONU (bu çağrıda işlenen kullanıcılar için, kalan bütçeyle):
+ *   semantik profil (aylık) → editoryal → katalog zenginleştirme → log temizliği.
+ *
+ * Her adımın hatası bir sonrakini bozmaz. Yetişemeyen kullanıcı bir sonraki
+ * çağrıda sıranın başına geçer.
+ *
+ * @param force Davranış frenini atla ve aralığı yok say (denetim/ölçüm,
+ *        `?force=1`). Normal cron `false` geçer.
  */
-/**
- * @param force Davranış frenini (`mood_needs_ai_recuration`) atla ve 12 mood'u
- *        koşulsuz yeniden üret. YALNIZ denetim/ölçüm için: normal cron turu
- *        `false` geçer, yoksa her gün 12 mood boşuna AI kotası yer.
- *        🔴 Neden gerekti (2026-09-20): kalite ölçümü için aynı turu üst üste
- *        çalıştırmak gerekiyordu, ama ilk tur paketleri tazelediği için
- *        ikincisi 12 mood'u da "gerek yok" diye atlıyordu ve ölçüm yapılamıyordu.
- */
-export async function runMoodPkgAndSync(force = false): Promise<{
+export async function runMoodTuru(force = false): Promise<{
   moodPkg: MoodPkgResult
-  weeklySync: MoodWeeklySyncResult | null
-  yearPkg: YearPkgResult | null
+  yearPkg: YearPkgResult
+  weeklySync: MoodWeeklySyncResult
   userIntelligence: UserIntelligenceResult | null
   catalogEnrichment: CatalogEnrichmentResult | null
   editorial: EditorialResult | null
+  budgetExhausted: boolean
 }> {
-  /*
-   * Tur saati. `/api/cron/mood-pkg` route'unun `maxDuration` değeri 60 sn;
-   * kullanıcıya dokunan adımlar bittikten sonra katalog zenginleştirmesine
-   * yalnız GERÇEKTEN kalan süre verilir. Yoksa tur ortasından kesilir ve bu
-   * hata sessiz kalır (mood paketi zaten yazılmış olurdu).
-   */
   const turBaslangici = Date.now()
-  /*
-   * 55_000 → 280_000 (2026-09-20). Route `maxDuration` 60 → 300 sn oldu;
-   * gerekçe o dosyanın başındaki ölçümde. 280, 300'ün altında güvenlik payı.
-   */
+  /* 280 sn: route `maxDuration` 300'ün altında güvenlik payı. */
   const CRON_BUTCESI_MS = 280_000
-
   /*
-   * 🔴 MOOD DÖNGÜSÜNÜN KENDİ SÜRE BÜTÇESİ (2026-09-19 gözden geçirmesinde eklendi).
-   *
-   * ÖLÇÜLDÜ: tek bir turda bir Vertex çağrısı 30 sn zaman aşımına, bir diğeri
-   * 429'a düştü ve tur 71 sn sürdü — route `maxDuration` 60 sn. Vercel'de bu,
-   * turun ORTASINDAN kesilmesi demek: kalan mood'lar güncellenmez ve ondan
-   * sonra gelen Spotify senkronu (`runMoodWeeklySync`) o gün HİÇ çalışmaz.
-   * Hata da görünmez olur, çünkü yazılmış mood'lar yerinde durur.
-   *
-   * Bu pencere dolduktan sonra YENİ AI çağrısı başlatılmaz; kalan mood'lar
-   * SQL yoluna (~1 sn) düşer. Değer: bütçe (55) − bir mood'un en kötü süresi
-   * (~2 sn hazırlık + 18 sn toplam + ≤3 sn SDK geri çekilmesi ≈ 23, bkz.
-   * `gemini-client.ts::TOPLAM_SURE_MS`) − senkron/yıllık payı (~4) ≈ 28 sn.
-   *
-   * ÖLÇÜM (aynı gün): `mood-v1` ile çağrı ~7 sn sürüyor, pencereye yalnız 3
-   * dalga sığıyordu → aktif kullanıcıda her gün aynı 3 mood AI'sız kalıyordu.
-   * `mood-v2-indeks` ile çağrı ~2 sn; 12 mood'un AI kısmı ~12 sn'de bitiyor,
-   * pencerenin yarısından az. Vertex yavaşlarsa kalite değil süre korunur.
-   *
-   * 🔴 28_000 → 150_000 (2026-09-20 kalite denetimi, ÖLÇÜMLE).
-   * `mood-v4-semantik` prompt'u çağrıyı 2,5 → 5,0 sn'ye çıkardı (en kötü
-   * 10,4 sn). 28 sn'lik pencerede 12 mood'un yalnız 6'sı AI aldı; kalan 6
-   * SESSİZCE SQL'e düştü. Yani pencere, kalite tavanı hâline gelmişti.
-   * Route `maxDuration` 300 sn olduğu için pencere de büyüyebiliyor:
-   * 150 sn, en kötü durumda (12 mood × 10,4 sn ÷ eşzamanlılık 3 ≈ 42 sn)
-   * üç kat pay bırakır ve senkron/yıllık/editoryal adımlarına 130 sn kalır.
+   * YENİ kullanıcı alma sınırı. Bir kullanıcının en kötü süresi ölçüldü:
+   * 12 mood × 10,4 sn ÷ eşzamanlılık 3 ≈ 42 sn (+ senkron/yıllık ~5 sn).
+   * 170 sn'de alınan son kullanıcı ~215 sn'de biter; kalan ~65 sn tur sonu
+   * adımlarına (semantik profil, editoryal, katalog) kalır.
    */
-  const AI_BASLATMA_PENCERESI_MS = 150_000
-
-  const moodPkg = await runMoodPkg(force, turBaslangici + AI_BASLATMA_PENCERESI_MS)
-
-  let weeklySync: MoodWeeklySyncResult | null = null
-  try {
-    weeklySync = await runMoodWeeklySync()
-  } catch (err) {
-    void systemLog({
-      operation: 'mood_weekly_sync',
-      severity: 'error',
-      errorMessage: `mood_weekly_sync başarısız — mood_pkg turu etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
-    })
-  }
-
-  let yearPkg: YearPkgResult | null = null
-  try {
-    const supabase = await createServiceClient()
-    const { data } = await supabase.rpc('recap_real_user_ids')
-    const userIds = Array.from(new Set((data as string[] | null)?.filter(Boolean) ?? [])).sort()
-    yearPkg = await runYearPkg(userIds)
-  } catch (err) {
-    void systemLog({
-      operation: 'year_pkg',
-      severity: 'error',
-      errorMessage: `year_pkg başarısız — mood_pkg/weekly_sync turu etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
-    })
-  }
-
+  const KULLANICI_ALMA_BUTCESI_MS = 170_000
   /*
-   * KATALOG ZENGİNLEŞTİRME — turun EN SONU, bilinçli.
-   * Kullanıcıya dokunan hiçbir iş (mood paketi, Spotify senkronu, yıllıklar)
-   * bunu beklemez; artakalan bütçeyle çalışır. Kendi günlük kota sayacı var
-   * (`catalog_enrichment`), mood kotasını YEMEZ.
+   * YENİ AI çağrısı başlatma sınırı. Kullanıcı alma sınırından SONRA:
+   * sınırdan hemen önce alınan kullanıcının mood'ları da AI alabilsin.
+   * (Eski tasarımda pencere tüm kullanıcılara ortaktı ve sondakiler hep
+   * SQL'e düşüyordu — kayan sırada her kullanıcı bir çağrının İÇİNDE,
+   * pencerenin başında işlenir.)
    */
+  const AI_BASLATMA_PENCERESI_MS = 215_000
   /*
-   * KATMAN B SEMANTİK PROFİL (§4.2) — ayda 1, kullanıcı başına.
-   * Deterministik metrikler zaten yukarıda her turda hesaplandı; burası
-   * yalnız onların üzerine yorum ekler. Çoğu turda no-op.
+   * İki kullanıcı paralel. AI'ın TOPLAM eşzamanlılığı `aiSemafor` ile 3'te
+   * kalır (Vertex 429 ölçümü); paralellik, bir kullanıcı SQL/Spotify
+   * adımındayken diğerinin AI kullanmasını sağlar.
+   *
+   * KAPASİTE: AI bağlı ≈ 3 eşzamanlı × 170 sn ÷ ~5 sn ≈ 100 AI çağrısı/çağrı
+   * ≈ 8 tam kullanıcı (12 mood'un hepsi AI isterse). Davranış freni aktif
+   * olmayan kullanıcıların mood'larını atladığı için gerçek sayı daha
+   * yüksek. Cron 10 dakikada bir (0343) → günde ≥ 1150 kullanıcı.
+   */
+  const KULLANICI_ESZAMANLILIK = 2
+  const aiSemafor = new Semafor(AI_ESZAMANLILIK)
+
+  const supabase = await createServiceClient()
+  const moodPkg: MoodPkgResult = {
+    outcome: 'empty', usersProcessed: 0, moodsWritten: 0, skipped: 0, empty: 0, errors: 0, aiCurated: 0,
+  }
+  const weeklySync: MoodWeeklySyncResult = { outcome: 'empty', synced: 0, skipped: 0, errors: 0 }
+  const yearPkg: YearPkgResult = { outcome: 'empty', usersChecked: 0, yearsWritten: 0, errors: 0 }
+  const islenenKullanicilar: string[] = []
+
+  const sira = await siraylaIsle('mood_pkg', {
+    eszamanlilik: KULLANICI_ESZAMANLILIK,
+    baslangic: turBaslangici,
+    butceMs: KULLANICI_ALMA_BUTCESI_MS,
+    zorla: force,
+    isle: async (uid) => {
+      const m = await kullanicininMoodlariniUret(
+        supabase, uid, force, turBaslangici + AI_BASLATMA_PENCERESI_MS, aiSemafor,
+      )
+      moodPkg.moodsWritten += m.moodsWritten
+      moodPkg.skipped += m.skipped
+      moodPkg.empty += m.empty
+      moodPkg.errors += m.errors
+      moodPkg.aiCurated += m.aiCurated
+      if (m.moodsWritten > 0) moodPkg.usersProcessed += 1
+      islenenKullanicilar.push(uid)
+
+      try {
+        const w = await runMoodWeeklySync(uid)
+        weeklySync.synced += w.synced
+        weeklySync.skipped += w.skipped
+        weeklySync.errors += w.errors
+      } catch (err) {
+        weeklySync.errors += 1
+        void systemLog({
+          operation: 'mood_weekly_sync',
+          userId: uid,
+          severity: 'error',
+          errorMessage: `mood_weekly_sync başarısız — mood paketi etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
+        })
+      }
+
+      const y = await runYearPkg([uid])
+      yearPkg.usersChecked += y.usersChecked
+      yearPkg.yearsWritten += y.yearsWritten
+      yearPkg.errors += y.errors
+    },
+  })
+
+  moodPkg.errors += sira.hatali
+  moodPkg.outcome =
+    moodPkg.moodsWritten === 0 && moodPkg.errors > 0
+      ? 'error'
+      : moodPkg.errors > 0
+        ? 'partial'
+        : moodPkg.moodsWritten === 0
+          ? 'empty'
+          : 'success'
+  weeklySync.outcome =
+    weeklySync.synced === 0 && weeklySync.errors > 0 ? 'error' : weeklySync.errors > 0 ? 'partial' : weeklySync.synced === 0 ? 'empty' : 'success'
+  yearPkg.outcome =
+    yearPkg.errors > 0 && yearPkg.yearsWritten === 0 ? 'error' : yearPkg.errors > 0 ? 'partial' : yearPkg.yearsWritten === 0 ? 'empty' : 'success'
+
+  const kalan = () => CRON_BUTCESI_MS - (Date.now() - turBaslangici)
+
+  /*
+   * KATMAN B SEMANTİK PROFİL (§4.2) — ayda 1, kullanıcı başına. Yalnız bu
+   * çağrıda işlenen kullanıcılar; çoğu çağrıda no-op.
    */
   let userIntelligence: UserIntelligenceResult | null = null
-  try {
-    const supabase = await createServiceClient()
-    const { data } = await supabase.rpc('recap_real_user_ids')
-    const userIds = Array.from(new Set((data as string[] | null)?.filter(Boolean) ?? [])).sort()
-    userIntelligence = await runUserIntelligence(userIds, CRON_BUTCESI_MS - (Date.now() - turBaslangici))
-  } catch (err) {
-    void systemLog({
-      operation: 'user_music_intelligence',
-      severity: 'warn',
-      errorMessage: `semantik profil basarisiz — tur etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
-    })
+  if (islenenKullanicilar.length > 0) {
+    try {
+      userIntelligence = await runUserIntelligence(islenenKullanicilar, kalan())
+    } catch (err) {
+      void systemLog({
+        operation: 'user_music_intelligence',
+        severity: 'warn',
+        errorMessage: `semantik profil basarisiz — tur etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
+      })
+    }
   }
 
   /*
-   * KATMAN D EDİTORYAL (§6) — Recap karakteri + Journey yıl notları.
-   * Hash kapılı: girdi değişmediyse model çağrılmaz; geçmiş Recap'ler günde en
-   * fazla birkaç çağrıyla kademeli tamamlanır. Katalog zenginleştirmesinden ÖNCE,
-   * çünkü kullanıcıya doğrudan görünür. Pencere en fazla 40 sn ve bütçenin son 6 sn'sini
-   * ASLA yemez: çağrı süresi kalan bütçeden türetilir, tur 60 sn sınırına dayanmaz.
+   * KATMAN D EDİTORYAL (§6) — hash kapılı, çoğu turda no-op. Bütçenin son
+   * 6 sn'sini ASLA yemez; en fazla 40 sn.
    */
   let editorial: EditorialResult | null = null
-  try {
-    const supabase = await createServiceClient()
-    const { data } = await supabase.rpc('recap_real_user_ids')
-    const userIds = Array.from(new Set((data as string[] | null)?.filter(Boolean) ?? [])).sort()
-    const kalan = CRON_BUTCESI_MS - (Date.now() - turBaslangici)
-    editorial = await runEditorial(userIds, Math.min(kalan - 6_000, 40_000))
-  } catch (err) {
-    void systemLog({
-      operation: 'editorial',
-      severity: 'warn',
-      errorMessage: `editoryal tur basarisiz — tur etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
-    })
+  if (islenenKullanicilar.length > 0) {
+    try {
+      editorial = await runEditorial(islenenKullanicilar, Math.min(kalan() - 6_000, 40_000))
+    } catch (err) {
+      void systemLog({
+        operation: 'editorial',
+        severity: 'warn',
+        errorMessage: `editoryal tur basarisiz — tur etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
+      })
+    }
   }
 
+  /*
+   * KATALOG ZENGİNLEŞTİRME — turun EN SONU, artakalan bütçeyle. Kendi günlük
+   * kota sayacı var (`catalog_enrichment`), mood kotasını YEMEZ.
+   */
   let catalogEnrichment: CatalogEnrichmentResult | null = null
   try {
-    catalogEnrichment = await runCatalogEnrichment(CRON_BUTCESI_MS - (Date.now() - turBaslangici))
+    catalogEnrichment = await runCatalogEnrichment(kalan())
   } catch (err) {
     void systemLog({
       operation: 'catalog_enrichment',
@@ -703,14 +721,22 @@ export async function runMoodPkgAndSync(force = false): Promise<{
   /*
    * LOG SAKLAMA — `ai_generation_logs` sınırsız büyürse bir gün YAZMA hatası
    * verir ve bu sessizce AI turunu bozar (Supabase free tier disk sınırı).
-   * Günde bir kez, 90 günden eskiyi siler; hatası hiçbir şeyi etkilemez.
+   * 90 günden eskiyi siler; her çağrıda koşar (indeksli silme, çoğunlukla
+   * 0 satır — ucuz). Hatası hiçbir şeyi etkilemez.
    */
   try {
-    const supabase = await createServiceClient()
     await supabase.rpc('ai_generation_logs_temizle', { p_gun: 90 })
   } catch {
     /* temizlik ikincil — turu bozmaz */
   }
 
-  return { moodPkg, weeklySync, yearPkg, userIntelligence, catalogEnrichment, editorial }
+  return {
+    moodPkg,
+    weeklySync,
+    yearPkg,
+    userIntelligence,
+    catalogEnrichment,
+    editorial,
+    budgetExhausted: sira.butceDoldu,
+  }
 }

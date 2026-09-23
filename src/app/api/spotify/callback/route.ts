@@ -7,6 +7,7 @@ import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { fetchSpotifyIdentity, recordSpotifyAccess } from '@/lib/spotify/allowlist'
 import { spotifyKimlikCakismasi } from '@/lib/auth/spotify-kimlik'
 import { ZAMAN_ASIMI_KIMLIK } from '@/lib/fetch/zaman-asimi'
+import { resolveSpotifyClientCredentials } from '@/lib/spotify/byoc'
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const origin = getAppOrigin()
@@ -32,11 +33,19 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(`${origin}/login`)
   }
 
-  const clientId = process.env.SPOTIFY_CLIENT_ID
-  const clientSecret = process.env.SPOTIFY_CLIENT_SECRET
-  if (!clientId || !clientSecret) {
+  /*
+   * BYOC (2026-09-23): /connect BU KULLANICI için hangi client_id ile
+   * yetkilendirmeyi başlattıysa, token değişimi de AYNI çiftle yapılmalı —
+   * Spotify `code`'u yalnız onu üreten app'e karşı doğrular. `state`'e
+   * kullanıcı bilgisi gömmüyoruz; kullanıcı burada da oturumundan (session
+   * cookie) bilinir, BYOC satırı yine ona göre okunur — iki uç bağımsız
+   * sorgulasa da her zaman aynı sonucu üretir (tutarlılık için yeterli).
+   */
+  const credentials = await resolveSpotifyClientCredentials(user.id)
+  if (!credentials) {
     return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_config`)
   }
+  const { clientId, clientSecret } = credentials
 
   const redirectUri = `${origin}/api/spotify/callback`
 
@@ -68,7 +77,17 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   if (!tokenRes.ok) {
-    return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_token_failed`)
+    /*
+     * BYOC hatası ayrıştırılır (2026-09-23): en olası sebep, kullanıcının
+     * KENDİ Spotify app'ine bu redirect_uri'yi eklemeyi unutmuş olması —
+     * Client ID/Secret doğrulaması (byoc route) bunu YAKALAYAMAZ, çünkü o
+     * yalnız client_credentials grant'ı dener (redirect_uri hiç geçmez).
+     * Hata ilk kez burada, gerçek /authorize→/callback turunda ortaya
+     * çıkar. Genel "bir şeyler ters gitti" yerine kullanıcıyı doğru yere
+     * (kendi app'inin Redirect URIs alanı) yönlendiren net bir mesaj.
+     */
+    const hataKodu = credentials.source === 'byoc' ? 'spotify_byoc_redirect_uri' : 'spotify_token_failed'
+    return NextResponse.redirect(`${origin}/settings/platforms?error=${hataKodu}`)
   }
 
   const tokens = (await tokenRes.json()) as {

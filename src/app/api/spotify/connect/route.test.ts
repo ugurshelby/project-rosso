@@ -15,6 +15,15 @@ vi.mock('@/lib/supabase/server', () => ({
     })),
   })),
 }))
+// BYOC (2026-09-23): route testi byoc.ts'in İÇİNİ değil route mantığını test
+// eder — byoc.ts kendi testlerinde ayrı doğrulanır (lib/spotify/byoc.test.ts).
+// "BYOC yok" senaryosu simüle edilir: gerçek davranışla aynı şekilde
+// paylaşılan env'e düşer, env de yoksa null döner (SPOTIFY_CLIENT_ID
+// missing testinin hâlâ 500 beklemesi için şart).
+vi.mock('@/lib/spotify/byoc', () => ({
+  resolveSpotifyClientId: vi.fn(async () => process.env.SPOTIFY_CLIENT_ID ?? null),
+  deleteByocCredentials: vi.fn(async () => {}),
+}))
 
 import { GET, DELETE } from './route'
 import { NextRequest } from 'next/server'

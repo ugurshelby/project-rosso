@@ -29,6 +29,21 @@ vi.mock('@/lib/env.server', () => ({
   },
 }))
 
+/*
+ * BYOC (2026-09-23): `refreshSpotifyToken` artık client_id/secret'ı
+ * doğrudan `serverEnv`'den değil `resolveSpotifyClientCredentials`'tan
+ * alıyor (kullanıcı bazlı — BYOC varsa onu, yoksa paylaşılanı döner).
+ * Bu test dosyası "BYOC yok" senaryosunu simüle eder; byoc.ts'in kendi
+ * davranışı `lib/spotify/byoc.test.ts`'te ayrı doğrulanır.
+ */
+vi.mock('@/lib/spotify/byoc', () => ({
+  resolveSpotifyClientCredentials: vi.fn(async () => ({
+    clientId: 'client_id',
+    clientSecret: 'client_secret',
+    source: 'shared' as const,
+  })),
+}))
+
 function makeMockSupabase(conn: Record<string, unknown> | null) {
   const updateMock = vi.fn().mockReturnValue({
     eq: vi.fn().mockReturnThis(),

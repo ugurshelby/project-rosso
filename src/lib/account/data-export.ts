@@ -31,6 +31,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  *
  *  HARİÇ (ve NEDEN):
  *   - Token'lar → şifreli sır, ifşa güvenlik açığı.
+ *   - spotify_byoc_credentials (migration 0339, 2026-09-23) → client_secret
+ *     access/refresh token'larla AYNI kategoride bir sır; asla düz metin
+ *     dönmez. `client_id` (gizli değil) bile buraya eklenmiyor — kullanıcı
+ *     BYOC durumunu zaten Ayarlar'daki ilgili ekrandan görüyor, bu paket
+ *     "kişisel içerik" içindir, "hangi app'e bağlısın" bağlantı meta'sına
+ *     daha yakın (platform_connections'la aynı muamele).
  *   - match_passes / match_daily_slots / user_match_filters → BAŞKA kullanıcıları
  *     ifşa eder (kimi geçtin/eşleştin). Kişinin kendi verisi değil, ilişki verisi.
  *   - system_logs → operasyonel iz, kişisel içerik değil (üstelik hata ayrıntısı).

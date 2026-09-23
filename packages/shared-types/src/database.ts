@@ -1897,6 +1897,33 @@ export type Database = {
         }
         Relationships: []
       }
+      spotify_byoc_credentials: {
+        Row: {
+          client_id: string
+          client_secret: string
+          created_at: string
+          updated_at: string
+          user_id: string
+          verified_at: string | null
+        }
+        Insert: {
+          client_id: string
+          client_secret: string
+          created_at?: string
+          updated_at?: string
+          user_id: string
+          verified_at?: string | null
+        }
+        Update: {
+          client_id?: string
+          client_secret?: string
+          created_at?: string
+          updated_at?: string
+          user_id?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       suggestion_daily_pkg: {
         Row: {
           batch_date: string

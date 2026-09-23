@@ -17,6 +17,18 @@ vi.mock('@/lib/platform-auth', () => ({
   oauthCookieOptions: () => ({ httpOnly: true, path: '/' }),
 }))
 
+// BYOC (2026-09-23): route testi byoc.ts'in İÇİNİ değil route mantığını test
+// eder — byoc.ts kendi testlerinde ayrı doğrulanır (lib/spotify/byoc.test.ts).
+// Varsayılan: BYOC yok → paylaşılan env kimlik bilgilerine düşer (mevcut
+// testlerin beklediği davranış budur).
+vi.mock('@/lib/spotify/byoc', () => ({
+  resolveSpotifyClientCredentials: vi.fn(async () => ({
+    clientId: 'test-client-id',
+    clientSecret: 'test-client-secret',
+    source: 'shared' as const,
+  })),
+}))
+
 import { GET } from './route'
 import { NextRequest } from 'next/server'
 import { decrypt } from '@/lib/crypto/token-cipher'

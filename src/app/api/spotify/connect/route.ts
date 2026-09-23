@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
+import { resolveSpotifyClientId, deleteByocCredentials } from '@/lib/spotify/byoc'
 
 const SPOTIFY_SCOPES = [
   'user-top-read',
@@ -30,7 +31,13 @@ export async function GET(_req: NextRequest): Promise<NextResponse> {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const clientId = process.env.SPOTIFY_CLIENT_ID
+  /*
+   * BYOC (2026-09-23): kullanıcının kendi doğrulanmış Spotify dev app'i
+   * varsa yetkilendirme onun client_id'siyle başlar — sır bu adımda
+   * gerekmiyor (yalnız /authorize URL parametresi). Yoksa paylaşılan
+   * env'e düşülür. Bkz. lib/spotify/byoc.ts.
+   */
+  const clientId = await resolveSpotifyClientId(user.id)
   if (!clientId) {
     return NextResponse.json({ error: 'Spotify credentials not configured' }, { status: 500 })
   }
@@ -72,6 +79,17 @@ export async function DELETE(_req?: NextRequest): Promise<NextResponse> {
       .eq('user_id', user.id)
       .eq('platform', 'spotify')
     if (error) throw error
+
+    /*
+     * BYOC (2026-09-23): bağlantı kesilince kayıtlı Client ID/Secret de
+     * silinir — Efendim'in kararı: sır, bağlantı yaşadığı sürece anlamlı;
+     * kopunca tutmanın KVKK'da bir gerekçesi yok. Yeniden bağlanmak isteyen
+     * kullanıcı kimlik bilgisini tekrar yapıştırır (arayüz tarafı: bkz.
+     * docs/plans/spotify-byoc-canli-baglanti.md — yapıştırma alanı yalnız
+     * bağlantı yokken açık).
+     */
+    await deleteByocCredentials(user.id)
+
     return NextResponse.json({ success: true })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Disconnect failed'

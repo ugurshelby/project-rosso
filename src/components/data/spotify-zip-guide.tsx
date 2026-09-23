@@ -43,31 +43,39 @@ export function SpotifyZipGuide() {
           <div className={styles.introSection}>
             <h3 className={styles.introTitle}>Tüm Geçmiş Dinleme Verilerini İndirme</h3>
             <p className={styles.introDesc}>
-              Spotify Hesabınızın Gizlilik sayfasında yer alan 3 veri paketinden tam
-              analiz için doğru paketi seçmeniz gerekir:
+              Spotify Hesabınızın Gizlilik sayfasındaki 3 veri paketinin üçünü de isteyin:
+              ayrıntılı dinleme geçmişi zorunludur, diğer ikisi analizi zenginleştirir.
             </p>
           </div>
 
           {/* 3 Veri Paketi Mockup'ı */}
           <div className={styles.packagesGrid}>
-            {/* Paket 1: Hesap verileri */}
-            <div className={styles.packageCard}>
+            {/* Paket 1: Hesap verileri (önerilir) */}
+            <div className={`${styles.packageCard} ${styles.packageCardRecommended}`}>
               <div className={styles.packageHeader}>
-                <div className={styles.packageRadioIcon} aria-hidden />
+                <div
+                  className={`${styles.packageRadioIcon} ${styles.packageRadioIconRecommended}`}
+                  aria-hidden
+                >
+                  <Check size={12} strokeWidth={3} />
+                </div>
                 <div className={styles.packageTitleGroup}>
                   <span className={styles.packageTitle}>Hesap Verileri</span>
+                  <span className={`${styles.packageTag} ${styles.packageTagSoft}`}>
+                    Önerilir
+                  </span>
                 </div>
               </div>
               <p className={styles.packageDesc}>
-                Çalma listeleri, kayıtlı müzikler, arama geçmişi ve yalnız son 1 yıllık temel
-                akış özeti.
+                Beğenilen şarkılar, çalma listeleri ve eklenme tarihleri, kitaplığındaki albüm ve
+                sanatçılar, Spotify’ın senin hakkındaki çıkarımları ve Wrapped özeti.
               </p>
               <div className={styles.packageScope}>
-                <span>Yalnızca son 1 yıl · Geçmiş Recap için yetersiz</span>
+                <span>Beğeniler, çalma listesi zaman çizelgesi ve profil sinyalleri</span>
               </div>
             </div>
 
-            {/* Paket 2: Ayrıntılı çevrimiçi dinleme geçmişi (ROSSO İÇİN SEÇİLEN) */}
+            {/* Paket 2: Ayrıntılı çevrimiçi dinleme geçmişi (zorunlu) */}
             <div className={`${styles.packageCard} ${styles.packageCardActive}`}>
               <div className={styles.packageHeader}>
                 <div
@@ -80,7 +88,7 @@ export function SpotifyZipGuide() {
                   <span className={styles.packageTitle}>
                     Ayrıntılı Çevrimiçi Dinleme Geçmişi
                   </span>
-                  <span className={styles.packageTag}>★ Rosso İçin Bu Paketi İsteyin</span>
+                  <span className={styles.packageTag}>★ Zorunlu</span>
                 </div>
               </div>
               <p className={styles.packageDesc}>
@@ -88,23 +96,32 @@ export function SpotifyZipGuide() {
                 tarihleri ve milisaniye süreleri.
               </p>
               <div className={styles.packageScope} style={{ color: '#1ed760' }}>
-                <span>Ömür boyu tüm dinlemeler · Tam analitik ve Journey için gerekli</span>
+                <span>Ömür boyu tüm dinlemeler · Analiz, Recap ve Journey’nin temeli</span>
               </div>
             </div>
 
-            {/* Paket 3: Teknik günlük verileri */}
-            <div className={styles.packageCard}>
+            {/* Paket 3: Teknik günlük verileri (önerilir) */}
+            <div className={`${styles.packageCard} ${styles.packageCardRecommended}`}>
               <div className={styles.packageHeader}>
-                <div className={styles.packageRadioIcon} aria-hidden />
+                <div
+                  className={`${styles.packageRadioIcon} ${styles.packageRadioIconRecommended}`}
+                  aria-hidden
+                >
+                  <Check size={12} strokeWidth={3} />
+                </div>
                 <div className={styles.packageTitleGroup}>
                   <span className={styles.packageTitle}>Teknik Günlük Verileri</span>
+                  <span className={`${styles.packageTag} ${styles.packageTagSoft}`}>
+                    Önerilir
+                  </span>
                 </div>
               </div>
               <p className={styles.packageDesc}>
-                Sistem hata logları, komut dökümleri ve teknik donanım etkileşimleri.
+                Koleksiyona ekleme ve çıkarma, çalma listesine ekleme, daylist ve On Repeat
+                geçmişi gibi uygulama içi etkileşim kayıtları.
               </p>
               <div className={styles.packageScope}>
-                <span>Teknik hata ayıklama · Rosso için gerekmez</span>
+                <span>Beğeni/çıkarma zaman çizelgesi ve daylist geçmişi</span>
               </div>
             </div>
           </div>
@@ -150,8 +167,8 @@ export function SpotifyZipGuide() {
                 <span>Rosso’ya Yükleme</span>
               </div>
               <p className={styles.expectationText}>
-                Gelen e-postadaki linkten ZIP dosyasını bilgisayarınıza indirdikten sonra, hemen
-                yukarıdaki yükleme alanına sürükleyip bırakmanız yeterlidir.
+                Paketler ayrı e-postalarla, farklı günlerde gelebilir. Her ZIP’i indirdikçe
+                aşağıdaki yükleme alanına sürükleyip bırakmanız yeterlidir.
               </p>
             </div>
           </div>

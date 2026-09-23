@@ -1327,6 +1327,7 @@ export type Database = {
           last_recently_played_sync_at: string | null
           last_synced_at: string | null
           music_user_token: string | null
+          oauth_client_id: string | null
           platform: string
           refresh_token: string | null
           spotify_email: string | null
@@ -1349,6 +1350,7 @@ export type Database = {
           last_recently_played_sync_at?: string | null
           last_synced_at?: string | null
           music_user_token?: string | null
+          oauth_client_id?: string | null
           platform: string
           refresh_token?: string | null
           spotify_email?: string | null
@@ -1371,6 +1373,7 @@ export type Database = {
           last_recently_played_sync_at?: string | null
           last_synced_at?: string | null
           music_user_token?: string | null
+          oauth_client_id?: string | null
           platform?: string
           refresh_token?: string | null
           spotify_email?: string | null

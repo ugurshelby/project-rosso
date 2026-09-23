@@ -47,6 +47,14 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
   const { clientId, clientSecret } = credentials
 
+  /*
+   * Dönüş sayfası (2026-09-23): BYOC sihirbazı `/data`'da yaşıyor —
+   * başarı/hata durumunu orada göstermesi gerekiyor. Eskiden her şey
+   * `/settings/platforms`'a dönüyordu; sihirbaz sonucu hiç göremezdi.
+   * Paylaşılan app akışı değişmedi.
+   */
+  const donus = credentials.source === 'byoc' ? '/data' : '/settings/platforms'
+
   const redirectUri = `${origin}/api/spotify/callback`
 
   /*
@@ -73,21 +81,22 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       signal: AbortSignal.timeout(ZAMAN_ASIMI_KIMLIK),
     })
   } catch {
-    return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_token_failed`)
+    return NextResponse.redirect(`${origin}${donus}?error=spotify_token_failed`)
   }
 
   if (!tokenRes.ok) {
     /*
-     * BYOC hatası ayrıştırılır (2026-09-23): en olası sebep, kullanıcının
-     * KENDİ Spotify app'ine bu redirect_uri'yi eklemeyi unutmuş olması —
-     * Client ID/Secret doğrulaması (byoc route) bunu YAKALAYAMAZ, çünkü o
-     * yalnız client_credentials grant'ı dener (redirect_uri hiç geçmez).
-     * Hata ilk kez burada, gerçek /authorize→/callback turunda ortaya
-     * çıkar. Genel "bir şeyler ters gitti" yerine kullanıcıyı doğru yere
-     * (kendi app'inin Redirect URIs alanı) yönlendiren net bir mesaj.
+     * BYOC hatası ayrıştırılır (2026-09-23). ⚠ Düzeltme: ilk yazımda "en olası
+     * sebep eksik redirect URI" denmişti — YANLIŞ. Redirect URI app'e
+     * kayıtlı değilse Spotify /authorize adımında kendi sayfasında
+     * `INVALID_CLIENT: Invalid redirect URI` gösterip DURUR, buraya hiç
+     * dönmez. Buraya ulaşıp token değişimi başarısız olan BYOC akışının
+     * sebebi kayıtlı URI'nin bizim gönderdiğimizle birebir aynı olmaması
+     * (sondaki `/`, http/https, www) ya da secret'ın OAuth sırasında
+     * değişmiş olmasıdır — mesaj yine kullanıcıyı app ayarlarına yollar.
      */
     const hataKodu = credentials.source === 'byoc' ? 'spotify_byoc_redirect_uri' : 'spotify_token_failed'
-    return NextResponse.redirect(`${origin}/settings/platforms?error=${hataKodu}`)
+    return NextResponse.redirect(`${origin}${donus}?error=${hataKodu}`)
   }
 
   const tokens = (await tokenRes.json()) as {
@@ -118,12 +127,15 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         connected_at: new Date().toISOString(),
         spotify_email: identity.spotifyEmail,
         spotify_user_id: identity.spotifyUserId,
+        // 0341: refresh_token'ı ÜRETEN app — yenileme her zaman bununla
+        // yapılır (bkz. lib/spotify/byoc.ts resolveSpotifyCredentialsForConnection).
+        oauth_client_id: clientId,
       },
       { onConflict: 'user_id,platform' },
     )
 
   if (dbError) {
-    return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_db`)
+    return NextResponse.redirect(`${origin}${donus}?error=spotify_db`)
   }
 
   // FAZ 6: erişim kaydını aç. 403 aldıysak 'pending' (admin elle eklemeli),
@@ -156,7 +168,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   // 403 → boş sayfaya değil, dürüst mesaja yönlendir (6.3).
   const query = identity.forbidden ? 'error=spotify_pending_access' : 'connected=spotify'
-  const res = NextResponse.redirect(`${origin}/settings/platforms?${query}`)
+  const res = NextResponse.redirect(`${origin}${donus}?${query}`)
   res.cookies.set('spotify_oauth_state', '', { ...oauthCookieOptions('/'), maxAge: 0 })
   return res
 }

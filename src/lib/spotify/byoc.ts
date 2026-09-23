@@ -56,6 +56,46 @@ export async function resolveSpotifyClientCredentials(
   return { clientId, clientSecret, source: 'shared' }
 }
 
+/**
+ * MEVCUT bağlantının token'larını yenilemek için kimlik — `resolveSpotifyClientCredentials`
+ * DEĞİL, çünkü o "yeni bir OAuth başlatırken hangi app" sorusunun cevabı.
+ *
+ * 🔴 Neden ayrı (2026-09-23, migration 0341): BYOC kaydı OAuth BİTMEDEN yazılıyor.
+ * Paylaşılan app'le bağlı bir kullanıcı BYOC bilgisini girip OAuth'u yarıda
+ * bırakırsa, elindeki refresh_token hâlâ paylaşılan app'e ait — BYOC kimliğiyle
+ * yenilemek `invalid_client` döner ve senkron bağlantıyı düşürür. Refresh token'ı
+ * ÜRETEN app'in kimliği kullanılmalı; o bilgi `platform_connections.oauth_client_id`.
+ *
+ *   NULL (0341 öncesi bağlantı) → paylaşılan (o zaman tek yol buydu)
+ *   paylaşılan env id'si        → paylaşılan
+ *   BYOC client_id'si            → BYOC (sır çözülerek)
+ *   hiçbiri                      → null (kimlik silinmiş/değişmiş; yeniden bağlanmalı)
+ */
+export async function resolveSpotifyCredentialsForConnection(
+  userId: string,
+): Promise<SpotifyClientCredentials | null> {
+  const service = await createServiceClient()
+  const { data: conn } = await service
+    .from('platform_connections')
+    .select('oauth_client_id')
+    .eq('user_id', userId)
+    .eq('platform', 'spotify')
+    .maybeSingle()
+
+  const sharedId = serverEnv.SPOTIFY_CLIENT_ID
+  const sharedSecret = serverEnv.SPOTIFY_CLIENT_SECRET
+  const kurucu = conn?.oauth_client_id ?? null
+
+  if (kurucu === null || kurucu === sharedId) {
+    if (!sharedId || !sharedSecret) return null
+    return { clientId: sharedId, clientSecret: sharedSecret, source: 'shared' }
+  }
+
+  const byoc = await getVerifiedByocCredentials(userId)
+  if (byoc && byoc.clientId === kurucu) return { ...byoc, source: 'byoc' }
+  return null
+}
+
 async function getVerifiedByocClientId(userId: string): Promise<string | null> {
   const service = await createServiceClient()
   const { data, error } = await service
@@ -94,22 +134,41 @@ async function getVerifiedByocCredentials(
 export interface ByocStatus {
   configured: boolean
   verified: boolean
+  /**
+   * Aktif Spotify bağlantısı GERÇEKTEN bu BYOC app'iyle mi kuruldu (0341).
+   * `verified` yetmez: kimlik doğrulanmış ama OAuth yarıda kalmış olabilir —
+   * o durumda kullanıcı hâlâ paylaşılan app'le (ya da hiç) bağlı. Arayüzün
+   * "BYOC bağlı" kilit kartını göstermesi için doğru sinyal bu.
+   */
+  active: boolean
   clientId: string | null
   verifiedAt: string | null
 }
 
 export async function getByocStatus(userId: string): Promise<ByocStatus> {
   const service = await createServiceClient()
-  const { data } = await service
-    .from('spotify_byoc_credentials')
-    .select('client_id, verified_at')
-    .eq('user_id', userId)
-    .maybeSingle()
+  const [{ data }, { data: conn }] = await Promise.all([
+    service
+      .from('spotify_byoc_credentials')
+      .select('client_id, verified_at')
+      .eq('user_id', userId)
+      .maybeSingle(),
+    service
+      .from('platform_connections')
+      .select('is_active, oauth_client_id')
+      .eq('user_id', userId)
+      .eq('platform', 'spotify')
+      .maybeSingle(),
+  ])
 
-  if (!data) return { configured: false, verified: false, clientId: null, verifiedAt: null }
+  if (!data) {
+    return { configured: false, verified: false, active: false, clientId: null, verifiedAt: null }
+  }
+  const verified = Boolean(data.verified_at)
   return {
     configured: true,
-    verified: Boolean(data.verified_at),
+    verified,
+    active: verified && Boolean(conn?.is_active) && conn?.oauth_client_id === data.client_id,
     clientId: data.client_id,
     verifiedAt: data.verified_at,
   }

@@ -1,4 +1,5 @@
 import { ToastProvider } from '@/components/ui/toast'
+import { I18nServerProvider } from '@/lib/i18n/server-provider'
 
 /**
  * Onboarding kendi minimal layout'u — BİLİNÇLİ olarak (dashboard) route
@@ -12,5 +13,9 @@ export default function OnboardingLayout({
 }: {
   children: React.ReactNode
 }) {
-  return <ToastProvider>{children}</ToastProvider>
+  return (
+    <I18nServerProvider namespaces={['common', 'onboarding']}>
+      <ToastProvider>{children}</ToastProvider>
+    </I18nServerProvider>
+  )
 }

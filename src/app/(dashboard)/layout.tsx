@@ -19,6 +19,7 @@ import { ToastProvider } from '@/components/ui/toast'
 import { SidebarProvider } from '@/lib/sidebar-context'
 import { DashboardShell } from './dashboard-shell'
 import { getUnreadMessageCount } from '@/lib/social/unread'
+import { I18nServerProvider } from '@/lib/i18n/server-provider'
 
 export default async function DashboardLayout({
   children,
@@ -65,6 +66,11 @@ export default async function DashboardLayout({
   }
 
   return (
+    /* Dil altyapısı (2026-09-24, docs/plans/yeni-kullanici-deneyimi-quick-start.md §13):
+       alt ağaç kullanıcının diliyle `<div lang>` içinde çizilir ve istemci
+       bileşenleri `useT()` kullanabilir. `namespaces` = istemciye gönderilecek
+       sözlük yüzeyleri; yeni yüzey eklerken buraya da ekle (paket boyutu). */
+    <I18nServerProvider namespaces={['common', 'nav', 'lock', 'quickStart', 'onboarding']}>
     <ToastProvider>
       <SidebarProvider>
           <Sidebar
@@ -84,5 +90,6 @@ export default async function DashboardLayout({
           {showPhasePanel && <PhasePanelLazy phase={phaseState.phase} />}
       </SidebarProvider>
     </ToastProvider>
+    </I18nServerProvider>
   )
 }

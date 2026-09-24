@@ -2584,6 +2584,7 @@ export type Database = {
         Row: {
           collaborative_sync: boolean
           include_incognito: boolean
+          locale: string | null
           status: string
           updated_at: string
           user_id: string
@@ -2591,6 +2592,7 @@ export type Database = {
         Insert: {
           collaborative_sync?: boolean
           include_incognito?: boolean
+          locale?: string | null
           status?: string
           updated_at?: string
           user_id: string
@@ -2598,6 +2600,7 @@ export type Database = {
         Update: {
           collaborative_sync?: boolean
           include_incognito?: boolean
+          locale?: string | null
           status?: string
           updated_at?: string
           user_id?: string

@@ -1,5 +1,8 @@
 -- 0343 — 1000 aktif kullanıcı ölçeği: cron TAKVİMİ (2026-09-23)
 --
+-- UYGULANDI 2026-09-24: deploy 51df82c0 READY olduktan sonra, dosyanın AYNI içeriği
+-- Supabase MCP ile uygulandı (db-migration-uygula.mjs ağda takılıyor; disk = canlı).
+--
 -- ⚠ UYGULAMA SIRASI: bu dosya, 0342'nin kayan sırasını kullanan web kodu
 -- (sync-spotify, mood-pkg, recap, playlist-refresh, auto-playlists) CANLIYA
 -- ÇIKTIKTAN SONRA uygulanır. Eski kod sık tetiklenirse her çağrıda TÜM

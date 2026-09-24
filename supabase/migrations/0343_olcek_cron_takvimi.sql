@@ -122,3 +122,17 @@ SELECT cron.alter_job(
   (SELECT jobid FROM cron.job WHERE jobname = 'rosso-catalog-maintenance-cron'),
   schedule := '0 6 * * *'
 );
+
+-- ─────────────────────────── 2026-09-24: canlı doğrulama düzeltmesi ───────────────────────────
+-- İlk uygulamada TÜM işler :00/:30'da aynı saniyede başladı; küçük veritabanı
+-- tıkandı: günlük paket işi (100 sn bütçe) 2 dk statement_timeout'a düştü,
+-- mood RPC'leri ve katalog zenginleştirme de zaman aşımına uğradı. Çözüm:
+-- başlangıç dakikaları DAĞITILDI ve günlük paket bütçesi 100 → 30 sn.
+--   sync-spotify   :00 :05 …    günlük paket  :02 :07 …
+--   mood-pkg       :04 :14 …    recap         :07 :37
+--   playlist       :09 :24 :39 :54
+SELECT cron.alter_job((SELECT jobid FROM cron.job WHERE jobname = 'rosso-sync-spotify-cron'), schedule := '0-59/5 * * * *');
+SELECT cron.alter_job((SELECT jobid FROM cron.job WHERE jobname = 'rosso-daily-stats-refresh-cron'), schedule := '2-59/5 * * * *', command := $c$SELECT public.refresh_active_users_batch(30);$c$);
+SELECT cron.alter_job((SELECT jobid FROM cron.job WHERE jobname = 'rosso-mood-pkg-cron'), schedule := '4-59/10 * * * *');
+SELECT cron.alter_job((SELECT jobid FROM cron.job WHERE jobname = 'rosso-playlist-refresh-cron'), schedule := '9-59/15 * * * *');
+SELECT cron.alter_job((SELECT jobid FROM cron.job WHERE jobname = 'rosso-recap-cron'), schedule := '7,37 * * * *');

@@ -19,6 +19,8 @@ import { kilitOzelligiMi } from './kilit-katalogu'
 
 export const QS_ADIMLARI = ['profil', 'spotify', 'zip'] as const
 export type QsAdimi = (typeof QS_ADIMLARI)[number]
+/** Aynı tip, arayüz tarafının kullandığı ad (Antigravity, 2026-09-24). */
+export type QuickStartAdimAdi = QsAdimi
 
 export function qsAnahtari(adim: QsAdimi): string {
   return `qs:${adim}`

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { sizedUrl } from '@/lib/images/sized-url'
 
 /**
  * KATMAN 6 (2026-07-25): recap kartlarında ham `<img src={image_url}>` kullanılıyordu
@@ -17,9 +18,15 @@ interface RecapImageProps {
   className?: string
   /** Görsel yoksa/kırıksa gösterilecek (varsayılan: nötr placeholder kutusu). */
   fallback?: React.ReactNode
+  /**
+   * En geniş gösterim boyutu (CSS px). 2026-09-24 performans denetimi:
+   * donmuş `image_url`'ler 640 px orijinal olarak iniyordu (HAR: recap
+   * destesi 12 Storage görseli = 1,3 MB). `sizedUrl` ile boyutlanır.
+   */
+  size?: number
 }
 
-export function RecapImage({ src, alt = '', className, fallback }: RecapImageProps) {
+export function RecapImage({ src, alt = '', className, fallback, size = 200 }: RecapImageProps) {
   const [failed, setFailed] = useState(false)
 
   if (!src || failed) {
@@ -29,7 +36,7 @@ export function RecapImage({ src, alt = '', className, fallback }: RecapImagePro
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={src}
+      src={sizedUrl(src, size)}
       alt={alt}
       className={className}
       loading="lazy"

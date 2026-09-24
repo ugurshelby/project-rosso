@@ -93,7 +93,7 @@ export function PlaylistPickerModal({ onClose, onSelected }: PlaylistPickerModal
 
         <div className={styles.searchBar}>
           <Search size={14} aria-hidden />
-          <input
+          <input name="playlistSearch"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

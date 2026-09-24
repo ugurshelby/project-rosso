@@ -234,7 +234,7 @@ export function PlaylistOlusturucu({
                 ? 'Processing…'
                 : (kapakAdi ?? 'Choose an image — resized automatically')}
             </span>
-            <input
+            <input name="playlistCover"
               type="file"
               accept="image/jpeg,image/png"
               onChange={kapakSec}

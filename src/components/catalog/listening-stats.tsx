@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import {
   Play,
   Clock,
@@ -16,6 +16,7 @@ import {
   Headphones,
 } from 'lucide-react'
 import styles from './catalog-detail.module.css'
+import { sizedUrl } from '@/lib/images/sized-url'
 import type { AlbumTrackItem, ArtistAlbumItem } from '@/lib/catalog/read'
 
 const NF = new Intl.NumberFormat('en-US')
@@ -200,7 +201,7 @@ export function AlbumTracklistTable({
         {tracks.map((t) => {
           const cover = t.imageUrl || albumImageUrl
           return (
-            <Link
+            <IntentLink
               href={`/track/${t.id}`}
               className={styles.trackRow}
               key={t.id}
@@ -209,7 +210,7 @@ export function AlbumTracklistTable({
               {cover ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={cover}
+                  src={sizedUrl(cover, 44)} // 44 px satır kapağı (2026-09-24 perf)
                   alt={t.title}
                   className={styles.trackThumb}
                   loading="lazy"
@@ -243,7 +244,7 @@ export function AlbumTracklistTable({
               <div className={styles.trackPlaysCol}>
                 <span className={styles.trackPlays}>{t.durationFormatted}</span>
               </div>
-            </Link>
+            </IntentLink>
           )
         })}
       </div>
@@ -261,7 +262,7 @@ export function DiscoveredAlbumsGrid({
   return (
     <div className={styles.albumsGrid}>
       {albums.map((alb) => (
-        <Link
+        <IntentLink
           href={`/album/${encodeURIComponent(alb.name)}?artist=${encodeURIComponent(alb.artist)}`}
           className={styles.albumCard}
           key={alb.name}
@@ -270,7 +271,7 @@ export function DiscoveredAlbumsGrid({
             {alb.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={alb.imageUrl}
+                src={sizedUrl(alb.imageUrl, 200)} // albüm ızgarası kartı (2026-09-24 perf)
                 alt={alb.name}
                 className={styles.albumArtImage}
                 loading="lazy"
@@ -300,7 +301,7 @@ export function DiscoveredAlbumsGrid({
           <p className={styles.albumSubtitle}>
             {alb.trackCount} tracks · {NF.format(alb.userPlayCount)} plays
           </p>
-        </Link>
+        </IntentLink>
       ))}
     </div>
   )

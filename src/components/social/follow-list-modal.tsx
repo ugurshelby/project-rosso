@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Loader2 } from 'lucide-react'
 import { isAbortError } from '@/lib/fetch/is-abort-error'
 import { Modal } from '@/components/ui/modal'
@@ -108,7 +108,7 @@ export function FollowListModal({
 
       <div className={styles.list}>
         {items.map((item) => (
-          <Link key={item.userId} href={`/u/${item.username}`} className={styles.row} onClick={onClose}>
+          <IntentLink key={item.userId} href={`/u/${item.username}`} className={styles.row} onClick={onClose}>
             <span className={styles.avatar} aria-hidden>
               <UserAvatar
                 src={item.avatarUrl}
@@ -121,7 +121,7 @@ export function FollowListModal({
               <span className={styles.name}>{item.displayName ?? item.username}</span>
               <span className={styles.handle}>@{item.username}</span>
             </span>
-          </Link>
+          </IntentLink>
         ))}
 
         {loading && (

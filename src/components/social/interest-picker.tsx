@@ -47,7 +47,7 @@ export function InterestPicker({ selected, max = 12, onChange }: Props) {
       {/* Arama */}
       <div className={styles.searchWrap}>
         <Search size={16} strokeWidth={1.5} className={styles.searchIcon} aria-hidden />
-        <input
+        <input name="interestSearch"
           type="search"
           className={styles.search}
           value={query}

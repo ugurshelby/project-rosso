@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Disc3, Heart } from 'lucide-react'
 import { CoverArt } from '@/components/media/cover-art'
 import { LikeButton } from '@/components/library/like-button'
@@ -122,7 +122,7 @@ export function LikedSongsView({
             const isActive = key === activeView
             const count = key === 'liked' ? null : counts[key]
             return (
-              <Link
+              <IntentLink
                 key={key}
                 href={viewHref(key)}
                 className={`${styles.tab} ${isActive ? styles.tabActive : ''}`}
@@ -132,7 +132,7 @@ export function LikedSongsView({
                 {count != null && count > 0 && (
                   <span className={styles.tabCount}>{count.toLocaleString('en-US')}</span>
                 )}
-              </Link>
+              </IntentLink>
             )
           })}
         </nav>
@@ -164,9 +164,9 @@ export function LikedSongsView({
                     />
                   </span>
                   <span className={styles.info}>
-                    <Link href={`/track/${item.trackId}`} className={`${styles.title} entity-link`}>
+                    <IntentLink href={`/track/${item.trackId}`} className={`${styles.title} entity-link`}>
                       {item.title}
-                    </Link>
+                    </IntentLink>
                     <span className={styles.artist}>{item.artistName}</span>
                   </span>
                   <span className={styles.plays}>{playLabel(item)}</span>
@@ -188,9 +188,9 @@ export function LikedSongsView({
             {lastPage > 0 && (
               <nav className={styles.pager} aria-label="Pages">
                 {page > 0 ? (
-                  <Link href={pageHref(activeView, page - 1)} className={styles.pagerBtn}>
+                  <IntentLink href={pageHref(activeView, page - 1)} className={styles.pagerBtn}>
                     ← Previous
-                  </Link>
+                  </IntentLink>
                 ) : (
                   <span className={`${styles.pagerBtn} ${styles.pagerDisabled}`}>← Previous</span>
                 )}
@@ -198,9 +198,9 @@ export function LikedSongsView({
                   {page + 1} / {lastPage + 1}
                 </span>
                 {page < lastPage ? (
-                  <Link href={pageHref(activeView, page + 1)} className={styles.pagerBtn}>
+                  <IntentLink href={pageHref(activeView, page + 1)} className={styles.pagerBtn}>
                     Next →
-                  </Link>
+                  </IntentLink>
                 ) : (
                   <span className={`${styles.pagerBtn} ${styles.pagerDisabled}`}>Next →</span>
                 )}

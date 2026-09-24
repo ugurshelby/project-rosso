@@ -103,7 +103,7 @@ export function ZamanPaneli({
           <div className={zStyles.customRow}>
             <label className={zStyles.dateField}>
               <span className={zStyles.dateLabel}>Start</span>
-              <input
+              <input name="rangeFrom"
                 type="date"
                 value={from}
                 max={to}
@@ -113,7 +113,7 @@ export function ZamanPaneli({
             </label>
             <label className={zStyles.dateField}>
               <span className={zStyles.dateLabel}>End</span>
-              <input
+              <input name="rangeTo"
                 type="date"
                 value={to}
                 min={from}

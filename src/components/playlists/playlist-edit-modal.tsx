@@ -110,7 +110,7 @@ export function PlaylistEditModal({
             <ImagePlus size={18} strokeWidth={1.75} aria-hidden />
             {coverYukleniyor ? 'Loading…' : 'Change cover image'}
           </button>
-          <input
+          <input name="playlistCover"
             ref={fileInputRef}
             type="file"
             accept="image/*"

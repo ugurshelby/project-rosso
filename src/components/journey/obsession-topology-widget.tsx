@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Music, Zap, Anchor, ShieldCheck } from 'lucide-react'
 import type { JourneyCover, ObsessionTopology, RejectionSignature, YearPalette, ObsessionTrack } from '@/lib/journey/types'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
@@ -134,7 +134,7 @@ export function ObsessionTopologyWidget({
             <ul className={styles.itemList}>
               {comets.slice(0, 4).map((c) => (
                 <li key={c.trackId}>
-                  <Link href={`/track/${c.trackId}`} className={styles.cometItem}>
+                  <IntentLink href={`/track/${c.trackId}`} className={styles.cometItem}>
                     <div className={styles.cometTail} aria-hidden />
                     <div className={styles.trackArtWrap}>
                       <CoverArt
@@ -157,7 +157,7 @@ export function ObsessionTopologyWidget({
                     <span className={styles.cometKurtosis}>
                       {c.plays} plays{c.spanDays ? ` · ${c.spanDays}d` : c.kurtosis ? ` · ${c.kurtosis.toFixed(1)}k` : ''}
                     </span>
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
             </ul>
@@ -184,7 +184,7 @@ export function ObsessionTopologyWidget({
             <ul className={styles.itemList}>
               {pillars.slice(0, 4).map((p) => (
                 <li key={p.trackId}>
-                  <Link href={`/track/${p.trackId}`} className={styles.pillarItem}>
+                  <IntentLink href={`/track/${p.trackId}`} className={styles.pillarItem}>
                     <div className={styles.pillarColumn} aria-hidden />
                     <div className={styles.trackArtWrap}>
                       <CoverArt
@@ -207,7 +207,7 @@ export function ObsessionTopologyWidget({
                     <span className={styles.pillarBadge}>
                       {p.plays} plays{p.activeMonths ? ` · ${p.activeMonths}m` : ''} · {Math.round((p.skipRate || 0) * 100)}% skip
                     </span>
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
             </ul>
@@ -230,7 +230,7 @@ export function ObsessionTopologyWidget({
 
           <div className={styles.talismanScrollRail}>
             {talismans.slice(0, 8).map((t) => (
-              <Link key={t.trackId} href={`/track/${t.trackId}`} className={styles.talismanCard}>
+              <IntentLink key={t.trackId} href={`/track/${t.trackId}`} className={styles.talismanCard}>
                 <div className={styles.talismanShield} aria-hidden>
                   ★
                 </div>
@@ -238,7 +238,7 @@ export function ObsessionTopologyWidget({
                   <p className={styles.trackTitle}>{displayTrackTitle(t.title)}</p>
                   <span className={styles.talismanPlays}>{t.plays} unskipped plays</span>
                 </div>
-              </Link>
+              </IntentLink>
             ))}
           </div>
         </div>

@@ -178,3 +178,23 @@ describe('middleware — oturumlu kullanıcı', () => {
   })
 })
 
+
+describe('middleware — görsel proxy auth turu (2026-09-24 performans)', () => {
+  it('/api/images/* için oturumlu istekte bile Supabase’e GİTMEZ (rota apiAuth ile doğrular)', async () => {
+    for (const path of ['/api/images/track/abc', '/api/images/tracks?ids=a,b', '/api/images/artist?name=X']) {
+      getUserSpy.mockReset()
+      const res = await updateSession(makeRequest(path, [AUTH_COOKIE]))
+      expect(getUserSpy, `${path} için çağrı yapılmamalı`).not.toHaveBeenCalled()
+      expect(res.status, path).toBe(200)
+    }
+  })
+
+  it('diğer API yolları ve sayfalar eskisi gibi oturum turunu yapar', async () => {
+    getUserSpy.mockResolvedValue({ data: { user: { id: 'u1' } } })
+    for (const path of ['/api/quick-start', '/dashboard', '/api/imagesX']) {
+      getUserSpy.mockClear()
+      await updateSession(makeRequest(path, [AUTH_COOKIE]))
+      expect(getUserSpy, `${path} için çağrı yapılmalı`).toHaveBeenCalledTimes(1)
+    }
+  })
+})

@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@rosso/shared-types'
@@ -25,7 +25,7 @@ export function PlaylistListRow({ playlist }: PlaylistListRowProps) {
 
   return (
     <div className={styles.listRowWrap}>
-      <Link href={`/playlists/${playlist.id}`} className={styles.listRow} aria-label={playlist.name}>
+      <IntentLink href={`/playlists/${playlist.id}`} className={styles.listRow} aria-label={playlist.name}>
         <div className={styles.listThumb} aria-hidden>
           {playlist.cover_url ? (
             // P0 (2026-07-24): lazy + async — liste görünümünde de ekran dışı
@@ -55,7 +55,7 @@ export function PlaylistListRow({ playlist }: PlaylistListRowProps) {
             —
           </span>
         )}
-      </Link>
+      </IntentLink>
     </div>
   )
 }

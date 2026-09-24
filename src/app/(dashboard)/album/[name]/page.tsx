@@ -12,6 +12,7 @@ import {
 } from '@/components/catalog/listening-stats'
 import { formatDate, formatMinutes } from '@/lib/catalog/format'
 import styles from '@/components/catalog/catalog-detail.module.css'
+import { sizedUrl } from '@/lib/images/sized-url'
 
 export const metadata: Metadata = {
   title: 'Album',
@@ -100,7 +101,7 @@ export default async function AlbumDetailPage({ params, searchParams }: PageProp
           {album.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={album.imageUrl}
+              src={sizedUrl(album.imageUrl, 240)} // hero en fazla 240 px (2026-09-24 perf)
               alt={album.name}
               className={styles.heroArt}
             />

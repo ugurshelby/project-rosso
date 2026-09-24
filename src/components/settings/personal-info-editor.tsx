@@ -217,7 +217,7 @@ export function PersonalInfoEditor({ initial }: Props) {
             <p className={styles.stepHint}>Şehir, mesafe hesabı için kullanılır — kesin konumun değil.</p>
             <label className={styles.field}>
               <span className={styles.label}>City</span>
-              <select
+              <select name="city"
                 className={styles.select}
                 value={city}
                 onChange={(e) => {
@@ -238,7 +238,7 @@ export function PersonalInfoEditor({ initial }: Props) {
             <p className={styles.stepHint}>Shown as small badges on your profile (optional).</p>
             <label className={styles.field}>
               <span className={styles.label}>University</span>
-              <input
+              <input name="university"
                 className={styles.input}
                 value={university}
                 maxLength={120}
@@ -251,7 +251,7 @@ export function PersonalInfoEditor({ initial }: Props) {
             </label>
             <label className={styles.field}>
               <span className={styles.label}>Occupation</span>
-              <input
+              <input name="occupation"
                 className={styles.input}
                 value={occupation}
                 maxLength={120}
@@ -295,7 +295,7 @@ export function PersonalInfoEditor({ initial }: Props) {
               ) : (
                 <label key={p.key} className={styles.field}>
                   <span className={styles.label}>{p.question}</span>
-                  <input
+                  <input name={`prompt-${p.key}`}
                     className={styles.input}
                     maxLength={200}
                     value={prompts[p.key]?.answer ?? ''}

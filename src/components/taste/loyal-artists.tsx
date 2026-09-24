@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Mic2 } from 'lucide-react'
 import type { LoyalArtist } from '@/lib/analytics/identity'
 import { CoverArt } from '@/components/media/cover-art'
@@ -76,12 +76,12 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
                 fallback={<Mic2 size={18} strokeWidth={1.5} />}
               />
               <div className={styles.info}>
-                <Link
+                <IntentLink
                   href={`/artist/${encodeURIComponent(artist_name)}`}
                   className={`${styles.name} entity-link`}
                 >
                   {artist_name}
-                </Link>
+                </IntentLink>
                 <span className={styles.years}>Artist of {year}</span>
               </div>
               <span className={styles.playCount} role="img" aria-label={`${year}: ${play_count} plays, ${formatMs(total_ms)}`}>

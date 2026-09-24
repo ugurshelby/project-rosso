@@ -133,7 +133,7 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
         </div>
 
         <label className={styles.toggle} aria-label={cfg.toggleAria}>
-          <input
+          <input name="autoPlaylistEnabled"
             type="checkbox"
             className={styles.toggleInput}
             checked={rule.enabled}

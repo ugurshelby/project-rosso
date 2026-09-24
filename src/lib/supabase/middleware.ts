@@ -28,6 +28,30 @@ function hasAuthCookie(request: NextRequest): boolean {
 }
 
 /**
+ * Middleware'in oturum turunu ATLADIĞI yollar (2026-09-24 performans denetimi).
+ *
+ * `/api/images/*` görsel proxy'si bir liste render'ında onlarca kez çağrılır.
+ * HAR ölçümü: her çağrı İKİ Supabase Auth ağ turu ödüyordu — biri burada
+ * (`getUser`, oturum yenileme), biri rotanın kendi `apiAuth()`'unda. Medyan
+ * TTFB 250-470 ms'nin büyük kısmı buydu.
+ *
+ * Güvenlik yüzeyi DEĞİŞMEZ: bu yollar korumalı SAYFA değil (yönlendirme
+ * kararı yok) ve rota kimliği `apiAuth()` ile TAM doğrular. Oturum yenileme
+ * de kaybolmaz: rota içindeki sunucu istemcisi süresi dolan token'ı kendisi
+ * yeniler ve çerezi yanıta yazar (Route Handler'da `cookies()` yazılabilir).
+ * Görsel istekleri her zaman az önce yüklenmiş (yani oturumu yenilenmiş) bir
+ * sayfadan gelir.
+ *
+ * Kural: docs/reference/kural-performans.md §3 — sıcak API yollarında auth
+ * turu bir kez ödenir.
+ */
+const SESSION_REFRESH_SKIP_PREFIXES = ['/api/images/'] as const
+
+export function skipsSessionRefresh(pathname: string): boolean {
+  return SESSION_REFRESH_SKIP_PREFIXES.some((p) => pathname.startsWith(p))
+}
+
+/**
  * Her request'te session token'ını yeniler + auth korumalı sayfaları yönetir.
  *
  * @param requestHeaders CSP nonce'u taşıyan başlık kopyası (pipeline adım 0).
@@ -60,6 +84,10 @@ export async function updateSession(
   //   • public yol istiyorsa   → dokunmadan geç
   //
   // ⚠ Çerez VARSA hiçbir şey değişmez; tam doğrulama eskisi gibi çalışır.
+  if (skipsSessionRefresh(request.nextUrl.pathname)) {
+    return NextResponse.next(nextInit)
+  }
+
   if (!hasAuthCookie(request)) {
     if (
       isProtectedPath(request.nextUrl.pathname) ||

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import styles from '../status-page.module.css'
+// Stiller globals.css'te (.status-page*) — hata sınırının CSS'i her sayfada boşa preload edilmesin (2026-09-24).
 
 // Dashboard hata sınırı — design.md tonu (özür dilemez, ne yapılacağını söyler).
 export default function DashboardError({
@@ -27,13 +27,13 @@ export default function DashboardError({
   }, [error])
 
   return (
-    <div className={styles.wrapper}>
-      <span className={styles.code}>Error</span>
-      <h1 className={styles.title}>Something went wrong</h1>
-      <p className={styles.description}>
+    <div className="status-page">
+      <span className="status-page__code">Error</span>
+      <h1 className="status-page__title">Something went wrong</h1>
+      <p className="status-page__description">
         This page couldn’t load. Try again; if it keeps happening, come back in a bit.
       </p>
-      <button className={styles.cta} onClick={reset} type="button">
+      <button className="status-page__cta" onClick={reset} type="button">
         Try again
       </button>
     </div>

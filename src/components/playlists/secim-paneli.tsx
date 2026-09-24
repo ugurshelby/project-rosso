@@ -77,7 +77,7 @@ export function SecimPaneli({
           {options.length > 12 && (
             <div className={styles.searchRow}>
               <Search size={15} strokeWidth={1.75} aria-hidden className={styles.searchIcon} />
-              <input
+              <input name="selectionSearch"
                 type="text"
                 className={styles.search}
                 value={query}

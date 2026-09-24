@@ -93,3 +93,78 @@
     height: 112px;
   }
 }
+
+/*
+ * ── /playlists/liked iskeleti (loading.tsx) ──────────────────────────────
+ * 2026-09-24 performans denetimi: bu kurallar eskiden ayrı bir
+ * `liked-loading.module.css` dosyasındaydı. Turbopack onu ayrı bir CSS
+ * chunk'ı yaptı (`0qdz0-6vtdnr8.css`); sayfa akışı iskelet görünmeden
+ * bittiğinde tarayıcı "preload edildi ama kullanılmadı" uyarısı verdi
+ * (HAR: liked-songs + playlist-page). Sayfanın zaten yüklediği modüle
+ * taşındı → iskelet için ekstra istek yok, preload hep kullanılıyor.
+ * Aynı desen: playlist-detail.module.css `.loading*` sınıfları.
+ */
+.loadingPage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.loadingHero {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-5);
+  padding: var(--space-6) 0 var(--space-5);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.loadingCover {
+  flex-shrink: 0;
+}
+
+.loadingInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.loadingTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.loadingList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.loadingRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.loadingRowBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+@media (max-width: 640px) {
+  .loadingHero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .loadingCover {
+    width: 120px !important;
+    height: 120px !important;
+  }
+}

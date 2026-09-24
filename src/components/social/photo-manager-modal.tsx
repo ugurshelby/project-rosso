@@ -215,7 +215,7 @@ export function PhotoManagerModal({
         </div>
       </Modal>
 
-      <input
+      <input name="profilePhoto"
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"

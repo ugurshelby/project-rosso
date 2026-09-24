@@ -267,6 +267,9 @@ export type Database = {
           genre_source: string | null
           genres: string[] | null
           id: string
+          deezer_image_url: string | null
+          deezer_kapak_denendi_at: string | null
+          image_kaynagi: string | null
           image_url: string | null
           name: string
           name_normalized: string
@@ -280,6 +283,9 @@ export type Database = {
           genre_source?: string | null
           genres?: string[] | null
           id?: string
+          deezer_image_url?: string | null
+          deezer_kapak_denendi_at?: string | null
+          image_kaynagi?: string | null
           image_url?: string | null
           name: string
           name_normalized: string
@@ -293,6 +299,9 @@ export type Database = {
           genre_source?: string | null
           genres?: string[] | null
           id?: string
+          deezer_image_url?: string | null
+          deezer_kapak_denendi_at?: string | null
+          image_kaynagi?: string | null
           image_url?: string | null
           name?: string
           name_normalized?: string
@@ -2190,6 +2199,9 @@ export type Database = {
           genre_source: string | null
           genres: string[] | null
           id: string
+          deezer_image_url: string | null
+          deezer_kapak_denendi_at: string | null
+          image_kaynagi: string | null
           image_url: string | null
           isrc: string | null
           release_year: number | null
@@ -2212,6 +2224,9 @@ export type Database = {
           genre_source?: string | null
           genres?: string[] | null
           id?: string
+          deezer_image_url?: string | null
+          deezer_kapak_denendi_at?: string | null
+          image_kaynagi?: string | null
           image_url?: string | null
           isrc?: string | null
           release_year?: number | null
@@ -2234,6 +2249,9 @@ export type Database = {
           genre_source?: string | null
           genres?: string[] | null
           id?: string
+          deezer_image_url?: string | null
+          deezer_kapak_denendi_at?: string | null
+          image_kaynagi?: string | null
           image_url?: string | null
           isrc?: string | null
           release_year?: number | null
@@ -4226,6 +4244,14 @@ export type Database = {
           p_stats: Json
         }
         Returns: string
+      }
+      deezer_kapak_adaylari_sanatci: {
+        Args: { p_limit?: number }
+        Returns: { id: string; name: string }[]
+      }
+      deezer_kapak_adaylari_track: {
+        Args: { p_limit?: number }
+        Returns: { artists: string[]; id: string; isrc: string; title: string }[]
       }
       demo_kullanici_id: { Args: { p_kod?: string }; Returns: string }
       demo_mi: { Args: { p_user: string }; Returns: boolean }

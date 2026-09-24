@@ -1,5 +1,6 @@
 'use client'
 
+import { validateUpload, zipImzasiMi } from '@/lib/export/validate-upload'
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -504,6 +505,19 @@ export function SpotifyExport() {
   // Faz 2: XHR ile ZIP → signedUrl (Vercel'den geçmez)
   // Faz 3: /api/export/queue → worker'a mesaj
   const uploadWithProgress = useCallback(async (file: File): Promise<{ jobId: string }> => {
+    /*
+     * Faz 0 — TARAYICIDA ucuz ön kontrol (2026-09-23): uzantı/boyut + ilk 4
+     * bayt ZIP imzası. Uzantısı .zip yapılmış resim/metin, sunucuya ve
+     * Storage'a hiç gitmeden burada yakalanır. Sunucu aynı kontrolleri
+     * TEKRARLAR (istemciye güvenilmez) — bu yalnız kullanıcıya hızlı geri bildirim.
+     */
+    const onKontrol = validateUpload({ name: file.name, type: file.type, size: file.size })
+    if (!onKontrol.ok) throw new Error(onKontrol.error)
+    const ilkBaytlar = new Uint8Array(await file.slice(0, 4).arrayBuffer())
+    if (!zipImzasiMi(ilkBaytlar)) {
+      throw new Error('Bu dosya geçerli bir ZIP değil — Spotify’ın gönderdiği ZIP dosyasını seç.')
+    }
+
     // Faz 1 — job kaydı + signed URL al
     const initRes = await fetch('/api/export/upload', {
       method: 'POST',
@@ -757,7 +771,7 @@ export function SpotifyExport() {
             <p className={styles.dropText}>Drop your Spotify ZIP here</p>
             <p className={styles.dropHint}>
               Listening history, account data, or technical log — type is
-              detected automatically · or click to choose · max 500 MB
+              detected automatically · or click to choose · max 200 MB
             </p>
           </>
         )}

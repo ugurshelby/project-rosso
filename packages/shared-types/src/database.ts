@@ -241,6 +241,24 @@ export type Database = {
         }
         Relationships: []
       }
+      kullanici_animasyonlari: {
+        Row: {
+          anahtar: string
+          gorulme_at: string
+          user_id: string
+        }
+        Insert: {
+          anahtar: string
+          gorulme_at?: string
+          user_id: string
+        }
+        Update: {
+          anahtar?: string
+          gorulme_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       artists: {
         Row: {
           created_at: string | null
@@ -4205,6 +4223,18 @@ export type Database = {
           p_stats: Json
         }
         Returns: string
+      }
+      quick_start_durumu: {
+        Args: { p_user?: string }
+        Returns: {
+          account: boolean
+          profil: boolean
+          son_zip_at: string | null
+          spotify: boolean
+          streaming: boolean
+          technical: boolean
+          yukleniyor: boolean
+        }[]
       }
       refresh_active_users_batch: {
         Args: { p_butce_sn?: number }

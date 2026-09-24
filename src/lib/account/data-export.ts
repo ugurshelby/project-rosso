@@ -37,7 +37,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  *     BYOC durumunu zaten Ayarlar'daki ilgili ekrandan görüyor, bu paket
  *     "kişisel içerik" içindir, "hangi app'e bağlısın" bağlantı meta'sına
  *     daha yakın (platform_connections'la aynı muamele).
- *   - match_passes / match_daily_slots / user_match_filters → BAŞKA kullanıcıları
+ *   - kullanici_animasyonlari (migration 0345, 2026-09-24) → "hangi kutlama
+     animasyonu oynatıldı" arayüz durumu; kullanıcının sağladığı ya da onu
+     tanımlayan içerik değil, hesap silinince ON DELETE CASCADE ile gider.
+   - match_passes / match_daily_slots / user_match_filters → BAŞKA kullanıcıları
  *     ifşa eder (kimi geçtin/eşleştin). Kişinin kendi verisi değil, ilişki verisi.
  *   - system_logs → operasyonel iz, kişisel içerik değil (üstelik hata ayrıntısı).
  *   - migration_jobs/queue, export_jobs, sync_rules, auto_playlist_rules,

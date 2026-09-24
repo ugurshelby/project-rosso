@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import type { HistorySort } from '@/lib/analytics/history'
 import { CoverArt } from '@/components/media/cover-art'
+import { sizedUrl } from '@/lib/images/sized-url'
 import { formatMinutes, formatPlays, initialOf } from './history-format'
 import styles from './history.module.css'
 
@@ -33,6 +34,9 @@ interface HistoryCardProps {
   coverId?: string | null
 }
 
+/** Kart kapağının en geniş gösterim boyutu (CSS px) — 5 sütunlu masaüstü ızgarası. */
+const HISTORY_COVER_PX = 200
+
 export function HistoryCard({
   rank,
   title,
@@ -47,6 +51,13 @@ export function HistoryCard({
   coverId,
 }: HistoryCardProps) {
   const stat = sort === 'count' ? formatPlays(playCount) : formatMinutes(totalMs)
+  /*
+   * 2026-09-24 performans denetimi: kart ızgarası 2-5 sütun, kapak en fazla
+   * ~200 CSS px. Ham 640 px orijinaller iniyordu (HAR /gecmis: 138 görsel,
+   * 9,3 MB). `CoverArt` responsive modda boyutu bilemediği için burada
+   * boyutlanır.
+   */
+  const coverSrc = imageUrl ? sizedUrl(imageUrl, HISTORY_COVER_PX) : imageUrl
 
   const cover = (
     <div
@@ -57,7 +68,7 @@ export function HistoryCard({
         <CoverArt
           kind={kind}
           id={coverId}
-          src={imageUrl}
+          src={coverSrc}
           responsive
           rounded={shape === 'circle'}
           fallbackTitle={title}
@@ -83,7 +94,7 @@ export function HistoryCard({
         // network'ü boğar).
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={imageUrl}
+          src={coverSrc ?? undefined}
           alt=""
           loading={rank <= 4 ? 'eager' : 'lazy'}
           fetchPriority={rank <= 4 ? 'high' : 'auto'}

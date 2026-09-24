@@ -99,7 +99,7 @@ export function PlaylistLibraryToolbar({
       <div className={styles.toolbarControls}>
         <label className={styles.searchField}>
           <Search size={16} className={styles.searchIcon} aria-hidden />
-          <input
+          <input name="playlistSearch"
             type="search"
             className={styles.searchInput}
             placeholder="Search playlists…"
@@ -111,7 +111,7 @@ export function PlaylistLibraryToolbar({
 
         <label className={styles.sortField}>
           <span className={styles.sortLabel}>Sort</span>
-          <select
+          <select name="playlistSort"
             className={styles.sortSelect}
             value={sort}
             onChange={(e) => onSortChange(e.target.value as PlaylistSortOption)}

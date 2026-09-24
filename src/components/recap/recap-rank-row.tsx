@@ -43,13 +43,13 @@ export function RecapRankRow({
     >
       {imageUrl ? (
         <div className={styles.bg} aria-hidden>
-          <RecapImage src={imageUrl} alt="" />
+          <RecapImage size={104} src={imageUrl} alt="" />
         </div>
       ) : null}
       <div className={styles.glass} aria-hidden />
 
       <div className={`${styles.thumb} ${shape === 'circle' ? styles.thumbCircle : styles.thumbSquare}`}>
-        <RecapImage src={imageUrl} alt={imageAlt} />
+        <RecapImage size={104} src={imageUrl} alt={imageAlt} />
       </div>
 
       <div className={styles.text}>

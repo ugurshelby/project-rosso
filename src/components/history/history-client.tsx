@@ -287,11 +287,11 @@ function CustomRangePanel({
     <div className={styles.customPanel}>
       <label className={styles.customField}>
         <span>Start</span>
-        <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+        <input name="historyFrom" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
       </label>
       <label className={styles.customField}>
         <span>End</span>
-        <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+        <input name="historyTo" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
       </label>
       <button
         type="button"

@@ -56,7 +56,7 @@ export function ObsessionCard({ data }: { data: ObsessionData }) {
           <span className={styles.eyebrow}>the track you locked onto</span>
 
           <div className={styles.coverWrap}>
-            <RecapImage
+            <RecapImage size={256}
               src={data.imageUrl}
               alt={`${data.title} cover`}
               className={styles.cover}

@@ -776,7 +776,7 @@ export function SpotifyExport() {
           </>
         )}
 
-        <input
+        <input name="spotifyExportZip"
           ref={inputRef}
           type="file"
           accept=".zip"

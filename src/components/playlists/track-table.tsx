@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { AnimatePresence, motion } from 'motion/react'
 import { TrackThumb } from './track-thumb'
 import { TrackRowMenu } from './track-row-menu'
@@ -107,16 +107,16 @@ export function TrackTable({ rows, playlistId, animated = false }: TrackTablePro
                 {/* Şarkı ve sanatçı adları artık detay sayfalarına götürür.
                     Albüm adı LINK DEĞİL — tracks.album canlıda 0/11679 dolu,
                     albüm sayfası boş çıkardı. */}
-                <Link href={`/track/${t.id}`} className={styles.trackTitleLink}>
+                <IntentLink href={`/track/${t.id}`} className={styles.trackTitleLink}>
                   {t.title}
-                </Link>
+                </IntentLink>
                 {artist ? (
-                  <Link
+                  <IntentLink
                     href={`/artist/${encodeURIComponent(artist)}`}
                     className={styles.trackArtistLink}
                   >
                     {artistLabel(t.artist_name)}
-                  </Link>
+                  </IntentLink>
                 ) : (
                   <span className={styles.trackArtist}>{artistLabel(t.artist_name)}</span>
                 )}

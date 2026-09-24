@@ -44,7 +44,7 @@ export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
         </div>
         {/* p-2.5 -m-2.5: dokunma hedefini 44px'e büyütür, görünen anahtar boyutu değişmez. */}
         <label className="relative inline-flex items-center shrink-0 cursor-pointer p-2.5 -m-2.5">
-          <input
+          <input name="includeIncognito"
             type="checkbox"
             className="sr-only peer"
             checked={prefs.includeIncognito}
@@ -71,7 +71,7 @@ export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
           </p>
         </div>
         <label className="relative inline-flex items-center shrink-0 cursor-pointer p-2.5 -m-2.5">
-          <input
+          <input name="collaborativeSync"
             type="checkbox"
             className="sr-only peer"
             checked={prefs.collaborativeSync}

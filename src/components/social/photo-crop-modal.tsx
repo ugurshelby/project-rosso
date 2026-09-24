@@ -81,7 +81,7 @@ export function PhotoCropModal({ file, onCancel, onConfirm, busy = false }: Prop
       <div className={styles.controls}>
         <label className={styles.control}>
           <span className={styles.controlLabel}><ZoomIn size={14} strokeWidth={1.5} /> Yakınlaştır</span>
-          <input
+          <input name="cropZoom"
             type="range" min={1} max={3} step={0.01} value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
             className={styles.range} aria-label="Zoom"
@@ -96,7 +96,7 @@ export function PhotoCropModal({ file, onCancel, onConfirm, busy = false }: Prop
               onClick={() => setRotation((r) => (r + 90) % 360)}>
               Rotate 90°
             </button>
-            <input
+            <input name="cropRotation"
               type="range" min={0} max={359} step={1} value={rotation}
               onChange={(e) => setRotation(Number(e.target.value))}
               className={styles.range} aria-label="Rotation angle"

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { BackButton } from '@/components/ui/back-button'
 import { notFound } from 'next/navigation'
 import { Mic2, Disc3, ExternalLink } from 'lucide-react'
@@ -155,7 +155,7 @@ export default async function ArtistDetailPage({ params }: PageProps) {
           <div className={styles.insetGroupContainer}>
             <div className={styles.trackList}>
               {topTracks.map((t, i) => (
-                <Link
+                <IntentLink
                   href={`/track/${t.trackId}`}
                   className={styles.trackRow}
                   key={t.trackId}
@@ -178,7 +178,7 @@ export default async function ArtistDetailPage({ params }: PageProps) {
                   <div className={styles.trackPlaysCol}>
                     <span className={styles.trackPlays}>{NF.format(t.playCount)} kez</span>
                   </div>
-                </Link>
+                </IntentLink>
               ))}
             </div>
           </div>

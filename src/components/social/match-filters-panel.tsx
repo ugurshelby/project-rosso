@@ -158,7 +158,7 @@ export function MatchFiltersPanel({
             </div>
             <label className={styles.sliderRow}>
               <span className={styles.sliderLabel}>From</span>
-              <input
+              <input name="minAge"
                 type="range"
                 className={styles.slider}
                 min={MIN_AGE}
@@ -171,7 +171,7 @@ export function MatchFiltersPanel({
             </label>
             <label className={styles.sliderRow}>
               <span className={styles.sliderLabel}>To</span>
-              <input
+              <input name="maxAge"
                 type="range"
                 className={styles.slider}
                 min={MIN_AGE}

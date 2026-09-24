@@ -86,7 +86,7 @@ export function TrackPromptPicker({ question, value, onChange }: Props) {
 
       <div className={styles.searchWrap}>
         <Search size={16} strokeWidth={1.5} className={styles.searchIcon} aria-hidden />
-        <input
+        <input name="trackSearch"
           type="search"
           className={styles.search}
           value={query}

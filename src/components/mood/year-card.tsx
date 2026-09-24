@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import Image from 'next/image'
 import styles from './mood.module.css'
 import type { YearSummary } from '@/lib/analytics/year-pkg'
@@ -10,7 +10,7 @@ import type { YearSummary } from '@/lib/analytics/year-pkg'
  */
 export function YearCard({ year, coverUrl }: YearSummary) {
   return (
-    <Link href={`/playlists/mood/year/${year}`} className={styles.yearCard} aria-label={`${year}`}>
+    <IntentLink href={`/playlists/mood/year/${year}`} className={styles.yearCard} aria-label={`${year}`}>
       <div className={styles.yearCoverWrap}>
         {coverUrl ? (
           <Image
@@ -24,6 +24,6 @@ export function YearCard({ year, coverUrl }: YearSummary) {
           <span className={styles.yearFallback}>{year}</span>
         )}
       </div>
-    </Link>
+    </IntentLink>
   )
 }

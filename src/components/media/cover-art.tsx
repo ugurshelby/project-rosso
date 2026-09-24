@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { coverFallback } from '@/lib/cover-fallback'
 import { isAbortError } from '@/lib/fetch/is-abort-error'
+import { sizedUrl } from '@/lib/images/sized-url'
 import styles from './cover-art.module.css'
 
 /**
@@ -181,23 +182,11 @@ function pickImage(images: SpotifyImage[], targetSize: number): string | null {
 }
 
 /**
- * P0 (2026-07-24): Kendi Supabase Storage kopyalarımız 640×640 sabit servis
- * ediliyordu — 36px'lik yere 111 KB inmek (~57× israf, Lighthouse'ta ölçüldü).
- * Storage image-transform CANLI test edildi: `render/image/public` + `?width`
- * → 111 KB → 2 KB. Yalnız KENDİ Storage URL'lerimize uygulanır (Spotify CDN
- * transform desteklemez). DPR için 2× istenir (retina netliği korunur).
+ * `sizedUrl` 2026-09-24'te `@/lib/images/sized-url`'e taşındı (Storage +
+ * Spotify sabit varyantları + Deezer). Mevcut import'lar kırılmasın diye
+ * buradan da dışa verilir.
  */
-export function sizedUrl(url: string, size: number): string {
-  if (!url.includes('/storage/v1/object/public/')) return url // Spotify CDN vb. → dokunma
-  const px = Math.min(Math.round(size * 2), 640) // 2× DPR, üst sınır kaynağın 640'ı
-  // PERF-4 (2026-07-24): webp — canlı test 2434→2000 bytes. Storage transform
-  // Accept header'a bakmadan format=webp'yi doğrudan uygular; tüm modern
-  // tarayıcılar destekler (CanIUse %98+), fallback gerekmez.
-  return (
-    url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') +
-    `?width=${px}&height=${px}&resize=cover&quality=80&format=webp`
-  )
-}
+export { sizedUrl }
 
 export function CoverArt({
   kind,
@@ -214,7 +203,17 @@ export function CoverArt({
   responsive = false,
 }: CoverArtProps) {
   const cacheKey = `${kind}:${id}`
-  const [url, setUrl] = useState<string | null>(() => src ?? _cache.get(cacheKey) ?? null)
+  /*
+   * 2026-09-24 performans denetimi: sunucudan hazır gelen `src` eskiden
+   * OLDUĞU GİBİ basılıyordu — lazy yol `pickImage → sizedUrl` ile küçülürken
+   * hazır yol 640 px orijinali indiriyordu (HAR: dashboard'da 36 px'lik
+   * satırlar için kapak başına 50-220 KB). Artık o da `size`'a göre
+   * boyutlanır. `responsive` modda `size` gerçek gösterim boyutunu
+   * yansıtmayabilir → orada çağıran taraf `sizedUrl`'i kendisi uygular
+   * (journey bileşenleri ve history-card bunu yapıyor). `sizedUrl` idempotent.
+   */
+  const sizedSrc = src != null && !responsive ? sizedUrl(src, size) : src
+  const [url, setUrl] = useState<string | null>(() => sizedSrc ?? _cache.get(cacheKey) ?? null)
   // resolved: fetch tamamlandı mı? Cache'te giriş VARSA (url veya kesin-null)
   // sonuç bellidir. Aksi halde henüz çekiliyor → skeleton göster.
   // src verildiyse sonuç en baştan bellidir — skeleton hiç gösterilmez.
@@ -224,9 +223,9 @@ export function CoverArt({
 
   useEffect(() => {
     // Sunucudan hazır URL geldiyse hiçbir ağ işi yapma — observer bile kurma.
-    if (src != null) {
+    if (sizedSrc != null) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setUrl(src)
+      setUrl(sizedSrc)
       setResolved(true)
       return
     }
@@ -304,7 +303,7 @@ export function CoverArt({
       ac.abort()
       observer.disconnect()
     }
-  }, [cacheKey, kind, id, size, src])
+  }, [cacheKey, kind, id, size, sizedSrc])
 
   return (
     <span

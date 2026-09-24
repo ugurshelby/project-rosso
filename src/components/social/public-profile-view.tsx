@@ -780,7 +780,7 @@ function ProfileActions({ profile, displayName }: { profile: PublicProfile; disp
 
       <Modal open={commentOpen} onClose={() => setCommentOpen(false)} title={`Meet ${displayName}`}>
         <p className={styles.commentHint}>Write a short, respectful hello. If they accept, a chat opens.</p>
-        <textarea className={styles.commentInput} value={commentBody}
+        <textarea name="comment" className={styles.commentInput} value={commentBody}
           onChange={(e) => setCommentBody(e.target.value.slice(0, 500))}
           rows={4} maxLength={500} placeholder="Mention an artist you both listen to…"
           aria-label="Meet message" />

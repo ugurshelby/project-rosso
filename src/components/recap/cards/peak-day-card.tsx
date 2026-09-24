@@ -71,7 +71,7 @@ export function PeakDayCard({ data }: { data: PeakDayData }) {
               <li key={`${t.title}-${i}`} className={styles.row}>
                 <span className={styles.rank}>{String(i + 1).padStart(2, '0')}</span>
                 <span className={styles.thumb}>
-                  <RecapImage
+                  <RecapImage size={52}
                     src={t.image_url}
                     className={styles.thumbImg}
                     alt={t.title}

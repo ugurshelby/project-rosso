@@ -449,7 +449,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
         <p className={styles.endedNote}>This chat has ended.</p>
       ) : (
         <form className={styles.composer} onSubmit={handleSend}>
-          <textarea
+          <textarea name="message"
             ref={inputRef}
             className={styles.input}
             value={draft}
@@ -519,7 +519,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
             </button>
           ))}
         </div>
-        <textarea className={styles.reportDetail} value={reportDetail}
+        <textarea name="reportDetail" className={styles.reportDetail} value={reportDetail}
           onChange={(e) => setReportDetail(e.target.value.slice(0, 500))}
           rows={3} placeholder="Add a detail (optional)" aria-label="Report details" />
         <div className={styles.dialogActions}>

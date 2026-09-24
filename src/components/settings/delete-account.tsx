@@ -69,7 +69,7 @@ export function DeleteAccount() {
             <code className="font-(--font-geist-mono)">{CONFIRM_PHRASE}</code> yaz.
           </p>
 
-          <input
+          <input name="currentPassword"
             type="password"
             autoComplete="current-password"
             placeholder="Your password"
@@ -77,7 +77,7 @@ export function DeleteAccount() {
             onChange={(e) => setPassword(e.target.value)}
             className="w-full text-sm rounded-md border border-(--color-border) bg-transparent px-3 py-2 text-(--color-text-primary)"
           />
-          <input
+          <input name="deleteConfirm"
             type="text"
             placeholder={CONFIRM_PHRASE}
             value={confirm}

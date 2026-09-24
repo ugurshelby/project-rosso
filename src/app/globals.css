@@ -680,3 +680,119 @@ body.recap-stage-open {
     font-size: max(16px, 1em);
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Durum sayfaları (404 / hata sınırı) — design.md uyumlu sade estetik.
+ *
+ * 2026-09-24 performans denetimi: eskiden `status-page.module.css` idi.
+ * `(dashboard)/error.tsx` hata sınırı HER dashboard sayfasının ağacında
+ * durduğu için Turbopack onun CSS chunk'ını (`1pw50eiluia77.css`) her
+ * sayfada preload ediyordu; hata olmadığında hiç kullanılmıyordu
+ * (HAR: dashboard, taste, artist, mood, recap, settings, landing… 17 kayıt).
+ * Global stile taşındı: ~2 KB ana CSS'e katılır, ayrı istek ve boşa
+ * preload kalmaz. Kural: docs/reference/kural-performans.md §4.
+ * ───────────────────────────────────────────────────────────────────────── */
+.status-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-3);
+  padding: var(--space-8);
+  background: var(--color-bg);
+}
+
+.status-page__code {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: var(--text-5xl);
+  font-weight: var(--font-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-tertiary);
+}
+
+.status-page__title {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+
+.status-page__description {
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+  max-width: 380px;
+  line-height: var(--leading-normal);
+}
+
+.status-page__cta {
+  margin-top: var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: background var(--duration-base) ease,
+              transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow var(--duration-base) ease;
+}
+.status-page__cta:hover {
+  background: var(--color-accent-hover);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.status-page__cta:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: 80ms;
+}
+.status-page__cta:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* 404'teki ikincil yollar — birincil CTA'yla yarışmayan, sakin bir şerit.
+   (2026-08-21: tek çıkışlı 404 ölü sondu; aramadan gelen ziyaretçiye
+   içeriğe giden başka kapılar da açıldı.) */
+.status-page__alt-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+
+.status-page__alt-links a {
+  position: relative;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  text-decoration: none;
+  transition: color var(--duration-base) ease;
+}
+
+.status-page__alt-links a:hover {
+  color: var(--color-text-primary);
+}
+
+.status-page__alt-links a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+/* Dokunma hedefi 44px — görsel yükseklik metnin kendisi kalır. */
+.status-page__alt-links a::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  transform: translateY(-50%);
+}

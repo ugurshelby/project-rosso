@@ -108,6 +108,9 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "i.scdn.co" },
       { protocol: "https", hostname: "image-cdn-ak.spotifycdn.com" },
       { protocol: "https", hostname: "image-cdn-fa.spotifycdn.com" },
+      // Deezer kapak yedeği (0349, 2026-09-24): Spotify bağlantısı olmayan kullanıcılar.
+      { protocol: "https", hostname: "cdn-images.dzcdn.net" },
+      { protocol: "https", hostname: "e-cdns-images.dzcdn.net" },
     ],
   },
   async headers() {

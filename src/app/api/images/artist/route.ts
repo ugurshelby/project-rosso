@@ -1,8 +1,13 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { apiAuth } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
-import { cacheArtistImageInBackground } from '@/lib/images/catalog-cache'
+import {
+  cacheArtistImageInBackground,
+  cacheDeezerImageInBackground,
+  deezerDenendiIsaretle,
+} from '@/lib/images/catalog-cache'
+import { deezerSanatciGorseli, DeezerGeciciHata } from '@/lib/cover/deezer'
 import { ZAMAN_ASIMI_VERI } from '@/lib/fetch/zaman-asimi'
 import { normalizeArtistName } from '@/lib/catalog/normalize-artist-name'
 
@@ -23,6 +28,36 @@ const CACHE_TTL = 3600 * 1000 // 1 saat
  * değil, kendi katmanında yakalansın ve hata mesajı anlamlı olsun.
  */
 export const maxDuration = 30
+
+/**
+ * Deezer yedeği (0349, 2026-09-24): Spotify bağlantısı yoksa ya da Spotify köprüsü
+ * sonuç vermezse. Ada TAM eşleşen sanatçı aranır (yanlış görsel yazmamak için
+ * `deezerSanatciGorseli` yaklaşık eşleşme KABUL ETMEZ). `null` = Deezer'da da yok.
+ */
+async function deezerYedek(
+  sanatciId: string | undefined,
+  ad: string,
+  nameNormalized: string,
+): Promise<NextResponse | null> {
+  try {
+    const url = await deezerSanatciGorseli(ad)
+    if (!url) {
+      if (sanatciId) after(() => deezerDenendiIsaretle('artists', sanatciId))
+      return null
+    }
+    _artistImageCache.set(nameNormalized, { url, timestamp: Date.now() })
+    if (sanatciId) {
+      after(() => cacheDeezerImageInBackground({ table: 'artists', rowId: sanatciId, sourceUrl: url }))
+    }
+    return NextResponse.json(
+      { images: [{ url, width: 500, height: 500 }] },
+      { headers: { 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800' } },
+    )
+  } catch (err) {
+    if (err instanceof DeezerGeciciHata) return null
+    throw err
+  }
+}
 
 /**
  * Sanatçı görseli — isim-tabanlı, kota-güvenli köprü + lazy cache
@@ -91,12 +126,19 @@ export async function GET(req: Request) {
   const track = soloTrack ?? rows[0]
 
   if (!track?.spotify_id) {
-    return NextResponse.json({ error: 'Sanatçı için Spotify track köprüsü bulunamadı' }, { status: 404 })
+    return (
+      (await deezerYedek(artistRow?.id, name, nameNormalized)) ??
+      NextResponse.json({ error: 'Sanatçı için Spotify track köprüsü bulunamadı' }, { status: 404 })
+    )
   }
 
   const token = await ensureValidToken(user.id, 'spotify')
   if (!token) {
-    return NextResponse.json({ error: 'Spotify isn’t connected' }, { status: 400 })
+    // Spotify bağlantısı olmayan (ZIP-only) kullanıcı: Deezer yedeği.
+    return (
+      (await deezerYedek(artistRow?.id, name, nameNormalized)) ??
+      NextResponse.json({ error: 'No image' }, { status: 404 })
+    )
   }
 
   // Track'ten sanatçı Spotify id'sini çöz.
@@ -105,7 +147,10 @@ export async function GET(req: Request) {
     signal: AbortSignal.timeout(ZAMAN_ASIMI_VERI),
   })
   if (!trackRes.ok) {
-    return NextResponse.json({ error: `Spotify HTTP ${trackRes.status}` }, { status: 502 })
+    return (
+      (await deezerYedek(artistRow?.id, name, nameNormalized)) ??
+      NextResponse.json({ error: `Spotify HTTP ${trackRes.status}` }, { status: 502 })
+    )
   }
   const trackData = (await trackRes.json()) as {
     artists?: Array<{ id: string; name: string }>
@@ -125,12 +170,15 @@ export async function GET(req: Request) {
     (a) => normalizeArtistName(a.name) === nameNormalized,
   )
   if (!matched?.id) {
-    return NextResponse.json(
-      {
-        error:
-          'Sanatçı adı track yanıtındaki sanatçılarla eşleşmedi — yanlış görsel yazmamak için atlandı',
-      },
-      { status: 404 },
+    return (
+      (await deezerYedek(artistRow?.id, name, nameNormalized)) ??
+      NextResponse.json(
+        {
+          error:
+            'Sanatçı adı track yanıtındaki sanatçılarla eşleşmedi — yanlış görsel yazmamak için atlandı',
+        },
+        { status: 404 },
+      )
     )
   }
 
@@ -140,7 +188,10 @@ export async function GET(req: Request) {
   })
 
   if (!res.ok) {
-    return NextResponse.json({ error: `Spotify HTTP ${res.status}` }, { status: 502 })
+    return (
+      (await deezerYedek(artistRow?.id, name, nameNormalized)) ??
+      NextResponse.json({ error: `Spotify HTTP ${res.status}` }, { status: 502 })
+    )
   }
 
   const data = (await res.json()) as {
@@ -149,7 +200,10 @@ export async function GET(req: Request) {
   const images = data.images ?? []
 
   if (images.length === 0) {
-    return NextResponse.json({ error: 'No image' }, { status: 404 })
+    return (
+      (await deezerYedek(artistRow?.id, name, nameNormalized)) ??
+      NextResponse.json({ error: 'No image' }, { status: 404 })
+    )
   }
 
   const bestImage = images[0]

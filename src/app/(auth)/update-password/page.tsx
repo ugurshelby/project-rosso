@@ -9,9 +9,11 @@ export const metadata: Metadata = {
 export default function UpdatePasswordPage() {
   return (
     <AuthShell
-      eyebrow="New password"
-      title={<>Choose<br />a new<br />password</>}
-      feature="Pick a strong password — keep your account yours."
+      eyebrow="Account Security"
+      title="Set A New Password"
+      feature="Choose a strong password to protect your Spotify archive and personal vault."
+      footer="Private & encrypted · Safe Auth"
+      coverSrc="/vibe-cards/ringed-planets-moons-space.webp"
     >
       <UpdatePasswordForm />
     </AuthShell>

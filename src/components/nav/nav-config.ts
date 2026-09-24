@@ -32,3 +32,4 @@ export const MOBILE_NAV_ITEMS: NavItem[] = [
 ]
 
 export const ALWAYS_HIGHLIGHTED_HREF = '/dashboard'
+

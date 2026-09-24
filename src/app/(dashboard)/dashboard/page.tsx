@@ -13,6 +13,8 @@ import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { StatBar } from '@/components/dashboard/StatBar'
 import { FreshnessBar } from '@/components/dashboard/freshness-bar'
 import { PhaseBanner } from '@/components/phase/phase-banner'
+import { QuickStartSection } from '@/components/quick-start/quick-start-section'
+import { getQuickStartState } from '@/lib/quick-start/read'
 import { getPhaseState, sourceFilter } from '@/lib/phase/read'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -131,8 +133,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const resolvedParams = await searchParams
 
-  // P0.3 — faz durumu. `cache()`'li: layout zaten çağırdıysa ek sorgu YOK.
-  const phaseState = await getPhaseState(user.id)
+  // P0.3 — faz durumu ve quick start durumu. `cache()`'li.
+  const [phaseState, quickStartState] = await Promise.all([
+    getPhaseState(user.id),
+    getQuickStartState(user.id),
+  ])
   const caps = phaseState.capabilities
 
   // P0.6 — kaynak süzgeci. Faz 2'de yalnız canlı API verisi okunur; Faz 3+'ta
@@ -304,68 +309,13 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           )}
         </div>
 
-        {/* P0.3: ZIP işleniyor / bir dosya eksik → sessiz kalma, durumu söyle.
-            Kapağın DIŞINDA: bu bir durum bildirimi, kimlik değil — kapağın
-            sakin yüzeyini bir uyarı şeridiyle bölmek hiyerarşiyi bozardı. */}
+        {/* P0.3: ZIP işleniyor / bir dosya eksik → durum şeridi */}
         <PhaseBanner state={phaseState} />
 
-      {/* ── Hızlı Başlangıç ──
-          🔴 Faz kilidi dersi (Efendim, 2026-07-30): bu bölüm eskiden `!hasData`
-          ile açılıyordu ve içindeki "Connect a platform" kartı, Spotify BAĞLI olan
-          Faz 2 kullanıcısına da görünüyordu. Kartlar artık veri durumuna değil,
-          kullanıcının gerçekten eksik olan ADIMINA bakıyor:
-            • Spotify bağlı değil (Faz 1)  → "Connect a platform"
-            • ZIP yüklenmemiş (Faz 1–2)    → "Upload Spotify history"
-          İkisi de tamamsa bölüm hiç render edilmez. */}
-      {!caps.canSeeHistory && (
-        <section className={styles.quickStartSection}>
-          <h2 className={styles.sectionLabel}>Quick start</h2>
-          <div className={styles.actionsBento} style={{ marginTop: 'var(--space-4)' }}>
-            <Link href="/data" prefetch={false} className={`${styles.actionCard} ${styles.actionCardLarge}`}>
-              <div className={styles.actionIcon}>
-                <Upload size={18} strokeWidth={1.5} />
-              </div>
-              <div className={styles.actionBody}>
-                <span className={styles.actionTitle}>Upload Spotify history</span>
-                <span className={styles.actionDesc}>
-                  {caps.canSeePlaylists
-                    ? 'Recap, Taste, and Journey open with this file. Right now you only see what came after you connected.'
-                    : 'Upload your listening history as a ZIP. Your stats are processed automatically.'}
-                </span>
-              </div>
-              <div className={styles.actionArrow}><ArrowRight size={16} /></div>
-            </Link>
-            <div className={styles.actionsBentoRight}>
-              {/* Spotify zaten bağlıysa bu kart anlamsız — Faz 2'de gizlenir. */}
-              {!caps.canSeePlaylists && (
-                <Link href="/data" prefetch={false} className={styles.actionCard}>
-                  <div className={styles.actionIcon}><Link2 size={16} strokeWidth={1.5} /></div>
-                  <div className={styles.actionBody}>
-                    <span className={styles.actionTitle}>Connect a platform</span>
-                    <span className={styles.actionDesc}>Connect your Spotify account.</span>
-                  </div>
-                  <div className={styles.actionArrow}><ArrowRight size={14} /></div>
-                </Link>
-              )}
-              {/* Faz 2'de playlist'ler zaten açık — kullanıcıyı oraya yönlendir. */}
-              {caps.canSeePlaylists && (
-                <Link href="/playlists" prefetch={false} className={styles.actionCard}>
-                  <div className={styles.actionIcon}><Disc3 size={16} strokeWidth={1.5} /></div>
-                  <div className={styles.actionBody}>
-                    <span className={styles.actionTitle}>Your playlists</span>
-                    <span className={styles.actionDesc}>
-                      See your Spotify lists and get suggestions.
-                    </span>
-                  </div>
-                  <div className={styles.actionArrow}><ArrowRight size={14} /></div>
-                </Link>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
+        {/* ── Yeni Quick Start Bölümü (Apple-Design, 3 adımlı, çözülme animasyonlu) ── */}
+        <QuickStartSection durum={quickStartState} />
       </div>
+
       {/* ═══ /KAT 1 — KAT 2 başlar: MAIN (sayfanın eti) ═══
           Grafikler ve "Dinlemelerim" burada: ikisi de geniş yüzey isteyen,
           keşif amaçlı ağır içerik. Eski düzende grafikler dar sol kolonda

@@ -27,10 +27,7 @@ import { updatePersonalInfo, setInterests } from '@/lib/social/profile-edit-acti
 import styles from './onboarding.module.css'
 
 /**
- * Cinsiyet — SABİT seçenekler (serbest metin YOK, 2026-07-13: gender özgür metin
- * ile eşleşme filtresinin tam-string karşılaştırması çelişiyordu, gerçek kullanıcı
- * verisinde bile "Erkek"/"Kadın" Türkçe kayıtlı kalıp filtreyi kırıyordu).
- * `value` DB'ye yazılır (İngilizce, eşleşme motoruyla uyumlu), `label` ekranda görünür.
+ * Gender options — Fixed values (English for DB/matching consistency)
  */
 const GENDER_OPTIONS = [
   { value: 'female', label: 'Woman' },
@@ -38,7 +35,8 @@ const GENDER_OPTIONS = [
   { value: 'non-binary', label: 'Non-binary' },
   { value: 'unspecified', label: 'Prefer not to say' },
 ] as const
-/** Tercih seçenekleri — bu ASLA başkasına gösterilmez, yalnız arka plan filtre. */
+
+/** Preference options — Matching background filter */
 const PREF_OPTIONS = [
   { value: 'female', label: 'Woman' },
   { value: 'male', label: 'Man' },
@@ -58,12 +56,12 @@ interface Photo {
 
 const STEPS = [
   'Username',
-  'Kimlik',
-  'Tercih',
+  'Identity',
+  'Preferences',
   'Age',
-  'Photo',
-  'Location',        // opsiyonel (atlanabilir)
-  'Interests', // opsiyonel (atlanabilir)
+  'Photos',
+  'Location',
+  'Interests',
   'Consent',
 ] as const
 
@@ -79,7 +77,7 @@ export function OnboardingWizard({
 
   const [step, setStep] = useState(0)
 
-  // ── Alan durumları ──────────────────────────────────────────────────────────
+  // ── Form States ───────────────────────────────────────────────────────────
   const [username, setUsername] = useState('')
   const [usernameState, setUsernameState] = useState<UsernameState>('idle')
   const [displayName, setDisplayName] = useState(suggestedDisplayName)
@@ -89,9 +87,7 @@ export function OnboardingWizard({
   const [birthDate, setBirthDate] = useState('')
   const [photos, setPhotos] = useState<Photo[]>([])
   const [uploading, setUploading] = useState(false)
-  // Seçilen ham dosya → crop/rotate editörüne gider; onaylanınca yüklenir.
   const [pendingFile, setPendingFile] = useState<File | null>(null)
-  // Opsiyonel kişisel bilgiler (adım 5-6) — saveOnboarding sonrası yazılır.
   const [city, setCity] = useState('')
   const [interests, setLocalInterests] = useState<string[]>([])
   const [consents, setConsents] = useState({
@@ -102,7 +98,7 @@ export function OnboardingWizard({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const checkTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // ── Username: debounce'lu benzersizlik kontrolü ─────────────────────────────
+  // ── Username Debounced Check ──────────────────────────────────────────────
   const onUsernameChange = useCallback((raw: string) => {
     const v = raw.replace(/\s/g, '')
     setUsername(v)
@@ -129,7 +125,7 @@ export function OnboardingWizard({
     )
   }, [])
 
-  // ── Fotoğraf yükleme ─────────────────────────────────────────────────────────
+  // ── Photo Upload ──────────────────────────────────────────────────────────
   const onPickFile = useCallback(
     async (file: File) => {
       if (photos.length >= 3) {
@@ -166,7 +162,6 @@ export function OnboardingWizard({
       }
       setPhotos((prev) => {
         const next = prev.filter((p) => p.id !== id)
-        // silinen main ise ilkini main yap
         if (!next.some((p) => p.isMain) && next[0]) {
           next[0] = { ...next[0], isMain: true }
         }
@@ -188,7 +183,7 @@ export function OnboardingWizard({
     [toast],
   )
 
-  // ── Adım geçerlilikleri ──────────────────────────────────────────────────────
+  // ── Step Validation ───────────────────────────────────────────────────────
   const canAdvance = useMemo(() => {
     switch (step) {
       case 0:
@@ -200,15 +195,15 @@ export function OnboardingWizard({
           bioSchema.safeParse(bio).success
         )
       case 2:
-        return true // tercih opsiyonel
+        return true // preferences optional
       case 3:
         return birthDate.length > 0 && isAdult(birthDate)
       case 4:
         return photos.length >= 1
       case 5:
-        return true // konum opsiyonel
+        return true // location optional
       case 6:
-        return true // ilgi alanları opsiyonel
+        return true // interests optional
       case 7:
         return consents.music_processing && consents.taste_profile
       default:
@@ -224,13 +219,13 @@ export function OnboardingWizard({
       setStep((s) => s + 1)
       return
     }
-    // Son adım → kaydet.
+    // Final step → Save
     startTransition(async () => {
       const res = await saveOnboarding({
         username,
         displayName,
         bio,
-        gender: gender as GenderValue, // canAdvance zaten boş olmadığını doğruladı
+        gender: gender as GenderValue,
         genderPref,
         birthDate,
         isDiscoverable: true,
@@ -241,8 +236,6 @@ export function OnboardingWizard({
         return
       }
 
-      // Opsiyonel kişisel bilgiler — social_profiles satırı artık var, şimdi yazılır.
-      // Hata olsa bile onboarding'i bloklamaz (opsiyonel alanlar).
       const found = TR_CITIES.find((c) => c.city === city)
       if (city) {
         await updatePersonalInfo({
@@ -252,7 +245,7 @@ export function OnboardingWizard({
       }
       if (interests.length > 0) await setInterests(interests)
 
-      toast('success', "Your profile is ready. Welcome to Rosso.")
+      toast('success', 'Your profile is ready. Welcome to Rosso.')
       router.replace('/dashboard')
     })
   }, [
@@ -265,20 +258,20 @@ export function OnboardingWizard({
   const motionProps = reduceMotion
     ? {}
     : {
-        initial: { opacity: 0, y: 12 },
-        animate: { opacity: 1, y: 0 },
-        exit: { opacity: 0, y: -12 },
-        transition: { duration: 0.28, ease: [0.16, 1, 0.3, 1] as const },
+        initial: { opacity: 0, x: 12 },
+        animate: { opacity: 1, x: 0 },
+        exit: { opacity: 0, x: -12 },
+        transition: { duration: 0.24, ease: [0.16, 1, 0.3, 1] as const },
       }
 
   return (
     <div className={styles.wrapper}>
       <div className={styles.card}>
-        {/* ── Sol anlatı şeridi (Editorial) ── */}
+        {/* ── Left Editorial Rail (Desktop & Tablet) ── */}
         <aside className={styles.rail} aria-hidden>
-          <span className={styles.railEyebrow}>Rosso</span>
+          <span className={styles.railEyebrow}>Rosso Profile</span>
           <h1 className={styles.railTitle}>
-            Profilini<br />Kur
+            Set Up Your<br />Profile
           </h1>
           <ol className={styles.railSteps}>
             {STEPS.map((label, i) => (
@@ -298,14 +291,23 @@ export function OnboardingWizard({
             ))}
           </ol>
           <div className={styles.railFooter}>
-            <span className={styles.railFooterLine} />
-            <span>18+ · Gizli tercih</span>
+            <span>Rosso</span>
+            <div className={styles.railFooterLine} />
+            <span>Music First</span>
           </div>
         </aside>
 
-        {/* ── Sağ form alanı (Swiss ritim) ── */}
-        <section className={styles.panel}>
-          <div className={styles.progressTrack} aria-hidden>
+        {/* ── Right Content Panel ── */}
+        <section className={styles.panel} aria-label="Profile setup step">
+          {/* Mobile Header Bar */}
+          <div className={styles.mobileHeader}>
+            <span className={styles.railEyebrow}>Rosso Profile</span>
+            <span className={styles.mobileStepBadge}>
+              Step {step + 1} of {STEPS.length}
+            </span>
+          </div>
+
+          <div className={styles.progressTrack}>
             <div
               className={styles.progressBar}
               style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
@@ -364,7 +366,7 @@ export function OnboardingWizard({
             </motion.div>
           </AnimatePresence>
 
-          {/* hidden file input */}
+          {/* Hidden File Input */}
           <input
             ref={fileInputRef}
             type="file"
@@ -372,13 +374,12 @@ export function OnboardingWizard({
             className={styles.hiddenFile}
             onChange={(e) => {
               const f = e.target.files?.[0]
-              // Ham dosyayı doğrudan yükleme: önce kırp/döndür editörü açılır.
               if (f) setPendingFile(f)
               e.target.value = ''
             }}
           />
 
-          {/* Foto düzenleyici — kırp (1:1) + zoom + döndür, sonra yükle */}
+          {/* Photo Crop Modal */}
           <PhotoCropModal
             key={pendingFile ? `${pendingFile.name}:${pendingFile.lastModified}` : 'none'}
             file={pendingFile}
@@ -390,22 +391,22 @@ export function OnboardingWizard({
             }}
           />
 
+          {/* Navigation Action Buttons */}
           <div className={styles.actions}>
             <Button
               variant="ghost"
               onClick={onBack}
               disabled={step === 0 || pending}
             >
-              Geri
+              Back
             </Button>
-            {/* Opsiyonel adımlar (konum, ilgi alanları) atlanabilir */}
             {(step === 5 || step === 6) && (
               <Button
                 variant="ghost"
                 onClick={() => setStep((s) => s + 1)}
                 disabled={pending}
               >
-                Atla
+                Skip
               </Button>
             )}
             <Button
@@ -414,7 +415,7 @@ export function OnboardingWizard({
               disabled={!canAdvance || pending || uploading}
               loading={pending}
             >
-              {isLast ? 'Profili tamamla' : 'Devam'}
+              {isLast ? 'Complete Profile' : 'Continue'}
             </Button>
           </div>
         </section>
@@ -423,7 +424,7 @@ export function OnboardingWizard({
   )
 }
 
-/* ─────────────────────────── Adım bileşenleri ─────────────────────────── */
+/* ─────────────────────────── Step Components ─────────────────────────── */
 
 function StepHeading({ title, hint }: { title: string; hint: string }) {
   return (
@@ -443,49 +444,52 @@ function StepUsername({
   state: UsernameState
   onChange: (v: string) => void
 }) {
-  const statusText: Record<UsernameState, string> = {
-    idle: '3–30 characters · letters, numbers, underscore',
-    checking: 'Checking…',
-    available: 'This username is available.',
-    taken: 'This username is taken.',
-    invalid: 'Invalid — letters, numbers, and underscore only (3–30).',
-  }
   return (
     <>
       <StepHeading
         title="Pick a username"
-        hint="Your profile is found by this name. You can change it later."
+        hint="Unique to you on Rosso. 3–30 lowercase letters, numbers, dots, and underscores."
       />
       <div className={styles.field}>
+        <label className={styles.label} htmlFor="ob-username">
+          <span>Username</span>
+          <span className={styles.counter}>{username.length}/30</span>
+        </label>
         <div className={styles.usernameRow}>
           <span className={styles.usernameAt}>@</span>
           <input
+            id="ob-username"
+            type="text"
             className={styles.input}
+            placeholder="yourhandle"
             value={username}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="username"
-            autoComplete="off"
             autoCapitalize="none"
+            autoCorrect="off"
             spellCheck={false}
             maxLength={30}
-            aria-label="Username"
+            autoFocus
           />
           <span className={styles.usernameStatusIcon}>
-            {state === 'checking' && <Loader2 size={16} className={styles.spin} />}
+            {state === 'checking' && <Loader2 size={16} className={`${styles.spin}`} />}
             {state === 'available' && <Check size={16} className={styles.okIcon} />}
-            {(state === 'taken' || state === 'invalid') && (
-              <X size={16} className={styles.errIcon} />
-            )}
+            {(state === 'taken' || state === 'invalid') && <X size={16} className={styles.errIcon} />}
           </span>
         </div>
-        <p
-          className={[
-            styles.statusLine,
-            state === 'available' ? styles.statusOk : '',
-            state === 'taken' || state === 'invalid' ? styles.statusErr : '',
-          ].join(' ')}
-        >
-          {statusText[state]}
+        <p className={styles.statusLine}>
+          {state === 'idle' && 'Must start and end with an alphanumeric character.'}
+          {state === 'checking' && 'Checking availability...'}
+          {state === 'available' && (
+            <span className={styles.statusOk}>Available</span>
+          )}
+          {state === 'taken' && (
+            <span className={styles.statusErr}>Username is already taken</span>
+          )}
+          {state === 'invalid' && (
+            <span className={styles.statusErr}>
+              Must be 3–30 chars; letters, numbers, _, . allowed.
+            </span>
+          )}
         </p>
       </div>
     </>
@@ -510,47 +514,60 @@ function StepIdentity({
   return (
     <>
       <StepHeading
-        title="Introduce yourself"
-        hint="Your display name and a short bio — as much as you like."
+        title="Identity"
+        hint="This is how other listeners will see you on Rosso."
       />
+
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="ob-name">Display name</label>
+        <label className={styles.label} htmlFor="ob-name">
+          <span>Display name</span>
+          <span className={styles.counter}>{displayName.length}/50</span>
+        </label>
         <input
           id="ob-name"
+          type="text"
           className={styles.input}
+          placeholder="Your Name"
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          maxLength={60}
-          placeholder="Your name"
+          maxLength={50}
         />
       </div>
+
+      <div className={styles.field}>
+        <label className={styles.label}>
+          <span>Gender</span>
+        </label>
+        <div className={styles.chipRow}>
+          {GENDER_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              className={[
+                styles.chip,
+                gender === opt.value ? styles.chipActive : '',
+              ].join(' ')}
+              onClick={() => setGender(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className={styles.field}>
         <label className={styles.label} htmlFor="ob-bio">
-          Bio <span className={styles.counter}>{bio.length}/300</span>
+          <span>Bio</span>
+          <span className={styles.counter}>{bio.length}/500</span>
         </label>
         <textarea
           id="ob-bio"
           className={styles.textarea}
+          placeholder="Share your musical taste, favorite concerts, or vibe..."
           value={bio}
-          onChange={(e) => setBio(e.target.value.slice(0, 300))}
-          rows={3}
-          placeholder="Your taste, your mood, whatever you listen to…"
+          onChange={(e) => setBio(e.target.value)}
+          maxLength={500}
         />
-      </div>
-      <div className={styles.field}>
-        <span className={styles.label}>Gender</span>
-        <div className={styles.chipRow}>
-          {GENDER_OPTIONS.map((g) => (
-            <button
-              key={g.value}
-              type="button"
-              className={[styles.chip, gender === g.value ? styles.chipActive : ''].join(' ')}
-              onClick={() => setGender(g.value)}
-            >
-              {g.label}
-            </button>
-          ))}
-        </div>
       </div>
     </>
   )
@@ -566,28 +583,32 @@ function StepPreference({
   return (
     <>
       <StepHeading
-        title="Who do you want to match with?"
-        hint="This preference is used only for matching in the background — it never appears on your profile, and nobody else can see it."
+        title="Match preferences"
+        hint="Who would you like to discover and match with? Select all that apply."
       />
       <div className={styles.prefGrid}>
         {PREF_OPTIONS.map((opt) => {
-          const on = selected.includes(opt.value)
+          const active = selected.includes(opt.value)
           return (
             <button
               key={opt.value}
               type="button"
-              className={[styles.prefCard, on ? styles.prefCardActive : ''].join(' ')}
+              className={[
+                styles.prefCard,
+                active ? styles.prefCardActive : '',
+              ].join(' ')}
               onClick={() => onToggle(opt.value)}
-              aria-pressed={on}
             >
-              <span className={styles.prefCheck}>{on && <Check size={14} strokeWidth={3} />}</span>
-              {opt.label}
+              <span className={styles.prefCheck}>
+                {active && <Check size={14} strokeWidth={3} />}
+              </span>
+              <span>{opt.label}</span>
             </button>
           )
         })}
       </div>
       <p className={styles.privacyNote}>
-        Kept private. Only the matching engine reads it; it is never sent to another user.
+        This preference is <strong>completely private</strong> and only used for your recommendation feed.
       </p>
     </>
   )
@@ -600,27 +621,29 @@ function StepBirthDate({
   value: string
   onChange: (v: string) => void
 }) {
-  const tooYoung = value.length > 0 && !isAdult(value)
-  const today = new Date().toISOString().slice(0, 10)
+  const adult = value.length > 0 && isAdult(value)
   return (
     <>
       <StepHeading
-        title="Your date of birth"
-        hint="Rosso is for 18 and over. Your age is shown approximately on your profile; the exact date stays private."
+        title="Date of birth"
+        hint="Rosso is an 18+ community. Your exact birth date is kept private; only your age is shown."
       />
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="ob-birth">Date of birth</label>
+        <label className={styles.label} htmlFor="ob-birth">
+          <span>Birth date</span>
+        </label>
         <input
           id="ob-birth"
           type="date"
           className={styles.input}
           value={value}
-          max={today}
           onChange={(e) => onChange(e.target.value)}
         />
-        {tooYoung && (
-          <p className={[styles.statusLine, styles.statusErr].join(' ')}>
-            Sorry — you must be at least 18 to join Rosso.
+        {value.length > 0 && !adult && (
+          <p className={styles.statusLine}>
+            <span className={styles.statusErr}>
+              You must be at least 18 years old to join Rosso.
+            </span>
           </p>
         )}
       </div>
@@ -644,37 +667,38 @@ function StepPhotos({
   return (
     <>
       <StepHeading
-        title="Add your photos"
-        hint="1–3 photos. The first becomes your main photo — tap the star to change. Location/EXIF data is stripped."
+        title="Profile photos"
+        hint="Add at least 1 photo to continue (up to 3). The first one will be your primary avatar."
       />
       <div className={styles.photoGrid}>
         {photos.map((p) => (
           <div key={p.id} className={styles.photoCell}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.signedUrl} alt="" className={styles.photoImg} />
+            <img src={p.signedUrl} alt="Profile photo" className={styles.photoImg} />
             {p.isMain && <span className={styles.mainBadge}>Main</span>}
             <div className={styles.photoOverlay}>
+              {!p.isMain && (
+                <button
+                  type="button"
+                  aria-label="Set as main photo"
+                  className={styles.photoAction}
+                  onClick={() => onSetMain(p.id)}
+                >
+                  <Star size={14} />
+                </button>
+              )}
               <button
                 type="button"
-                className={styles.photoAction}
-                onClick={() => onSetMain(p.id)}
-                aria-label="Make main photo"
-                title="Make main photo"
-              >
-                <Star size={14} fill={p.isMain ? 'currentColor' : 'none'} />
-              </button>
-              <button
-                type="button"
+                aria-label="Remove photo"
                 className={styles.photoAction}
                 onClick={() => onRemove(p.id)}
-                aria-label="Delete photo"
-                title="Delete"
               >
                 <Trash2 size={14} />
               </button>
             </div>
           </div>
         ))}
+
         {photos.length < 3 && (
           <button
             type="button"
@@ -683,11 +707,11 @@ function StepPhotos({
             disabled={uploading}
           >
             {uploading ? (
-              <Loader2 size={20} className={styles.spin} />
+              <Loader2 size={20} className={`${styles.spin}`} />
             ) : (
               <Upload size={20} />
             )}
-            <span>{uploading ? 'Loading' : 'Add'}</span>
+            <span>{uploading ? 'Uploading...' : 'Add photo'}</span>
           </button>
         )}
       </div>
@@ -695,44 +719,53 @@ function StepPhotos({
   )
 }
 
-/* ── Opsiyonel: Konum (mesafe hesabı; kesin konum değil) ── */
-function StepCity({ city, setCity }: { city: string; setCity: (v: string) => void }) {
+function StepCity({
+  city,
+  setCity,
+}: {
+  city: string
+  setCity: (v: string) => void
+}) {
   return (
     <>
       <StepHeading
-        title="Where do you live?"
-        hint="City is used for distance — not your exact location. You can skip this."
+        title="Where are you listening from?"
+        hint="Optional. Connect with nearby listeners who share your musical frequency."
       />
-      <label className={styles.field}>
-        <span className={styles.label}>City</span>
+      <div className={styles.field}>
+        <label className={styles.label} htmlFor="ob-city">
+          <span>City</span>
+        </label>
         <select
+          id="ob-city"
           className={styles.input}
           value={city}
           onChange={(e) => setCity(e.target.value)}
         >
-          <option value="">Not selected</option>
+          <option value="">Select city (Optional)</option>
           {TR_CITIES.map((c) => (
-            <option key={c.city} value={c.city}>{c.city}</option>
+            <option key={c.city} value={c.city}>
+              {c.city}
+            </option>
           ))}
         </select>
-      </label>
+      </div>
     </>
   )
 }
 
-/* ── Opsiyonel: İlgi alanları (kategorik havuz + arama) ── */
 function StepInterests({
   interests,
   onChange,
 }: {
   interests: string[]
-  onChange: (keys: string[]) => void
+  onChange: (v: string[]) => void
 }) {
   return (
     <>
       <StepHeading
-        title="What do you like?"
-        hint="Browse categories or search. Pick up to 12 — or skip."
+        title="What are your interests?"
+        hint="Browse categories or search. Pick up to 12 — or skip for now."
       />
       <InterestPicker selected={interests} max={12} onChange={onChange} />
     </>
@@ -774,8 +807,8 @@ function StepConsent({
   return (
     <>
       <StepHeading
-        title="Permissions"
-        hint="Each one is separate. The first two are required for Rosso; the last is optional."
+        title="Permissions & Privacy"
+        hint="Each permission is separate. The first two are required for Rosso; the last is optional."
       />
       <div className={styles.consentList}>
         {items.map((it) => {

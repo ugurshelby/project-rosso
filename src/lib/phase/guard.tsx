@@ -14,6 +14,8 @@ import { getPhaseState, type Phase, type PhaseCapabilities } from './read'
  *
  * `getPhaseState` cache()'li olduğu için layout zaten çağırmışsa ek sorgu YOK.
  */
+import { KILIT_KATALOGU, type KilitOzelligi } from '@/lib/quick-start/kilit-katalogu'
+
 export async function phaseGuard(
   userId: string,
   capability: keyof PhaseCapabilities,
@@ -23,12 +25,16 @@ export async function phaseGuard(
   const state = await getPhaseState(userId)
   if (state.capabilities[capability]) return null
 
+  const match = KILIT_KATALOGU.find((k) => k.yetenek === capability)
+  const featureKey: KilitOzelligi = match ? match.ozellik : 'gecmis'
+
   return (
     <PhaseLocked
       title={title}
       requiredPhase={requiredPhase}
       currentPhase={state.phase}
       partialPhase4={state.partialPhase4}
+      featureKey={featureKey}
     />
   )
 }

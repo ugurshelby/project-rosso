@@ -9,9 +9,11 @@ export const metadata: Metadata = {
 export default function ForgotPasswordPage() {
   return (
     <AuthShell
-      eyebrow="Password recovery"
-      title={<>Reset<br />your password</>}
-      feature="We’ll send a secure reset link to your email."
+      eyebrow="Account Recovery"
+      title="Reset Your Password"
+      feature="We’ll send a secure password reset link directly to your email."
+      footer="Private & encrypted · Safe Auth"
+      coverSrc="/vibe-cards/cloud-spiral-staircase.webp"
     >
       <ForgotPasswordForm />
     </AuthShell>

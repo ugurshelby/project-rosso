@@ -10,14 +10,13 @@ export const metadata: Metadata = {
 export default function RegisterPage() {
   return (
     <AuthShell
-      eyebrow="Get started free"
-      title={<>Start<br />your<br />archive</>}
-      feature="Bring your Spotify history together in one place."
-      footer="Free · Always"
+      eyebrow="Rosso Vault"
+      title="Build Your Music Vault"
+      feature="Connect your Spotify account to start archiving your lifetime listening journey."
+      footer="Free · Instant Spotify Sync"
+      coverSrc="/vibe-cards/synthwave-romantic.webp"
     >
       <RegisterForm />
-      {/* Kayıt ekranında da aynı yollar — sağlayıcıyla "kayıt" ve
-          "giriş" tek akıştır (Supabase hesabı yoksa oluşturur). */}
       <ProviderButtons />
     </AuthShell>
   )

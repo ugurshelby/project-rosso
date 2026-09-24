@@ -1,106 +1,115 @@
 import type { ReactNode } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
 import '@/styles/marketing-surfaces.css'
 import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
-import { AUTH_PREVIEW_COVERS } from '@/lib/marketing/auth-preview'
+import { DEFAULT_AUTH_HERO_COVER } from '@/lib/marketing/auth-preview'
 import styles from './auth.module.css'
 
-const BENTO_ART_CLASS = [
-  styles.bentoArt0,
-  styles.bentoArt1,
-  styles.bentoArt2,
-  styles.bentoArt3,
-] as const
-
 /**
- * KATMAN 2 (2026-07-24): Auth split-screen kabuğu.
+ * Rosso Auth Shell — Apple HIG & Minimalist Redesign
+ *
+ * - Sol vitrin (lg+): Tekil odaklanmış cam vitrin sahnesi, nefes alan tipografi.
+ * - Sağ panel: Tam odaklanmış form akışı.
+ * - Mobil (<lg): Vitrin dikey yığılması kaldırıldı — doğrudan kompakt marka başlığı
+ *   ve arkada hafif atmosferik derinlik, forma anında erişim.
  */
 interface AuthShellProps {
   eyebrow: string
   title: ReactNode
   feature: string
   footer?: string
+  coverSrc?: string
   children: ReactNode
 }
 
-export function AuthShell({ eyebrow, title, feature, footer = 'Connection secure', children }: AuthShellProps) {
+export function AuthShell({
+  eyebrow,
+  title,
+  feature,
+  footer = 'Private & encrypted · Spotify Web API',
+  coverSrc = DEFAULT_AUTH_HERO_COVER,
+  children,
+}: AuthShellProps) {
   return (
     <div className={`${styles.wrapper} marketing-theme`}>
       <MarketingAtmosphere />
-      <div className={styles.leftPanel}>
+
+      {/* Sol vitrin paneli (lg+) — Ultra-minimalist, sakin ve lüks */}
+      <aside className={styles.leftPanel} aria-label="Rosso showcase">
+        <div className={styles.leftPanelAtmosphere} aria-hidden />
+        <div className={styles.leftPanelSpot} aria-hidden />
+
         <div className={styles.leftPanelStage}>
-          <div className={styles.leftPanelAtmosphere} aria-hidden />
-          <div className={styles.leftPanelSpot} aria-hidden />
-
-          <div className={styles.leftPanelBento}>
-            <header className={`${styles.bentoCell} ${styles.bentoIntro}`}>
-              <span className={styles.leftPanelEyebrow}>{eyebrow}</span>
-              <h2 className={styles.leftPanelTitle}>{title}</h2>
-              <p className={styles.leftPanelLead}>{feature}</p>
-            </header>
-
-            {AUTH_PREVIEW_COVERS.map((src, index) => (
-              <div
-                key={src}
-                className={`${styles.bentoCell} ${styles.bentoArt} ${BENTO_ART_CLASS[index]}`}
-                aria-hidden
-              >
-                <div className={styles.bentoArtFrame}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" decoding="async" loading="lazy" draggable={false} />
-                </div>
-              </div>
-            ))}
-
-            <div className={`${styles.bentoCell} ${styles.bentoRecap}`} aria-hidden>
-              <span className={styles.previewEyebrow}>May 2026</span>
-              <span className={styles.previewTitle}>Sleepless indie month</span>
+          <header className={styles.showcaseHeader}>
+            <div className={styles.brandBadge}>
+              <span className={styles.brandBadgeMark} aria-hidden>
+                <Image
+                  src="/brand/rosso-mark.png"
+                  alt=""
+                  width={20}
+                  height={20}
+                  className={styles.brandBadgeImage}
+                  priority
+                />
+              </span>
+              <span className={styles.showcaseEyebrow}>{eyebrow}</span>
             </div>
 
-            <div className={`${styles.bentoCell} ${styles.bentoStats}`} aria-hidden>
-              <span className={styles.previewStat}>2,340 minutes</span>
-              <span className={styles.previewStatSep} aria-hidden>·</span>
-              <span className={styles.previewStat}>39 hours</span>
+            <h2 className={styles.showcaseTitle}>{title}</h2>
+            <p className={styles.showcaseLead}>{feature}</p>
+          </header>
+
+          {/* Odaklanmış tekil kahraman cam vitrin kartı */}
+          <div className={styles.heroArtifactCard} aria-hidden>
+            <div className={styles.heroArtifactFrame}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={coverSrc}
+                alt=""
+                className={styles.heroArtifactImg}
+                decoding="async"
+                loading="eager"
+                draggable={false}
+              />
+              <div className={styles.heroArtifactSheen} />
             </div>
 
-            <footer className={`${styles.bentoCell} ${styles.bentoTrust}`}>
-              <span className={styles.leftPanelFooterLine} aria-hidden />
-              <span>{footer}</span>
-            </footer>
-          </div>
-        </div>
-      </div>
-
-      <div className={styles.mobileStory} aria-hidden>
-        <div className={styles.mobileBento}>
-          <span className={styles.mobileStoryEyebrow}>{eyebrow}</span>
-          <div className={styles.mobileBentoGrid}>
-            {AUTH_PREVIEW_COVERS.map((src) => (
-              <div key={src} className={`${styles.bentoCell} ${styles.bentoArt} ${styles.mobileBentoArt}`}>
-                <div className={styles.bentoArtFrame}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" decoding="async" loading="lazy" draggable={false} />
-                </div>
-              </div>
-            ))}
-            <div className={`${styles.bentoCell} ${styles.bentoRecap} ${styles.mobileBentoRecap}`}>
-              <span className={styles.previewEyebrow}>May 2026</span>
-              <span className={styles.previewTitle}>Sleepless indie month</span>
+            <div className={styles.heroLiveBadge}>
+              <span className={styles.heroLivePulse} />
+              <span className={styles.heroLiveText}>Spotify Archive · Continuous Sync</span>
             </div>
           </div>
-          <p className={styles.mobileStoryFeature}>{feature}</p>
+
+          <footer className={styles.showcaseFooter}>
+            <span className={styles.footerAccentLine} aria-hidden />
+            <span className={styles.footerText}>{footer}</span>
+          </footer>
         </div>
-      </div>
+      </aside>
 
-      {/* 🔴 `<main>` — `<div>` DEĞİL (ölçüldü 2026-08-08).
-          Lighthouse `landmark-one-main` üç auth rotasında da başarısızdı:
-          kabuk baştan sona `<div>`di. Kodda `<main>` 10 yerde vardı
-          (dashboard kabuğu, recap, social, 6 marketing sayfası) — yalnız
-          burası atlanmış.
+      {/* 🔴 `<main>` — `<div>` DEĞİL (Lighthouse landmark-one-main kuralı).
+          Mobilde büyük bento/mockup şeridi YOKTUR. Yalnızca kompakt marka başlığı
+          ve hemen ardından doğrudan odaklanılan form gelir. */}
+      <main className={styles.rightPanel}>
+        <div className={styles.mobileBrandHeader}>
+          <Link href="/" className={styles.mobileBrandLink} aria-label="Rosso home">
+            <span className={styles.mobileBrandMark} aria-hidden>
+              <Image
+                src="/brand/rosso-mark.png"
+                alt=""
+                width={22}
+                height={22}
+                className={styles.brandBadgeImage}
+                priority
+              />
+            </span>
+            <span className={styles.mobileBrandWordmark}>ROSSO</span>
+          </Link>
+        </div>
 
-          Etki: ekran okuyucu kullanıcısı "ana içeriğe atla" yapamıyor,
-          giriş formuna ulaşmak için soldaki dekoratif bento panelini
-          baştan sona geçmek zorunda kalıyordu. */}
-      <main className={styles.rightPanel}>{children}</main>
+        {children}
+      </main>
     </div>
   )
 }

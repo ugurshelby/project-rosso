@@ -484,3 +484,39 @@
     display: none;
   }
 }
+
+/* ─── Kilitli Rota Rozetleri (apple-design standartlarında mühür rozeti) ─── */
+.navItemLocked {
+  opacity: 0.75;
+}
+
+.navItemLocked:hover {
+  opacity: 0.95;
+}
+
+.navLockBadge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
+  opacity: 0.6;
+  transition: opacity 150ms ease, color 150ms ease;
+}
+
+.navItem:hover .navLockBadge {
+  opacity: 0.9;
+  color: var(--color-accent);
+}
+
+.bottomLockBadge {
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 16px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
+  opacity: 0.7;
+}
+

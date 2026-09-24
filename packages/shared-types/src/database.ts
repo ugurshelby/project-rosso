@@ -4227,6 +4227,8 @@ export type Database = {
         }
         Returns: string
       }
+      demo_kullanici_id: { Args: { p_kod?: string }; Returns: string }
+      demo_mi: { Args: { p_user: string }; Returns: boolean }
       quick_start_durumu: {
         Args: { p_user?: string }
         Returns: {

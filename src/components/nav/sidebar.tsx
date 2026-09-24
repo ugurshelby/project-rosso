@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { UserAvatar } from '@/components/user-avatar'
 import { cn } from '@/lib/cn'
+import { Lock } from 'lucide-react'
 import { NAV_ITEMS } from './nav-config'
 import styles from './nav.module.css'
 
@@ -15,9 +16,8 @@ interface SidebarProps {
   displayName: string
   avatarUrl?: string | null
   /**
-   * P0.3 faz kilidi: kullanıcının fazında AÇIK olmayan rotalar. Menüde
-   * gösterilmez — boş/kilitli sayfaya götüren bağlantı sunmayız.
-   * Sunucuda hesaplanır (layout), buraya hazır gelir.
+   * Faz kilidi rotaları: menüde gizlenmez, kilit rozetiyle gösterilir.
+   * Tıklandığında kilit kabuğuyla sayfa yapısını sergiler.
    */
   lockedHrefs?: string[]
 }
@@ -28,7 +28,8 @@ export function Sidebar({
   lockedHrefs = [],
 }: SidebarProps) {
   const pathname = usePathname()
-  const items = NAV_ITEMS.filter((item) => !lockedHrefs.includes(item.href))
+  const items = NAV_ITEMS
+
   return (
     <aside className={styles.sidebar}>
       <Link
@@ -43,18 +44,30 @@ export function Sidebar({
       <nav className={styles.nav} aria-label="Main menu">
         {items.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href)
+          const isLocked = lockedHrefs.includes(href)
+
           return (
             <Link
               key={href}
               href={href}
               prefetch={false}
-              className={cn(styles.navItem, active && styles.navItemActive)}
+              className={cn(
+                styles.navItem,
+                active && styles.navItemActive,
+                isLocked && styles.navItemLocked,
+              )}
               aria-current={active ? 'page' : undefined}
+              title={isLocked ? `${label} (Locked)` : label}
             >
               <span className={styles.navIconWrap}>
                 <Icon size={17} aria-hidden />
               </span>
               <span className={styles.navLabelText}>{label}</span>
+              {isLocked && (
+                <span className={styles.navLockBadge} aria-label="Locked">
+                  <Lock size={12} aria-hidden />
+                </span>
+              )}
             </Link>
           )
         })}

@@ -1,15 +1,17 @@
 /**
- * Login / register sol panel bento kolajı.
+ * Auth minimalist vitrin görsel referansları.
  *
- * Vitrinle aynı vibe kartları (`public/vibe-cards`) — landing'den auth'a geçişte
- * görsel kopukluk olmaz. Görseller `object-fit: contain` ile tam gösterilir;
- * arşiv / vibe yüzeylerinde 1:1 crop kullanılmaz.
+ * `apple-design` ve `auth-pages-redesign.md` uyarınca:
+ * Gereksiz 4'lü parça bento kalabalığı kaldırılarak, odaklanmış tekil
+ * veya tematik yüksek çözünürlüklü cam vitrin görseline dönüştürüldü.
  *
- * ⚠ Salt dekoratif: `aria-hidden` kabında, `alt=""`. Gerçek kullanıcı verisi değil.
+ * ⚠ Salt dekoratif: `aria-hidden` kabında, `alt=""`.
  */
+export const DEFAULT_AUTH_HERO_COVER = '/vibe-cards/statue-rainbow-prism.webp'
+
 export const AUTH_PREVIEW_COVERS = [
-  '/vibe-cards/neon-drifter.webp',
+  '/vibe-cards/statue-rainbow-prism.webp',
   '/vibe-cards/synthwave-romantic.webp',
-  '/vibe-cards/stormbearer.webp',
-  '/vibe-cards/night-melancholist.webp',
+  '/vibe-cards/cloud-spiral-staircase.webp',
+  '/vibe-cards/ringed-planets-moons-space.webp',
 ] as const

@@ -1,94 +1,80 @@
-/* P0.3 — kilitli sayfa durumu. Dashboard katmanı (dashboard-design.md):
-   token kullanılır, hardcoded renk yok; 8pt ritim; dokunma hedefi ≥44px. */
+/* P0.3 / Yeni Kullanıcı Deneyimi — Kilitli sayfa iskeleti ve mühür sarmalayıcısı */
 
-.wrap {
-  max-width: 42rem;
+.pageShell {
+  width: 100%;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 48px 24px;
+  padding: var(--space-6) var(--space-4) var(--space-12);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  text-align: left;
+  gap: var(--space-6);
+  min-height: 70vh;
 }
 
-.eyebrow {
-  font-family: var(--font-analytics);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-dim);
-  margin: 0;
-}
-
-.title {
-  font-family: var(--font-analytics);
-  font-size: clamp(24px, 4vw, 32px);
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.text {
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--color-text-secondary);
-  margin: 0;
-  max-width: 36rem;
-}
-
-.actions {
+/* ─── Arka Plan İskeleti (Boyut koruyucu) ─── */
+.skeletonHero {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--radius-xl, 20px);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(255, 255, 255, 0.01) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.cta,
-.secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px; /* dokunma hedefi */
-  padding: 0 20px;
-  border-radius: var(--radius-md, 10px);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background-color 160ms ease, border-color 160ms ease;
+.skeletonLineSm {
+  width: 120px;
+  height: 14px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.cta {
-  background: var(--color-accent);
-  color: var(--color-bg);
-  border: 1px solid var(--color-accent);
+.skeletonLineLg {
+  width: 280px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.09);
 }
 
-.cta:hover {
-  background: var(--color-accent-hover, var(--color-accent));
+.skeletonLineMd {
+  width: 440px;
+  height: 18px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
 }
 
-.secondary {
-  background: transparent;
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border);
+.skeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
 }
 
-.secondary:hover {
-  border-color: var(--color-text-dim);
-  color: var(--color-text-primary);
-}
-
-.meta {
-  font-family: var(--font-mono, var(--font-analytics));
-  font-size: 12px;
-  color: var(--color-text-dim);
-  margin: 8px 0 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cta,
-  .secondary {
-    transition: none;
+@media (max-width: 768px) {
+  .skeletonGrid {
+    grid-template-columns: 1fr;
   }
+}
+
+.skeletonCard {
+  height: 180px;
+  border-radius: var(--radius-lg, 16px);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.skeletonList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.skeletonRow {
+  height: 56px;
+  border-radius: var(--radius-md, 10px);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.03);
 }

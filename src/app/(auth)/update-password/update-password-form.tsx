@@ -48,7 +48,7 @@ export function UpdatePasswordForm() {
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
       <div className={styles.brand}>
         <span className={styles.title}>Set a new password</span>
-        <span className={styles.subtitle}>En az 8 karakter</span>
+        <span className={styles.subtitle}>At least 8 characters</span>
       </div>
 
       <AuthPasswordField

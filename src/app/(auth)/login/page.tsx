@@ -11,17 +11,11 @@ export const metadata: Metadata = {
 export default function LoginPage() {
   return (
     <AuthShell
-      eyebrow="Secure sign-in"
-      title={
-        <>
-          Music
-          <br />
-          archive
-          <br />
-          sign-in
-        </>
-      }
-      feature="Bring your music history together across three platforms — move, recap, share."
+      eyebrow="Rosso Archive"
+      title="Your Music Universe"
+      feature="Every track, milestone, and era from your Spotify history — preserved forever."
+      footer="Private & encrypted · Spotify Web API"
+      coverSrc="/vibe-cards/statue-rainbow-prism.webp"
     >
       <Suspense>
         <LoginForm />
@@ -31,13 +25,6 @@ export default function LoginPage() {
         içinde de çalışırdı ama form gönderimiyle karışan bir yapı
         kurmamak daha temiz. Ayrıca bu bir server component — bayrak
         kapalıysa hiç render edilmez, bundle'a girmez.
-
-        ⚠ `next` parametresi BURADA geçilmiyor: bu sayfa statik
-        prerender ediliyor (`○ /login`), `searchParams` okumak onu
-        dinamiğe çevirir ve tüm marketing/auth yüzeyinin statik
-        avantajını bozardı. `next` olmadan OAuth akışı `safeNextPath`
-        varsayılanına (`/dashboard`) düşer — korumalı bir sayfadan
-        gelen kullanıcı zaten oraya gitmek istiyordu.
       */}
       <ProviderButtons />
     </AuthShell>

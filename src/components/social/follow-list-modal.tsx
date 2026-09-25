@@ -21,6 +21,20 @@ interface FollowListModalProps {
   initialTab: Tab
 }
 
+/*
+ * İlk sayfa önbelleği (2026-09-25 performans denetimi).
+ *
+ * HAR (my-follovers-and-folloving): aynı sekme her açılışta yeniden çekiliyordu
+ * — 5 açılışta 5 istek, her biri 360 ms-1,2 s ve her seferinde "yükleniyor".
+ * Artık ilk sayfa (offset 0) kısa süre bellekte tutulur: modal tekrar açılınca
+ * liste ANINDA görünür, TAZELIK_MS içindeyse ağa hiç gidilmez; eskiyse önbellek
+ * gösterilir ve arka planda sessizce tazelenir (spinner yok).
+ * Kalıcı değil (modül ömrü); takip/bırakma en geç TAZELIK_MS sonra yansır.
+ * Kural: docs/reference/kural-performans.md §1.2.
+ */
+const TAZELIK_MS = 30_000
+const ilkSayfaOnbellegi = new Map<string, { at: number; items: FollowListItem[]; hasMore: boolean }>()
+
 /**
  * Takipçi/Takip listesi — Instagram tarzı, sekmeli, tıklanınca profile gider.
  * Okuma istekleri AbortSignal ile iptal edilir (P7 · teknik-mimari §10).
@@ -35,8 +49,13 @@ export function FollowListModal({
   const [error, setError] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
-  const load = useCallback(async (nextTab: Tab, offset: number, signal: AbortSignal) => {
-    setLoading(true)
+  const load = useCallback(async (
+    nextTab: Tab,
+    offset: number,
+    signal: AbortSignal,
+    sessiz = false,
+  ) => {
+    if (!sessiz) setLoading(true)
     setError(false)
     try {
       const res = await fetch(
@@ -46,6 +65,13 @@ export function FollowListModal({
       if (!res.ok) throw new Error('fetch failed')
       const data = (await res.json()) as { items: FollowListItem[]; hasMore: boolean }
       if (signal.aborted) return
+      if (offset === 0) {
+        ilkSayfaOnbellegi.set(`${userId}:${nextTab}`, {
+          at: Date.now(),
+          items: data.items,
+          hasMore: data.hasMore,
+        })
+      }
       setItems((prev) => (offset === 0 ? data.items : [...prev, ...data.items]))
       setHasMore(data.hasMore)
     } catch (err) {
@@ -65,11 +91,22 @@ export function FollowListModal({
     // `load` veri çekmeye `setLoading(true)` ile başlar. Modal AÇILDIĞINDA
     // istek atmak tam olarak "harici sistemle senkronizasyon"dur; yükleniyor
     // durumunu ilk turda göstermek isteriz (geciktirmek boş liste flaşı yapar).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    const onbellek = ilkSayfaOnbellegi.get(`${userId}:${tab}`)
+    if (onbellek) {
+      // Önbellekteki liste anında — dış sistemle (bellek) senkronizasyon.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setItems(onbellek.items)
+      setHasMore(onbellek.hasMore)
+      setError(false)
+      setLoading(false)
+      if (Date.now() - onbellek.at < TAZELIK_MS) return () => ac.abort()
+      void load(tab, 0, ac.signal, true)
+      return () => ac.abort()
+    }
     void load(tab, 0, ac.signal)
 
     return () => ac.abort()
-  }, [open, tab, load])
+  }, [open, tab, load, userId])
 
   function switchTab(next: Tab) {
     if (next === tab) return

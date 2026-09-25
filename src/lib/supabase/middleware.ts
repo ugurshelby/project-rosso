@@ -17,8 +17,8 @@ import { safeNextPath } from '@/lib/auth/validation'
  * ÖNEK + ARA PARÇA eşleşmesi kullanılıyor.
  *
  * ⚠ Bu bir KİMLİK DOĞRULAMA DEĞİL — yalnız "sorulmaya değer mi" kapısı.
- * Çerez varsa gerçek doğrulama `auth.getUser()` ile yapılır (aşağıda).
- * Sahte bir çerez bu kapıdan geçer ama `getUser()`'a takılır; güvenlik
+ * Çerez varsa gerçek doğrulama `auth.getClaims()` ile yapılır (aşağıda).
+ * Sahte bir çerez bu kapıdan geçer ama imza doğrulamasına takılır; güvenlik
  * yüzeyi değişmez, yalnız gereksiz çağrı elenir.
  */
 function hasAuthCookie(request: NextRequest): boolean {
@@ -129,8 +129,29 @@ export async function updateSession(
     }
   )
 
-  // Session'ı yenile
-  const { data: { user } } = await supabase.auth.getUser()
+  /*
+   * Oturumu yenile + kimliği doğrula — `getClaims()` (2026-09-25 performans).
+   *
+   * Eskiden `getUser()`: her istekte Supabase Auth sunucusuna AĞ turu
+   * (~100-300 ms). Aynı istekte sayfa da `getCurrentUser()` → `getUser()`
+   * çağırdığı için her gezinme İKİ Auth turu ödüyordu (HAR: belge TTFB
+   * tabanı ~550 ms). Proje asimetrik JWT anahtarı kullanıyor (ES256,
+   * `/auth/v1/.well-known/jwks.json` doğrulandı) → `getClaims()` imzayı
+   * YEREL doğrular; JWKS modül düzeyinde 10 dk önbellekli.
+   *
+   * Güvenlik yüzeyi:
+   *   • Süresi dolmuş token → `getSession()` refresh token ile yeniler,
+   *     çerezleri `setAll` ile yazar (eski davranışla aynı).
+   *   • Sahte/bozuk imza → `claims` null → korumalı yolda /login'e.
+   *   • Sunucu tarafında iptal edilmiş oturum (her yerden çıkış, silinen
+   *     hesap) JWT süresi dolana dek (≤1 sa) middleware'den GEÇER — ama
+   *     sayfalar `requireAuth()` / API'ler `apiAuth()` ile `getUser()`
+   *     yapmaya devam ediyor; veri yine de verilmez. Middleware'in işi
+   *     yalnız yönlendirme ve oturum yenilemedir (Supabase'in güncel
+   *     Next.js önerisi). Kural: docs/reference/kural-performans.md §3.
+   */
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null
 
   // Auth gerektiren sayfalar — login değilse yönlendir (tek kaynak: route-access)
   if (isProtectedPath(request.nextUrl.pathname) && !user) {

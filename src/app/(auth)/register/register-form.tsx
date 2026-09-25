@@ -114,6 +114,14 @@ export function RegisterForm() {
         </p>
       )}
 
+      <p className={styles.legalNote}>
+        By signing up you confirm you have read the{' '}
+        <Link className={styles.linkAccent} href="/privacy">
+          Privacy and data policy
+        </Link>{' '}
+        (KVKK). Your data is processed only to give you your own recaps and taste profile.
+      </p>
+
       <button className={styles.submit} type="submit" disabled={loading}>
         {loading ? 'Creating account…' : 'Sign up'}
       </button>

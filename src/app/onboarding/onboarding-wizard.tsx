@@ -367,7 +367,7 @@ export function OnboardingWizard({
           </AnimatePresence>
 
           {/* Hidden File Input */}
-          <input
+          <input name="profilePhoto"
             ref={fileInputRef}
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -815,7 +815,7 @@ function StepConsent({
           const on = consents[it.key]
           return (
             <label key={it.key} className={styles.consentRow}>
-              <input
+              <input name={`consent-${it.key}`}
                 type="checkbox"
                 className={styles.consentBox}
                 checked={on}

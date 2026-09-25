@@ -14,9 +14,21 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const getUserSpy = vi.fn()
 
+/*
+ * 2026-09-25: middleware `getUser()` yerine `getClaims()` kullanıyor. Testler
+ * "Supabase'e soruldu mu / ne döndü" sorusunu aynı casusla sormaya devam etsin
+ * diye `getClaims`, casusun `{ data: { user } }` cevabını `{ data: { claims } }`
+ * biçimine çevirir. Casusun adı tarihsel; ölçtüğü şey "kimlik doğrulaması".
+ */
 vi.mock('@supabase/ssr', () => ({
   createServerClient: () => ({
-    auth: { getUser: getUserSpy, signOut: vi.fn() },
+    auth: {
+      getClaims: async () => {
+        const r = (await getUserSpy()) as { data: { user: { id: string } | null } }
+        return { data: r.data.user ? { claims: { sub: r.data.user.id } } : null, error: null }
+      },
+      signOut: vi.fn(),
+    },
   }),
 }))
 

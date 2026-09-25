@@ -9,8 +9,9 @@ import type { Dil } from '@/lib/marketing/dil'
  *     Türkiye. KVKK aydınlatma yükümlülüğü "anlaşılır" olmayı şart koşar;
  *     kullanıcının konuşmadığı bir dildeki metin aydınlatma sayılmaz.
  *  2. Yalnız GDPR anılıyordu. Yürürlükteki yerel yasa 6698 sayılı KVKK.
- *  3. Sayım EKSİKTİ: sosyal profil, fotoğraf, mesaj, eşleşme kararları,
- *     mood etiketleri ve ölçüm (Vercel Analytics) metinde hiç geçmiyordu.
+ *  3. Sayım EKSİKTİ: mood etiketleri ve ölçüm (Vercel Analytics) metinde hiç
+ *     geçmiyordu. (2026-09-25: sosyal katman kapatıldı; ilgili satırlar "eski veri"
+ *     olarak tek satıra indi, BYOC Client ID/Secret satırı eklendi.)
  *     Eksik sayım, yanlış sayımla aynı kapıya çıkar.
  *
  * ⚠ Bu metin KODDAN DOĞRULANARAK yazıldı, varsayımla değil: veri kategorileri
@@ -93,7 +94,7 @@ const tr: GizlilikMetni = {
     'KVKK (6698) ve GDPR uyumlu aydınlatma metni.',
   geri: 'Ana sayfa',
   baslik: 'Gizlilik ve veri politikası',
-  guncelleme: 'Son güncelleme: 22 Eylül 2026',
+  guncelleme: 'Son güncelleme: 25 Eylül 2026',
   giris:
     'Rosso müzik geçmişini tek yerde toplar. Yalnız ürünün çalışması için ' +
     'gerekeni işler, kontrolü sende bırakır. Aşağıda ne topladığımız, neden ' +
@@ -138,14 +139,14 @@ const tr: GizlilikMetni = {
         saklama: 'Hesap silinene kadar.',
       },
       {
-        veri: 'Sosyal profil, fotoğraflar, ilgi alanları ve profil soruları',
-        amac: 'Profilin ve müzik zevkine göre eşleşme.',
-        saklama: 'Hesap silinene kadar; profil bilgilerini istediğin an düzenleyebilirsin.',
+        veri: 'Kendi Spotify geliştirici uygulamanın bilgileri (Client ID, Client Secret)',
+        amac: 'Canlı eşitlemeyi kendi uygulamanla, kendi kotanla yapmak.',
+        saklama: 'Şifreli saklanır; bağlantıyı kaldırana ya da hesabı silene kadar.',
       },
       {
-        veri: 'Mesajlar ve eşleşme kararları',
-        amac: 'Eşleştiğin kişilerle yazışma ve aynı profilin tekrar çıkmaması.',
-        saklama: 'Hesap silinene kadar.',
+        veri: 'Kapatılan sosyal özelliğin eski verisi (varsa: sosyal profil, fotoğraf, mesaj, eşleşme kararı)',
+        amac: 'Sosyal özellikler kapatıldı; bu veri hiçbir amaçla işlenmez veya kimseye gösterilmez.',
+        saklama: 'Hesap silinene kadar durur; dışa aktarma dosyanda yer alır.',
       },
       {
         veri: 'Sistem kayıtları (hata/işlem logları)',
@@ -237,16 +238,16 @@ const tr: GizlilikMetni = {
      */
     maddeler: [
       'Verilerini indir: Settings → “Export personal data” — tüm kişisel verin JSON olarak anında iner.',
-      'Düzelt: Settings → “Personal info” ve profil sayfaları.',
+      'Düzelt: Settings → Account (görünen adın; e-posta ve şifre için hesap ayarları).',
       'Spotify bağlantısını kes: Settings → “Platform connections”. Geçmiş verin kalır, yalnız yeni eşitleme durur.',
       'Hesabını sil: Settings → “Delete account”.',
     ],
     silmeBaslik: 'Silme nasıl işler',
     silmeGovde:
-      'Hesap silme iki aşamalıdır. Sildiğin anda hesabın kapanır ve keşiften ' +
-      'düşersin; veri 30 gün daha durur — yanlışlıkla sildiysen bu pencerede geri ' +
+      'Hesap silme iki aşamalıdır. Sildiğin anda hesabın kapanır; ' +
+      'veri 30 gün daha durur — yanlışlıkla sildiysen bu pencerede geri ' +
       'dönebilirsin. 30 gün dolunca kalıcı silme kendiliğinden çalışır: dinleme ' +
-      'kayıtların, çalma listelerin, mesajların, profil fotoğrafların ve ' +
+      'kayıtların, çalma listelerin ve ' +
       'yüklediğin dosyalar dahil her şey geri dönüşsüz silinir. Sistem ' +
       'kayıtlarındaki kimliğin ise silme anında kopar (kayıt anonimleşir, 30 gün ' +
       'içinde de tamamen temizlenir).',
@@ -272,7 +273,7 @@ const en: GizlilikMetni = {
     'Aligned with Türkiye’s KVKK (6698) and the GDPR.',
   geri: 'Home',
   baslik: 'Privacy and data policy',
-  guncelleme: 'Last updated: 22 September 2026',
+  guncelleme: 'Last updated: 25 September 2026',
   giris:
     'Rosso brings your music history together. We only process what the product ' +
     'needs and leave control with you. Below: what we collect, why, and how you ' +
@@ -316,14 +317,14 @@ const en: GizlilikMetni = {
         saklama: 'Until the account is deleted.',
       },
       {
-        veri: 'Social profile, photos, interests, and profile prompts',
-        amac: 'Your profile and matching by musical taste.',
-        saklama: 'Until the account is deleted; editable at any time.',
+        veri: 'Your own Spotify developer app details (Client ID, Client Secret)',
+        amac: 'Running live sync through your own app, on your own quota.',
+        saklama: 'Stored encrypted; until you remove the connection or delete the account.',
       },
       {
-        veri: 'Messages and match decisions',
-        amac: 'Chatting with your matches and not showing the same profile again.',
-        saklama: 'Until the account is deleted.',
+        veri: 'Legacy data of the discontinued social features (if any: social profile, photos, messages, match decisions)',
+        amac: 'The social features are discontinued; this data is not processed for any purpose or shown to anyone.',
+        saklama: 'Kept until the account is deleted; included in your data export.',
       },
       {
         veri: 'System logs (errors and operations)',
@@ -410,17 +411,17 @@ const en: GizlilikMetni = {
       'for a request to be processed:',
     maddeler: [
       'Download your data: Settings → “Export personal data” — your full personal data pack downloads as JSON immediately.',
-      'Correct: Settings → Personal info and Profile pages.',
+      'Correct: Settings → Account (your display name; email and password in account settings).',
       'Disconnect Spotify: Settings → Platform connections. Past data stays; only new syncing stops.',
       'Delete your account: Settings → Delete account.',
     ],
     silmeBaslik: 'How deletion works',
     silmeGovde:
-      'Account deletion has two stages. The moment you delete, your account closes ' +
-      'and you disappear from discovery; the data stays for another 30 days — if ' +
+      'Account deletion has two stages. The moment you delete, your account closes; ' +
+      'the data stays for another 30 days — if ' +
       'you deleted it by mistake, you can come back within that window. After 30 ' +
       'days permanent deletion runs automatically: listening events, playlists, ' +
-      'messages, profile photos, and the files you uploaded are all removed ' +
+      'and the files you uploaded are all removed ' +
       'irreversibly. Your identity in system logs is detached at deletion time ' +
       '(the record is anonymized, and cleared entirely within 30 days).',
   },

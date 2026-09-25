@@ -921,3 +921,11 @@
     transform: none;
   }
 }
+
+/* Kayıt formundaki aydınlatma (KVKK) bildirimi */
+.legalNote {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-text-tertiary);
+}

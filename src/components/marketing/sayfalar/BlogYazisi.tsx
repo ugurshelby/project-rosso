@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
 import { yerelYol, type Dil } from '@/lib/marketing/dil'
+import { MODUL_ICERIGI, modulYolu } from '@/lib/marketing/moduller'
 import { marketingMetadata } from '@/lib/marketing/metadata'
 import { SOZLUK } from '@/lib/marketing/sozluk'
 import { yazilar, getPost, readingMinutes, formatPostDate } from '@/app/(marketing)/blog/posts'
@@ -79,6 +80,17 @@ export function BlogYazisi({ dil, slug }: { dil: Dil; slug: string }) {
             <p key={i}>{para}</p>
           ))}
         </div>
+
+        {post.moduller && post.moduller.length > 0 && (
+          // İç bağlantı (SEO): yazıdan ilgili modül tanıtım sayfalarına. Görsel stil sonradan verilir.
+          <nav aria-label={dil === 'tr' ? 'İlgili modüller' : 'Related modules'} data-bolum="ilgili-moduller">
+            {post.moduller.map((k) => (
+              <Link key={k} href={yerelYol(dil, modulYolu(k))}>
+                {MODUL_ICERIGI[dil][k].baslik}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         <div className={styles.postFootRule} aria-hidden="true" />
 

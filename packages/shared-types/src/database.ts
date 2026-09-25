@@ -19,6 +19,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletions: {
+        Row: {
+          deleted_at: string
+          deleted_by: string
+          deleted_reason: string | null
+          user_id: string
+        }
+        Insert: {
+          deleted_at?: string
+          deleted_by: string
+          deleted_reason?: string | null
+          user_id: string
+        }
+        Update: {
+          deleted_at?: string
+          deleted_by?: string
+          deleted_reason?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_generation_logs: {
         Row: {
           attempts: number

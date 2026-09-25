@@ -6,7 +6,7 @@ import { systemLog } from '@/lib/observability/logger'
  * KATMAN 1 (2026-07-25): Hesap kurtarma guard'ı.
  *
  * Kullanıcı kendi hesabını sildiğinde artık HARD-delete değil SOFT-delete oluyor
- * (social_profiles.deleted_at + 30 gün grace, /api/account/delete). Bu kullanıcı
+ * (account_deletions + 30 gün grace, /api/account/delete). Bu kullanıcı
  * yine de auth.users'ta durduğu için tekrar GİRİŞ yapabilir. 30 gün içinde geri
  * dönmesi = "yanlışlıkla sildim / vazgeçtim" sinyalidir → hesabı otomatik geri al.
  *
@@ -18,26 +18,18 @@ import { systemLog } from '@/lib/observability/logger'
 export async function recoverIfSelfDeleted(userId: string): Promise<void> {
   const service = await createServiceClient()
 
-  const { data: profile } = await service
-    .from('social_profiles')
+  const { data: mark } = await service
+    .from('account_deletions')
     .select('deleted_at, deleted_by')
     .eq('user_id', userId)
     .maybeSingle()
 
-  if (!profile?.deleted_at) return // aktif, iş yok
+  if (!mark?.deleted_at) return // aktif, iş yok
 
   // Admin kararı (deleted_by != 'self') login ile geçilemez — güvenlik.
-  if (profile.deleted_by !== 'self') return
+  if (mark.deleted_by !== 'self') return
 
-  const { error } = await service
-    .from('social_profiles')
-    .update({
-      deleted_at: null,
-      deleted_by: null,
-      deleted_reason: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('user_id', userId)
+  const { error } = await service.from('account_deletions').delete().eq('user_id', userId)
 
   if (error) {
     void systemLog({

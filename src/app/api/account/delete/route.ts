@@ -9,15 +9,15 @@ import { systemLog } from '@/lib/observability/logger'
  *
  * ⚠ ESKİDEN: `auth.admin.deleteUser` ile ANINDA KALICI silme — "yanlışlıkla
  * sildim" kurtarılamıyordu, KVKK'nın "silme geri alınabilir" kriterine aykırıydı.
- * Admin panelinde soft-delete altyapısı (migration 0100: social_profiles.deleted_at
- * + 30 gün grace + purge) zaten vardı; kullanıcının kendi silme akışı da artık
- * onu kullanır.
+ * Silme işareti `account_deletions` tablosunda (migration 0354): sosyal profilden
+ * BAĞIMSIZ. V2'de yeni kullanıcının social_profiles satırı yok; eski akış 0 satırı
+ * "güncelleyip" başarılı dönüyor, silme talebi kayboluyordu.
  *
  * Yeni akış:
  *  1. Oturum doğrula.
  *  2. Şifre ile re-auth — yanlış şifrede 403.
- *  3. `social_profiles.deleted_at` işaretle (soft-delete) → keşiften düşer, veri
- *     30 gün durur, login'de kurtarma guard'ı geri alabilir.
+ *  3. `account_deletions`'a satır ekle (soft-delete) → veri 30 gün durur,
+ *     login'de kurtarma guard'ı geri alabilir.
  *  4. Çıkış yap. KALICI silme + Storage temizliği purge cron'unda (30 gün sonra).
  *
  * `ip_addr` hiçbir adımda saklanmaz/log'lanmaz.
@@ -51,29 +51,25 @@ export async function POST(request: NextRequest) {
 
   const service = await createServiceClient()
 
-  // Soft-delete: social_profiles.deleted_at işaretle (admin akışıyla aynı desen,
-  // migration 0100). Storage + auth.users KALICI silme purge cron'unda (30 gün).
-  const { data: profile } = await service
-    .from('social_profiles')
+  // Soft-delete: account_deletions'a satır ekle (migration 0354). Storage + auth.users
+  // KALICI silme purge cron'unda (30 gün).
+  const { data: existing } = await service
+    .from('account_deletions')
     .select('deleted_at')
     .eq('user_id', user.id)
     .maybeSingle()
 
-  if (profile?.deleted_at) {
+  if (existing?.deleted_at) {
     // Zaten işaretli — idempotent, yine de çıkış yap.
     await supabase.auth.signOut().catch(() => {})
     return NextResponse.json({ deleted: true, soft_deleted: true, purge_after_days: PURGE_AFTER_DAYS })
   }
 
-  const { error: softError } = await service
-    .from('social_profiles')
-    .update({
-      deleted_at: new Date().toISOString(),
-      deleted_by: 'self',
-      deleted_reason: 'user_requested',
-      updated_at: new Date().toISOString(),
-    })
-    .eq('user_id', user.id)
+  const { error: softError } = await service.from('account_deletions').insert({
+    user_id: user.id,
+    deleted_by: 'self',
+    deleted_reason: 'user_requested',
+  })
 
   if (softError) {
     void systemLog({

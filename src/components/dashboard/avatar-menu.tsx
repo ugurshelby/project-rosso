@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { User, Settings, LogOut } from 'lucide-react'
+import { Settings, LogOut } from 'lucide-react'
 import { UserAvatar } from '@/components/user-avatar'
 import { cn } from '@/lib/cn'
 import styles from './avatar-menu.module.css'
 
 /**
- * Üst şerit avatar menüsü — Profile · Settings · Sign out.
+ * Üst şerit avatar menüsü — Settings · Sign out.
  *
  * 🔴 NEDEN (2026-08-14 kullanıcı testi, Ş-6): "Çıkış yap" YALNIZCA `/settings`
  * sayfasının içinde duruyordu. Avatara tıklamak doğrudan `/profile`'a gidiyordu,
@@ -90,21 +90,10 @@ export function AvatarMenu({
           <p className={styles.menuName}>{displayName}</p>
 
           <Link
-            href="/profile"
-            prefetch={false}
-            role="menuitem"
-            ref={firstItemRef}
-            className={styles.item}
-            onClick={() => setOpen(false)}
-          >
-            <User size={16} strokeWidth={1.5} aria-hidden />
-            Profile
-          </Link>
-
-          <Link
             href="/settings"
             prefetch={false}
             role="menuitem"
+            ref={firstItemRef}
             className={styles.item}
             onClick={() => setOpen(false)}
           >

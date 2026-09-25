@@ -13,12 +13,6 @@ export const PROTECTED_PATHS = [
   '/playlists',
   '/migrate',
   '/settings',
-  '/profile',
-  '/onboarding',
-  '/discover',
-  '/messages',
-  '/social',
-  '/u',
 ] as const
 
 /** Çok kullanıcılı mimaride sosyal yüzeyler artık kapalı değil. */

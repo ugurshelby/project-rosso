@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Modal } from '@/components/ui/modal'
-import { getIdentityWordMeaning, displayIdentityWord } from '@/lib/social/identity-word-meanings'
+import { getIdentityWordMeaning, displayIdentityWord } from '@/lib/taste/identity-word-meanings'
 import { Compass, Infinity as InfinityIcon, Sparkles, ChevronRight, Layers } from 'lucide-react'
 import styles from './identity-badges.module.css'
 

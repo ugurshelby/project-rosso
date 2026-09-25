@@ -119,16 +119,10 @@ export const NONCE_ELIGIBLE_PREFIXES = [
   '/playlists',
   '/migrate',
   '/settings',
-  '/profile',
-  '/onboarding',
-  '/discover',
-  '/messages',
-  '/social',
   '/journey',
   '/data',
   '/track',
   '/artist',
-  '/u',
 ] as const
 
 /**

@@ -77,13 +77,13 @@ export function Sidebar({
 
       <div className={styles.footer}>
         <Link
-          href="/profile"
+          href="/settings"
           prefetch={false}
           className={cn(
             styles.profile,
-            isActive(pathname, '/profile') && styles.navItemActive
+            isActive(pathname, '/settings') && styles.navItemActive
           )}
-          aria-current={isActive(pathname, '/profile') ? 'page' : undefined}
+          aria-current={isActive(pathname, '/settings') ? 'page' : undefined}
         >
           <span className={styles.avatar} aria-hidden>
             <UserAvatar

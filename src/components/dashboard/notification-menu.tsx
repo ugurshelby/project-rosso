@@ -9,7 +9,6 @@ import {
   Clock,
   AlertTriangle,
   KeyRound,
-  MessageSquare,
   X,
   CheckCircle2,
   RefreshCw,
@@ -22,7 +21,6 @@ import styles from './notification-menu.module.css'
 
 interface NotificationMenuProps {
   compact?: boolean
-  unreadCount?: number
   alerts?: DashboardAlert[]
 }
 
@@ -34,7 +32,6 @@ function getAlertKey(alert: DashboardAlert): string {
 
 export function NotificationMenu({
   compact = false,
-  unreadCount = 0,
   alerts = [],
 }: NotificationMenuProps) {
   const router = useRouter()
@@ -83,8 +80,7 @@ export function NotificationMenu({
     [alerts, dismissedKeys],
   )
 
-  const hasMessages = unreadCount > 0
-  const totalCount = activeAlerts.length + (hasMessages ? unreadCount : 0)
+  const totalCount = activeAlerts.length
 
   function dismissAlert(key: string) {
     setDismissedKeys((prev) => {
@@ -268,30 +264,6 @@ export function NotificationMenu({
                 </div>
               )
             })}
-
-            {/* Mesaj ve İstekler */}
-            {hasMessages && (
-              <div className={styles.card}>
-                <div className={cn(styles.cardIconBox, styles.iconToneSocial)}>
-                  <MessageSquare size={16} strokeWidth={1.75} aria-hidden />
-                </div>
-                <div className={styles.cardContent}>
-                  <div className={styles.cardTop}>
-                    <span className={styles.cardTitle}>Messages & Requests</span>
-                  </div>
-                  <p className={styles.cardBody}>
-                    You have {unreadCount} new message{unreadCount > 1 ? 's' : ''} or pending requests.
-                  </p>
-                  <Link
-                    href="/social"
-                    className={styles.cardLink}
-                    onClick={() => setOpen(false)}
-                  >
-                    Open inbox →
-                  </Link>
-                </div>
-              </div>
-            )}
 
             {/* Boş Durum */}
             {totalCount === 0 && (

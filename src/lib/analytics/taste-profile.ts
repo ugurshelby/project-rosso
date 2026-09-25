@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { displayIdentityWord } from '@/lib/social/identity-word-meanings'
+import { displayIdentityWord } from '@/lib/taste/identity-word-meanings'
 
 // ---------------------------------------------------------------------------
 // FAZ P6 — Taste modeli veri erişimi (RPC tablolarından okur).

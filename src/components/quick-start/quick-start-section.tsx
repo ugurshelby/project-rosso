@@ -3,7 +3,7 @@
 import { useState, useEffect, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { User, Link2, Upload, ArrowRight, CheckCircle2 } from 'lucide-react'
+import { Link2, Upload, ArrowRight, CheckCircle2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { animasyonGorulduIsaretle } from '@/lib/quick-start/actions'
 import type { QuickStartDurumu } from '@/lib/quick-start/durum'
@@ -55,37 +55,6 @@ export function QuickStartSection({ durum }: QuickStartSectionProps) {
   const renderCard = (adimAdi: QuickStartAdimAdi) => {
     const adimState = durum.adimlar.find((a) => a.adim === adimAdi)
     const isDissolving = dissolvingCards[adimAdi]
-
-    if (adimAdi === 'profil') {
-      return (
-        <Link
-          key="profil"
-          href="/onboarding"
-          prefetch={false}
-          className={cn(styles.card, isDissolving && styles.cardDissolving)}
-          aria-label="Set up your profile"
-        >
-          <div className={styles.cardTop}>
-            <div className={styles.iconWrap}>
-              <User size={20} strokeWidth={1.8} aria-hidden />
-            </div>
-            {adimState?.tamam ? (
-              <span className={styles.statusBadge}>
-                <CheckCircle2 size={12} aria-hidden /> Completed
-              </span>
-            ) : (
-              <ArrowRight size={16} className={styles.cardArrow} aria-hidden />
-            )}
-          </div>
-          <div className={styles.cardBody}>
-            <h3 className={styles.cardTitle}>Set up your profile</h3>
-            <p className={styles.cardDesc}>
-              Choose your handle, avatar, and taste identity to activate social discovery.
-            </p>
-          </div>
-        </Link>
-      )
-    }
 
     if (adimAdi === 'spotify') {
       return (

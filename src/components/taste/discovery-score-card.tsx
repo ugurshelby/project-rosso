@@ -2,7 +2,7 @@
 
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { useCountUp } from '@/lib/hooks/use-count-up'
-import styles from './DiscoveryScoreCard.module.css'
+import styles from './discovery-score-card.module.css'
 
 interface DiscoveryScoreCardProps {
   score: number

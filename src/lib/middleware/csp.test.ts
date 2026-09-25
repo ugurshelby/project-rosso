@@ -136,11 +136,8 @@ describe('applyCspNonce — nonce yalnız dinamik rotalara', () => {
 
   it.each([
     '/dashboard',
-    '/profile',
-    '/discover',
+    '/taste',
     '/artist/Radiohead',
-    '/u/ugur',
-    '/messages/42',
     '/recap/2026-yaz',
   ])('%s dinamik — nonce ALIR (asıl korunması gereken yüzey)', (pathname) => {
     const { nonce, csp } = applyCspNonce(fakeRequest({}, pathname))

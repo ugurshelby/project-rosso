@@ -13,7 +13,7 @@ vi.mock('@/lib/supabase/server', () => ({
 
 let durum = hesaplaQuickStart(
   {
-    profil: false, spotify: false, streaming: false, account: false, technical: false,
+    spotify: false, streaming: false, account: false, technical: false,
     yukleniyor: false, sonZipAt: null,
   },
   Object.fromEntries(KILIT_KATALOGU.map((k) => [k.yetenek, false])) as unknown as YetenekHaritasi,
@@ -29,7 +29,7 @@ const faz1 = Object.fromEntries(KILIT_KATALOGU.map((k) => [k.yetenek, false])) a
 function durumKur(ham: Partial<QuickStartHam>, acikYetenekler: string[] = [], gorulen: string[] = []) {
   durum = hesaplaQuickStart(
     {
-      profil: false, spotify: false, streaming: false, account: false, technical: false,
+      spotify: false, streaming: false, account: false, technical: false,
       yukleniyor: false, sonZipAt: null, ...ham,
     },
     { ...faz1, ...Object.fromEntries(acikYetenekler.map((y) => [y, true])) } as YetenekHaritasi,
@@ -45,11 +45,11 @@ beforeEach(() => {
 
 describe('animasyonGorulduIsaretle', () => {
   it('hak edilmiş anahtarı kaydeder; ON CONFLICT DO NOTHING ile', async () => {
-    durumKur({ profil: true })
-    const r = await animasyonGorulduIsaretle(['qs:profil'])
-    expect(r).toEqual({ ok: true, data: { kaydedilen: ['qs:profil'], atlanan: [] } })
+    durumKur({ spotify: true })
+    const r = await animasyonGorulduIsaretle(['qs:spotify'])
+    expect(r).toEqual({ ok: true, data: { kaydedilen: ['qs:spotify'], atlanan: [] } })
     expect(upsertMock).toHaveBeenCalledWith(
-      [{ user_id: 'u1', anahtar: 'qs:profil' }],
+      [{ user_id: 'u1', anahtar: 'qs:spotify' }],
       { onConflict: 'user_id,anahtar', ignoreDuplicates: true },
     )
   })
@@ -68,22 +68,22 @@ describe('animasyonGorulduIsaretle', () => {
   })
 
   it('katalog dışı / çöp anahtar atlanır, geçerliler işlenir', async () => {
-    durumKur({ profil: true })
-    const r = await animasyonGorulduIsaretle(['qs:profil', 'qs:hack', "x'; drop table y;--", 42 as unknown as string])
-    expect(r.ok && r.data.kaydedilen).toEqual(['qs:profil'])
+    durumKur({ spotify: true })
+    const r = await animasyonGorulduIsaretle(['qs:spotify', 'qs:hack', "x'; drop table y;--", 42 as unknown as string])
+    expect(r.ok && r.data.kaydedilen).toEqual(['qs:spotify'])
     expect(r.ok && r.data.atlanan).toContain('qs:hack')
   })
 
   it('tekrarlanan anahtar tek kez yazılır', async () => {
-    durumKur({ profil: true })
-    await animasyonGorulduIsaretle(['qs:profil', 'qs:profil'])
+    durumKur({ spotify: true })
+    await animasyonGorulduIsaretle(['qs:spotify', 'qs:spotify'])
     expect((upsertMock.mock.calls[0]![0] as unknown[]).length).toBe(1)
   })
 
   it('durum OKUNAMIYORSA (kaynak=hata) hiçbir şey kaydedilmez', async () => {
     const { guvenliQuickStart } = await import('./durum')
     durum = guvenliQuickStart(faz1)
-    const r = await animasyonGorulduIsaretle(['qs:profil'])
+    const r = await animasyonGorulduIsaretle(['qs:spotify'])
     expect(r.ok && r.data.kaydedilen).toEqual([])
     expect(upsertMock).not.toHaveBeenCalled()
   })
@@ -95,15 +95,15 @@ describe('animasyonGorulduIsaretle', () => {
   })
 
   it('rate limit: 31. çağrı reddedilir', async () => {
-    durumKur({ profil: true })
-    for (let i = 0; i < 30; i++) await animasyonGorulduIsaretle(['qs:profil'])
-    const r = await animasyonGorulduIsaretle(['qs:profil'])
+    durumKur({ spotify: true })
+    for (let i = 0; i < 30; i++) await animasyonGorulduIsaretle(['qs:spotify'])
+    const r = await animasyonGorulduIsaretle(['qs:spotify'])
     expect(r.ok).toBe(false)
   })
 
   it('DB hatasında ok:false döner', async () => {
-    durumKur({ profil: true })
+    durumKur({ spotify: true })
     upsertMock.mockResolvedValueOnce({ error: { message: 'x' } })
-    expect((await animasyonGorulduIsaretle(['qs:profil'])).ok).toBe(false)
+    expect((await animasyonGorulduIsaretle(['qs:spotify'])).ok).toBe(false)
   })
 })

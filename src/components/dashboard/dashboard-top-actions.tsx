@@ -10,14 +10,11 @@ import styles from './dashboard-top-actions.module.css'
 
 export function DashboardTopActions({
   compact = false,
-  unreadCount = 0,
   avatarUrl = null,
   displayName = 'Profil',
   alerts = [],
 }: {
   compact?: boolean
-  /** Sosyal etkileşim + bildirim sayacı; 0 ise rozet çizilmez. */
-  unreadCount?: number
   /** Profil fotoğrafı — yoksa `UserAvatar` baş harf fallback'i çizer. */
   avatarUrl?: string | null
   /** Erişilebilir ad; baş harf fallback'i de bundan üretilir. */
@@ -29,7 +26,6 @@ export function DashboardTopActions({
     <div className={cn(styles.actions, compact && styles.actionsCompact)}>
       <NotificationMenu
         compact={compact}
-        unreadCount={unreadCount}
         alerts={alerts}
       />
 

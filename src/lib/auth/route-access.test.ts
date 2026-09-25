@@ -16,9 +16,9 @@ describe('isProtectedPath', () => {
     expect(isProtectedPath('/migrate')).toBe(true)
     expect(isProtectedPath('/settings')).toBe(true)
     expect(isProtectedPath('/settings/automations')).toBe(true)
-    expect(isProtectedPath('/social')).toBe(true)
-    expect(isProtectedPath('/u')).toBe(true)
-    expect(isProtectedPath('/u/ugur')).toBe(true)
+    // V2: sosyal yüzeyler kaldırıldı; artık korumalı liste dışı (404)
+    expect(isProtectedPath('/social')).toBe(false)
+    expect(isProtectedPath('/u/ugur')).toBe(false)
   })
 
   it('yasal metin ve login/register public kalır', () => {
@@ -47,11 +47,8 @@ describe('isLoginOnlyPath', () => {
 })
 
 describe('isClosedPersonalPath', () => {
-  it('çok kullanıcılı yapıda sosyal yüzeyleri kapatmaz', () => {
-    expect(isClosedPersonalPath('/social')).toBe(false)
-    expect(isClosedPersonalPath('/messages/abc')).toBe(false)
-    expect(isClosedPersonalPath('/u/ugur')).toBe(false)
-    expect(isClosedPersonalPath('/onboarding')).toBe(false)
+  it('hiçbir yolu kapatmaz', () => {
+    expect(isClosedPersonalPath('/taste')).toBe(false)
     expect(isClosedPersonalPath('/dashboard')).toBe(false)
   })
 })

@@ -1,4 +1,7 @@
 /* ── Bento Grid Layout ──
+   V2 asimetrik: Hesap (2 kolon × 2 satır) solda; sağda Tercihler (2 kolon),
+   altında Veri ve Yardım (1'er kolon). Platform bağlantıları tam genişlik.
+   Eski not (referans):
    Satır 1: Hesap özeti (1fr) + Gizlilik (1fr) — eşit ağırlık, ikisi de kompakt
    ayar kartı.
    Satır 2: Görünüm/Palet — tam genişlik (4 palet kartı rahat oturur; dar bir
@@ -22,6 +25,11 @@
 /* Görünüm/Palet — tam genişlik (4 palet kartı yatayda nefes alır) */
 .bentoCardWide {
   grid-column: 1 / -1;
+}
+
+/* Hesap kartı — sağdaki iki satırın yüksekliğini alır (asimetri) */
+.bentoCardTall {
+  grid-row: span 2;
 }
 
 /* Platform bağlantıları — tam genişlik */
@@ -352,6 +360,9 @@
   .bentoCardWide,
   .bentoCardFull {
     grid-column: 1 / -1;
+  }
+  .bentoCardTall {
+    grid-row: auto;
   }
 }
 

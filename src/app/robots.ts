@@ -29,19 +29,13 @@ export default function robots(): MetadataRoute.Robots {
          * - Dashboard yolları → giriş gerektirir. Bot buraya girerse
          *     `/login`'e yönlenir, yani her biri aynı sayfanın kopyası
          *     gibi görünür.
-         * - `/onboarding` → tek kullanımlık akış, arama sonucunda anlamsız.
          * - Auth ekranları → "Rosso giriş" araması zaten ana sayfaya düşmeli.
          * - `/preview-*` → iç önizleme sayfaları.
          */
         disallow: [
           '/api/',
           '/dashboard',
-          '/onboarding',
           '/settings',
-          '/profile',
-          '/messages',
-          '/social',
-          '/discover',
           '/recap',
           '/journey',
           '/playlists',
@@ -52,7 +46,6 @@ export default function robots(): MetadataRoute.Robots {
           '/album/',
           '/artist/',
           '/track/',
-          '/u/',
           '/preview-catalog',
           '/preview-journey',
           '/login',

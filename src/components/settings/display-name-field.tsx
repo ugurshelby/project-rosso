@@ -2,19 +2,15 @@
 
 import { useState, useTransition, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { updateDisplayName } from '@/lib/social/onboarding'
+import { updateDisplayName } from '@/lib/account/display-name-actions'
 import { useToast } from '@/components/ui/toast'
 import styles from './account-summary.module.css'
 
 /**
  * Görünen ad — yerinde düzenleme (D-FAZ 1, 2026-08-02).
  *
- * Önceki hâl: kart "Fotoğraf ve adı profilde düzenle" diye `/profile`'a
- * yönlendiriyordu. Efendim (ST3): ad değiştirmek için sayfa değiştirmek
- * gereksiz — kartın işi zaten bu.
- *
- * Fotoğraf hâlâ profil sayfasında (PhotoManagerModal orada yaşıyor, kırpma
- * akışıyla birlikte) — burada yalnız bilgi notu var, link değil.
+ * V2: sosyal profil yok, ad Supabase Auth `user_metadata.display_name`'de
+ * yaşar (bkz. `lib/account/display-name-actions.ts`).
  */
 export function DisplayNameField({ initialName }: { initialName: string }) {
   const [editing, setEditing] = useState(false)

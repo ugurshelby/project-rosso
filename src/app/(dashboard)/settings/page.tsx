@@ -4,7 +4,6 @@ import { DeleteAccount } from '@/components/settings/delete-account'
 import { AccountSummary } from '@/components/settings/account-summary'
 import { DataExportButton } from '@/components/settings/data-export-button'
 import { resolveAvatarUrl } from '@/components/user-avatar'
-import { getMyMainPhotoUrl } from '@/lib/social/my-avatar'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import {
   SettingsPlatformConnections,
@@ -12,7 +11,7 @@ import {
 } from '@/components/settings/settings-platform-connections'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { HelpCircle, ChevronRight } from 'lucide-react'
+import { HelpCircle } from 'lucide-react'
 import styles from './settings.module.css'
 
 /**
@@ -49,38 +48,21 @@ export default async function SettingsPage() {
   const user = await requireAuth()
   const supabase = await createClient()
 
-  // KATMAN 6: hesap özeti placeholder gösteriyordu — yalnız OAuth metadata avatar'ı
-  // (resolveAvatarUrl), yüklenen gerçek fotoğrafı DEĞİL. Ayrıca username bağlı
-  // değildi. Artık gerçek fotoğraf (getMyMainPhotoUrl) + social profil çekilir.
-  // (2026-08-02 D-FAZ 1: `bio` çekimi kaldırıldı — profil sayfasının işi.)
-  //
-  // 2026-07-30: sidebar'ın 128px transform'ı burada da kullanılıyordu ama hesap
-  // kartı avatarı daha büyük (progressive-blur hero + 80px sharp daire) çiziyor —
-  // 128px kaynak bu boyutta upscale edilip bulanıklaşıyordu. Kart kendi boyutuna
-  // göre 256px ister.
-  const [prefsResp, platforms, mainPhotoUrl, socialResp] = await Promise.all([
+  const [prefsResp, platforms] = await Promise.all([
     supabase
       .from('user_preferences')
       .select('include_incognito, collaborative_sync')
       .eq('user_id', user.id)
       .single(),
     getSettingsPlatformStatuses(user.id),
-    getMyMainPhotoUrl(user.id, 256),
-    supabase
-      .from('social_profiles')
-      .select('username, display_name')
-      .eq('user_id', user.id)
-      .maybeSingle(),
   ])
 
-  const social = socialResp.data
   const displayName =
-    social?.display_name ??
     (user.user_metadata?.display_name as string | undefined) ??
     user.email?.split('@')[0] ??
     'U'
 
-  const avatarUrl = mainPhotoUrl ?? resolveAvatarUrl(user.user_metadata)
+  const avatarUrl = resolveAvatarUrl(user.user_metadata)
 
   const preferences = prefsResp.data ?? {
     include_incognito: false,
@@ -91,25 +73,27 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Settings" subtitle="Account preferences" />
 
+      {/* Asimetrik bento (V2): Hesap sol tarafta iki satır boyunca uzun;
+          sağda Tercihler geniş, altında Veri ve Yardım iki küçük kart.
+          Platform bağlantıları tam genişlik. */}
       <div className={styles.bentoGrid}>
 
-        {/* ── Hesap kartı — sol: görünen ad · şifre · çıkış (D-FAZ 1) ── */}
-        <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
+        {/* ── Hesap — sol, uzun: görünen ad · şifre · çıkış ── */}
+        <div className={styles.bentoCard + ' ' + styles.bentoCardHalf + ' ' + styles.bentoCardTall}>
           <p className={styles.bentoEyebrow}>Account</p>
-          <h2 className={styles.bentoTitle}>Profile</h2>
+          <h2 className={styles.bentoTitle}>You</h2>
           <div className={styles.bentoContent}>
             <AccountSummary
               avatarUrl={avatarUrl}
               displayName={displayName}
               email={user.email}
-              username={social?.username ?? null}
             />
           </div>
         </div>
 
-        {/* ── Gizlilik — sağ ── */}
+        {/* ── Tercihler — sağ üst, geniş ── */}
         <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
-          <p className={styles.bentoEyebrow}>Privacy</p>
+          <p className={styles.bentoEyebrow}>Listening</p>
           <h2 className={styles.bentoTitle}>Preferences</h2>
           <div className={styles.bentoContent}>
             <PrivacyToggles
@@ -119,12 +103,12 @@ export default async function SettingsPage() {
           </div>
         </div>
 
-        {/* ── Kişisel Bilgiler → link kart (geniş) ── */}
-        <Link href="/settings/profile-info" className={styles.bentoCardLink + ' ' + styles.bentoCardLinkWide}>
-          <p className={styles.bentoEyebrow}>Profile</p>
-          <h2 className={styles.bentoTitle}>Personal info</h2>
+        {/* ── Veri & Bağlantılar → link kart ── */}
+        <Link href="/data" className={styles.bentoCardLink}>
+          <p className={styles.bentoEyebrow}>Data</p>
+          <h2 className={styles.bentoTitle}>Data & connections</h2>
           <p className={styles.bentoDesc}>
-            Location, interests, occupation, and music questions
+            Spotify history and platform status
           </p>
           <div className={styles.bentoArrow} aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
@@ -133,22 +117,15 @@ export default async function SettingsPage() {
           </div>
         </Link>
 
-        {/* Otomasyonlar kartı kaldırıldı (Efendim kararı, 2026-08-07):
-            artık Playlists hero'sundaki Create kartından açılıyor. İki
-            yerden aynı sayfaya girmek, eski iki düğmenin de aynı yere
-            gitmesi hatasının tekrarı olurdu. */}
-
-        {/* ── Veri & Bağlantılar → link kart ── */}
-        <Link href="/data" className={styles.bentoCardLink}>
-          <p className={styles.bentoEyebrow}>Data</p>
-          <h2 className={styles.bentoTitle}>Data & connections</h2>
+        {/* ── Yardım → link kart ── */}
+        <Link href="/help" className={styles.bentoCardLink}>
+          <p className={styles.bentoEyebrow}>Help</p>
+          <h2 className={styles.bentoTitle}>Help & guides</h2>
           <p className={styles.bentoDesc}>
-            Platform connections and Spotify history
+            Setup steps, Spotify app, FAQ
           </p>
           <div className={styles.bentoArrow} aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <path d="M4 10h12M12 6l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <HelpCircle size={20} strokeWidth={1.5} />
           </div>
         </Link>
 
@@ -170,12 +147,6 @@ export default async function SettingsPage() {
       <div className={styles.actionsSection}>
         <p className={styles.actionsSectionLabel}>Other</p>
         <div className={styles.actionsList}>
-
-          <Link href="/help" className={styles.actionItem}>
-            <HelpCircle size={16} className={styles.actionIcon} aria-hidden />
-            <span className={styles.actionLabel}>Help</span>
-            <ChevronRight size={13} className={styles.actionExternal} aria-hidden />
-          </Link>
 
           <DataExportButton
             className={styles.actionItem}

@@ -1,26 +1,38 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion, useReducedMotion } from 'motion/react'
-import { Music, Mic2, Disc, EyeOff, Sparkles } from 'lucide-react'
+import { Music, Mic2, Disc, Sparkles } from 'lucide-react'
 import { CoverArt } from '@/components/media/cover-art'
-import { useToast } from '@/components/ui/toast'
-import { hideProfileItem } from '@/lib/social/profile-edit-actions'
 import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
-import type { PublicProfileStripItem, PublicProfileAlbumItem } from '@/lib/social/profile'
-import styles from './TopFiveOverview.module.css'
+import styles from './top-five-overview.module.css'
 
 export type TopFiveTab = 'tracks' | 'artists' | 'albums'
 
+export interface TopFiveTrack {
+  trackId: string | null
+  title: string | null
+  artist: string | null
+}
+
+export interface TopFiveArtist {
+  name: string
+  imageUrl: string | null
+}
+
+export interface TopFiveAlbum {
+  name: string
+  artist: string | null
+  imageUrl: string | null
+  playCount?: number
+}
+
 export interface TopFiveOverviewProps {
-  userId?: string
-  tracks?: PublicProfileStripItem[]
-  artists?: string[]
-  artistsImages?: Record<string, string | null>
-  albums?: PublicProfileAlbumItem[]
-  canHide?: boolean
+  tracks?: TopFiveTrack[]
+  artists?: TopFiveArtist[]
+  albums?: TopFiveAlbum[]
   className?: string
 }
 
@@ -30,52 +42,22 @@ function formatRank(index: number): string {
 }
 
 /**
- * Unified TopFiveOverview Component.
- * Features segmented tabs for Top 5 Tracks, Top 5 Artists, and Top 5 Albums.
- * Follows Apple Design guidelines: fluid spring indicator, tabular numbers,
- * instant press feedback, and resilient fallbacks for missing data.
+ * Top 5 — Tracks / Artists / Albums sekmeli özet (Taste sayfası).
+ * Veri kullanıcının kendi dinleme geçmişinden gelir (history_top_* RPC'leri).
+ * Apple Design: akışkan yay göstergesi, tabular rakamlar, anında basma yanıtı,
+ * eksik veride dirençli yedekler.
  */
 export function TopFiveOverview({
   tracks = [],
   artists = [],
-  artistsImages = {},
   albums = [],
-  canHide = false,
   className,
 }: TopFiveOverviewProps) {
   const [activeTab, setActiveTab] = useState<TopFiveTab>('tracks')
-  const [trackList, setTrackList] = useState<PublicProfileStripItem[]>(tracks)
-  const [artistList, setArtistList] = useState<string[]>(artists)
-  const [albumList, setAlbumList] = useState<PublicProfileAlbumItem[]>(albums)
-  const [, startTransition] = useTransition()
-  const { toast } = useToast()
+  const trackList = tracks
+  const artistList = artists
+  const albumList = albums
   const reducedMotion = useReducedMotion()
-
-  function onHideTrack(trackId: string | null, title: string | null) {
-    if (!trackId && !title) return
-    const key = trackId ?? title!
-    startTransition(async () => {
-      const res = await hideProfileItem('track', key)
-      if (!res.ok) {
-        toast('error', res.error)
-        return
-      }
-      setTrackList((prev) => prev.filter((t) => (t.trackId ?? t.title) !== key))
-      toast('success', `${title ?? 'Track'} hidden.`)
-    })
-  }
-
-  function onHideArtist(name: string) {
-    startTransition(async () => {
-      const res = await hideProfileItem('artist', name)
-      if (!res.ok) {
-        toast('error', res.error)
-        return
-      }
-      setArtistList((prev) => prev.filter((a) => a !== name))
-      toast('success', `${name} hidden.`)
-    })
-  }
 
   return (
     <section className={`${styles.card} ${className ?? ''}`} aria-label="Top 5 Overview">
@@ -192,18 +174,6 @@ export function TopFiveOverview({
                     )}
                   </p>
                 </div>
-
-                {canHide && (
-                  <button
-                    type="button"
-                    className={styles.hideBtn}
-                    onClick={() => onHideTrack(track.trackId, track.title)}
-                    title="Hide from profile"
-                    aria-label={`Hide ${track.title ?? 'track'} from profile`}
-                  >
-                    <EyeOff size={14} strokeWidth={1.5} />
-                  </button>
-                )}
               </div>
             ))
           ) : (
@@ -218,8 +188,9 @@ export function TopFiveOverview({
       {activeTab === 'artists' && (
         <div className={styles.list} role="tabpanel" aria-label="Top 5 Artists">
           {artistList.length > 0 ? (
-            artistList.slice(0, 5).map((artist, idx) => {
-              const imgUrl = artistsImages[artist]
+            artistList.slice(0, 5).map((artistItem, idx) => {
+              const artist = artistItem.name
+              const imgUrl = artistItem.imageUrl
               return (
                 <div key={`${artist}-${idx}`} className={styles.item}>
                   <span className={styles.rank}>{formatRank(idx)}</span>
@@ -258,18 +229,6 @@ export function TopFiveOverview({
                     </p>
                     <p className={styles.sub}>Artist</p>
                   </div>
-
-                  {canHide && (
-                    <button
-                      type="button"
-                      className={styles.hideBtn}
-                      onClick={() => onHideArtist(artist)}
-                      title="Hide from profile"
-                      aria-label={`Hide ${artist} from profile`}
-                    >
-                      <EyeOff size={14} strokeWidth={1.5} />
-                    </button>
-                  )}
                 </div>
               )
             })

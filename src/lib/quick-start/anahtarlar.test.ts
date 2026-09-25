@@ -3,7 +3,7 @@ import { anahtariAyristir, gecerliAnimasyonAnahtari, kilitAnahtari, qsAnahtari }
 
 describe('animasyon anahtarları', () => {
   it('Quick Start adımı ve kilit özelliği anahtarları geçerli', () => {
-    expect(gecerliAnimasyonAnahtari(qsAnahtari('profil'))).toBe(true)
+    expect(gecerliAnimasyonAnahtari(qsAnahtari('spotify'))).toBe(true)
     expect(gecerliAnimasyonAnahtari(qsAnahtari('zip'))).toBe(true)
     expect(gecerliAnimasyonAnahtari(kilitAnahtari('recap'))).toBe(true)
     expect(gecerliAnimasyonAnahtari(kilitAnahtari('recap', 'ust-kart'))).toBe(true)
@@ -24,7 +24,7 @@ describe('animasyon anahtarları', () => {
       "kilit:recap'; drop table x;--",
       'a'.repeat(200),
       'kilit:recap:a:b',
-      'qs:profil:x',
+      'qs:spotify:x',
     ]
     for (const k of cop) expect(gecerliAnimasyonAnahtari(k)).toBe(false)
   })

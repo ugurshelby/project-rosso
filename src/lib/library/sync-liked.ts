@@ -7,7 +7,7 @@ import { resolveOrCreateTrackByIdentity } from '@/lib/catalog/resolve-track'
 /**
  * Beğenilen şarkıları Spotify'dan **canlı tazele**.
  *
- * ★ Uç nokta sözleşmesi: `docs/reference/spotify-veri-yonergesi.md` §2.
+ * ★ Uç nokta sözleşmesi: `docs/reference/spotify-veri-ve-zip.md` §2.
  *
  * ── Neden gerekli ──────────────────────────────────────────────────────────
  * Beğeniler Account Data ZIP'inden geliyordu; ZIP bir **fotoğraf**, canlı akış

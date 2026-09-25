@@ -7,7 +7,7 @@ import { fetchWithRetry, RateLimitedError } from '@/lib/playlists/fetch-retry'
  * A5 — Beğen / beğeniden kaldır (Spotify Web API **YAZMA**).
  * Plan: docs/plans/02-zip-verisi-urune-baglama.md → P1
  *
- * ★ Uç nokta sözleşmesi: `docs/reference/spotify-veri-yonergesi.md` §2
+ * ★ Uç nokta sözleşmesi: `docs/reference/spotify-veri-ve-zip.md` §2
  *   "YAZMA İŞLEMLERİ" — hangi işlem hangi uçtan, URI mi id mi, gövde mi
  *   sorgu dizesi mi. Buraya dokunmadan ÖNCE oku.
  *

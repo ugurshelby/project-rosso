@@ -1,7 +1,7 @@
 -- ============================================================================
 -- perf-watch.sql — Regresyon alarmı
 -- ============================================================================
--- Belge: docs/reference/performans-anatomisi.md §12.5
+-- Belge: docs/reference/performans-olcumleri.md §12.5
 --
 -- NEDEN VAR: Bulgu 2.4-A (`user_era_shift`) **8 ay** yaşadı; `identity_blurb`
 -- kolonu hiç yazıcısı olmadan aylarca durdu. İnsan denetimi bunları yakalamıyor.

@@ -214,3 +214,54 @@ export function KirintiYolu({
     />
   )
 }
+
+/**
+ * Modül tanıtım sayfası (`/modules/<slug>`): `WebPage` + `SoftwareApplication` özellikleri.
+ *
+ * `about` sayfanın konusunu (ör. "Spotify recap") söyler; `featureList` yalnız sayfada
+ * GÖRÜNEN özellikleri taşır (görünmeyeni işaretlemek yapısal veri kuralı ihlalidir).
+ * SSS ve breadcrumb ayrı bileşenlerle (`SssYapisalVeri`, `KirintiYolu`) eklenir.
+ */
+export function ModulYapisalVeri({
+  ad,
+  baslik,
+  aciklama,
+  yol,
+  ozellikler,
+  anahtarKelimeler,
+  dil = 'tr',
+}: {
+  ad: string
+  baslik: string
+  aciklama: string
+  /** Türkçe (öneksiz) yol — `/modules/spotify-recap`. */
+  yol: string
+  ozellikler: ReadonlyArray<string>
+  anahtarKelimeler: ReadonlyArray<string>
+  dil?: Dil
+}) {
+  const adres = mutlakUrl(yerelYol(dil, yol))
+  return (
+    <JsonLd
+      veri={{
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: baslik,
+        description: aciklama,
+        url: adres,
+        inLanguage: DIL_ETIKETI[dil],
+        keywords: anahtarKelimeler.join(', '),
+        about: {
+          '@type': 'SoftwareApplication',
+          name: `Rosso ${ad}`,
+          applicationCategory: 'MultimediaApplication',
+          operatingSystem: 'Web',
+          url: adres,
+          featureList: ozellikler.join('; '),
+          offers: { '@type': 'Offer', price: '0', priceCurrency: dil === 'tr' ? 'TRY' : 'USD' },
+        },
+        isPartOf: { '@type': 'WebSite', name: 'Rosso', url: `${siteUrl()}/` },
+      }}
+    />
+  )
+}

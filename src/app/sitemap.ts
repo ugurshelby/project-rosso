@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { yazilar } from './(marketing)/blog/posts'
 import { mutlakUrl, indekslenebilir } from '@/lib/seo/site-url'
 import { DILLER, DIL_ETIKETI, yerelYol } from '@/lib/marketing/dil'
+import { MODUL_ANAHTARLARI, modulYolu } from '@/lib/marketing/moduller'
 
 /**
  * `/sitemap.xml` — arama motorlarına hangi sayfaların var olduğunu ve ne
@@ -85,5 +86,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.5,
   }))
 
-  return [...sabitSayfalar.flatMap(ikiDilde), ...yaziGirdileri.flatMap(ikiDilde)]
+  // Modül tanıtım sayfaları (2026-09-25): niş aramalar için (spotify recap / playlist creator …).
+  // Merkez 0.8, modül sayfaları 0.7 — ana sayfanın altında, blogun üstünde.
+  const modulGirdileri: Girdi[] = [
+    { yol: '/modules', lastModified: bugun, changeFrequency: 'monthly', priority: 0.8 },
+    ...MODUL_ANAHTARLARI.map((k) => ({
+      yol: modulYolu(k),
+      lastModified: bugun,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    })),
+  ]
+
+  return [
+    ...sabitSayfalar.flatMap(ikiDilde),
+    ...modulGirdileri.flatMap(ikiDilde),
+    ...yaziGirdileri.flatMap(ikiDilde),
+  ]
 }

@@ -1,7 +1,7 @@
 # Performans referans çizgisi — 2026-07-30
 
 > `scripts/perf-watch.sql` çıktısının **uygulama turu başlamadan önceki** hâli.
-> Sonraki her ölçüm buna kıyaslanır. Belge: `docs/reference/performans-anatomisi.md`
+> Sonraki her ölçüm buna kıyaslanır. Belge: `docs/reference/performans-olcumleri.md`
 
 **İstatistik penceresi:** `stats_reset` = 2026-06-29 15:37 UTC → **31,1 gün**
 (Tüm `calls` ve `toplam_sn` değerleri bu 31 günün birikimidir.)

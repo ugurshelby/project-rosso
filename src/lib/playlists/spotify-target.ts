@@ -5,7 +5,7 @@ import { fetchWithRetry } from './fetch-retry'
 /**
  * Spotify playlist oluşturma + şarkı ekleme çekirdeği.
  *
- * ★ Uç nokta sözleşmesi: `docs/reference/spotify-veri-yonergesi.md` §2
+ * ★ Uç nokta sözleşmesi: `docs/reference/spotify-veri-ve-zip.md` §2
  *   "YAZMA İŞLEMLERİ". ⚠ Playlist uçları GÖVDE kullanır, `/me/library`
  *   SORGU DİZESİ — ikisi karıştırılırsa 400 döner.
  *

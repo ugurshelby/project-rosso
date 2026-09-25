@@ -29,7 +29,7 @@ const PLAYLIST_WRITE_WINDOW_MS = 60_000
 /**
  * 🔐 S4 (2026-08-10) — Spotify track id biçim kapısı.
  *
- * Güvenlik denetimi (`decisions/sql-injection-denetimi-2026-08-10.md`)
+ * Güvenlik denetimi (`decisions/guvenlik.md`)
  * bu route'u "gövde okuyor ama şema kullanmıyor" listesine koymuştu.
  * Okundu: sahiplik kontrolü SAĞLAM (`playlists` sorgusu `.eq('user_id')`
  * ile korunuyor) ama `spotifyTrackId` **hiç doğrulanmadan** URI'ye

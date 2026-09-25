@@ -316,7 +316,7 @@ export interface ListeningYearRange {
  * Yalnız yıl ARALIĞINI döner — iki sayı, iki indeksli sorgu.
  *
  * NEDEN VAR (2026-07-30 performans turu, Aşama 1 —
- * `docs/reference/performans-anatomisi.md` Bulgu 2.4-A):
+ * `docs/reference/performans-olcumleri.md` Bulgu 2.4-A):
  * Taste hero'sunun alt başlığı `getEraShift()`'ten YALNIZ ilk ve son yılı
  * okuyordu (`years[0].year` ve `years[son].year`). Ama o RPC yıl başına
  * şampiyon sanatçı + baskın tür hesaplıyor: ölçümde 1412 ms ortalama (max

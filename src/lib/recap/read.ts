@@ -59,7 +59,7 @@ function toSummary(r: RawRecapRow): RecapSummary {
  * Dönem tipine göre recap arşivi (yeni → eski).
  *
  * `cache()` ile sarılı (2026-07-30 performans turu, Aşama 1 —
- * `docs/reference/performans-anatomisi.md` Bulgu 3.1-A):
+ * `docs/reference/performans-olcumleri.md` Bulgu 3.1-A):
  * Aynı istek içinde aynı `(userId, periodType)` ile kaç kez çağrılırsa
  * çağrılsın DB'ye TEK tur gider.
  *

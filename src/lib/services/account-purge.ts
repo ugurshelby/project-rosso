@@ -8,7 +8,7 @@ import { systemLog } from '@/lib/observability/logger'
  * (01-yillik-kontrolsuz-calisma-plani.md devamı, 2026-09-16).
  *
  * Bağlam: Hesap silme İKİ aşamalı. (1) Kullanıcı/admin soft-delete eder →
- * `social_profiles.deleted_at` damgalanır, veri 30 gün DURUR (geri alınabilir).
+ * `account_deletions` satırı eklenir (0354), veri 30 gün DURUR (geri alınabilir).
  * (2) 30 gün dolunca KALICI silme — bu fonksiyon bunu otomatikleştirir.
  *
  * Neden güvenli (admin/src/app/api/admin/users/[id]/purge/route.ts ile AYNI
@@ -105,9 +105,8 @@ export async function runAccountPurge(batchLimit = 25): Promise<AccountPurgeResu
   const cutoff = new Date(Date.now() - PURGE_AFTER_DAYS * 24 * 60 * 60 * 1000).toISOString()
 
   const { data: rows, error: queryError } = await supabase
-    .from('social_profiles')
+    .from('account_deletions')
     .select('user_id, deleted_at')
-    .not('deleted_at', 'is', null)
     .lt('deleted_at', cutoff)
     .order('deleted_at')
     .limit(batchLimit)

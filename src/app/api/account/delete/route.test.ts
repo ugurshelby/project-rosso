@@ -42,11 +42,10 @@ describe('POST /api/account/delete', { timeout: 20_000 }, () => {
     deleteError?: boolean
     alreadyDeleted?: boolean
   }) {
-    // KATMAN 1: hesap silme artık SOFT-delete (social_profiles.deleted_at update).
-    const updateEq = vi.fn().mockResolvedValue({ error: opts.deleteError ? { message: 'fail' } : null })
-    const updateFn = vi.fn(() => ({ eq: updateEq }))
+    // Hesap silme SOFT-delete: account_deletions'a satır eklenir (migration 0354).
+    const insertFn = vi.fn().mockResolvedValue({ error: opts.deleteError ? { message: 'fail' } : null })
     const selectMaybe = vi.fn().mockResolvedValue({
-      data: opts.alreadyDeleted ? { deleted_at: '2026-07-01T00:00:00Z' } : { deleted_at: null },
+      data: opts.alreadyDeleted ? { deleted_at: '2026-07-01T00:00:00Z' } : null,
     })
     return import('@/lib/supabase/server').then((mod) => {
       ;(mod.createClient as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -61,10 +60,10 @@ describe('POST /api/account/delete', { timeout: 20_000 }, () => {
       ;(mod.createServiceClient as ReturnType<typeof vi.fn>).mockResolvedValue({
         from: vi.fn(() => ({
           select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle: selectMaybe })) })),
-          update: updateFn,
+          insert: insertFn,
         })),
       })
-      return { updateFn, updateEq }
+      return { insertFn }
     })
   }
 
@@ -90,7 +89,7 @@ describe('POST /api/account/delete', { timeout: 20_000 }, () => {
   })
 
   it('soft-deletes the profile on success (not hard-delete)', async () => {
-    const { updateFn, updateEq } = await mockClients({
+    const { insertFn } = await mockClients({
       user: { id: 'u1', email: 'a@b.com' },
     })
     const { POST } = await import('./route')
@@ -98,11 +97,10 @@ describe('POST /api/account/delete', { timeout: 20_000 }, () => {
     expect(res.status).toBe(200)
     const body = (await res.json()) as { soft_deleted?: boolean }
     expect(body.soft_deleted).toBe(true)
-    // social_profiles.deleted_at işaretlendi.
-    expect(updateFn).toHaveBeenCalledWith(
-      expect.objectContaining({ deleted_by: 'self', deleted_reason: 'user_requested' }),
+    // account_deletions'a satır eklendi (sosyal profil satırı OLMAYAN V2 kullanıcısı için de).
+    expect(insertFn).toHaveBeenCalledWith(
+      expect.objectContaining({ user_id: 'u1', deleted_by: 'self', deleted_reason: 'user_requested' }),
     )
-    expect(updateEq).toHaveBeenCalledWith('user_id', 'u1')
   })
 
   it('is idempotent when already soft-deleted', async () => {
@@ -112,7 +110,7 @@ describe('POST /api/account/delete', { timeout: 20_000 }, () => {
     expect(res.status).toBe(200)
   })
 
-  it('returns 500 if soft-delete update fails', async () => {
+  it('returns 500 if soft-delete insert fails', async () => {
     await mockClients({ user: { id: 'u1', email: 'a@b.com' }, deleteError: true })
     const { POST } = await import('./route')
     const res = await POST(jsonReq(VALID) as never)

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import {
   UserCheck,
   Calendar,
@@ -5,6 +6,8 @@ import {
   ListMusic,
   ChevronRight,
 } from 'lucide-react'
+import { yerelYol } from '@/lib/marketing/dil'
+import { modulYolu } from '@/lib/marketing/moduller'
 import styles from './depth-ecosystem.module.css'
 
 export type DepthLang = 'tr' | 'en'
@@ -188,10 +191,14 @@ export function DepthEcosystemSection({ lang = 'tr' }: DepthEcosystemSectionProp
                 <div className={styles.metaRow}>
                   <span className={styles.metaBadge}>{c.modules.taste.meta}</span>
                 </div>
-                <div className={styles.detailsRow}>
+                <Link
+                  href={yerelYol(lang, modulYolu('taste'))}
+                  className={styles.detailsRow}
+                  aria-label={`${c.modules.taste.title} - ${c.detailsText}`}
+                >
                   <span className={styles.detailsText}>{c.detailsText}</span>
                   <ChevronRight size={14} className={styles.detailsIcon} aria-hidden />
-                </div>
+                </Link>
               </div>
             </article>
 
@@ -231,10 +238,14 @@ export function DepthEcosystemSection({ lang = 'tr' }: DepthEcosystemSectionProp
                 <div className={styles.metaRow}>
                   <span className={styles.metaBadge}>{c.modules.recap.meta}</span>
                 </div>
-                <div className={styles.detailsRow}>
+                <Link
+                  href={yerelYol(lang, modulYolu('recap'))}
+                  className={styles.detailsRow}
+                  aria-label={`${c.modules.recap.title} - ${c.detailsText}`}
+                >
                   <span className={styles.detailsText}>{c.detailsText}</span>
                   <ChevronRight size={14} className={styles.detailsIcon} aria-hidden />
-                </div>
+                </Link>
               </div>
             </article>
 
@@ -281,10 +292,14 @@ export function DepthEcosystemSection({ lang = 'tr' }: DepthEcosystemSectionProp
                     </span>
                   ))}
                 </div>
-                <div className={styles.detailsRow}>
+                <Link
+                  href={yerelYol(lang, modulYolu('journey'))}
+                  className={styles.detailsRow}
+                  aria-label={`${c.modules.journey.title} - ${c.detailsText}`}
+                >
                   <span className={styles.detailsText}>{c.detailsText}</span>
                   <ChevronRight size={14} className={styles.detailsIcon} aria-hidden />
-                </div>
+                </Link>
               </div>
             </article>
           </div>
@@ -334,10 +349,14 @@ export function DepthEcosystemSection({ lang = 'tr' }: DepthEcosystemSectionProp
                     <span className={styles.waveBar} style={{ height: '100%' }} />
                   </div>
                 </div>
-                <div className={styles.detailsRow}>
+                <Link
+                  href={yerelYol(lang, modulYolu('playlists'))}
+                  className={styles.detailsRow}
+                  aria-label={`${c.modules.playlists.title} - ${c.detailsText}`}
+                >
                   <span className={styles.detailsText}>{c.detailsText}</span>
                   <ChevronRight size={14} className={styles.detailsIcon} aria-hidden />
-                </div>
+                </Link>
               </div>
             </article>
           </div>

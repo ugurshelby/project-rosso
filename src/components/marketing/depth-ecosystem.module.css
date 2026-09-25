@@ -454,7 +454,17 @@
   gap: 0.2rem;
   flex-shrink: 0;
   color: rgba(255, 255, 255, 0.35);
+  text-decoration: none;
+  cursor: pointer;
   transition: color 0.22s ease;
+}
+
+.detailsRow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
 }
 
 .detailsText {

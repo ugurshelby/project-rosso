@@ -32,6 +32,8 @@ interface HistoryCardProps {
    */
   kind?: 'artist' | 'track'
   coverId?: string | null
+  /** Katman katman yükleme girişi (sınıf + stagger) — `revealItemProps` çıktısı. */
+  reveal?: { className?: string; style?: React.CSSProperties }
 }
 
 /** Kart kapağının en geniş gösterim boyutu (CSS px) — 5 sütunlu masaüstü ızgarası. */
@@ -49,6 +51,7 @@ export function HistoryCard({
   href,
   kind,
   coverId,
+  reveal,
 }: HistoryCardProps) {
   const stat = sort === 'count' ? formatPlays(playCount) : formatMinutes(totalMs)
   /*
@@ -127,7 +130,7 @@ export function HistoryCard({
   )
 
   return (
-    <li className={styles.card}>
+    <li className={[styles.card, reveal?.className].filter(Boolean).join(' ')} style={reveal?.style}>
       {href ? (
         <Link href={href} prefetch={false} className={styles.cardLink}>
           {body}

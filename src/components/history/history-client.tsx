@@ -11,6 +11,12 @@ import type {
   HistoryTopAlbum,
 } from '@/lib/analytics/history'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  RevealTail,
+  revealItemProps,
+  useProgressiveReveal,
+} from '@/components/ui/progressive-reveal'
 import { HistoryCard } from './history-card'
 import { HistoryPlaylistDialog } from './history-playlist-dialog'
 import styles from './history.module.css'
@@ -94,6 +100,19 @@ export function HistoryClient({
 
   const items = tab === 'tracks' ? tracks : tab === 'artists' ? artists : albums
   const isEmpty = items.length === 0
+
+  /*
+   * Katman katman yükleme (2026-09-25). Sunucu her geçişte 100 kayıt döndürür
+   * ve eskiden 100 kartın HEPSİ mount ediliyordu: HAR'da 138 görsel isteği,
+   * 9,3 MB (tüm toggle'lar). Şimdi ilk 24 kart (masaüstünde ~8 satır, ilk
+   * ekranın çok üstü) çizilir, kaydırdıkça 24'er kart açılır; görünmeyen
+   * kartın kapağı hiç istenmez. `resetKey`: sekme/dönem/sıralama/aralık/
+   * yoğunluk değişince liste baştan başlar.
+   */
+  const { count, hasMore, sentinelRef, initial, step } = useProgressiveReveal({
+    total: items.length,
+    resetKey: `${tab}|${period}|${sort}|${custom?.from ?? ''}|${custom?.to ?? ''}|${grid}`,
+  })
 
   // Aktif aralık etiketi (playlist diyaloğuna geçmek için gün cinsinden).
   const activeRangeLabel = useMemo(() => {
@@ -195,71 +214,96 @@ export function HistoryClient({
       )}
 
       {/* İçerik ızgarası */}
-      {isEmpty ? (
+      {isPending ? (
+        /* Geçiş sürerken (sunucu ~0,5-1,2 sn): eski içeriği soluklaştırmak yerine
+           yeni içeriğin İSKELETİ — "yükleniyor" durumu açıkça okunur, eski sıralama
+           yeni etiketin altında kalıp yanıltmaz. Aynı ızgara → sonuç gelince
+           yerleşim sıçramaz. */
+        <div
+          className={styles.grid}
+          data-cols={grid}
+          role="status"
+          aria-live="polite"
+          aria-label="Loading"
+        >
+          {Array.from({ length: Math.min(items.length || 12, grid * 3) }, (_, i) => (
+            <HistoryCardSkeleton key={i} circle={tab === 'artists'} />
+          ))}
+        </div>
+      ) : isEmpty ? (
         <div className={styles.empty} role="status">
           <p className={styles.emptyText}>No listening records in this range.</p>
           <p className={styles.emptyHint}>Try a different time range.</p>
         </div>
       ) : (
-        <ol
-          className={`${styles.grid} ${isPending ? styles.gridPending : ''}`}
-          style={isPending ? { opacity: 0.6, pointerEvents: 'none' } : undefined}
-          data-cols={grid}
-          aria-label={`${TABS.find((t) => t.key === tab)?.label} sıralaması`}
-        >
-          {tab === 'tracks' &&
-            tracks.map((t, i) => (
-              <HistoryCard
-                key={t.track_id ?? `${t.title}-${i}`}
-                rank={i + 1}
-                title={t.title}
-                subtitle={t.artist_name}
-                imageUrl={t.image_url}
-                shape="square"
-                sort={sort}
-                totalMs={t.total_ms}
-                playCount={t.play_count}
-                href={t.track_id ? `/track/${t.track_id}` : undefined}
-                kind="track"
-                coverId={t.track_id}
-              />
+        <>
+          <ol
+            className={styles.grid}
+            data-cols={grid}
+            aria-label={`${TABS.find((t) => t.key === tab)?.label} sıralaması`}
+          >
+            {tab === 'tracks' &&
+              tracks.slice(0, count).map((t, i) => (
+                <HistoryCard
+                  key={t.track_id ?? `${t.title}-${i}`}
+                  rank={i + 1}
+                  title={t.title}
+                  subtitle={t.artist_name}
+                  imageUrl={t.image_url}
+                  shape="square"
+                  sort={sort}
+                  totalMs={t.total_ms}
+                  playCount={t.play_count}
+                  href={t.track_id ? `/track/${t.track_id}` : undefined}
+                  kind="track"
+                  coverId={t.track_id}
+                  reveal={revealItemProps(i, initial, step)}
+                />
+              ))}
+            {tab === 'artists' &&
+              artists.slice(0, count).map((a, i) => (
+                <HistoryCard
+                  key={`${a.artist_name}-${i}`}
+                  rank={i + 1}
+                  title={a.artist_name}
+                  imageUrl={a.image_url}
+                  shape="circle"
+                  sort={sort}
+                  totalMs={a.total_ms}
+                  playCount={a.play_count}
+                  href={`/artist/${encodeURIComponent(a.artist_name)}`}
+                  kind="artist"
+                  coverId={a.artist_name}
+                  reveal={revealItemProps(i, initial, step)}
+                />
+              ))}
+            {tab === 'albums' &&
+              albums.slice(0, count).map((a, i) => (
+                <HistoryCard
+                  key={`${a.album}-${i}`}
+                  rank={i + 1}
+                  title={a.album}
+                  subtitle={a.artist_name}
+                  imageUrl={a.image_url}
+                  shape="square"
+                  sort={sort}
+                  totalMs={a.total_ms}
+                  playCount={a.play_count}
+                  href={
+                    a.album
+                      ? `/album/${encodeURIComponent(a.album)}${a.artist_name ? `?artist=${encodeURIComponent(a.artist_name)}` : ''}`
+                      : undefined
+                  }
+                  reveal={revealItemProps(i, initial, step)}
+                />
+              ))}
+          </ol>
+          <RevealTail hasMore={hasMore} sentinelRef={sentinelRef} dataCols={grid}>
+            {Array.from({ length: grid }, (_, i) => (
+              <HistoryCardSkeleton key={i} circle={tab === 'artists'} />
             ))}
-          {tab === 'artists' &&
-            artists.map((a, i) => (
-              <HistoryCard
-                key={`${a.artist_name}-${i}`}
-                rank={i + 1}
-                title={a.artist_name}
-                imageUrl={a.image_url}
-                shape="circle"
-                sort={sort}
-                totalMs={a.total_ms}
-                playCount={a.play_count}
-                href={`/artist/${encodeURIComponent(a.artist_name)}`}
-                kind="artist"
-                coverId={a.artist_name}
-              />
-            ))}
-          {tab === 'albums' &&
-            albums.map((a, i) => (
-              <HistoryCard
-                key={`${a.album}-${i}`}
-                rank={i + 1}
-                title={a.album}
-                subtitle={a.artist_name}
-                imageUrl={a.image_url}
-                shape="square"
-                sort={sort}
-                totalMs={a.total_ms}
-                playCount={a.play_count}
-                href={
-                  a.album
-                    ? `/album/${encodeURIComponent(a.album)}${a.artist_name ? `?artist=${encodeURIComponent(a.artist_name)}` : ''}`
-                    : undefined
-                }
-              />
-            ))}
-        </ol>
+          </RevealTail>
+        </>
       )}
 
       <HistoryPlaylistDialog
@@ -267,6 +311,21 @@ export function HistoryClient({
         onClose={() => setPlaylistOpen(false)}
         rangeLabel={activeRangeLabel}
       />
+    </div>
+  )
+}
+
+/** Kart iskeleti — gerçek kartın kare/daire kapağı + iki satır metin. */
+function HistoryCardSkeleton({ circle }: { circle: boolean }) {
+  return (
+    <div className={styles.cardLink} aria-hidden>
+      <Skeleton
+        width="100%"
+        style={{ aspectRatio: '1 / 1' }}
+        radius={circle ? '50%' : 'var(--radius-md)'}
+      />
+      <Skeleton height="0.85rem" width="70%" radius="4px" />
+      <Skeleton height="0.7rem" width="40%" radius="4px" />
     </div>
   )
 }

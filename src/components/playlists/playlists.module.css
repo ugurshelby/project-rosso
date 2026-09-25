@@ -26,11 +26,6 @@
 
 /* FAZ PERF-P1: kademeli görünürlük tetikleyicisi — görünmez ama scroll'da
    IntersectionObserver'ın yakalayabilmesi için akışta yer kaplar. */
-.revealSentinel {
-  width: 100%;
-  height: 1px;
-}
-
 /* ─── Library toolbar ─── */
 /* G-FAZ 3 (2026-08-02): araçlar bölümü kalkınca toolbar hero'ya yapışık
    hissediyordu — kendi üst nefesini alır. */

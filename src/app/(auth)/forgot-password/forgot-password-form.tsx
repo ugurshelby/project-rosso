@@ -7,9 +7,13 @@ import { emailSchema } from '@/lib/auth/validation'
 import { AuthField } from '@/components/auth/auth-field'
 import styles from '../auth.module.css'
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ linkInvalid = false }: { linkInvalid?: boolean }) {
   const [email, setEmail] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(
+    linkInvalid
+      ? 'That reset link didn’t work — it may have expired, been opened already, or been opened in a different browser. Request a new one and open it in the same browser.'
+      : null,
+  )
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
 

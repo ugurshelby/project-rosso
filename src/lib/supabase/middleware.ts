@@ -170,9 +170,12 @@ export async function updateSession(
   }
 
   // Login/register/eski marketing — oturumlu kullanıcı dashboard'a
+  // ⚠ `?error=` varsa yönlendirme YOK: hata (ör. geçersiz sıfırlama bağlantısı) kullanıcıya
+  // gösterilmeli; aksi hâlde oturumlu kullanıcı hatayı görmeden dashboard'a atılıyordu.
   const AUTH_ONLY_PATHS = ['/login', '/register']
   if (
     user &&
+    !request.nextUrl.searchParams.has('error') &&
     (AUTH_ONLY_PATHS.includes(request.nextUrl.pathname) ||
       isLoginOnlyPath(request.nextUrl.pathname))
   ) {

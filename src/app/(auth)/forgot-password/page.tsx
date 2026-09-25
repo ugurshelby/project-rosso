@@ -6,7 +6,12 @@ export const metadata: Metadata = {
   title: 'Password reset',
 }
 
-export default function ForgotPasswordPage() {
+export default async function ForgotPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>
+}) {
+  const { error } = await searchParams
   return (
     <AuthShell
       eyebrow="Account Recovery"
@@ -15,7 +20,7 @@ export default function ForgotPasswordPage() {
       footer="Private & encrypted · Safe Auth"
       coverSrc="/vibe-cards/cloud-spiral-staircase.webp"
     >
-      <ForgotPasswordForm />
+      <ForgotPasswordForm linkInvalid={error === 'link_invalid'} />
     </AuthShell>
   )
 }

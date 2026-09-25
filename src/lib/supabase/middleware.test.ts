@@ -156,6 +156,14 @@ describe('middleware — oturumlu kullanıcı', () => {
     expect(new URL(res.headers.get('location')!).pathname).toBe('/dashboard')
   })
 
+  it('oturumlu kullanıcı login?error= ile hatayı GÖRÜR (sessizce dashboard’a atılmaz)', async () => {
+    getUserSpy.mockResolvedValue({ data: { user: { id: 'u1' } } })
+
+    const res = await updateSession(makeRequest('/login?error=auth_failed', [AUTH_COOKIE]))
+
+    expect(res.status).toBe(200)
+  })
+
   it('oturumlu kullanıcı login?next= ile güvenli hedefe gider', async () => {
     getUserSpy.mockResolvedValue({ data: { user: { id: 'u1' } } })
 

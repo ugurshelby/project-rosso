@@ -1,19 +1,16 @@
 'use client'
 
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
-import type { GenreSlice, Streak } from '@/lib/profile/queries'
-import { getGenreColor } from '@/lib/genre-colors'
-import styles from './StreakGenreCard.module.css'
+import type { Streak } from '@/lib/profile/queries'
+import styles from './streak-card.module.css'
 
-interface StreakGenreCardProps {
+interface StreakCardProps {
   streak: Streak
-  genreSpectrum: GenreSlice[]
 }
 
-export function StreakGenreCard({ streak, genreSpectrum }: StreakGenreCardProps) {
+/** Dinleme serisi. Tür dengesi Taste'teki Tür DNA bölümünde zaten var, taşınmadı. */
+export function StreakCard({ streak }: StreakCardProps) {
   const reduced = usePrefersReducedMotion()
-  const top = genreSpectrum.slice(0, 3)
-  const topGenre = genreSpectrum[0]
 
   return (
     <div className={styles.grid}>
@@ -71,45 +68,6 @@ export function StreakGenreCard({ streak, genreSpectrum }: StreakGenreCardProps)
             <span className={styles.streakValue}>{streak.longestDays}</span>
             <span className={styles.streakLabel}>En Uzun Seri</span>
           </>
-        )}
-      </div>
-
-      {/* ── Genre — yalnız baskın tür değil, top-3 dağılımı anlatıcı liste ── */}
-      <div className={`${styles.card} ${styles.genreCard}`}>
-        <div className={styles.genreHeader}>
-          <span className={styles.genreLabel}>Genre balance</span>
-        </div>
-        {topGenre ? (
-          <>
-            <div className={styles.pieRow}>
-              {top.map((g) => (
-                <div
-                  key={g.genre}
-                  className={styles.pieSeg}
-                  style={{
-                    width: `${g.pct}%`,
-                    background: getGenreColor(g.genre),
-                  }}
-                  title={`${g.genre} %${g.pct}`}
-                />
-              ))}
-            </div>
-            <ul className={styles.genreList}>
-              {top.map((g) => (
-                <li key={g.genre} className={styles.genreListRow}>
-                  <span
-                    className={styles.genreDot}
-                    style={{ background: getGenreColor(g.genre) }}
-                    aria-hidden
-                  />
-                  <span className={styles.genreListName}>{g.genre}</span>
-                  <span className={styles.genreListPct}>%{g.pct}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <p className={styles.empty}>No data yet</p>
         )}
       </div>
     </div>

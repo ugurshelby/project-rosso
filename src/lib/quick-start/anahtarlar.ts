@@ -8,7 +8,7 @@ import { kilitOzelligiMi } from './kilit-katalogu'
  * girip masaüstünde aynı kutlamayı ikinci kez görmemeli.
  *
  * Üç aile:
- *   qs:<adim>                 Quick Start kartı çözüldü (profil | spotify | zip)
+ *   qs:<adim>                 Quick Start kartı çözüldü (spotify | zip)
  *   kilit:<ozellik>           Bir özelliğin kilidi ilk kez açıldı ve gösterildi
  *   kilit:<ozellik>:<bolum>   Aynı özelliğin bir BÖLÜMÜ için ayrıca (isteğe bağlı)
  *
@@ -17,7 +17,7 @@ import { kilitOzelligiMi } from './kilit-katalogu'
  * ⚠ Bu sözlük migration 0345'teki geri doldurma listesiyle AYNI olmalı.
  */
 
-export const QS_ADIMLARI = ['profil', 'spotify', 'zip'] as const
+export const QS_ADIMLARI = ['spotify', 'zip'] as const
 export type QsAdimi = (typeof QS_ADIMLARI)[number]
 /** Aynı tip, arayüz tarafının kullandığı ad (Antigravity, 2026-09-24). */
 export type QuickStartAdimAdi = QsAdimi

@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useLayoutEffect, useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { useSidebar } from '@/lib/sidebar-context'
 import { DashboardTopActions } from '@/components/dashboard/dashboard-top-actions'
 import styles from './dashboard-shell.module.css'
@@ -12,16 +12,6 @@ import '@/styles/dashboard-atmosphere.css'
 function isImmersiveRoute(pathname: string): boolean {
   if (pathname === '/journey') return true
   return pathname.startsWith('/recap/') && pathname.length > '/recap/'.length
-}
-
-/**
- * Sohbet thread'i (`/messages/[id]`) — Instagram DM deseni: tek üst bar, tam
- * yükseklik. Liste sayfası (`/messages`) dahil DEĞİL; o normal dashboard sayfası.
- * Immersive'den ayrı tutulur: journey/recap kendi zeminini boyar, sohbet kabuk
- * zeminini korur — yalnız padding ve topBar'dan muaftır.
- */
-function isChatThreadRoute(pathname: string): boolean {
-  return pathname.startsWith('/messages/') && pathname.length > '/messages/'.length
 }
 
 /**
@@ -51,11 +41,9 @@ const GENIS_KAPSAYICI_ROTALARI = [
   '/playlists',
   '/playlists/mood',
   '/playlists/liked',
-  '/profile',
 ] as const
 
 function isGenisKapsayiciRoute(pathname: string): boolean {
-  if (pathname.startsWith('/u/')) return true
   return (GENIS_KAPSAYICI_ROTALARI as readonly string[]).includes(pathname)
 }
 
@@ -74,14 +62,11 @@ import type { DashboardAlert } from '@/lib/platform/dashboard-alerts.types'
 
 export function DashboardShell({
   children,
-  unreadCount = 0,
   avatarUrl = null,
   displayName = 'Profil',
   alerts = [],
 }: {
   children: React.ReactNode
-  /** Bildirim rozeti — sunucuda hesaplanıp layout'tan geçer. */
-  unreadCount?: number
   /** Üst şerit avatarı (2026-08-08) — sidebar ile AYNI kaynak. */
   avatarUrl?: string | null
   displayName?: string
@@ -91,7 +76,6 @@ export function DashboardShell({
   const { collapsed } = useSidebar()
   const pathname = usePathname()
   const immersive = isImmersiveRoute(pathname)
-  const chatThread = isChatThreadRoute(pathname)
   const genisKapsayici = isGenisKapsayiciRoute(pathname)
   const journeyImmersive = pathname === '/journey'
 
@@ -101,21 +85,12 @@ export function DashboardShell({
     return () => document.body.classList.remove('journey-immersive')
   }, [journeyImmersive])
 
-  // Sohbet thread'i tam yükseklik yaşar — bottom nav ve kabuk boşluğu CSS'ten
-  // bu sınıfla kapanır (recap/journey ile aynı kontrat).
-  useEffect(() => {
-    if (!chatThread) return
-    document.body.classList.add('chat-thread-open')
-    return () => document.body.classList.remove('chat-thread-open')
-  }, [chatThread])
-
   return (
     <main
       className={cn(
         styles.main,
         collapsed && styles.mainCollapsed,
         immersive && styles.mainImmersive,
-        chatThread && styles.mainChat,
       )}
     >
       {/* Her zaman aynı DOM — immersive'de CSS ile gizlenir (hydration uyumu). */}
@@ -129,15 +104,12 @@ export function DashboardShell({
         className={cn(
           styles.content,
           immersive && styles.contentImmersive,
-          chatThread && styles.contentChat,
           genisKapsayici && styles.contentGenis,
         )}
       >
-        {/* Sohbet thread'inde bu şerit yok — aksiyonlar sohbet header'ında. */}
-        {!immersive && !chatThread && (
+        {!immersive && (
           <div className={styles.topBar}>
             <DashboardTopActions
-              unreadCount={unreadCount}
               avatarUrl={avatarUrl}
               displayName={displayName}
               alerts={alerts}

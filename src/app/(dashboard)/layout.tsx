@@ -1,6 +1,5 @@
 import { requireAuth } from '@/lib/auth'
 import { recoverIfSelfDeleted } from '@/lib/account/recovery'
-import { getMyMainPhotoUrl } from '@/lib/social/my-avatar'
 import {
   getPhaseState,
   isRouteUnlocked,
@@ -18,7 +17,6 @@ import { BottomNav } from '@/components/nav/bottom-nav'
 import { ToastProvider } from '@/components/ui/toast'
 import { SidebarProvider } from '@/lib/sidebar-context'
 import { DashboardShell } from './dashboard-shell'
-import { getUnreadMessageCount } from '@/lib/social/unread'
 import { I18nServerProvider } from '@/lib/i18n/server-provider'
 
 export default async function DashboardLayout({
@@ -38,14 +36,12 @@ export default async function DashboardLayout({
     user.email?.split('@')[0] ??
     'User'
 
-  const [mainPhotoUrl, phaseState, showPhasePanel, unreadCount, dashboardAlerts] = await Promise.all([
-    getMyMainPhotoUrl(user.id),
+  const [phaseState, showPhasePanel, dashboardAlerts] = await Promise.all([
     getPhaseState(user.id),
     shouldShowPhasePanel(user.id),
-    getUnreadMessageCount(),
     getDashboardAlerts(user.id),
   ])
-  const avatarUrl = mainPhotoUrl ?? resolveAvatarUrl(user.user_metadata)
+  const avatarUrl = resolveAvatarUrl(user.user_metadata)
 
   const lockedHrefs = Object.keys(ROUTE_CAPABILITY).filter(
     (href) => !isRouteUnlocked(href, phaseState),
@@ -81,7 +77,6 @@ export default async function DashboardLayout({
           <DashboardShell
             avatarUrl={avatarUrl}
             displayName={displayName}
-            unreadCount={unreadCount}
             alerts={dashboardAlerts}
           >
             {children}

@@ -18,7 +18,7 @@ function isImmersiveRoute(pathname: string): boolean {
 
 /**
  * Mobil alt gezinme — **STATİK 5 sekme**.
- * Playlists · Recap · Home · Social · History.
+ * Recap · Playlists · Home · Taste · History.
  * Kilitli sekmeler gizlenmez, mühür rozetiyle yerinde durur.
  */
 export function BottomNav({

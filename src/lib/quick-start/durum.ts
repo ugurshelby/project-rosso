@@ -24,7 +24,6 @@ import {
  */
 
 export interface QuickStartHam {
-  profil: boolean
   spotify: boolean
   streaming: boolean
   account: boolean
@@ -79,7 +78,7 @@ export interface QuickStartDurumu {
    * tamam" ya da "adım eksik" demektense sessiz kalırız.
    */
   kaynak: 'ok' | 'hata'
-  /** Sabit sıra: profil, spotify, zip. */
+  /** Sabit sıra: spotify, zip. */
   adimlar: readonly AdimDurumu[]
   /** DOM'da olması gereken kartlar (sıralı). */
   gorunurKartlar: readonly QsAdimi[]
@@ -87,13 +86,13 @@ export interface QuickStartDurumu {
   bolumGorunur: boolean
   /** Görünür kartların tümü çözülüyor ve hiçbir adım eksik değil → bölüm kartla birlikte kaybolur. */
   bolumCozulsun: boolean
-  /** Üç adımın üçü de gerçekten tamam (animasyon durumundan bağımsız). */
+  /** Tüm adımlar gerçekten tamam (animasyon durumundan bağımsız). */
   tamamlandi: boolean
   zip: ZipIlerlemesi
   /** Katalog sırasıyla tüm kilitler. */
   kilitler: readonly KilitDurumu[]
   /**
-   * Bir adım tamamlanınca (Spotify doğrulaması, ZIP işlenmesi, profil) kullanıcının
+   * Bir adım tamamlanınca (Spotify doğrulaması, ZIP işlenmesi) kullanıcının
    * döneceği yer. Bölüm hâlâ görünüyorsa '/dashboard', değilse `null`.
    */
   donusYolu: '/dashboard' | null
@@ -118,7 +117,6 @@ export function hesaplaQuickStart(
   }
 
   const tamamMap: Record<QsAdimi, boolean> = {
-    profil: ham.profil,
     spotify: ham.spotify,
     zip: zip.tamamlanan === 3,
   }
@@ -175,7 +173,6 @@ export function hesaplaQuickStart(
  */
 export function guvenliQuickStart(yetenekler: YetenekHaritasi): QuickStartDurumu {
   const bos: QuickStartHam = {
-    profil: false,
     spotify: false,
     streaming: false,
     account: false,

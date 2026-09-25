@@ -126,32 +126,9 @@
   white-space: nowrap;
 }
 
-/* KATMAN 6: social kimlik — username + bio. */
-.username {
-  font-family: var(--font-geist-mono, monospace);
-  font-size: var(--text-xs);
-  /* ST1: 0.7 opaklık açık fotoğrafta 4.5:1'in altına düşüyordu. */
-  color: rgba(255, 255, 255, 0.86);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
-  letter-spacing: 0.02em;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* ── D-FAZ 1 (2026-08-02): kartın üç işi — ad · şifre · çıkış ──
    `bio` ve `/profile` yönlendirme linki kaldırıldı: bio profil sayfasının
    işi (ST2), ad değiştirmek için sayfa değiştirmek gereksizdi (ST3). */
-
-/* Fotoğraf bilgisi — bilinçli olarak LİNK DEĞİL (Efendim, ST3): kart bir
-   yönlendirme merkezi değil, kendi işini yapan bir yüzey. */
-.photoNote {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-  line-height: 1.5;
-  margin: 0;
-}
 
 .fields {
   display: flex;

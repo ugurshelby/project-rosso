@@ -9,29 +9,13 @@ interface AccountSummaryProps {
   avatarUrl: string | null
   displayName: string
   email: string | undefined
-  /** KATMAN 6: social profil kimliği (önceden placeholder gösteriyordu). */
-  username?: string | null
 }
 
 /**
- * Hesap kartı — D-FAZ 1 (2026-08-02) yeniden kurgu.
- *
- * ÖNCEKİ HÂL ve neden değişti (Efendim'in teşhisi ST1–ST4):
- *   • Kartın işlevi belirsizdi: hero bandı + bio + "profilde düzenle" linki.
- *   • `bio` kartın amacı dışıydı — profil sayfasının işi.
- *   • Ad değiştirmek için `/profile`'a yönlendiriyordu; kartın kendi işiydi.
- *
- * ŞİMDİ üç net iş: **görünen ad** (yerinde düzenleme) · **şifre** · **çıkış**.
- *
- * Hero bandı korunuyor (progressive blur tekniği —
- * `docs/design/teknik/progressive-blur-card-design.md`: TEK katman
- * blur+gradient+mask) ama metin kontrastı sertleştirildi (ST1): isim artık
- * scrim üzerinde text-shadow ile basılıyor.
- *
- * Fotoğraf düzenleme profil sayfasında kalır (PhotoManagerModal + kırpma akışı
- * orada) — burada yalnız bilgi notu var, link değil.
+ * Hesap kartı — görünen ad (yerinde düzenleme) · şifre · çıkış.
+ * Avatar yalnız Spotify/OAuth meta verisinden gelir; fotoğraf yükleme yok.
  */
-export function AccountSummary({ avatarUrl, displayName, email, username }: AccountSummaryProps) {
+export function AccountSummary({ avatarUrl, displayName, email }: AccountSummaryProps) {
   return (
     <div className={styles.wrap}>
       <div className={styles.heroBand}>
@@ -50,18 +34,10 @@ export function AccountSummary({ avatarUrl, displayName, email, username }: Acco
           />
           <div className={styles.identityText}>
             <p className={styles.name}>{displayName}</p>
-            {username ? (
-              <p className={styles.username}>@{username}</p>
-            ) : (
-              <p className={styles.email}>{email}</p>
-            )}
+            <p className={styles.email}>{email}</p>
           </div>
         </div>
       </div>
-
-      <p className={styles.photoNote}>
-        You can change your photo from your profile.
-      </p>
 
       <div className={styles.fields}>
         <DisplayNameField initialName={displayName} />

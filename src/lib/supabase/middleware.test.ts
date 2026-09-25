@@ -110,7 +110,7 @@ describe('middleware çerez kapısı — güvenlik', () => {
   })
 
   it('her korumalı alt-ağaç kapalı kalır', async () => {
-    for (const path of ['/settings/privacy', '/messages/42', '/taste', '/onboarding']) {
+    for (const path of ['/settings/automations', '/taste', '/playlists/abc']) {
       const res = await updateSession(makeRequest(path))
       expect(res.status, `${path} korumalı olmalı`).toBe(307)
     }
@@ -181,10 +181,10 @@ describe('middleware — oturumlu kullanıcı', () => {
     expect(getUserSpy).not.toHaveBeenCalled()
   })
 
-  it('oturumlu kullanıcı açık sosyal yola erişebilir (dashboard’a zorlanmaz)', async () => {
+  it('oturumlu kullanıcı korumalı yola erişebilir (dashboard’a zorlanmaz)', async () => {
     getUserSpy.mockResolvedValue({ data: { user: { id: 'u1', email: 'a@b.com' } } })
 
-    const res = await updateSession(makeRequest('/social', [AUTH_COOKIE]))
+    const res = await updateSession(makeRequest('/taste', [AUTH_COOKIE]))
 
     expect(res.status).toBe(200)
   })

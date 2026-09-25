@@ -32,16 +32,16 @@ describe('NotificationMenu', () => {
       { kind: 'spotify_cooldown', remainingSeconds: 45 },
     ]
 
-    render(<NotificationMenu alerts={alerts} unreadCount={2} />)
+    render(<NotificationMenu alerts={alerts} />)
 
-    const trigger = screen.getByRole('button', { name: /notifications, 3 unread/i })
+    const trigger = screen.getByRole('button', { name: /notifications, 1 unread/i })
     expect(trigger).toBeInTheDocument()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByText('3')).toBeInTheDocument()
+    expect(screen.getByText('1')).toBeInTheDocument()
   })
 
   it('opens desktop popover anchored to trigger button when clicked', () => {
-    render(<NotificationMenu unreadCount={0} alerts={[]} />)
+    render(<NotificationMenu alerts={[]} />)
 
     const trigger = screen.getByRole('button', { name: /notifications/i })
     fireEvent.click(trigger)
@@ -56,7 +56,7 @@ describe('NotificationMenu', () => {
     render(
       <div>
         <div data-testid="outside">Outside area</div>
-        <NotificationMenu unreadCount={0} alerts={[]} />
+        <NotificationMenu alerts={[]} />
       </div>,
     )
 

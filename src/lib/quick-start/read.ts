@@ -35,7 +35,6 @@ export const getQuickStartState = cache(async (userId: string): Promise<QuickSta
   }
 
   const ham: QuickStartHam = {
-    profil: satir.profil,
     spotify: satir.spotify,
     streaming: satir.streaming,
     account: satir.account,

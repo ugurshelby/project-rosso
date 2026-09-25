@@ -104,14 +104,14 @@ export const PHASE_CONTENT: Record<Phase, PhaseContent> = {
       {
         title: 'Araba Sürüş Ritüeli',
         body: 'Gece sürüşleri, yol müzikleri ve araç içi dinleme karakterin teknik loglardan deşifre edildi.',
-        href: '/profile',
-        cta: 'Profili Gör',
+        href: '/journey',
+        cta: 'Yolculuğu Gör',
         icon: 'car',
       },
       {
         title: 'Beğeni Kronolojisi & Kütüphane Evrimi',
         body: 'Hangi şarkıyı ne zaman beğendin, neleri unuttun ve yıllar içinde kütüphanen nasıl değişti.',
-        href: '/profile',
+        href: '/taste',
         cta: 'Kronolojiyi İncele',
         icon: 'library',
       },

@@ -29,6 +29,7 @@ import { getLongTermTopTracks } from '@/lib/spotify/long-term-top'
 import { getGenreColor } from '@/lib/genre-colors'
 import { LoyalArtistsSection } from './loyal-artists-section'
 import { L3BentoGrid } from './l3-bento-grid'
+import { TasteExtras } from './taste-extras'
 import styles from './taste.module.css'
 
 function getDominantGenreColor(genre: GenreDistribution): string {
@@ -250,6 +251,11 @@ export default async function TastePage() {
         coveragePct={tasteProfile.genreCoveragePct}
         isMature={tasteProfile.isMature}
       />
+      {/* Top 5 · seri · keşif skoru — eski profil sayfasından taşındı (V2). */}
+      <Suspense fallback={<div className={styles.bentoSkeleton} />}>
+        <TasteExtras userId={user.id} />
+      </Suspense>
+
       {/* Dönemsel Evrim bölümü kaldırıldı (2026-07-18, Efendim revizyonu:
           "yeterince anlamlı bir değer üretmiyor, Yıldız Sanatçılar ile
           yeterince ayrışmıyor"). Akış artık: kimlik özeti → Yıldız Sanatçılar.

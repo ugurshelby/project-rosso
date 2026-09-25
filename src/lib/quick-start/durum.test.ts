@@ -3,7 +3,6 @@ import { guvenliQuickStart, hesaplaQuickStart, type QuickStartHam, type YetenekH
 import { KILIT_KATALOGU } from './kilit-katalogu'
 
 const ham = (o: Partial<QuickStartHam> = {}): QuickStartHam => ({
-  profil: false,
   spotify: false,
   streaming: false,
   account: false,
@@ -18,13 +17,13 @@ const faz1 = Object.fromEntries(KILIT_KATALOGU.map((k) => [k.yetenek, false])) a
 const acik = (...yetenekler: string[]): YetenekHaritasi =>
   ({ ...faz1, ...Object.fromEntries(yetenekler.map((a) => [a, true])) }) as YetenekHaritasi
 
-const tumuTamam = () => ham({ profil: true, spotify: true, streaming: true, account: true, technical: true })
+const tumuTamam = () => ham({ spotify: true, streaming: true, account: true, technical: true })
 
 describe('Quick Start — sıfırdan açılan hesap', () => {
   const d = hesaplaQuickStart(ham(), faz1, new Set())
 
-  it('üç kart da görünür, sabit sırayla', () => {
-    expect(d.gorunurKartlar).toEqual(['profil', 'spotify', 'zip'])
+  it('iki kart da görünür, sabit sırayla', () => {
+    expect(d.gorunurKartlar).toEqual(['spotify', 'zip'])
     expect(d.bolumGorunur).toBe(true)
     expect(d.tamamlandi).toBe(false)
     expect(d.bolumCozulsun).toBe(false)
@@ -43,16 +42,16 @@ describe('Quick Start — sıfırdan açılan hesap', () => {
 })
 
 describe('Quick Start — kart çözülmesi', () => {
-  it('profil tamam ama animasyon oynamadı → kart görünür + animasyonBekliyor', () => {
-    const d = hesaplaQuickStart(ham({ profil: true }), faz1, new Set())
-    const p = d.adimlar.find((a) => a.adim === 'profil')!
+  it('spotify tamam ama animasyon oynamadı → kart görünür + animasyonBekliyor', () => {
+    const d = hesaplaQuickStart(ham({ spotify: true }), faz1, new Set())
+    const p = d.adimlar.find((a) => a.adim === 'spotify')!
     expect(p).toMatchObject({ tamam: true, animasyonBekliyor: true, gorunur: true })
-    expect(d.gorunurKartlar).toContain('profil')
+    expect(d.gorunurKartlar).toContain('spotify')
   })
 
-  it('profil tamam ve animasyon oynadı → kart HİÇ render edilmez', () => {
-    const d = hesaplaQuickStart(ham({ profil: true }), faz1, new Set(['qs:profil']))
-    expect(d.gorunurKartlar).toEqual(['spotify', 'zip'])
+  it('spotify tamam ve animasyon oynadı → kart HİÇ render edilmez', () => {
+    const d = hesaplaQuickStart(ham({ spotify: true }), faz1, new Set(['qs:spotify']))
+    expect(d.gorunurKartlar).toEqual(['zip'])
   })
 
   it('ZIP kartı üç dosya gelene dek kalkmaz (2/3 → hâlâ görünür, çözülmez)', () => {
@@ -64,23 +63,23 @@ describe('Quick Start — kart çözülmesi', () => {
   })
 
   it('son kart tamamlanınca bölüm kartla BİRLİKTE çözülür', () => {
-    const d = hesaplaQuickStart(tumuTamam(), acik('canSeePlaylists'), new Set(['qs:profil', 'qs:spotify']))
+    const d = hesaplaQuickStart(tumuTamam(), acik('canSeePlaylists'), new Set(['qs:spotify']))
     expect(d.gorunurKartlar).toEqual(['zip'])
     expect(d.tamamlandi).toBe(true)
     expect(d.bolumCozulsun).toBe(true)
   })
 
-  it('üçü de tamam ve görülmüşse bölüm hiç çıkmaz', () => {
-    const d = hesaplaQuickStart(tumuTamam(), faz1, new Set(['qs:profil', 'qs:spotify', 'qs:zip']))
+  it('hepsi tamam ve görülmüşse bölüm hiç çıkmaz', () => {
+    const d = hesaplaQuickStart(tumuTamam(), faz1, new Set(['qs:spotify', 'qs:zip']))
     expect(d.bolumGorunur).toBe(false)
     expect(d.gorunurKartlar).toEqual([])
     expect(d.donusYolu).toBeNull()
   })
 
   it('ara adımlar çözülürken bölüm çözülmez (zip hâlâ eksik)', () => {
-    const d = hesaplaQuickStart(ham({ profil: true, spotify: true }), faz1, new Set())
+    const d = hesaplaQuickStart(ham({ spotify: true }), faz1, new Set())
     expect(d.bolumCozulsun).toBe(false)
-    expect(d.gorunurKartlar).toEqual(['profil', 'spotify', 'zip'])
+    expect(d.gorunurKartlar).toEqual(['spotify', 'zip'])
   })
 })
 

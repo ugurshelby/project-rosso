@@ -21,6 +21,9 @@ export function MarketingFooter() {
       <div className={styles.footerInner}>
         <span className={styles.footerNote}>{t.footerNotu}</span>
         <nav className={styles.footerLinks} aria-label={t.footerMenuEtiketi}>
+          <Link href={yerelYol(dil, '/modules')} className={styles.footerLink}>
+            {t.moduller}
+          </Link>
           <Link href={yerelYol(dil, '/blog')} className={styles.footerLink}>
             {t.blog}
           </Link>

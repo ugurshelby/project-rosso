@@ -65,36 +65,6 @@ export const SHOWCASE_SCENES: readonly ShowcaseScene[] = [
     canvas: '#0e0a08',
     accent: '#d4845a',
   },
-  {
-    key: 'discover',
-    module: 'Keşfet',
-    eyebrow: 'Ortak frekans',
-    title: 'Aynı müziği dinleyen insanlar',
-    body: 'Şu An, Değişmeyenler ve nadir ortak sanatçılar — üç kulvarda uyum. Profil fotoğrafına değil, dinleme alışkanlığına bakılır.',
-    hook: 'Selin ile %87: Mac DeMarco geceleri, Tame Impala sabahları.',
-    canvas: '#100a06',
-    accent: '#f59e0b',
-  },
-  {
-    key: 'messages',
-    module: 'Mesajlar',
-    eyebrow: 'Konuşmaya giriş',
-    title: 'Müzik kapıyı açar',
-    body: 'Recap\'teki bir parça, profildeki bir liste — ortak zemin hazır gelir. Kelimeler sonra gelir.',
-    hook: '"Mayıs recap\'indeki Mac DeMarco parçası çok iyiymiş."',
-    canvas: '#0c0a10',
-    accent: '#b794f6',
-  },
-  {
-    key: 'profile',
-    module: 'Profil',
-    eyebrow: 'Sosyal yüz',
-    title: 'Müziğinle tanıştıran profil',
-    body: 'Vibe kartın, öne çıkan listen, dinleme izlerin — tek bakışta seni anlatır. İnsanlar önce senin sesini görür.',
-    hook: 'Emre\'nin profilinde gece sürüşü listesi öne çıkıyor.',
-    canvas: '#0e0812',
-    accent: '#f472b6',
-  },
 ] as const
 
 /** Vitrin profil fotoğrafları — vibe kartından ayrı (A-FAZ 0.1). */

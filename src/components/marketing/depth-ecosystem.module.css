@@ -147,7 +147,7 @@
 
 .rowBottom {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(var(--space-4), 2vw, var(--space-6));
   width: 100%;
 }
@@ -184,7 +184,34 @@
 }
 
 .rowBottom .card {
-  min-height: 330px;
+  min-height: 220px;
+}
+
+/* Tek geniş kart: sol sütunda başlık + özellikler, sağda canlı akış göstergesi. */
+@media (min-width: 961px) {
+  .rowBottom .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(var(--space-6), 4vw, var(--space-12));
+    align-items: start;
+  }
+
+  .rowBottom .card > :nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .rowBottom .card > :nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .rowBottom .card > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: end;
+  }
 }
 
 .card:hover {
@@ -418,61 +445,6 @@
   width: 2.5px;
   border-radius: 2px;
   background: #c084fc;
-}
-
-/* Social Affinity */
-.socialAffinityRow {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-
-.avatarPair {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.avatarA,
-.avatarB {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display), sans-serif;
-  font-size: 0.5625rem;
-  font-weight: 700;
-  color: #fff;
-}
-
-.avatarA {
-  background: rgba(192, 132, 252, 0.25);
-  border: 1.5px solid rgba(192, 132, 252, 0.45);
-  z-index: 1;
-}
-
-.avatarB {
-  background: rgba(147, 51, 234, 0.4);
-  border: 1.5px solid rgba(192, 132, 252, 0.5);
-  margin-left: -7px;
-  z-index: 2;
-}
-
-.matchBadge {
-  font-family: var(--font-display), sans-serif;
-  font-size: 0.8125rem;
-  font-weight: 800;
-  color: #c084fc;
-  letter-spacing: -0.02em;
-}
-
-.affinityLabel {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.625rem;
-  color: rgba(255, 255, 255, 0.45);
 }
 
 /* ── "Detaylar >" Interactive Hint ── */

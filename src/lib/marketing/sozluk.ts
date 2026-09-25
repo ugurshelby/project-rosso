@@ -90,7 +90,7 @@ const tr = {
     metaBaslik: 'Planlar',
     metaAciklama:
       'Rosso alfa boyunca tamamen ücretsiz: Spotify geçmişin, recap, journey, ' +
-      'taste ve müzik zevkine göre eşleşme. Kart istenmez.',
+      'taste ve ruh haline göre çalma listeleri. Kart istenmez.',
     ustYazi: 'Planlar',
     baslik: 'Alfa boyunca ücretsiz',
     giris:
@@ -109,7 +109,6 @@ const tr = {
         'Journey: yıllara yayılan dinleme yolculuğun',
         'Taste ve sana özel vibe kartı',
         'Ruh haline göre çalma listeleri',
-        'Müzik zevkine göre eşleşme ve mesajlaşma',
       ],
       cta: 'Hikâyeni başlat',
     },
@@ -139,7 +138,7 @@ const tr = {
       },
       {
         q: 'Rosso ne yapar?',
-        a: 'Spotify dinleme geçmişini recap’lere, bir müzik kimliğine ve çalma listelerine dönüştürür; ayrıca müzik zevkine dayalı eşleşme ve sosyal keşif sunar.',
+        a: 'Spotify dinleme geçmişini recap’lere, bir müzik kimliğine ve çalma listelerine dönüştürür; ruh haline göre listeler de üretir.',
       },
       {
         q: 'Spotify bağlantısını koparırsam verilerim silinir mi?',
@@ -259,7 +258,7 @@ const en: MarketingSozluk = {
     metaBaslik: 'Plans',
     metaAciklama:
       'Rosso is completely free during alpha: your Spotify history, recap, journey, ' +
-      'taste and taste-based matching. No card required.',
+      'taste and mood-based playlists. No card required.',
     ustYazi: 'Plans',
     baslik: 'Free during alpha',
     giris:
@@ -278,7 +277,6 @@ const en: MarketingSozluk = {
         'Journey: your listening story across the years',
         'Taste and a vibe card of your own',
         'Mood-based playlists',
-        'Taste-based matching and messaging',
       ],
       cta: 'Start your story',
     },
@@ -307,7 +305,7 @@ const en: MarketingSozluk = {
       },
       {
         q: 'What does Rosso do?',
-        a: 'It turns your Spotify listening history into recaps, a musical identity, and playlists; it also offers matching and social discovery based on taste.',
+        a: 'It turns your Spotify listening history into recaps, a musical identity, and playlists; it also builds mood-based playlists.',
       },
       {
         q: 'If I disconnect Spotify, is my data deleted?',

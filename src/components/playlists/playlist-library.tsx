@@ -14,7 +14,12 @@ import {
 import { PlaylistYearFolders } from './playlist-year-folders'
 import { DisconnectedPlatformNotice } from './disconnected-platform-notice'
 import { hasFoldablePlaylists } from './group-by-year'
-import { useIncrementalReveal } from './use-incremental-reveal'
+import {
+  RevealTail,
+  revealItemProps,
+  useProgressiveReveal,
+} from '@/components/ui/progressive-reveal'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
 
@@ -88,13 +93,13 @@ export function PlaylistLibrary({
     return sortPlaylists(items, sort)
   }, [playlists, search, sort])
 
-  // FAZ PERF-P1: kademeli görünürlük — ilk yükte 104 kartı değil ~24'ünü
-  // hydrate et, kullanıcı aşağı kaydırdıkça açılsın. TBT'nin kök nedeni buydu.
-  // `resetKey`: ızgara ↔ liste geçişinde satır yüksekliği değişir; aynı sayaçla
-  // ekran ya boş kalır ya taşar. Görünüm değişince baştan açılır.
-  const { count, hasMore, sentinelRef } = useIncrementalReveal({
+  // Katman katman yükleme (2026-09-25): ilk 24 kart, kaydırdıkça 24'er tane.
+  // Eski `useIncrementalReveal` yalnız IntersectionObserver'a güveniyordu ve
+  // canlıda listeyi 24'te bırakıyordu (toolbar 125 diyor, kaydırınca yüklenmiyor)
+  // → çift tetikleyicili ortak altyapıya taşındı (ui/progressive-reveal).
+  const { count, hasMore, sentinelRef, initial, step } = useProgressiveReveal({
     total: filtered.length,
-    resetKey: viewMode,
+    resetKey: `${viewMode}|${sort}|${search}`,
   })
   const visible = useMemo(() => filtered.slice(0, count), [filtered, count])
 
@@ -142,25 +147,66 @@ export function PlaylistLibrary({
       ) : viewMode === 'grid' ? (
         <>
           <div className={styles.grid} aria-label="Playlist grid">
-            {visible.map((p) => (
-              <PlaylistCard key={p.id} playlist={p} compact />
-            ))}
+            {visible.map((p, i) => {
+              const anim = revealItemProps(i, initial, step)
+              return (
+                <div key={p.id} className={anim.className} style={anim.style}>
+                  <PlaylistCard playlist={p} compact />
+                </div>
+              )
+            })}
           </div>
-          {hasMore && <div ref={sentinelRef} aria-hidden className={styles.revealSentinel} />}
+          <RevealTail hasMore={hasMore} sentinelRef={sentinelRef} className={styles.grid}>
+            {Array.from({ length: 6 }, (_, i) => (
+              <PlaylistCardSkeleton key={i} />
+            ))}
+          </RevealTail>
         </>
       ) : (
         <>
           <div className={styles.listView} aria-label="Playlist listesi" role="list">
-            {visible.map((p) => (
-              <div key={p.id} role="listitem">
-                <PlaylistListRow playlist={p} />
-              </div>
-            ))}
+            {visible.map((p, i) => {
+              const anim = revealItemProps(i, initial, step)
+              return (
+                <div key={p.id} role="listitem" className={anim.className} style={anim.style}>
+                  <PlaylistListRow playlist={p} />
+                </div>
+              )
+            })}
           </div>
-          {hasMore && <div ref={sentinelRef} aria-hidden className={styles.revealSentinel} />}
+          <RevealTail hasMore={hasMore} sentinelRef={sentinelRef} className={styles.listView}>
+            {Array.from({ length: 4 }, (_, i) => (
+              <PlaylistRowSkeleton key={i} />
+            ))}
+          </RevealTail>
         </>
       )}
 
     </>
+  )
+}
+
+/** Kart iskeleti — gerçek kartla aynı iskelet: kare kapak + iki satır (yüzey "zıplamaz"). */
+function PlaylistCardSkeleton() {
+  return (
+    <div className={styles.card} aria-hidden>
+      <Skeleton width="100%" style={{ aspectRatio: '1 / 1' }} radius="var(--radius-md)" />
+      <Skeleton height="0.85rem" width="70%" radius="4px" />
+      <Skeleton height="0.7rem" width="40%" radius="4px" />
+    </div>
+  )
+}
+
+function PlaylistRowSkeleton() {
+  return (
+    <div className={styles.listRowWrap} aria-hidden>
+      <div className={styles.listRow}>
+        <Skeleton width="48px" height="48px" radius="6px" style={{ flexShrink: 0 }} />
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <Skeleton height="0.85rem" width="55%" radius="4px" />
+          <Skeleton height="0.65rem" width="30%" radius="4px" />
+        </div>
+      </div>
+    </div>
   )
 }

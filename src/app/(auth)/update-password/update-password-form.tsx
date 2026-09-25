@@ -7,6 +7,29 @@ import { passwordSchema } from '@/lib/auth/validation'
 import { AuthPasswordField } from '@/components/auth/auth-field'
 import styles from '../auth.module.css'
 
+/**
+ * Supabase'in gerçek hata nedenini kullanıcıya doğru söyler. Eskiden HER hata
+ * "bağlantı süresi doldu" diye gösteriliyordu; oysa en sık neden yeni şifrenin
+ * eskisiyle AYNI olmasıydı (422 same_password) — bağlantı sağlamdı.
+ */
+export function updatePasswordErrorMessage(err: { code?: string; message?: string; status?: number }): string {
+  const code = err.code ?? ''
+  const msg = (err.message ?? '').toLowerCase()
+  if (code === 'same_password' || msg.includes('different from the old password')) {
+    return 'Your new password must be different from your current one — choose another.'
+  }
+  if (code === 'weak_password' || msg.includes('weak') || msg.includes('at least')) {
+    return 'That password is too weak — use at least 8 characters with a mix of letters and numbers.'
+  }
+  if (code === 'reauthentication_needed' || code === 'reauthentication_not_valid') {
+    return 'For security, please request a new reset link and open it right away.'
+  }
+  if (msg.includes('session') || code === 'session_not_found' || err.status === 401) {
+    return 'This reset link has expired or was opened in another browser — request a new one and open it in the same browser.'
+  }
+  return 'Password couldn’t be updated — try again, or request a new reset link.'
+}
+
 export function UpdatePasswordForm() {
   const router = useRouter()
   const [password, setPassword] = useState('')
@@ -35,7 +58,7 @@ export function UpdatePasswordForm() {
     })
 
     if (updateError) {
-      setError('Password couldn’t be updated — the link may have expired, request a new one.')
+      setError(updatePasswordErrorMessage(updateError))
       setLoading(false)
       return
     }

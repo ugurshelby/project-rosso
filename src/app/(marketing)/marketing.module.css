@@ -1923,9 +1923,15 @@
     grid-template-columns: 1fr;
   }
 
+  /*
+   * ⚠ `left`/`right` BURADA YAZILMAZ (2026-09-25 mobil taşma düzeltmesi).
+   * Temel `.nav` kuralı `left: 50%` + `transform: translateX(-50%)` ile
+   * ortalanır, genişliği `max-width: 600px` bloğundaki `width` belirler.
+   * Buraya `left: var(--space-3)` konunca `translateX(-50%)` HÂLÂ uygulanıyor →
+   * çubuk kendi genişliğinin yarısı kadar SOLA kayıp ekran dışında kalıyordu
+   * (logo ve sol kenar kesik, ≤480px telefonlarda). Yalnız padding daralır.
+   */
   .nav {
-    left: var(--space-3);
-    right: var(--space-3);
     padding: var(--space-2) var(--space-3);
   }
 

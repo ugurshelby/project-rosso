@@ -57,7 +57,7 @@ async function resolveOrCreateTrack(
 
 /**
  * Kullanıcının Spotify son dinlenenler verisini doğrudan çeker ve veritabanına yazar.
- * Railway worker'a bağımlı olmadan, Next.js üzerinden kendi kendini onaran (self-healing)
+ * Ayrı bir worker'a bağımlı olmadan, Next.js üzerinden kendi kendini onaran (self-healing)
  * kesintisiz senkronizasyon sağlar.
  */
 export async function syncRecentlyPlayed(

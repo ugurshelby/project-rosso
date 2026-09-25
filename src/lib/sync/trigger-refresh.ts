@@ -5,7 +5,7 @@ import { triggerSmartSyncIfNeeded } from '@/lib/services/spotify-sync-recently-p
 /**
  * Anlık tazeleme tetikleyici (FAZ 3 — Sıfır Maliyet Mimarisi).
  *
- * Railway worker konteyneri kaldırılmıştır. 
+ * Worker konteyneri (7/24) kaldırılmıştır. 
  * 'recently_played' veya 'both' taleplerinde doğrudan Next.js içi akıllı
  * senkronizasyon (triggerSmartSyncIfNeeded) tetiklenir.
  * 

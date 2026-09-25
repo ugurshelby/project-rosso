@@ -1,7 +1,7 @@
 /**
  * ÖLÇÜM — Spotify kalan kota başlığı gönderiyor mu?
  *
- * Neden bu script: "railway limit takibi sistemi"nin TAMAMI şu varsayımın
+ * Neden bu script: "limit takibi sistemi"nin TAMAMI şu varsayımın
  * üstüne kurulacak: *"Spotify yanıtta kalan kotayı söylüyor."* Bu varsayım
  * yanlışsa sistem baştan yanlış tasarlanır. Kural (CLAUDE.md «Ölçüme güven»):
  * koda dökmeden önce canlıda test et.

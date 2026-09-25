@@ -16,7 +16,7 @@ const REFRESH_DEBOUNCE_MS = 5 * 60 * 1000
  * Kullanıcının ana veri paketlerini (Dashboard istatistikleri, saatlik örüntü, dönem özetleri,
  * zevk paketi ve son dinlenenler şeridi) veritabanı RPC'lerini doğrudan çağırarak günceller.
  *
- * Harici Railway worker veya zamanlanmış cron servisleri uyusa dahi,
+ * Harici worker veya zamanlanmış cron servisleri uyusa dahi,
  * sistemin Next.js içinden kendi kendini besleyip (self-healing) daima taze kalmasını sağlar.
  */
 export async function refreshUserCorePackages(

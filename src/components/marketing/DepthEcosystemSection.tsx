@@ -3,7 +3,6 @@ import {
   Calendar,
   FolderArchive,
   ListMusic,
-  Radio,
   ChevronRight,
 } from 'lucide-react'
 import styles from './depth-ecosystem.module.css'
@@ -67,19 +66,6 @@ export const DEPTH_ECOSYSTEM_COPY = {
         tag: 'Canlı Liste',
         liveMeta: 'Alışkanlıklara göre anlık mix',
       },
-      social: {
-        step: '05 / SOCIAL',
-        badge: 'Social',
-        title: 'Ortak Frekans',
-        desc: 'Müzik zevki kesişen gerçek dinleyicilerle rezonans yakala.',
-        items: [
-          'Benzer Müzik Zevkine Sahip Kullanıcıları Bul',
-          'Frekans Kesişimi Analizi: %90 Uyum',
-          'Arkadaşlarınızla Ortak Çalma Listeleri Oluşturun',
-        ],
-        matchRate: '%90 Uyum',
-        resonanceLabel: 'Frekans Rezonansı',
-      },
     },
   },
   en: {
@@ -137,19 +123,6 @@ export const DEPTH_ECOSYSTEM_COPY = {
         ],
         tag: 'Live Flow',
         liveMeta: 'Adaptive real-time mix',
-      },
-      social: {
-        step: '05 / SOCIAL',
-        badge: 'Social',
-        title: 'Sonic Frequency',
-        desc: 'Find true resonance with listeners who share your sonic wavelengths.',
-        items: [
-          'Find Users with Similar Music Taste',
-          'Frequency Intersection: 90% Match',
-          'Build Collaborative Playlists with Friends',
-        ],
-        matchRate: '90% Match',
-        resonanceLabel: 'Sonic Resonance',
       },
     },
   },
@@ -316,7 +289,7 @@ export function DepthEcosystemSection({ lang = 'tr' }: DepthEcosystemSectionProp
             </article>
           </div>
 
-          {/* ── Alt Sıra: 2 Eşit & Genişletilmiş Kart (Playlists, Social) ── */}
+          {/* ── Alt Sıra: tam genişlik tek kart (Playlists) ── */}
           <div className={styles.rowBottom}>
             {/* 4. PLAYLISTS (Yaşayan Listeler) */}
             <article className={`${styles.card} ${styles.playlistCard}`}>
@@ -360,54 +333,6 @@ export function DepthEcosystemSection({ lang = 'tr' }: DepthEcosystemSectionProp
                     <span className={styles.waveBar} style={{ height: '65%' }} />
                     <span className={styles.waveBar} style={{ height: '100%' }} />
                   </div>
-                </div>
-                <div className={styles.detailsRow}>
-                  <span className={styles.detailsText}>{c.detailsText}</span>
-                  <ChevronRight size={14} className={styles.detailsIcon} aria-hidden />
-                </div>
-              </div>
-            </article>
-
-            {/* 5. SOCIAL (Ortak Frekans) */}
-            <article className={`${styles.card} ${styles.socialCard}`}>
-              <div className={styles.cardTop}>
-                <div className={styles.cardMeta}>
-                  <span className={styles.moduleBadge}>
-                    <span className={styles.moduleBadgeDot} />
-                    {c.modules.social.badge}
-                  </span>
-                  <span className={styles.moduleStep}>{c.modules.social.step}</span>
-                </div>
-
-                <div className={styles.titleRow}>
-                  <div className={styles.cardIconWrap} aria-hidden>
-                    <Radio className={styles.cardIcon} size={18} />
-                  </div>
-                  <h3 className={styles.cardTitle}>{c.modules.social.title}</h3>
-                </div>
-
-                <p className={styles.cardDesc}>{c.modules.social.desc}</p>
-              </div>
-
-              {/* Feature Highlight Listesi */}
-              <ul className={styles.featureList} aria-label={`${c.modules.social.title} özellikleri`}>
-                {c.modules.social.items.map((item) => (
-                  <li key={item} className={styles.featureItem}>
-                    <span className={styles.featureBullet} aria-hidden />
-                    <span className={styles.featureText}>{item}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {/* Uyum Rozeti & Detaylar */}
-              <div className={styles.cardBottom}>
-                <div className={styles.socialAffinityRow}>
-                  <div className={styles.avatarPair} aria-hidden>
-                    <div className={styles.avatarA}>S</div>
-                    <div className={styles.avatarB}>E</div>
-                  </div>
-                  <span className={styles.matchBadge}>{c.modules.social.matchRate}</span>
-                  <span className={styles.affinityLabel}>{c.modules.social.resonanceLabel}</span>
                 </div>
                 <div className={styles.detailsRow}>
                   <span className={styles.detailsText}>{c.detailsText}</span>

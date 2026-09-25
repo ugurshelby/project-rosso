@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useTransition } from 'react'
+import { useState, useEffect, useRef, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Link2, Upload, ArrowRight, CheckCircle2 } from 'lucide-react'
@@ -20,20 +20,32 @@ export function QuickStartSection({ durum }: QuickStartSectionProps) {
   const [dissolvingCards, setDissolvingCards] = useState<Record<string, boolean>>({})
   const [sectionDissolved, setSectionDissolved] = useState(false)
 
-  // Bölüm görünür değilse veya çözülüp gizlendiyse render etme
-  if (!durum.bolumGorunur || sectionDissolved) {
-    return null
-  }
+  // Zamanlayıcılar ve "zaten planlandı" kaydı ref'te tutulur: `router.refresh()`
+  // ile `durum` yenilense de bekleyen zamanlayıcı iptal olmaz, aynı adım iki kez
+  // planlanmaz. Yalnız bileşen kalkarken temizlenir.
+  const planlanan = useRef<Set<string>>(new Set())
+  const zamanlayicilar = useRef<ReturnType<typeof setTimeout>[]>([])
+
+  useEffect(() => {
+    const timers = zamanlayicilar.current
+    return () => timers.forEach(clearTimeout)
+  }, [])
 
   // Animasyon bekleyen kartları çöz
   useEffect(() => {
-    durum.adimlar.forEach((adim) => {
-      if (adim.animasyonBekliyor && !dissolvingCards[adim.adim]) {
-        // Kartı çözülmeye başlat
-        setDissolvingCards((prev) => ({ ...prev, [adim.adim]: true }))
+    const yeni = durum.adimlar.filter(
+      (adim) => adim.animasyonBekliyor && !planlanan.current.has(adim.adim),
+    )
+    if (yeni.length === 0) return
 
-        // Animasyon bitince sunucuya kaydet
-        const timer = setTimeout(() => {
+    for (const adim of yeni) {
+      planlanan.current.add(adim.adim)
+      // Kartı çözülmeye başlat
+      setDissolvingCards((prev) => ({ ...prev, [adim.adim]: true }))
+
+      // Animasyon bitince sunucuya kaydet
+      zamanlayicilar.current.push(
+        setTimeout(() => {
           startTransition(async () => {
             try {
               await animasyonGorulduIsaretle([`qs:${adim.adim}` as const])
@@ -45,12 +57,16 @@ export function QuickStartSection({ durum }: QuickStartSectionProps) {
               console.error('[QuickStart] Animasyon kaydedilemedi:', err)
             }
           })
-        }, 600)
+        }, 600),
+      )
+    }
+  }, [durum, router])
 
-        return () => clearTimeout(timer)
-      }
-    })
-  }, [durum, dissolvingCards, router])
+  // Bölüm görünür değilse veya çözülüp gizlendiyse render etme
+  // (⚠ hook'lardan SONRA: erken dönüş hook sırasını bozmasın)
+  if (!durum.bolumGorunur || sectionDissolved) {
+    return null
+  }
 
   const renderCard = (adimAdi: QuickStartAdimAdi) => {
     const adimState = durum.adimlar.find((a) => a.adim === adimAdi)

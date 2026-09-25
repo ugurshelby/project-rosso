@@ -101,7 +101,7 @@ export function AnaSayfa({ dil }: { dil: Dil }) {
       {/* ── Vitrin — önce kanıt: uygulama içi yüz (landing-page-rehberi §2) ── */}
       <RecapJourneyScroll dil={dil} />
 
-      {/* ── Derinlik / İstatistikten Öteye — Müzik Ekosistemi (DATA → IDENTITY → TIME → CREATION → SOCIAL) ── */}
+      {/* ── Derinlik / İstatistikten Öteye — Müzik Ekosistemi (DATA → IDENTITY → TIME → CREATION) ── */}
       <DepthEcosystemSection lang={dil} />
 
       {/* ── Süreç — Kesintisiz Zaman Çizgisi Akışı (Connected Timeline Stream) ── */}

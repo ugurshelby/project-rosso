@@ -66,6 +66,8 @@ export function LockedShell({
   const [, startTransition] = useTransition()
   const [unlockedAnimationDone, setUnlockedAnimationDone] = useState(false)
   const [isCelebrating, setIsCelebrating] = useState(false)
+  // Kıvılcım mesafeleri bir kez üretilir; render sırasında Math.random çağrılmaz (saflık kuralı).
+  const [sparkleDistances] = useState(() => Array.from({ length: 12 }, () => 70 + Math.random() * 50))
 
   // Bölüm kilitli mi veya henüz kutlama animasyonu bitmedi mi?
   const shouldShowOverlay = isLocked || (animationPending && !unlockedAnimationDone)
@@ -130,7 +132,7 @@ export function LockedShell({
             <div className={styles.celebrateBurst} aria-hidden>
               {Array.from({ length: 12 }).map((_, i) => {
                 const angle = (i / 12) * Math.PI * 2
-                const dist = 70 + Math.random() * 50
+                const dist = sparkleDistances[i] ?? 95
                 const tx = `${Math.cos(angle) * dist}px`
                 const ty = `${Math.sin(angle) * dist}px`
                 return (

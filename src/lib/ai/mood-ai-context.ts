@@ -1,10 +1,10 @@
+import { hataMetni } from '@/lib/utils/hata-metni'
 import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { moodByKey, type MoodKey } from '@/lib/analytics/mood'
 import { systemLog } from '@/lib/observability/logger'
 import type { AiCandidateTrack, MoodCurationRequest, MoodOrnek, MoodTanimi } from './gemini-client'
-import { hataMetni } from '@/lib/utils/hata-metni'
 
 /**
  * AI kürasyonu için context hazırlar.

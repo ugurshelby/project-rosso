@@ -1,3 +1,4 @@
+import { hataMetni } from '@/lib/utils/hata-metni'
 import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -5,7 +6,6 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { systemLog } from '@/lib/observability/logger'
 import { z } from 'zod'
 import { AI_MODELS, aiKullanilabilir, callVertexJson } from './vertex-core'
-import { hataMetni } from '@/lib/utils/hata-metni'
 
 /**
  * Katman B — Kullanıcı müzik zekâsının SEMANTİK yarısı.

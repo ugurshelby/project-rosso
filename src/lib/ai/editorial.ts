@@ -1,3 +1,4 @@
+import { hataMetni } from '@/lib/utils/hata-metni'
 import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -9,7 +10,6 @@ import { havuzIsleri, havuzuOku, type EtiketSatiri } from './editorial-havuz'
 import { recapIsleri } from './editorial-recap'
 import { journeyIsleri } from './editorial-journey'
 import { tasteIsleri } from './editorial-taste'
-import { hataMetni } from '@/lib/utils/hata-metni'
 
 /**
  * Katman D — Editoryal Motor orkestratörü (`docs/reference/rosso-ai-integration.md` §6).

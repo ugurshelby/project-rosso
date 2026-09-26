@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { runAccountPurge } from '@/lib/services/account-purge'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { recordPipelineRun } from '@/lib/observability/pipeline-run'
 
 export const dynamic = 'force-dynamic'
 /*
@@ -40,9 +41,22 @@ export async function POST(req: NextRequest) {
   const startTime = Date.now()
   try {
     const result = await runAccountPurge(25)
+    if (result.outcome !== 'empty') {
+      await recordPipelineRun({
+        runType: 'account_purge',
+        outcome: result.outcome,
+        stats: { ...result },
+        error: result.error,
+      })
+    }
     return NextResponse.json({ ok: true, ...result, durationMs: Date.now() - startTime })
   } catch (err) {
     console.error('[cron/account-purge] Unexpected error:', err)
+    await recordPipelineRun({
+      runType: 'account_purge',
+      outcome: 'error',
+      error: err instanceof Error ? err.message : String(err),
+    })
     return NextResponse.json(
       { error: err instanceof Error ? err.message : String(err) },
       { status: 500 },

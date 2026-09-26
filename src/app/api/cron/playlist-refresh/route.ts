@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { runPlaylistRefresh } from '@/lib/services/playlist-refresh'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
 import { PRIORITY_NORMAL } from '@/lib/spotify/api-gate'
+import { recordSiraRun } from '@/lib/observability/pipeline-run'
 import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
 
 export const dynamic = 'force-dynamic'
@@ -58,6 +59,8 @@ export async function POST(req: NextRequest) {
       if (r.outcome === 'error') throw new Error('playlist tazeleme hatası')
     },
   })
+
+  await recordSiraRun('playlist_refresh', sonuc, { playlistsUpdated, playlistsDeleted })
 
   return NextResponse.json({
     ok: true,

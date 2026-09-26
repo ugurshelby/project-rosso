@@ -48,3 +48,33 @@ export async function recordPipelineRun(args: {
     console.error('[pipeline-run] record_run başarısız:', err)
   }
 }
+
+/**
+ * Kayan sıra turlarının (`siraylaIsle`) sonucunu `pipeline_runs`'a yazar.
+ *
+ * Denetim 2026-09-26: recap / playlist_refresh / spotify senkron / account_purge /
+ * auto_playlist / katalog zenginleştirme TS'e taşınırken `record_run` çağrısı
+ * yalnız `mood_pkg`'de vardı; kalan işler admin panelinde "3 Eylül'den beri
+ * sessiz" görünüyordu (iş çalışıyordu, kayıt yoktu).
+ *
+ * Gürültü kontrolü: hiç kullanıcı işlenmediyse ('empty') YAZILMAZ — 5 dakikada
+ * bir çalışan işler günde yüzlerce anlamsız satır üretmesin. Vercel'de
+ * cevap döndükten sonra fire-and-forget iş kesilebilir; bu yüzden çağıran
+ * `await` etmelidir.
+ */
+export async function recordSiraRun(
+  runType: string,
+  sonuc: { islenen: number; hatali: number; butceDoldu: boolean },
+  stats: Record<string, unknown> = {},
+): Promise<void> {
+  const { islenen, hatali, butceDoldu } = sonuc
+  if (islenen === 0 && hatali === 0) return
+  const outcome: PipelineRunOutcome =
+    hatali === 0 ? 'success' : islenen === 0 ? 'error' : 'partial'
+  await recordPipelineRun({
+    runType,
+    outcome,
+    stats: { usersProcessed: islenen, usersFailed: hatali, budgetExhausted: butceDoldu, ...stats },
+    error: hatali > 0 ? `${hatali} kullanıcı hatalı` : undefined,
+  })
+}

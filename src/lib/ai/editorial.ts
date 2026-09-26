@@ -9,6 +9,7 @@ import { havuzIsleri, havuzuOku, type EtiketSatiri } from './editorial-havuz'
 import { recapIsleri } from './editorial-recap'
 import { journeyIsleri } from './editorial-journey'
 import { tasteIsleri } from './editorial-taste'
+import { hataMetni } from '@/lib/utils/hata-metni'
 
 /**
  * Katman D — Editoryal Motor orkestratörü (`docs/reference/rosso-ai-integration.md` §6).
@@ -59,7 +60,7 @@ async function bekleyenIsler(supabase: SupabaseClient, userIds: string[]): Promi
   try {
     havuz = await havuzuOku(supabase)
   } catch (err) {
-    void systemLog({ operation: 'editorial_pool', severity: 'warn', errorMessage: `havuz okunamadi: ${err instanceof Error ? err.message : String(err)}` })
+    void systemLog({ operation: 'editorial_pool', severity: 'warn', errorMessage: `havuz okunamadi: ${hataMetni(err)}` })
   }
 
   const isler: EditorialIs[] = [...havuzIsleri(supabase, havuz)]
@@ -74,7 +75,7 @@ async function bekleyenIsler(supabase: SupabaseClient, userIds: string[]): Promi
       try {
         isler.push(...(await topla()))
       } catch (err) {
-        void systemLog({ operation: `editorial_${ad}`, userId, severity: 'warn', errorMessage: `aday toplanamadi: ${err instanceof Error ? err.message : String(err)}` })
+        void systemLog({ operation: `editorial_${ad}`, userId, severity: 'warn', errorMessage: `aday toplanamadi: ${hataMetni(err)}` })
       }
     }
   }
@@ -95,7 +96,7 @@ export async function runEditorial(userIds: string[], kalanSureMs = 30_000): Pro
   try {
     isler = await bekleyenIsler(await createServiceClient(), userIds)
   } catch (err) {
-    void systemLog({ operation: 'editorial', severity: 'warn', errorMessage: `editoryal tur basarisiz: ${err instanceof Error ? err.message : String(err)}` })
+    void systemLog({ operation: 'editorial', severity: 'warn', errorMessage: `editoryal tur basarisiz: ${hataMetni(err)}` })
     return { ...sonuc, outcome: 'error', errors: 1 }
   }
 
@@ -115,7 +116,7 @@ export async function runEditorial(userIds: string[], kalanSureMs = 30_000): Pro
         operation: `editorial_${is.tur}`,
         userId: is.userId ?? undefined,
         severity: 'warn',
-        errorMessage: err instanceof Error ? err.message : String(err),
+        errorMessage: hataMetni(err),
       })
     }
   }
@@ -151,7 +152,7 @@ export async function kuratorNotunuKaydet(
       operation: 'mood_liner_note',
       userId,
       severity: 'warn',
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorMessage: hataMetni(err),
     })
   }
 }

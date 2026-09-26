@@ -4,6 +4,7 @@ import { syncRecentlyPlayed } from '@/lib/services/spotify-sync-recently-played'
 import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
 import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
+import { recordSiraRun } from '@/lib/observability/pipeline-run'
 
 export const dynamic = 'force-dynamic'
 /*
@@ -114,6 +115,8 @@ export async function POST(req: NextRequest) {
       }
     },
   })
+
+  await recordSiraRun('spotify_recently_played', sonuc, { totalEventsWritten: toplamOlay })
 
   return NextResponse.json({
     ok: true,

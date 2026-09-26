@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { moodByKey, type MoodKey } from '@/lib/analytics/mood'
 import { systemLog } from '@/lib/observability/logger'
 import type { AiCandidateTrack, MoodCurationRequest, MoodOrnek, MoodTanimi } from './gemini-client'
+import { hataMetni } from '@/lib/utils/hata-metni'
 
 /**
  * AI kürasyonu için context hazırlar.
@@ -119,7 +120,7 @@ async function buildTasteSummary(supabase: SupabaseClient, userId: string): Prom
       operation: 'mood_ai_context',
       userId,
       severity: 'warn',
-      errorMessage: `taste profili okunamadi: ${err instanceof Error ? err.message : String(err)}`,
+      errorMessage: `taste profili okunamadi: ${hataMetni(err)}`,
     })
   }
 
@@ -146,7 +147,7 @@ async function buildTasteSummary(supabase: SupabaseClient, userId: string): Prom
       operation: 'mood_ai_context',
       userId,
       severity: 'warn',
-      errorMessage: `tur vektoru okunamadi: ${err instanceof Error ? err.message : String(err)}`,
+      errorMessage: `tur vektoru okunamadi: ${hataMetni(err)}`,
     })
   }
 
@@ -197,7 +198,7 @@ async function buildTasteSummary(supabase: SupabaseClient, userId: string): Prom
       operation: 'mood_ai_context',
       userId,
       severity: 'warn',
-      errorMessage: `muzik zekasi okunamadi: ${err instanceof Error ? err.message : String(err)}`,
+      errorMessage: `muzik zekasi okunamadi: ${hataMetni(err)}`,
     })
   }
 
@@ -333,7 +334,7 @@ async function buildMoodTanimi(
     void systemLog({
       operation: 'mood_ai_context',
       severity: 'warn',
-      errorMessage: `mood tanimi okunamadi (${moodKey}): ${err instanceof Error ? err.message : String(err)}`,
+      errorMessage: `mood tanimi okunamadi (${moodKey}): ${hataMetni(err)}`,
     })
     return null
   }
@@ -446,7 +447,7 @@ export async function buildMoodAiContext(
       operation: 'mood_ai_context',
       userId: input.userId,
       severity: 'warn',
-      errorMessage: `katalog etiketleri okunamadi: ${err instanceof Error ? err.message : String(err)}`,
+      errorMessage: `katalog etiketleri okunamadi: ${hataMetni(err)}`,
     })
   }
 

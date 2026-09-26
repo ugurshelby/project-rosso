@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { generateUserRecaps } from '@/lib/services/recap-generator'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { recordSiraRun } from '@/lib/observability/pipeline-run'
 import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
 
 export const dynamic = 'force-dynamic'
@@ -66,6 +67,8 @@ export async function POST(req: NextRequest) {
       }
     },
   })
+
+  await recordSiraRun('recap_refresh', sonuc, { totalRecapsWritten })
 
   return NextResponse.json({
     ok: true,

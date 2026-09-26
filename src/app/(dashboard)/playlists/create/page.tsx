@@ -42,7 +42,7 @@ export default async function CreatePlaylistPage() {
   ])
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${styles.pageWide}`}>
       <header className={styles.hero}>
         <Link href="/playlists" className={styles.heroBack}>
           <ArrowLeft size={14} strokeWidth={1.75} aria-hidden />

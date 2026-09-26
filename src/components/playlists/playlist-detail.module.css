@@ -119,13 +119,51 @@
   width: clamp(140px, 30vw, 232px) !important;
   height: clamp(140px, 30vw, 232px) !important;
   flex-shrink: 0;
-  border-radius: var(--radius-md);
+  border-radius: 4px;
   object-fit: cover;
   background: transparent;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.08),
-    0 24px 64px rgb(0 0 0 / 0.65),
-    0 8px 24px rgb(0 0 0 / 0.45);
+  box-shadow: 0 4px 60px rgb(0 0 0 / 0.5);
+}
+
+/* Kapak düğmesi + hover'da "fotoğraf seç" katmanı (Spotify düzenleme girişi). */
+.heroCoverButton {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.heroCoverButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.heroCoverEdit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+@media (hover: hover) {
+  .heroCoverButton:hover .heroCoverEdit,
+  .heroCoverButton:focus-visible .heroCoverEdit {
+    opacity: 1;
+  }
 }
 
 .heroInfo {
@@ -138,12 +176,9 @@
 }
 
 .heroEyebrow {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: var(--font-medium);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  color: var(--color-text-primary);
 }
 
 /* Hero-ölçek başlık — eskiden text-2xl (24px) tavanlıydı, "küçük detay metni"
@@ -184,9 +219,9 @@
    §3 kuralı gereği mono + tabular-nums. Açıklama varsa bile HER ZAMAN görünür
    (eskiden açıklama varsa bu satır tamamen kayboluyordu). */
 .heroMeta {
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
-  color: var(--color-text-secondary);
+  font-weight: var(--font-medium);
+  color: rgb(255 255 255 / 0.8);
   font-variant-numeric: tabular-nums;
   margin: 0;
 }
@@ -212,12 +247,39 @@
 .heroActionsLeft {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-5);
   min-width: 0;
 }
 
 .heroActionsRight {
   flex-shrink: 0;
+}
+
+.heroIconGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: #b3b3b3;
+  cursor: pointer;
+  list-style: none;
+  line-height: 1;
+  transition: color 120ms ease, transform 120ms ease;
+}
+
+.heroIconGhost:hover {
+  color: #fff;
+  transform: scale(1.06);
+}
+
+.heroIconGhost:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .heroActionSecondary {
@@ -265,31 +327,49 @@
   }
 }
 
-.heroActionPrimary {
+.heroActionPrimary,
+.heroActionPrimaryNeutral {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   border-radius: var(--radius-full);
   border: none;
-  background: var(--color-accent);
-  color: var(--color-accent-fg);
   cursor: pointer;
   text-decoration: none;
-  transition: background var(--duration-base) ease, transform 80ms ease;
+  transition: transform 120ms ease, background var(--duration-base) ease;
+}
+
+/* Spotify ana çal düğmesi — arayüzde yeşilin TEK izinli yeri (doğrudan Spotify eylemi). */
+.heroActionPrimary {
+  background: #1ed760;
+  color: #000;
 }
 
 .heroActionPrimary:hover {
-  background: var(--color-accent-hover);
+  background: #3be477;
+  transform: scale(1.06);
 }
 
-.heroActionPrimary:active {
+.heroActionPrimaryNeutral {
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+}
+
+.heroActionPrimaryNeutral:hover {
+  background: var(--color-accent-hover);
+  transform: scale(1.06);
+}
+
+.heroActionPrimary:active,
+.heroActionPrimaryNeutral:active {
   transform: scale(0.96);
 }
 
-.heroActionPrimary:focus-visible {
-  outline: 2px solid var(--color-accent);
+.heroActionPrimary:focus-visible,
+.heroActionPrimaryNeutral:focus-visible {
+  outline: 2px solid #fff;
   outline-offset: 3px;
 }
 
@@ -501,40 +581,197 @@
   flex-direction: column;
 }
 
-/* Spotify satır ölçüsü: 56px, ayırıcı çizgi YOK (Spotify çizgi kullanmaz —
-   hover zemini satırları ayırır), kapak 48px.
-   ⚠ 4. sütun (tarih) HER SATIRDA tanımlı — `addedAt` yalnız bazı satırlarda
-   dolu (§ TrackTable notu), ama koşullu render edilen `.trackAddedAt`
-   grid'de tanımsız fazla çocuk olarak düşünce otomatik yeni sütun açıyordu;
-   `addedAt`'i olan/olmayan satırlar farklı grid şekline sahip oluyor,
-   thumb/menü konumu satırdan satıra kayıyordu (Efendim'in ekran
-   görüntüsünde ilk satırların farklı görünmesinin kök nedeni). */
-.trackRow {
+/* Spotify satır ölçüsü: 56px, çizgi YOK (hover zemini ayırır), kapak 48px.
+   Sütunlar (Spotify tracklist): # · Title(kapak+ad+sanatçı) · Album · Date added
+   · süre · [sıralama] · ⋯. Hücre sayısı satır ve başlıkta AYNI; grid şekli
+   `data-album` / `data-added` (veri varsa açılır) ve ekran genişliğiyle seçilir.
+   ⚠ Koşullu hücreler `display:none` ile grid'den tamamen çıkar — şablondaki
+   sütun sayısı görünür hücre sayısına eşit tutulmalı (eski "tarih sütunu
+   satırdan satıra kayıyor" hatasının dersi). */
+.trackRow,
+.trackHeadRow {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) auto 44px;
   gap: var(--space-3);
-  min-height: 56px;
-  padding: var(--space-1) var(--space-2);
   align-items: center;
-  border-radius: var(--radius-md);
-  transition: background 120ms ease;
 }
 
-/* Sıralanabilir liste (playlist detay, `playlistId` verildiğinde): 5.
-   sütun sabit tanımlı — aynı gerekçe: koşullu `.reorderButtons` grid'e
-   tanımsız fazla çocuk olarak düşmesin. */
-.trackTableBodyReorderable .trackRow {
+.trackTableBodyReorderable :is(.trackRow, .trackHeadRow) {
   grid-template-columns: 48px minmax(0, 1fr) auto auto 44px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .trackRow {
-    transition: none;
+.trackRow {
+  min-height: 56px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 4px;
+  transition: background 120ms ease;
+}
+
+.trackRow:hover,
+.trackRow:focus-within {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.trackHeadRow {
+  display: none;
+  padding: 0 var(--space-2);
+  height: 36px;
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  font-size: 12px;
+  font-weight: var(--font-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b3b3b3;
+}
+
+.trackHeadTitle {
+  grid-column: span 2;
+}
+
+.trackHeadDuration,
+.trackDuration {
+  justify-self: end;
+}
+
+.trackHeadIndex {
+  justify-self: center;
+}
+
+.trackIndex,
+.trackAlbum {
+  display: none;
+}
+
+.trackDuration {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: #b3b3b3;
+  padding-right: var(--space-1);
+}
+
+.trackAlbum {
+  font-size: 14px;
+  color: #b3b3b3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trackIndex {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.trackIndexNum {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: #b3b3b3;
+}
+
+.trackIndexPlay {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #ffffff;
+  transition: transform 120ms ease;
+}
+
+.trackIndexPlay:hover {
+  transform: scale(1.1);
+}
+
+.trackIndexPlay:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* Satır eylemleri: masaüstünde hover/odakta belirir (Spotify); dokunmatikte
+   hover olmadığı için HER ZAMAN görünür. */
+@media (hover: hover) {
+  .trackRow .trackRowMenuTrigger,
+  .trackRow .reorderButtons {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  .trackRow:hover .trackRowMenuTrigger,
+  .trackRow:hover .reorderButtons,
+  .trackRow:focus-within .trackRowMenuTrigger,
+  .trackRow:focus-within .reorderButtons {
+    opacity: 1;
   }
 }
 
-.trackRow:hover {
-  background: var(--color-hover);
+@media (min-width: 768px) {
+  .trackHeadRow {
+    display: grid;
+  }
+
+  .trackIndex {
+    display: flex;
+  }
+
+  .trackTableBody :is(.trackRow, .trackHeadRow) {
+    grid-template-columns: 32px 48px minmax(0, 1fr) 56px 44px;
+  }
+
+  .trackTableBodyReorderable :is(.trackRow, .trackHeadRow) {
+    grid-template-columns: 32px 48px minmax(0, 1fr) 56px auto 44px;
+  }
+
+  .trackTableBody[data-album] .trackAlbum {
+    display: block;
+  }
+
+  .trackTableBody[data-album] :is(.trackRow, .trackHeadRow) {
+    grid-template-columns: 32px 48px minmax(0, 6fr) minmax(0, 4fr) 56px 44px;
+  }
+
+  .trackTableBodyReorderable[data-album] :is(.trackRow, .trackHeadRow) {
+    grid-template-columns: 32px 48px minmax(0, 6fr) minmax(0, 4fr) 56px auto 44px;
+  }
+
+  /* Satır üstündeyken sayı gizlenir, çal ikonu gelir (yalnız Spotify id'si olan parçada). */
+  .trackRow:hover .trackIndexNum:not(:only-child),
+  .trackRow:focus-within .trackIndexNum:not(:only-child) {
+    display: none;
+  }
+
+  .trackRow:hover .trackIndexPlay,
+  .trackRow:focus-within .trackIndexPlay {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 1024px) {
+  .trackTableBody[data-added] :is(.trackRow, .trackHeadRow) {
+    grid-template-columns: 32px 48px minmax(0, 1fr) 112px 56px 44px;
+  }
+
+  .trackTableBodyReorderable[data-added] :is(.trackRow, .trackHeadRow) {
+    grid-template-columns: 32px 48px minmax(0, 1fr) 112px 56px auto 44px;
+  }
+
+  .trackTableBody[data-album][data-added] :is(.trackRow, .trackHeadRow) {
+    grid-template-columns: 32px 48px minmax(0, 6fr) minmax(0, 4fr) 112px 56px 44px;
+  }
+
+  .trackTableBodyReorderable[data-album][data-added] :is(.trackRow, .trackHeadRow) {
+    grid-template-columns: 32px 48px minmax(0, 6fr) minmax(0, 4fr) 112px 56px auto 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trackRow,
+  .trackIndexPlay {
+    transition: none;
+  }
 }
 
 .trackThumbWrap {
@@ -813,16 +1050,15 @@
    Sayı veri gibi dizilir (§3.5); accent almaz (§3.1). Dar ekranda gizlenir:
    satır zaten sıkı, tarih ikincil bilgi. */
 .trackAddedAt {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: var(--text-xs);
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
-  color: var(--faint);
+  color: #b3b3b3;
   white-space: nowrap;
-  padding-right: var(--space-2);
 }
 
-@media (max-width: 640px) {
-  .trackAddedAt {
+@media (max-width: 1023px) {
+  .trackAddedAt,
+  .trackHeadAdded {
     display: none;
   }
 }
@@ -859,31 +1095,101 @@
   color: var(--color-error);
 }
 
-.editCoverTrigger {
+.editLayout {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 44px;
-  padding: var(--space-3);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-sunken);
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-.editCoverTrigger:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  color: var(--color-text-primary);
+@media (min-width: 560px) {
+  .editLayout {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--space-5);
+  }
+}
+
+.editCoverCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.editFieldsCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  flex: 1;
+  min-width: 0;
+}
+
+/* Spotify düzenleme penceresi: 180px kare kapak, hover'da "Choose photo". */
+.editCoverTrigger {
+  position: relative;
+  display: block;
+  width: 180px;
+  height: 180px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-bg-sunken);
+  box-shadow: 0 4px 60px rgb(0 0 0 / 0.5);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.editCoverTrigger:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
 }
 
 .editCoverTrigger:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  cursor: progress;
+}
+
+.editCoverImg,
+.editCoverEmpty {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.editCoverOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.editCoverOverlay[data-busy],
+.editCoverTrigger:focus-visible .editCoverOverlay {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .editCoverTrigger:hover .editCoverOverlay {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  /* Dokunmatikte hover yok: kalem ipucu hep görünür (yarı saydam). */
+  .editCoverOverlay {
+    opacity: 1;
+    background: rgb(0 0 0 / 0.35);
+  }
 }
 
 .editCoverInput {

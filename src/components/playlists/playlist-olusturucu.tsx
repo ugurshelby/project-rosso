@@ -124,149 +124,143 @@ export function PlaylistOlusturucu({
 
   return (
     <div className={styles.wrap}>
-      {/* ── Neyi seçelim ── */}
-      <section className={styles.group}>
-        <h2 className={styles.groupTitle}>What to pick from</h2>
-        <p className={styles.groupHint}>
-          Empty filters don’t apply — they mean “all”.
+      {/* ── Kimlik: Spotify "Create playlist" gibi solda büyük kapak + ad + açıklama ── */}
+      <section className={styles.identity} aria-label="The list’s identity">
+        <label className={styles.coverPicker}>
+          {kapak ? (
+            /* Kullanıcının kendi dosyası, data: URI — next/image gereksiz. */
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={kapak} alt="" className={styles.coverPreview} />
+          ) : (
+            <span className={styles.coverPlaceholder} aria-hidden>
+              <ImageIcon size={56} strokeWidth={1.25} />
+            </span>
+          )}
+          <span className={styles.coverOverlay}>
+            <ImageIcon size={32} strokeWidth={1.5} aria-hidden />
+            <span>{kapakIsleniyor ? 'Processing…' : kapak ? 'Change photo' : 'Choose photo'}</span>
+          </span>
+          <input name="playlistCover"
+            type="file"
+            accept="image/jpeg,image/png"
+            onChange={kapakSec}
+            disabled={kapakIsleniyor}
+            className={styles.coverInput}
+          />
+        </label>
+        <p className={styles.coverHint}>
+          {kapakAdi ?? 'No cover? We’ll build one from your top 4 tracks, like Spotify does.'}
         </p>
 
-        <ZamanPaneli from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
-
-        <SecimPaneli
-          label="Genre"
-          options={turler}
-          selected={secilenTurler}
-          onChange={setSecilenTurler}
-          searchPlaceholder="Search genres…"
+        <label htmlFor="pl-ad" className={styles.srOnly}>Name</label>
+        <input
+          id="pl-ad"
+          type="text"
+          value={ad}
+          onChange={(e) => setAd(e.target.value)}
+          maxLength={120}
+          placeholder="My playlist"
+          className={styles.titleInput}
         />
+        <p className={styles.nameHint}>Leave blank to derive the name from the period.</p>
 
-        <SecimPaneli
-          label="Artist"
-          options={sanatcilar}
-          selected={secilenSanatcilar}
-          onChange={setSecilenSanatcilar}
-          searchPlaceholder="Search artists…"
+        <label htmlFor="pl-aciklama" className={styles.srOnly}>Description</label>
+        <textarea
+          id="pl-aciklama"
+          value={aciklama}
+          onChange={(e) => setAciklama(e.target.value)}
+          maxLength={300}
+          rows={3}
+          placeholder="Add an optional description"
+          className={styles.textArea}
         />
       </section>
 
-      {/* ── Nasıl sıralansın ── */}
-      <section className={styles.group}>
-        <h2 className={styles.groupTitle}>How to pick</h2>
+      <div className={styles.filterCol}>
+        {/* ── Neyi seçelim ── */}
+        <section className={styles.group}>
+          <h2 className={styles.groupTitle}>What to pick from</h2>
+          <p className={styles.groupHint}>
+            Empty filters don’t apply — they mean “all”.
+          </p>
 
-        <div className={styles.row}>
-          <label htmlFor="sarki-sayisi" className={styles.rowLabel}>
-            Track count
-          </label>
-          <input
-            id="sarki-sayisi"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={500}
-            value={sayi}
-            onChange={(e) => setSayi(Math.max(1, Math.min(500, Number(e.target.value) || 1)))}
-            className={styles.numberInput}
+          <ZamanPaneli from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
+
+          <SecimPaneli
+            label="Genre"
+            options={turler}
+            selected={secilenTurler}
+            onChange={setSecilenTurler}
+            searchPlaceholder="Search genres…"
           />
-        </div>
 
-        <div className={styles.row}>
-          <span className={styles.rowLabel}>
-            Sort by duration
-            <span className={styles.rowHint}>
-              {sureyeGore
-                ? 'The tracks you spent the most time with'
-                : 'Off: the tracks you played most'}
-            </span>
-          </span>
-          <Toggle
-            label="Sort by duration"
-            checked={sureyeGore}
-            onChange={(e) => setSureyeGore(e.target.checked)}
+          <SecimPaneli
+            label="Artist"
+            options={sanatcilar}
+            selected={secilenSanatcilar}
+            onChange={setSecilenSanatcilar}
+            searchPlaceholder="Search artists…"
           />
-        </div>
-      </section>
+        </section>
 
-      {/* ── Kimliği ── */}
-      <section className={styles.group}>
-        <h2 className={styles.groupTitle}>The list’s identity</h2>
+        {/* ── Nasıl sıralansın ── */}
+        <section className={styles.group}>
+          <h2 className={styles.groupTitle}>How to pick</h2>
 
-        <div className={styles.field}>
-          <label htmlFor="pl-ad" className={styles.fieldLabel}>Ad</label>
-          <input
-            id="pl-ad"
-            type="text"
-            value={ad}
-            onChange={(e) => setAd(e.target.value)}
-            maxLength={120}
-            placeholder="Leave blank to derive from the period"
-            className={styles.textInput}
-          />
-        </div>
-
-        <div className={styles.field}>
-          <label htmlFor="pl-aciklama" className={styles.fieldLabel}>Description</label>
-          <textarea
-            id="pl-aciklama"
-            value={aciklama}
-            onChange={(e) => setAciklama(e.target.value)}
-            maxLength={300}
-            rows={2}
-            placeholder="Optional"
-            className={styles.textArea}
-          />
-        </div>
-
-        <div className={styles.field}>
-          <span className={styles.fieldLabel}>Cover image</span>
-          <label className={styles.coverPicker}>
-            {kapak ? (
-              /* Kullanıcının kendi dosyası, data: URI — next/image gereksiz. */
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={kapak} alt="" className={styles.coverPreview} />
-            ) : (
-              <span className={styles.coverPlaceholder} aria-hidden>
-                <ImageIcon size={18} strokeWidth={1.5} />
-              </span>
-            )}
-            <span className={styles.coverText}>
-              {kapakIsleniyor
-                ? 'Processing…'
-                : (kapakAdi ?? 'Choose an image — resized automatically')}
-            </span>
-            <input name="playlistCover"
-              type="file"
-              accept="image/jpeg,image/png"
-              onChange={kapakSec}
-              disabled={kapakIsleniyor}
-              className={styles.coverInput}
+          <div className={styles.row}>
+            <label htmlFor="sarki-sayisi" className={styles.rowLabel}>
+              Track count
+            </label>
+            <input
+              id="sarki-sayisi"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={500}
+              value={sayi}
+              onChange={(e) => setSayi(Math.max(1, Math.min(500, Number(e.target.value) || 1)))}
+              className={styles.numberInput}
             />
-          </label>
-          <p className={styles.coverHint}>
-            No cover? We’ll build one from your top 4 tracks, like Spotify does.
-          </p>
-        </div>
-      </section>
+          </div>
 
-      {/* ── Üret ── */}
-      <div className={styles.footer}>
-        {!spotifyBagli && (
-          <p className={styles.warn}>
-            Connect Spotify first to create a list.
-          </p>
-        )}
-        <button
-          type="button"
-          className={styles.submit}
-          onClick={olustur}
-          disabled={!gecerli || pending || kapakIsleniyor}
-        >
-          {pending ? (
-            <><Loader2 size={16} className={styles.spin} aria-hidden /> Creating…</>
-          ) : (
-            <><Sparkles size={16} strokeWidth={1.75} aria-hidden /> Create playlist</>
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>
+              Sort by duration
+              <span className={styles.rowHint}>
+                {sureyeGore
+                  ? 'The tracks you spent the most time with'
+                  : 'Off: the tracks you played most'}
+              </span>
+            </span>
+            <Toggle
+              label="Sort by duration"
+              checked={sureyeGore}
+              onChange={(e) => setSureyeGore(e.target.checked)}
+            />
+          </div>
+        </section>
+
+        {/* ── Üret ── */}
+        <div className={styles.footer}>
+          {!spotifyBagli && (
+            <p className={styles.warn}>
+              Connect Spotify first to create a list.
+            </p>
           )}
-        </button>
+          <button
+            type="button"
+            className={styles.submit}
+            onClick={olustur}
+            disabled={!gecerli || pending || kapakIsleniyor}
+          >
+            {pending ? (
+              <><Loader2 size={16} className={styles.spin} aria-hidden /> Creating…</>
+            ) : (
+              <><Sparkles size={16} strokeWidth={1.75} aria-hidden /> Create playlist</>
+            )}
+          </button>
+        </div>
+
       </div>
 
       <PlaylistActionOverlay

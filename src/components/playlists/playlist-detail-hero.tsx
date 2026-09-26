@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { motion } from 'motion/react'
-import { ExternalLink, MoreHorizontal, Pencil } from 'lucide-react'
+import { MoreHorizontal, Pencil, Play } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { ActionMenu } from '@/components/ui/action-menu/action-menu'
 import type { MenuAction } from '@/components/ui/action-menu/types'
@@ -60,10 +60,10 @@ function buildMetaLine(
 ): string {
   const platformLabel = platformConfig[platform]?.label ?? platform
   const parts: string[] = []
-  if (trackCount != null) parts.push(`${NF.format(trackCount)} tracks`)
+  if (trackCount != null) parts.push(`${NF.format(trackCount)} songs`)
   if (totalDurationMs) parts.push(formatTotalDuration(totalDurationMs))
   parts.push(platformLabel)
-  return parts.join(' · ')
+  return parts.join(' • ')
 }
 
 export function PlaylistDetailHero({
@@ -135,6 +135,13 @@ export function PlaylistDetailHero({
           animate={{ opacity: 1, scale: 1 }}
           transition={springFor(reduced, SPRING_REVEAL)}
         >
+          {/* Spotify gibi: kapağa tıklamak düzenlemeyi açar, hover'da kalem belirir. */}
+          <button
+            type="button"
+            className={styles.heroCoverButton}
+            onClick={() => setEditOpen(true)}
+            aria-label="Edit playlist"
+          >
           {coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={coverUrl} alt="" className={styles.heroCoverImg} />
@@ -157,6 +164,11 @@ export function PlaylistDetailHero({
               }
             />
           )}
+            <span className={styles.heroCoverEdit} aria-hidden>
+              <Pencil size={40} strokeWidth={1.5} />
+              <span>Choose photo</span>
+            </span>
+          </button>
         </motion.div>
         <div className={styles.heroInfo}>
           <span className={styles.heroEyebrow}>Playlist</span>
@@ -170,6 +182,27 @@ export function PlaylistDetailHero({
 
       <div className={styles.heroActionStrip}>
         <div className={styles.heroActionsLeft}>
+          {externalUrl ? (
+            /* Tek yeşil an: doğrudan Spotify'a giden ana çal düğmesi (Spotify referansı). */
+            <a
+              href={externalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.heroActionPrimary}
+              aria-label={`${platformLabel} platformunda çal`}
+            >
+              <Play size={24} fill="currentColor" strokeWidth={0} aria-hidden />
+            </a>
+          ) : (
+            <button
+              type="button"
+              className={styles.heroActionPrimaryNeutral}
+              onClick={() => setEditOpen(true)}
+              aria-label="Edit playlist"
+            >
+              <Pencil size={22} strokeWidth={2} aria-hidden />
+            </button>
+          )}
           <ActionMenu
             actions={heroMenuActions}
             triggerLabel="More options"
@@ -179,38 +212,15 @@ export function PlaylistDetailHero({
               <button
                 ref={ref}
                 type="button"
-                className={styles.heroActionSecondary}
+                className={styles.heroIconGhost}
                 onClick={onClick}
                 {...longPressHandlers}
                 {...aria}
               >
-                <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden />
+                <MoreHorizontal size={24} strokeWidth={1.75} aria-hidden />
               </button>
             )}
           </ActionMenu>
-        </div>
-
-        <div className={styles.heroActionsRight}>
-          {externalUrl ? (
-            <a
-              href={externalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.heroActionPrimary}
-              aria-label={`${platformLabel} platformunda aç`}
-            >
-              <ExternalLink size={22} strokeWidth={2} aria-hidden />
-            </a>
-          ) : (
-            <button
-              type="button"
-              className={styles.heroActionPrimary}
-              onClick={() => setEditOpen(true)}
-              aria-label="Edit playlist"
-            >
-              <Pencil size={22} strokeWidth={2} aria-hidden />
-            </button>
-          )}
         </div>
       </div>
 
@@ -220,6 +230,7 @@ export function PlaylistDetailHero({
         playlistId={id}
         initialName={name}
         initialDescription={description}
+        coverUrl={coverUrl}
       />
     </header>
   )

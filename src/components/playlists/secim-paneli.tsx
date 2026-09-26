@@ -28,7 +28,7 @@ export function SecimPaneli({
   options,
   selected,
   onChange,
-  emptyLabel = 'Hepsi',
+  emptyLabel = 'All',
   searchPlaceholder = 'Ara…',
 }: {
   label: string

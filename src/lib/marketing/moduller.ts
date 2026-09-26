@@ -19,7 +19,7 @@ import type { Dil } from './dil'
  *    `robots.ts` tarafından kapalıdır — bu yüzden tanıtım sayfaları `/modules/…`
  *    altında, ayrı bir adreste.
  * 4. Bu dosya İÇERİK ve VERİ tutar; görsel tasarım (mockup, yerleşim, hareket)
- *    Antigravity'nin işidir (`docs/plans/modul-tanitim-sayfalari.md`).
+ *    Antigravity'nin işidir.
  */
 
 export const MODUL_ANAHTARLARI = ['taste', 'recap', 'journey', 'playlists'] as const

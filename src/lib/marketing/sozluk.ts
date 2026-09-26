@@ -124,8 +124,8 @@ const tr = {
     notSonra: '.',
   },
   yardim: {
-    metaBaslik: 'Yardım',
-    metaAciklama: 'Rosso hakkında sık sorulan sorular ve destek.',
+    metaBaslik: 'Yardım ve sık sorulan sorular',
+    metaAciklama: 'Rosso nasıl çalışır, Spotify geçmişini nasıl yüklersin, verilerin nasıl korunur ve destek nasıl alınır — sık sorulan soruların kısa cevapları.',
     geri: 'Ana sayfa',
     baslik: 'Yardım',
     giris:
@@ -163,8 +163,8 @@ const tr = {
     iletisimSon: ' bölümünü kullan.',
   },
   blog: {
-    metaBaslik: 'Notlar',
-    metaAciklama: 'Müzik verisi, dinleme alışkanlıkları ve gizlilik üzerine notlar.',
+    metaBaslik: 'Blog: Spotify verisi ve dinleme notları',
+    metaAciklama: 'Spotify geçmiş verini indirme, aylık recap, dinleme alışkanlıkları ve gizlilik üzerine kısa, uygulamalı yazılar.',
     ustYazi: 'Blog',
     baslik: 'Notlar',
     giris: 'Müzik verisi, dinleme alışkanlıkları ve gizlilik. Kararlarımızın arka planı.',
@@ -292,8 +292,8 @@ const en: MarketingSozluk = {
     notSonra: '.',
   },
   yardim: {
-    metaBaslik: 'Help',
-    metaAciklama: 'Frequently asked questions about Rosso and how to reach support.',
+    metaBaslik: 'Help and FAQ',
+    metaAciklama: 'How Rosso works, how to upload your Spotify history, how your data is protected and how to reach support — short answers to common questions.',
     geri: 'Home',
     baslik: 'Help',
     giris:
@@ -331,8 +331,8 @@ const en: MarketingSozluk = {
     iletisimSon: '.',
   },
   blog: {
-    metaBaslik: 'Notes',
-    metaAciklama: 'Notes on music data, listening habits and privacy.',
+    metaBaslik: 'Blog: Spotify data and listening notes',
+    metaAciklama: 'Short, practical posts on downloading your Spotify history, monthly recaps, listening habits and privacy.',
     ustYazi: 'Blog',
     baslik: 'Notes',
     giris: 'Music data, listening habits and privacy. The thinking behind our decisions.',

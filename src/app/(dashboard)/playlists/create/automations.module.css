@@ -9,6 +9,11 @@
   padding: var(--space-8) var(--space-6) var(--space-20);
 }
 
+/* Oluşturucu: solda kimlik + sağda filtreler için geniş sayfa. */
+.pageWide {
+  max-width: 1040px;
+}
+
 /* ─── Hero ─── */
 .hero {
   margin-bottom: var(--space-10);

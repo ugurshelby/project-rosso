@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
-import { ImagePlus } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,8 @@ interface PlaylistEditModalProps {
   playlistId: string
   initialName: string
   initialDescription: string | null
+  /** Mevcut kapak — Spotify düzenleme penceresi gibi solda büyük gösterilir. */
+  coverUrl?: string | null
 }
 
 /**
@@ -33,6 +35,7 @@ export function PlaylistEditModal({
   playlistId,
   initialName,
   initialDescription,
+  coverUrl = null,
 }: PlaylistEditModalProps) {
   const router = useRouter()
   const [name, setName] = useState(initialName)
@@ -99,62 +102,75 @@ export function PlaylistEditModal({
   return (
     <Modal open={open} onClose={onClose} title="Edit playlist">
       <div className={styles.editForm}>
-        <div className={styles.editField}>
-          <button
-            type="button"
-            className={styles.editCoverTrigger}
-            onClick={() => fileInputRef.current?.click()}
-            disabled={coverYukleniyor}
-            aria-label="Change cover image"
-          >
-            <ImagePlus size={18} strokeWidth={1.75} aria-hidden />
-            {coverYukleniyor ? 'Loading…' : 'Change cover image'}
-          </button>
-          <input name="playlistCover"
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className={styles.editCoverInput}
-            onChange={handleCoverChange}
-            disabled={coverYukleniyor}
-          />
-          {coverHata && (
-            <p className={styles.editFieldError} role="alert">
-              {coverHata}
-            </p>
-          )}
-        </div>
+        <div className={styles.editLayout}>
+          <div className={styles.editCoverCol}>
+            <button
+              type="button"
+              className={styles.editCoverTrigger}
+              onClick={() => fileInputRef.current?.click()}
+              disabled={coverYukleniyor}
+              aria-label="Change cover image"
+            >
+              {coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={coverUrl} alt="" className={styles.editCoverImg} />
+              ) : (
+                <span className={styles.editCoverEmpty} aria-hidden />
+              )}
+              <span className={styles.editCoverOverlay} data-busy={coverYukleniyor ? '1' : undefined}>
+                <Pencil size={36} strokeWidth={1.5} aria-hidden />
+                <span>{coverYukleniyor ? 'Uploading…' : 'Choose photo'}</span>
+              </span>
+            </button>
+            <input name="playlistCover"
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className={styles.editCoverInput}
+              onChange={handleCoverChange}
+              disabled={coverYukleniyor}
+            />
+            {coverHata && (
+              <p className={styles.editFieldError} role="alert">
+                {coverHata}
+              </p>
+            )}
+          </div>
 
-        <div className={styles.editField}>
-          <label htmlFor="playlist-edit-name" className={styles.editLabel}>
-            Name
-          </label>
-          <Input
-            id="playlist-edit-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            invalid={nameInvalid}
-            maxLength={NAME_MAX}
-            disabled={saving}
-          />
-        </div>
+          <div className={styles.editFieldsCol}>
+            <div className={styles.editField}>
+              <label htmlFor="playlist-edit-name" className={styles.editLabel}>
+                Name
+              </label>
+              <Input
+                id="playlist-edit-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                invalid={nameInvalid}
+                maxLength={NAME_MAX}
+                disabled={saving}
+              />
+            </div>
 
-        <div className={styles.editField}>
-          <label htmlFor="playlist-edit-description" className={styles.editLabel}>
-            Description
-          </label>
-          <textarea
-            id="playlist-edit-description"
-            className={`${inputStyles.input} ${descriptionInvalid ? inputStyles.invalid : ''}`}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={DESCRIPTION_MAX}
-            rows={3}
-            disabled={saving}
-          />
-          <span className={styles.editCharCount}>
-            {description.length}/{DESCRIPTION_MAX}
-          </span>
+            <div className={styles.editField}>
+              <label htmlFor="playlist-edit-description" className={styles.editLabel}>
+                Description
+              </label>
+              <textarea
+                id="playlist-edit-description"
+                className={`${inputStyles.input} ${descriptionInvalid ? inputStyles.invalid : ''}`}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={DESCRIPTION_MAX}
+                rows={3}
+                disabled={saving}
+              />
+              <span className={styles.editCharCount}>
+                {description.length}/{DESCRIPTION_MAX}
+              </span>
+            </div>
+
+          </div>
         </div>
 
         {hata && (

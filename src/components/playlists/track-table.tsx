@@ -2,6 +2,7 @@
 
 import { IntentLink } from '@/components/ui/intent-link'
 import { AnimatePresence, motion } from 'motion/react'
+import { Clock, Play } from 'lucide-react'
 import { TrackThumb } from './track-thumb'
 import { TrackRowMenu } from './track-row-menu'
 import { TrackReorderButtons } from './track-reorder-buttons'
@@ -59,6 +60,13 @@ function primaryArtist(artist: string | string[]): string | null {
   return artist || null
 }
 
+/** 3:42 — Spotify süre biçimi. Bilinmiyorsa boş (uydurma "0:00" yazmayız). */
+function formatDuration(ms: number | null): string {
+  if (!ms || ms <= 0) return ''
+  const total = Math.round(ms / 1000)
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
 function artistLabel(artist: string | string[]): string {
   if (Array.isArray(artist)) return artist.join(', ')
   return artist
@@ -74,6 +82,10 @@ export function TrackTable({ rows, playlistId, animated = false }: TrackTablePro
   }
 
   const lastIndex = rows.length - 1
+  // Sütunlar yalnız veri VARSA açılır: tracks.album canlıda neredeyse boş,
+  // `addedAt` çoğu listede null — boş sütun Spotify'da olmaz, gürültüdür.
+  const hasAlbum = rows.some((r) => r.tracks?.album)
+  const hasAdded = rows.some((r) => r.addedAt)
 
   // Yalnız `animated` iken exit/layout animasyonu uygulanır; kapalıyken
   // motion.div sıradan bir div gibi davranır (fazladan görsel davranış yok).
@@ -99,6 +111,22 @@ export function TrackTable({ rows, playlistId, animated = false }: TrackTablePro
               role="listitem"
               {...rowMotionProps}
             >
+              {/* Spotify indeks/çal takası: sayı hover'da çal ikonuna döner (Spotify'da açar). */}
+              <div className={styles.trackIndex}>
+                <span className={styles.trackIndexNum}>{index + 1}</span>
+                {t.spotify_id ? (
+                  <a
+                    href={`https://open.spotify.com/track/${t.spotify_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.trackIndexPlay}
+                    aria-label={`${t.title} — Spotify'da çal`}
+                  >
+                    <Play size={16} fill="currentColor" strokeWidth={0} aria-hidden />
+                  </a>
+                ) : null}
+              </div>
+
               <div className={styles.trackThumbWrap}>
                 <TrackThumb trackId={t.id} title={t.title} artist={artistLabel(t.artist_name)} />
               </div>
@@ -122,12 +150,20 @@ export function TrackTable({ rows, playlistId, animated = false }: TrackTablePro
                 )}
               </div>
 
-              {/* A1 — eklenme tarihi. Yoksa hiç basılmaz (boş etiket yazmayız). */}
-              {row.addedAt && (
-                <span className={styles.trackAddedAt} title="Listeye eklendi">
-                  {formatAdded(row.addedAt)}
+              {hasAlbum && (
+                <span className={styles.trackAlbum} title={t.album ?? undefined}>
+                  {t.album ?? ''}
                 </span>
               )}
+
+              {/* A1 — eklenme tarihi. Satırda yoksa hücre boş kalır (grid şekli bozulmasın). */}
+              {hasAdded && (
+                <span className={styles.trackAddedAt} title="Listeye eklendi">
+                  {row.addedAt ? formatAdded(row.addedAt) : ''}
+                </span>
+              )}
+
+              <span className={styles.trackDuration}>{formatDuration(t.duration_ms)}</span>
 
               {playlistId && (
                 <TrackReorderButtons
@@ -152,11 +188,28 @@ export function TrackTable({ rows, playlistId, animated = false }: TrackTablePro
   return (
     <div className={styles.trackTableWrap}>
       <div
-        className={playlistId ? `${styles.trackTableBody} ${styles.trackTableBodyReorderable}` : styles.trackTableBody}
+        className={`${styles.trackTableBody} ${playlistId ? styles.trackTableBodyReorderable : ''}`}
+        data-album={hasAlbum ? '1' : undefined}
+        data-added={hasAdded ? '1' : undefined}
+      >
+        <div className={styles.trackHeadRow} aria-hidden>
+          <span className={styles.trackHeadIndex}>#</span>
+          <span className={styles.trackHeadTitle}>Title</span>
+          {hasAlbum && <span>Album</span>}
+          {hasAdded && <span className={styles.trackHeadAdded}>Date added</span>}
+          <span className={styles.trackHeadDuration}>
+            <Clock size={14} strokeWidth={1.75} />
+          </span>
+          {playlistId && <span />}
+          <span />
+        </div>
+      <div
+        className={styles.trackRows}
         role="list"
         aria-label="Playlist tracks"
       >
         {animated ? <AnimatePresence initial={false}>{rowElements}</AnimatePresence> : rowElements}
+      </div>
       </div>
     </div>
   )

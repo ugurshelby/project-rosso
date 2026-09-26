@@ -1,3 +1,4 @@
+import { hataMetni } from '@/lib/utils/hata-metni'
 import 'server-only'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
@@ -12,7 +13,6 @@ import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
 // enerjiEgrisiUygula: 0334'te devre dışı (bkz. aşağıdaki gerekçe). Modül duruyor.
 import { MOOD_MIN_TRACKS, MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
 import {
-import { hataMetni } from '@/lib/utils/hata-metni'
   aiNegatifOrnekleri,
   aiPozitifOrnekSirasi,
   gecerliMoodEtiketi,

@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
      * işin durumunu göremiyordu (iş kendisi kesintisiz çalışmaya devam etti).
      * `moodPkg.outcome` zaten hesaplanmış durumda — onu aynen kullanıyoruz.
      */
-    void recordPipelineRun({
+    await recordPipelineRun({
       runType: 'mood_pkg',
       outcome: moodPkg.outcome,
       stats: {
@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     console.error('[cron/mood-pkg] Unexpected error:', err)
-    void recordPipelineRun({
+    await recordPipelineRun({
       runType: 'mood_pkg',
       outcome: 'error',
       error: message,

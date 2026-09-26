@@ -12,6 +12,7 @@ import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
 // enerjiEgrisiUygula: 0334'te devre dışı (bkz. aşağıdaki gerekçe). Modül duruyor.
 import { MOOD_MIN_TRACKS, MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
 import {
+import { hataMetni } from '@/lib/utils/hata-metni'
   aiNegatifOrnekleri,
   aiPozitifOrnekSirasi,
   gecerliMoodEtiketi,
@@ -229,7 +230,7 @@ async function buildSingleMood(
       operation: 'mood_ai_curation',
       userId,
       severity: 'warn',
-      errorMessage: `mood=${moodKey} AI yolu atlandı: ${err instanceof Error ? err.message : String(err)}`,
+      errorMessage: `mood=${moodKey} AI yolu atlandı: ${hataMetni(err)}`,
     })
   }
 
@@ -253,27 +254,7 @@ async function sqlIleUret(
   return 'sql'
 }
 
-/**
- * Supabase/PostgREST hataları `Error` DEĞİL düz nesnedir; `String(nesne)`
- * "[object Object]" verir ve gerçek sebep (ör. statement timeout) loglarda
- * kaybolur — 2026-09-24'te canlıda tam böyle yaşandı.
- */
-export function hataMetni(err: unknown): string {
-  if (err instanceof Error) return err.message
-  if (err && typeof err === 'object') {
-    const o = err as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown }
-    if (typeof o.message === 'string') {
-      const kod = typeof o.code === 'string' ? ` [${o.code}]` : ''
-      return `${o.message}${kod}`
-    }
-    try {
-      return JSON.stringify(err).slice(0, 300)
-    } catch {
-      /* dairesel nesne — aşağıdaki String'e düş */
-    }
-  }
-  return String(err)
-}
+export { hataMetni }
 
 export interface KullaniciMoodSonucu {
   moodsWritten: number
@@ -317,7 +298,7 @@ export async function kullanicininMoodlariniUret(
       operation: 'user_music_metrics',
       userId: uid,
       severity: 'warn',
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorMessage: hataMetni(err),
     })
   }
 
@@ -412,7 +393,7 @@ export async function runMoodWeeklySync(userId?: string): Promise<MoodWeeklySync
       candidates = (data as typeof candidates | null) ?? []
     }
   } catch (err) {
-    return { outcome: 'error', synced: 0, skipped: 0, errors: 0, error: err instanceof Error ? err.message : String(err) }
+    return { outcome: 'error', synced: 0, skipped: 0, errors: 0, error: hataMetni(err) }
   }
 
   if (candidates.length === 0) {
@@ -478,11 +459,12 @@ export async function runMoodWeeklySync(userId?: string): Promise<MoodWeeklySync
 
       if (!res.ok) {
         errors += 1
+        const govde = await res.text().then((t) => t.slice(0, 160)).catch(() => '')
         void systemLog({
           operation: 'mood_weekly_sync',
           userId,
           severity: 'warn',
-          errorMessage: `mood=${moodKey} Spotify PUT ${res.status}`,
+          errorMessage: `mood=${moodKey} Spotify PUT ${res.status}${govde ? ` — ${govde}` : ''}`,
         })
         continue
       }
@@ -494,7 +476,7 @@ export async function runMoodWeeklySync(userId?: string): Promise<MoodWeeklySync
         operation: 'mood_weekly_sync',
         userId,
         severity: 'warn',
-        errorMessage: `mood=${moodKey}: ${err instanceof Error ? err.message : String(err)}`,
+        errorMessage: `mood=${moodKey}: ${hataMetni(err)}`,
       })
     }
   }
@@ -551,7 +533,7 @@ export async function runYearPkg(userIds: string[]): Promise<YearPkgResult> {
               operation: 'year_pkg_cover',
               userId: uid,
               severity: 'warn',
-              errorMessage: `year=${year}: ${coverErr instanceof Error ? coverErr.message : String(coverErr)}`,
+              errorMessage: `year=${year}: ${hataMetni(coverErr)}`,
             })
           }
         }
@@ -562,7 +544,7 @@ export async function runYearPkg(userIds: string[]): Promise<YearPkgResult> {
         operation: 'year_pkg',
         userId: uid,
         severity: 'warn',
-        errorMessage: err instanceof Error ? err.message : String(err),
+        errorMessage: hataMetni(err),
       })
     }
   }
@@ -664,7 +646,7 @@ export async function runMoodTuru(force = false): Promise<{
           operation: 'mood_weekly_sync',
           userId: uid,
           severity: 'error',
-          errorMessage: `mood_weekly_sync başarısız — mood paketi etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
+          errorMessage: `mood_weekly_sync başarısız — mood paketi etkilenmedi: ${hataMetni(err)}`,
         })
       }
 
@@ -703,7 +685,7 @@ export async function runMoodTuru(force = false): Promise<{
       void systemLog({
         operation: 'user_music_intelligence',
         severity: 'warn',
-        errorMessage: `semantik profil basarisiz — tur etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
+        errorMessage: `semantik profil basarisiz — tur etkilenmedi: ${hataMetni(err)}`,
       })
     }
   }
@@ -720,7 +702,7 @@ export async function runMoodTuru(force = false): Promise<{
       void systemLog({
         operation: 'editorial',
         severity: 'warn',
-        errorMessage: `editoryal tur basarisiz — tur etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
+        errorMessage: `editoryal tur basarisiz — tur etkilenmedi: ${hataMetni(err)}`,
       })
     }
   }
@@ -736,7 +718,7 @@ export async function runMoodTuru(force = false): Promise<{
     void systemLog({
       operation: 'catalog_enrichment',
       severity: 'warn',
-      errorMessage: `katalog zenginlestirme basarisiz — tur etkilenmedi: ${err instanceof Error ? err.message : String(err)}`,
+      errorMessage: `katalog zenginlestirme basarisiz — tur etkilenmedi: ${hataMetni(err)}`,
     })
   }
 

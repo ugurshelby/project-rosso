@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { runCatalogEnrichment } from '@/lib/ai/catalog-enrichment'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { recordPipelineRun } from '@/lib/observability/pipeline-run'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,9 +53,19 @@ export async function POST(req: NextRequest) {
   const startTime = Date.now()
   try {
     const result = await runCatalogEnrichment(SURE_PENCERESI_MS, TUR_BASINA_CAGRI)
+    await recordPipelineRun({
+      runType: 'catalog_enrichment',
+      outcome: 'success',
+      stats: { ...(result as unknown as Record<string, unknown>), durationMs: Date.now() - startTime },
+    })
     return NextResponse.json({ ok: true, catalogEnrichment: result, durationMs: Date.now() - startTime })
   } catch (err) {
     console.error('[cron/catalog-enrichment] Unexpected error:', err)
+    await recordPipelineRun({
+      runType: 'catalog_enrichment',
+      outcome: 'error',
+      error: err instanceof Error ? err.message : String(err),
+    })
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 })
   }
 }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { runAutoPlaylists } from '@/lib/services/auto-playlist-generator'
 import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { recordPipelineRun } from '@/lib/observability/pipeline-run'
 
 export const dynamic = 'force-dynamic'
 /*
@@ -42,6 +43,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const res = await runAutoPlaylists(startTime + SURE_BUTCESI_MS)
+    if (res.rulesProcessed > 0) {
+      await recordPipelineRun({
+        runType: 'auto_playlist',
+        outcome: res.successful === res.rulesProcessed ? 'success' : res.successful > 0 ? 'partial' : 'error',
+        stats: { rulesProcessed: res.rulesProcessed, successful: res.successful, deadlineReached: res.deadlineReached },
+      })
+    }
     return NextResponse.json({
       ok: true,
       durationMs: Date.now() - startTime,
@@ -49,6 +57,11 @@ export async function POST(req: NextRequest) {
     })
   } catch (err) {
     console.error('[cron/auto-playlists] Unexpected error:', err)
+    await recordPipelineRun({
+      runType: 'auto_playlist',
+      outcome: 'error',
+      error: err instanceof Error ? err.message : String(err),
+    })
     return NextResponse.json(
       { error: err instanceof Error ? err.message : String(err) },
       { status: 500 }

@@ -5,6 +5,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { systemLog } from '@/lib/observability/logger'
 import { z } from 'zod'
 import { AI_MODELS, aiKullanilabilir, callVertexJson } from './vertex-core'
+import { hataMetni } from '@/lib/utils/hata-metni'
 
 /**
  * Katman A — Paylaşılan katalog zenginleştirmesi.
@@ -365,7 +366,7 @@ export async function runCatalogEnrichment(
     void systemLog({
       operation: FEATURE,
       severity: 'warn',
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorMessage: hataMetni(err),
     })
   }
 

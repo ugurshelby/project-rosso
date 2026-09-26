@@ -65,7 +65,7 @@ const TR: BlogPost[] = [
   },
   {
     slug: 'spotify-gecmis-verini-indir',
-    title: 'Spotify geçmiş verini nasıl indirirsin (Extended Streaming History)',
+    title: 'Spotify geçmişini indir: Extended Streaming History',
     date: '2026-09-25',
     topic: 'Rehber',
     excerpt:
@@ -82,7 +82,7 @@ const TR: BlogPost[] = [
   },
   {
     slug: 'spotify-wrapped-alternatifi-aylik-recap',
-    title: 'Spotify Wrapped’a alternatif: yılda bir değil, her ay recap',
+    title: 'Spotify Wrapped alternatifi: her ay recap',
     date: '2026-09-25',
     topic: 'Ürün',
     excerpt:
@@ -141,7 +141,7 @@ const EN: BlogPost[] = [
   },
   {
     slug: 'spotify-gecmis-verini-indir',
-    title: 'How to download your Spotify listening history (Extended Streaming History)',
+    title: 'How to download your Spotify streaming history',
     date: '2026-09-25',
     topic: 'Guide',
     excerpt:
@@ -158,7 +158,7 @@ const EN: BlogPost[] = [
   },
   {
     slug: 'spotify-wrapped-alternatifi-aylik-recap',
-    title: 'A Spotify Wrapped alternative: a recap every month, not once a year',
+    title: 'A Spotify Wrapped alternative: a monthly recap',
     date: '2026-09-25',
     topic: 'Product',
     excerpt:

@@ -43,12 +43,18 @@ function formatSyncedAt(iso: string): string {
 /** Toplam süreyi insan diline çevirir: 565 dk → "9s 25dk" (catalog-detail'in
     `formatMinutes`'ı ile aynı kural — hero'ya özel küçük kopya, modüller
     arası bağımlılık yaratmamak için). */
+/*
+ * 🔴 DÜZELTME (Antigravity denetimi #03, 2026-09-27): "9s 25dk" (TR kısaltma)
+ * "songs" gibi İngilizce metadata'nın yanında sürüyordu — arayüz dili baskın
+ * olarak İngilizce (bkz. `PlaylistEditModal`, `TrackTable`), bu tek satır
+ * TR kalmıştı. "hr"/"min" ile aynı dile hizalandı.
+ */
 function formatTotalDuration(ms: number): string {
   const totalMinutes = Math.round(ms / 60000)
-  if (totalMinutes < 60) return `${NF.format(totalMinutes)} dk`
+  if (totalMinutes < 60) return `${NF.format(totalMinutes)} min`
   const h = Math.floor(totalMinutes / 60)
   const m = totalMinutes % 60
-  return m === 0 ? `${NF.format(h)} sa` : `${NF.format(h)}s ${m}dk`
+  return m === 0 ? `${NF.format(h)} hr` : `${NF.format(h)}h ${m}m`
 }
 
 /** Spotify'daki gibi tek satırlık, hep görünen metadata — açıklama varsa bile

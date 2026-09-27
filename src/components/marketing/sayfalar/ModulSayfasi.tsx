@@ -48,16 +48,24 @@ const MODUL_METAS: Record<ModulAnahtari, { step: string; badge: string }> = {
   playlists: { step: '04 / CREATION', badge: 'Playlists' },
 }
 
-function ModulMockupGorunumu({ anahtar, accent }: { anahtar: ModulAnahtari; accent: string }) {
+function ModulMockupGorunumu({
+  anahtar,
+  accent,
+  dil,
+}: {
+  anahtar: ModulAnahtari
+  accent: string
+  dil: Dil
+}) {
   switch (anahtar) {
     case 'taste':
-      return <TasteMockup accent={accent} />
+      return <TasteMockup accent={accent} dil={dil} />
     case 'recap':
-      return <RecapMockup accent={accent} />
+      return <RecapMockup accent={accent} dil={dil} />
     case 'journey':
-      return <JourneyMockup accent={accent} />
+      return <JourneyMockup accent={accent} dil={dil} />
     case 'playlists':
-      return <PlaylistsMockup accent={accent} />
+      return <PlaylistsMockup accent={accent} dil={dil} />
     default:
       return null
   }
@@ -137,7 +145,7 @@ export function ModulSayfasi({ dil, slug }: { dil: Dil; slug: string }) {
 
         <div className={styles.heroMockupContainer} aria-label={`${c.ad} görsel vitrini`}>
           <div className={styles.heroMockupGlow} aria-hidden />
-          <ModulMockupGorunumu anahtar={anahtar} accent={accent} />
+          <ModulMockupGorunumu anahtar={anahtar} accent={accent} dil={dil} />
         </div>
       </header>
 

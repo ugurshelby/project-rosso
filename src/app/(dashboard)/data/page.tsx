@@ -63,7 +63,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
   return (
     <>
       <PageHeader
-        title="Veri"
+        title="Data"
         subtitle="Platform connections and listening data"
       />
 
@@ -77,7 +77,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
         <section>
           <h2 className={styles.sectionLabel}>
             <Radio size={13} strokeWidth={1.75} aria-hidden />
-            <span lang="en">SPOTIFY</span> CANLI SENKRON (BYOC)
+            <span lang="en">SPOTIFY</span> LIVE SYNC (BYOC)
           </h2>
           <SpotifyByocWizard
             initialStatus={byocStatus}
@@ -91,7 +91,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
         <section>
           <h2 className={styles.sectionLabel}>
             <FileQuestion size={13} strokeWidth={1.75} aria-hidden />
-            <span lang="en">SPOTIFY</span> GEÇMİŞ VERİ REHBERİ
+            <span lang="en">SPOTIFY</span> HISTORY DATA GUIDE
           </h2>
           <SpotifyZipGuide />
         </section>

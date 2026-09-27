@@ -1,8 +1,10 @@
 import type { DinlemeNotu } from '@/lib/analytics/music-intelligence'
+import type { Translator } from '@/lib/i18n/translate'
 import styles from './listening-note.module.css'
 
 interface ListeningNoteProps {
   note: DinlemeNotu | null
+  t: Translator['t']
 }
 
 /**
@@ -21,20 +23,20 @@ interface ListeningNoteProps {
  * geri bildirimi ya da hover durumu taşımaz (dashboard-design §3.2-c yalnız
  * tıklanabilir öğeler için).
  */
-export function ListeningNote({ note }: ListeningNoteProps) {
+export function ListeningNote({ note, t }: ListeningNoteProps) {
   if (!note) return null
 
   return (
     <section className={styles.section} aria-labelledby="dinleme-notu-baslik">
       <div className={`surface-2 ${styles.card}`}>
         <h3 id="dinleme-notu-baslik" className={styles.eyebrow}>
-          Dinleme notu
+          {t('taste.listeningNote.title')}
         </h3>
         <blockquote className={styles.quote}>
           <p>{note.not}</p>
         </blockquote>
         {note.dokular.length > 0 && (
-          <ul className={styles.textures} aria-label="Sonik dokular">
+          <ul className={styles.textures} aria-label={t('taste.listeningNote.texturesAria')}>
             {note.dokular.map((doku, i) => (
               <li key={`${i}-${doku}`} className={styles.texture}>
                 {doku}

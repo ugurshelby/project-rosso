@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useT } from '@/lib/i18n/provider'
 import styles from '@/app/(dashboard)/playlists/create/automations.module.css'
 
 /**
@@ -42,40 +43,47 @@ interface Props {
 
 const TRACK_COUNT_OPTIONS: Array<20 | 50 | 100> = [20, 50, 100]
 
-const SORT_OPTIONS = [
-  { value: 'plays', label: 'Most plays' },
-  { value: 'duration', label: 'Most time' },
-] as const satisfies ReadonlyArray<{ value: 'plays' | 'duration'; label: string }>
-
 const PLATFORM_OPTIONS = [
-  { value: 'spotify', label: 'Spotify', color: '#1DB954' },
+  { value: 'spotify', color: '#1DB954' },
 ] as const
 
-const VARIANT_CONFIG = {
-  monthly: {
-    ruleType: 'top_month',
-    title: 'Monthly top playlist',
-    subtitle: "Her ayın 1'inde çalışır — bir önceki ayın en çok dinlenenleri",
-    // Örnek isim: bir önceki ay (jenerik, canlı hesap değil — yalnız önizleme).
-    previewName: 'May 2026',
-    previewWhen: "on the 1st of each month",
-    toggleAria: 'Turn monthly playlist automation on/off',
-    note: null as string | null,
-  },
-  yearly: {
-    ruleType: 'top_year',
-    title: 'Yearly top playlist',
-    subtitle: 'Her Ocak ayında çalışır — bir önceki yılın en çok dinlenenleri',
-    previewName: '2025',
-    previewWhen: 'every January',
-    toggleAria: 'Turn yearly playlist automation on/off',
-    // Efendim kararı: Wrapped ritmi. Yıl ortasında açan kullanıcı Ocak'a kadar
-    // üretim görmez — bu notla "kaydettim ama boş" hissi telafi edilir.
-    note: 'Yıllık liste yalnız Ocak ayında üretilir. Şimdi açsan bile ilk liste bir sonraki Ocak’da oluşur.',
-  },
+/** Örnek isimler: bir önceki ay/yıl (jenerik, canlı hesap değil — yalnız önizleme). */
+const PREVIEW_NAMES = {
+  monthly: 'May 2026',
+  yearly: '2025',
 } as const
 
 export function AutoPlaylistRule({ variant, initialRule }: Props) {
+  const { t } = useT()
+
+  const SORT_OPTIONS = [
+    { value: 'plays', label: t('automations.autoPlaylistRule.sortOptions.plays') },
+    { value: 'duration', label: t('automations.autoPlaylistRule.sortOptions.duration') },
+  ] as const satisfies ReadonlyArray<{ value: 'plays' | 'duration'; label: string }>
+
+  const VARIANT_CONFIG = {
+    monthly: {
+      ruleType: 'top_month',
+      title: t('automations.autoPlaylistRule.monthly.title'),
+      subtitle: t('automations.autoPlaylistRule.monthly.subtitle'),
+      previewName: PREVIEW_NAMES.monthly,
+      previewWhen: t('automations.autoPlaylistRule.monthly.previewWhen'),
+      toggleAria: t('automations.autoPlaylistRule.monthly.toggleAria'),
+      note: null as string | null,
+    },
+    yearly: {
+      ruleType: 'top_year',
+      title: t('automations.autoPlaylistRule.yearly.title'),
+      subtitle: t('automations.autoPlaylistRule.yearly.subtitle'),
+      previewName: PREVIEW_NAMES.yearly,
+      previewWhen: t('automations.autoPlaylistRule.yearly.previewWhen'),
+      toggleAria: t('automations.autoPlaylistRule.yearly.toggleAria'),
+      // Efendim kararı: Wrapped ritmi. Yıl ortasında açan kullanıcı Ocak'a kadar
+      // üretim görmez — bu notla "kaydettim ama boş" hissi telafi edilir.
+      note: t('automations.autoPlaylistRule.yearly.note'),
+    },
+  } as const
+
   const cfg = VARIANT_CONFIG[variant]
   const [rule, setRule] = useState<AutoPlaylistRuleData>(
     initialRule ?? {
@@ -108,10 +116,10 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
         }),
       })
       if (res.ok) {
-        setFeedback({ ok: true, msg: 'Kaydedildi' })
+        setFeedback({ ok: true, msg: t('automations.autoPlaylistRule.feedback.saved') })
         setTimeout(() => setFeedback(null), 2000)
       } else {
-        setFeedback({ ok: false, msg: 'Kaydedilemedi, tekrar dene' })
+        setFeedback({ ok: false, msg: t('automations.autoPlaylistRule.feedback.failed') })
       }
     })
   }
@@ -154,7 +162,7 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
 
         {/* Track count */}
         <div>
-          <span className={styles.fieldLabel}>Track count</span>
+          <span className={styles.fieldLabel}>{t('automations.autoPlaylistRule.fieldLabels.trackCount')}</span>
           <div className={styles.chipGroup}>
             {TRACK_COUNT_OPTIONS.map((n) => (
               <button
@@ -172,8 +180,8 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
             Aynı dönemde iki ölçüt FARKLI liste üretir: 2 dakikalık bir şarkıyı
             40 kez çalmak "çalma sayısı"nda zirve, "time"de orta sıradır. */}
         <div>
-          <span className={styles.fieldLabel}>Sort by</span>
-          <div className={styles.chipGroup} role="radiogroup" aria-label="Sort measure">
+          <span className={styles.fieldLabel}>{t('automations.autoPlaylistRule.fieldLabels.sortBy')}</span>
+          <div className={styles.chipGroup} role="radiogroup" aria-label={t('automations.autoPlaylistRule.fieldLabels.sortByAria')}>
             {SORT_OPTIONS.map((o) => {
               const secili = (rule.sort_by ?? 'plays') === o.value
               return (
@@ -194,9 +202,9 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
 
         {/* Platform */}
         <div>
-          <span className={styles.fieldLabel}>Hedef platformlar</span>
+          <span className={styles.fieldLabel}>{t('automations.autoPlaylistRule.fieldLabels.targetPlatforms')}</span>
           <div className={styles.chipGroup}>
-            {PLATFORM_OPTIONS.map(({ value, label, color }) => {
+            {PLATFORM_OPTIONS.map(({ value, color }) => {
               const active = rule.target_platforms.includes(value)
               return (
                 <button
@@ -209,21 +217,21 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
                     style={{ background: color }}
                     aria-hidden
                   />
-                  {label}
+                  {t('automations.autoPlaylistRule.platformLabel.spotify')}
                 </button>
               )
             })}
           </div>
           {rule.target_platforms.length === 0 && (
-            <p className={styles.hintText}>Pick at least one platform</p>
+            <p className={styles.hintText}>{t('automations.autoPlaylistRule.pickPlatform')}</p>
           )}
         </div>
 
         {/* Name preview */}
         <div>
-          <span className={styles.fieldLabel}>Name format</span>
+          <span className={styles.fieldLabel}>{t('automations.autoPlaylistRule.fieldLabels.nameFormat')}</span>
           <div className={styles.previewRow}>
-            <span className={styles.previewLabel}>Example</span>
+            <span className={styles.previewLabel}>{t('automations.autoPlaylistRule.example')}</span>
             <span className={styles.previewValue}>{cfg.previewName}</span>
             <span className={styles.previewSoon}>{cfg.previewWhen}</span>
           </div>
@@ -232,11 +240,12 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
         {/* Last run */}
         {rule.last_run_at && (
           <p className={styles.hintText}>
-            Son çalışma:{' '}
-            {new Date(rule.last_run_at).toLocaleDateString('en-US', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
+            {t('automations.autoPlaylistRule.lastRun', {
+              date: new Date(rule.last_run_at).toLocaleDateString('en-US', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              }),
             })}
           </p>
         )}

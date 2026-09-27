@@ -1,6 +1,8 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
+import { getT } from '@/lib/i18n/server'
+import type { MessageKey } from '@/lib/i18n'
 import { phaseGuard } from '@/lib/phase/guard'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { getTastePackage, getListeningYearRange } from '@/lib/analytics/identity'
@@ -38,34 +40,26 @@ function getDominantGenreColor(genre: GenreDistribution): string {
 }
 
 // ── Musical Identity Algorithm ───────────────────────────────────────────────
-const IDENTITY_NAMES: Record<string, Record<string, string>> = {
-  'Jazz':         { night: 'Night jazz wanderer', morning: 'Morning improviser', noon: 'Afternoon soloist', evening: 'Evening jazz hand' },
-  'Electronic':   { night: 'Night frequency hunter', morning: 'Morning signal hunter', noon: 'Afternoon wave rider', evening: 'Evening circuit' },
-  'Metal':        { night: 'Night steel rhythm', morning: 'Morning riff hunter', noon: 'Afternoon noise', evening: 'Evening iron voice' },
-  'Folk':         { night: 'Night storyteller', morning: 'Morning nature voice', noon: 'Afternoon lute wanderer', evening: 'Evening tale-teller' },
-  'Alternative':  { night: 'Night off-path', morning: 'Morning quiet rebel', noon: 'Afternoon outsider', evening: 'Evening other' },
-  'Classical':    { night: 'Night orchestra listener', morning: 'Morning symphony traveler', noon: 'Afternoon classical soul', evening: 'Evening maestro' },
-  'Pop':          { night: 'Night pop wanderer', morning: 'Morning melody hunter', noon: 'Afternoon rhythm driver', evening: 'Evening glow' },
-  'Hip-Hop':      { night: 'Night rhythm hunter', morning: 'Morning beat collector', noon: 'Afternoon flow carrier', evening: 'Evening rhyme' },
-  'R&B':          { night: 'Night soul carrier', morning: 'Morning groove traveler', noon: 'Afternoon soul listener', evening: 'Evening rhythm soul' },
-  'Latin':        { night: 'Night latin fire', morning: 'Morning cumbia traveler', noon: 'Afternoon ritmo listener', evening: 'Evening salsa soul' },
-  'Blues':        { night: 'Night blues wanderer', morning: 'Morning sorrow traveler', noon: 'Afternoon deep tone', evening: 'Evening blues carrier' },
-  'Rock':         { night: 'Night rock traveler', morning: 'Morning guitar hunter', noon: 'Afternoon riff listener', evening: 'Evening distortion soul' },
-  'Indie':        { night: 'Night independent soul', morning: 'Morning lo-fi carrier', noon: 'Afternoon quiet rebel', evening: 'Evening indie listener' },
-  'Soul':         { night: 'Night soul carrier', morning: 'Morning warm voice', noon: 'Afternoon soul collector', evening: 'Evening deep soul' },
-  'Arabesque':    { night: 'Night arabesque traveler', morning: 'Morning deep melancholy', noon: 'Afternoon makam listener', evening: 'Evening melancholy soul' },
-  'Country':      { night: 'Night road listener', morning: 'Morning rural soul', noon: 'Afternoon dust-road traveler', evening: 'Evening cowboy voice' },
-}
-
-const CHRONO_FALLBACK: Record<string, string> = {
-  night: 'Night listener', morning: 'Morning listener', noon: 'Afternoon listener', evening: 'Evening listener',
-}
-
-const IDENTITY_DESCRIPTIONS: Record<string, string> = {
-  'Night':  'You listen in the night hours; you find rhythm in the quiet.',
-  'Morning': 'You start the day with music.',
-  'Afternoon':  'Music meets you in the middle of the day.',
-  'Evening': 'Music is with you as the day closes.',
+// Görünen tüm kimlik adları `messages/{en,tr}/taste.ts` → `identity.names`'te.
+// Buradaki harita yalnız ham tür adını (`GenreDistribution`'dan gelir) sözlük
+// anahtarına (`identity.names.<key>`) çevirir — GÖSTERİLMEZ.
+const GENRE_KEY_MAP: Record<string, string> = {
+  'Jazz': 'jazz',
+  'Electronic': 'electronic',
+  'Metal': 'metal',
+  'Folk': 'folk',
+  'Alternative': 'alternative',
+  'Classical': 'classical',
+  'Pop': 'pop',
+  'Hip-Hop': 'hipHop',
+  'R&B': 'rnb',
+  'Latin': 'latin',
+  'Blues': 'blues',
+  'Rock': 'rock',
+  'Indie': 'indie',
+  'Soul': 'soul',
+  'Arabesque': 'arabesque',
+  'Country': 'country',
 }
 
 function getChronoKey(peakHour: number): string {
@@ -78,26 +72,28 @@ function getChronoKey(peakHour: number): string {
 function deriveMusicalIdentity(
   chronotype: ChronotypeSummary,
   genre: GenreDistribution,
-  yearRange: ListeningYearRange
+  yearRange: ListeningYearRange,
+  t: Awaited<ReturnType<typeof getT>>['t']
 ): MusicalIdentity | null {
   if (!chronotype.available && !genre.available) return null
 
   const topGenre = genre.available && genre.genres.length > 0 ? genre.genres[0]!.genre : null
   const chronoKey = chronotype.available ? getChronoKey(chronotype.peakHour) : 'evening'
 
-  const nameMap = topGenre
-    ? (Object.keys(IDENTITY_NAMES).find(
+  const genreKey = topGenre
+    ? (Object.keys(GENRE_KEY_MAP).find(
         (k) => topGenre.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(topGenre.toLowerCase())
       ) ?? null)
     : null
+  const catalogGenreKey = genreKey ? GENRE_KEY_MAP[genreKey] : null
 
-  const name = nameMap
-    ? (IDENTITY_NAMES[nameMap]![chronoKey] ?? CHRONO_FALLBACK[chronoKey] ?? 'Music wanderer')
-    : (CHRONO_FALLBACK[chronoKey] ?? 'Music wanderer')
+  const name = catalogGenreKey
+    ? t(`taste.identity.names.${catalogGenreKey}.${chronoKey}` as MessageKey)
+    : t(`taste.identity.chronoFallback.${chronoKey}` as MessageKey)
 
   const subtitleParts: string[] = []
   if (topGenre) subtitleParts.push(topGenre)
-  if (chronotype.available) subtitleParts.push(`Peak ${chronotype.peakHourLabel}`)
+  if (chronotype.available) subtitleParts.push(t('taste.identity.peak', { label: chronotype.peakHourLabel }))
   // 2026-07-30 (Bulgu 2.4-A): aralık artık ilk/son çalma tarihinden geliyor
   // (iki indeksli sorgu), yıl-başına-şampiyon RPC'sinden değil (1412 ms).
   // `firstYear !== lastYear` şartı eski `years.length >= 2` davranışını korur:
@@ -111,8 +107,7 @@ function deriveMusicalIdentity(
     subtitleParts.push(`${yearRange.firstYear}–${yearRange.lastYear}`)
   }
 
-  const prefix = chronoKey === 'night' ? 'Night' : chronoKey === 'morning' ? 'Morning' : chronoKey === 'noon' ? 'Afternoon' : 'Evening'
-  const description = IDENTITY_DESCRIPTIONS[prefix] ?? 'Your musical patterns describe you.'
+  const description = t(`taste.identity.descriptions.${chronoKey}` as MessageKey)
 
   return { name, subtitle: subtitleParts.join(' · '), description }
 }
@@ -120,6 +115,7 @@ function deriveMusicalIdentity(
 // ── Page ────────────────────────────────────────────────────────────────────
 export default async function TastePage() {
   const user = await requireAuth()
+  const { t } = await getT()
 
   // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
   const locked = await phaseGuard(user.id, 'canSeeTaste', 'Zevkin', 3)
@@ -159,20 +155,20 @@ export default async function TastePage() {
 
     return (
       <div className={styles.emptyState}>
-        <h1 className={styles.emptyTitle}>Your Taste is being prepared</h1>
+        <h1 className={styles.emptyTitle}>{t('taste.empty.title')}</h1>
         <p className={styles.emptyBody}>
-          Your music history is being analyzed. It’ll be here in a few minutes.
+          {t('taste.empty.body')}
         </p>
         {longTermTop.ok && longTermTop.tracks.length > 0 && (
-          <L1TastePreview tracks={longTermTop.tracks} />
+          <L1TastePreview tracks={longTermTop.tracks} t={t} />
         )}
-        <Link href="/dashboard" className={styles.emptyLink}>← Back to Home</Link>
+        <Link href="/dashboard" className={styles.emptyLink}>{t('taste.empty.backHome')}</Link>
       </div>
     )
   }
 
   const { genre, chronotype } = tastePkg
-  const identity = deriveMusicalIdentity(chronotype, genre, yearRange)
+  const identity = deriveMusicalIdentity(chronotype, genre, yearRange, t)
   const dominantGenreColor = getDominantGenreColor(genre)
   const vibeCardId = matchVibeCard(tasteProfile, user.id)
   // Kişiye özel kimlik/vibe yorumları (Katman D, AI) — yoksa null, elle küratlı metinler çizilir.
@@ -211,8 +207,8 @@ export default async function TastePage() {
           sizes="(min-width: 768px) 60vw, 100vw"
         />
         <div className={styles.plateBlurLayer} aria-hidden="true" />
-        <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} />
-        <VibeCardHero seed={user.id} vibeCardId={vibeCardId} narrativeOverride={tasteYorumlari?.vibe} />
+        <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} t={t} />
+        <VibeCardHero seed={user.id} vibeCardId={vibeCardId} narrativeOverride={tasteYorumlari?.vibe} t={t} />
       </div>
 
       <div className={styles.l3BentoGrid}>
@@ -237,14 +233,14 @@ export default async function TastePage() {
       )}
 
       {/* Dinleme notu — kimlik bölümünün devamı; AI yoksa hiç çizilmez. */}
-      <ListeningNote note={dinlemeNotu} />
+      <ListeningNote note={dinlemeNotu} t={t} />
 
       {/* 2026-07-28 (Efendim onayı): FAZ A'da Tür DNA / Kronotip / Vibe küçük
           şeritli Triptych'e çevrilmişti — Efendim "eski tam-bölüm halleri iyiydi,
           geri döndür" dedi. Bug raporu bunları "3 dev kutu" sanıp küçültmüştü ama
           asıl devasa olan üstteki IdentityBadges'ti (o ayrıca kompaktlaştırıldı).
           Kronotip → Tür DNA tam-genişlik ayrı bölümler (1003d66 öncesi). */}
-      <TwoStrips strips={topStrips} />
+      <TwoStrips strips={topStrips} t={t} />
       <HeatmapChrono data={chronotype} />
       <GenreDNA
         data={genre}
@@ -272,13 +268,13 @@ export default async function TastePage() {
       {!genre.available && (
         <div className={styles.ctaBand}>
           <div className={styles.ctaBandLeft}>
-            <p className={styles.ctaBandEyebrow}>Start</p>
+            <p className={styles.ctaBandEyebrow}>{t('taste.cta.start')}</p>
             <p className={styles.ctaBandHeadline}>
-              Upload listening history, discover your musical identity
+              {t('taste.cta.headline')}
             </p>
           </div>
-          <Link href="/data" className={styles.ctaButton} aria-label="Go to data">
-            Upload history
+          <Link href="/data" className={styles.ctaButton} aria-label={t('taste.cta.goToData')}>
+            {t('taste.cta.uploadHistory')}
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
               <path d="M2.5 7h9M9 4l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>

@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { Disc3 } from 'lucide-react'
 import { CoverArt } from '@/components/media/cover-art'
 import { useCoverPalette } from '@/hooks/use-cover-palette'
+import { useT } from '@/lib/i18n/provider'
+import { formatRelative } from '@/lib/i18n'
 import styles from './dashboard.module.css'
 
 interface RecentPlay {
@@ -12,17 +14,6 @@ interface RecentPlay {
   raw_artist_name: string | null
   played_at: string
   image_url?: string | null
-}
-
-function formatRelativeTime(isoString: string): string {
-  const diff = Date.now() - new Date(isoString).getTime()
-  const m = Math.floor(diff / 60000)
-  if (m < 1) return 'Just now'
-  if (m < 60) return `${m}m ago`
-  const h = Math.floor(m / 60)
-  if (h < 24) return `${h}h ago`
-  const d = Math.floor(h / 24)
-  return `${d}d ago`
 }
 
 /**
@@ -41,11 +32,12 @@ function formatRelativeTime(isoString: string): string {
 export function RecentPlayedSection({ plays }: { plays: RecentPlay[] }) {
   const latest = plays[0]
   const palette = useCoverPalette(latest?.image_url ?? null)
+  const { t, locale } = useT()
 
   return (
     <section className={styles.recentPlayedSection}>
       {/* <span> → <h2>: görünüm aynı, ekran okuyucu başlıklar arası gezinebiliyor (Ş-14). */}
-      <h2 className={styles.sectionLabel}>Recently played</h2>
+      <h2 className={styles.sectionLabel}>{t('dashboard.recentPlayed.title')}</h2>
       <div className={styles.recentList} style={{ marginTop: 'var(--space-4)' }}>
         {plays.map((play, i) => (
           <div
@@ -93,7 +85,7 @@ export function RecentPlayedSection({ plays }: { plays: RecentPlay[] }) {
               )}
             </div>
             <span className={styles.recentTime}>
-              {formatRelativeTime(play.played_at)}
+              {formatRelative(play.played_at, locale)}
             </span>
           </div>
         ))}

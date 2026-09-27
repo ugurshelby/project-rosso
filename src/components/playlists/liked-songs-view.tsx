@@ -3,6 +3,10 @@ import { Disc3, Heart } from 'lucide-react'
 import { CoverArt } from '@/components/media/cover-art'
 import { LikeButton } from '@/components/library/like-button'
 import { RefreshLikedButton } from './refresh-liked-button'
+import { getT } from '@/lib/i18n/server'
+import { formatNumber } from '@/lib/i18n'
+import type { Locale } from '@/lib/i18n'
+import type { Translator } from '@/lib/i18n/translate'
 import type { DiscoveryTrack, LikedSong } from '@/lib/library/liked-songs'
 import styles from '@/components/library/library-tabs.module.css'
 import heroStyles from './liked-songs-hero.module.css'
@@ -48,22 +52,30 @@ interface Props {
   likedTotal: number
 }
 
-const VIEW_META: Record<LikedView, { label: string; empty: string; hint: string }> = {
-  liked: {
-    label: 'Liked',
-    empty: 'You don’t have liked songs yet.',
-    hint: 'Everything you hearted on Spotify.',
-  },
-  overlooked: {
-    label: 'Overlooked',
-    empty: 'Nothing overlooked — your likes match what you play.',
-    hint: 'You played these a lot but never liked them. Tap the heart to add them.',
-  },
-  nostalgia: {
-    label: 'Dusty shelves',
-    empty: 'Nothing gathering dust — everything you liked played in the last year.',
-    hint: 'You liked these, but haven’t played them in over a year.',
-  },
+function viewMeta(
+  view: LikedView,
+  t: Translator['t'],
+): { label: string; empty: string; hint: string } {
+  switch (view) {
+    case 'liked':
+      return {
+        label: t('playlists.likedView.tabs.liked'),
+        empty: t('playlists.likedView.empty.liked'),
+        hint: t('playlists.likedView.hint.liked'),
+      }
+    case 'overlooked':
+      return {
+        label: t('playlists.likedView.tabs.overlooked'),
+        empty: t('playlists.likedView.empty.overlooked'),
+        hint: t('playlists.likedView.hint.overlooked'),
+      }
+    case 'nostalgia':
+      return {
+        label: t('playlists.likedView.tabs.nostalgia'),
+        empty: t('playlists.likedView.empty.nostalgia'),
+        hint: t('playlists.likedView.hint.nostalgia'),
+      }
+  }
 }
 
 const VIEW_ORDER: LikedView[] = ['liked', 'overlooked', 'nostalgia']
@@ -77,13 +89,13 @@ function pageHref(view: LikedView, page: number): string {
   return `${base}sayfa=${page}`
 }
 
-/** "3 kez" / "hiç çalınmamış" — sayı yalnız anlamlıysa gösterilir. */
-function playLabel(item: LikedSong | DiscoveryTrack): string {
-  if (item.playCount > 0) return `${item.playCount.toLocaleString('en-US')} plays`
-  return 'never played'
+/** "3 plays" / "never played" — sayı yalnız anlamlıysa gösterilir. */
+function playLabel(item: LikedSong | DiscoveryTrack, t: Translator['t'], locale: Locale): string {
+  if (item.playCount > 0) return t('playlists.likedView.plays', { count: formatNumber(item.playCount, locale) })
+  return t('playlists.likedView.neverPlayed')
 }
 
-export function LikedSongsView({
+export async function LikedSongsView({
   activeView,
   page,
   pageSize,
@@ -92,7 +104,8 @@ export function LikedSongsView({
   counts,
   likedTotal,
 }: Props) {
-  const meta = VIEW_META[activeView]
+  const { t, locale } = await getT()
+  const meta = viewMeta(activeView, t)
   const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1)
 
   return (
@@ -104,10 +117,10 @@ export function LikedSongsView({
           <Heart size={40} strokeWidth={1.5} fill="currentColor" />
         </div>
         <div className={heroStyles.info}>
-          <span className={heroStyles.eyebrow}>Playlist</span>
-          <h1 className={heroStyles.title}>Liked songs</h1>
+          <span className={heroStyles.eyebrow}>{t('playlists.likedView.eyebrow')}</span>
+          <h1 className={heroStyles.title}>{t('playlists.likedView.title')}</h1>
           <p className={heroStyles.meta}>
-            {likedTotal.toLocaleString('en-US')} tracks · Spotify
+            {t('playlists.likedView.metaTracks', { count: formatNumber(likedTotal, locale) })}
           </p>
           {/* Beğeniler ZIP'ten geldi (fotoğraf, canlı akış değil). Bu düğme
               Spotify'daki gerçekle farkı kapatır — sayının neden tutmadığını
@@ -117,7 +130,7 @@ export function LikedSongsView({
       </header>
 
       <div className={styles.wrap}>
-        <nav className={styles.tabs} aria-label="List view">
+        <nav className={styles.tabs} aria-label={t('playlists.likedView.tabsAriaLabel')}>
           {VIEW_ORDER.map((key) => {
             const isActive = key === activeView
             const count = key === 'liked' ? null : counts[key]
@@ -128,9 +141,9 @@ export function LikedSongsView({
                 className={`${styles.tab} ${isActive ? styles.tabActive : ''}`}
                 aria-current={isActive ? 'page' : undefined}
               >
-                {VIEW_META[key].label}
+                {viewMeta(key, t).label}
                 {count != null && count > 0 && (
-                  <span className={styles.tabCount}>{count.toLocaleString('en-US')}</span>
+                  <span className={styles.tabCount}>{formatNumber(count, locale)}</span>
                 )}
               </IntentLink>
             )
@@ -146,7 +159,8 @@ export function LikedSongsView({
         ) : (
           <>
             <p className={styles.total}>
-              <span className={styles.totalNum}>{total.toLocaleString('en-US')}</span> tracks
+              <span className={styles.totalNum}>{formatNumber(total, locale)}</span>{' '}
+              {t('playlists.likedView.totalTracksSuffix')}
             </p>
 
             <ol className={styles.list} start={page * pageSize + 1}>
@@ -169,7 +183,7 @@ export function LikedSongsView({
                     </IntentLink>
                     <span className={styles.artist}>{item.artistName}</span>
                   </span>
-                  <span className={styles.plays}>{playLabel(item)}</span>
+                  <span className={styles.plays}>{playLabel(item, t, locale)}</span>
                   {/* Tozlu Raflar'da kalp YOK — orada tek işlevi "beğeniden çıkar"
                       olurdu; bu görünümün amacı hatırlatmak. */}
                   {activeView === 'nostalgia' ? (
@@ -186,23 +200,27 @@ export function LikedSongsView({
             </ol>
 
             {lastPage > 0 && (
-              <nav className={styles.pager} aria-label="Pages">
+              <nav className={styles.pager} aria-label={t('playlists.likedView.pagerAriaLabel')}>
                 {page > 0 ? (
                   <IntentLink href={pageHref(activeView, page - 1)} className={styles.pagerBtn}>
-                    ← Previous
+                    {t('playlists.likedView.previous')}
                   </IntentLink>
                 ) : (
-                  <span className={`${styles.pagerBtn} ${styles.pagerDisabled}`}>← Previous</span>
+                  <span className={`${styles.pagerBtn} ${styles.pagerDisabled}`}>
+                    {t('playlists.likedView.previous')}
+                  </span>
                 )}
                 <span className={styles.pagerInfo}>
-                  {page + 1} / {lastPage + 1}
+                  {t('playlists.likedView.pageInfo', { page: page + 1, total: lastPage + 1 })}
                 </span>
                 {page < lastPage ? (
                   <IntentLink href={pageHref(activeView, page + 1)} className={styles.pagerBtn}>
-                    Next →
+                    {t('playlists.likedView.next')}
                   </IntentLink>
                 ) : (
-                  <span className={`${styles.pagerBtn} ${styles.pagerDisabled}`}>Next →</span>
+                  <span className={`${styles.pagerBtn} ${styles.pagerDisabled}`}>
+                    {t('playlists.likedView.next')}
+                  </span>
                 )}
               </nav>
             )}

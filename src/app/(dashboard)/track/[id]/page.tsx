@@ -16,6 +16,7 @@ import {
 } from '@/components/catalog/listening-stats'
 import { formatDate, formatMinutes } from '@/lib/catalog/format'
 import styles from '@/components/catalog/catalog-detail.module.css'
+import { getT } from '@/lib/i18n/server'
 
 export const metadata: Metadata = {
   title: 'Track',
@@ -40,9 +41,11 @@ export default async function TrackDetailPage({ params }: PageProps) {
 
   if (!track) notFound()
 
+  const { t, tp, locale } = await getT()
+
   const artist = track.artists[0] ?? null
   const spotifyUrl = getTrackSpotifyUrl(track.spotifyId)
-  const firstPlayed = formatDate(track.firstPlayed)
+  const firstPlayed = formatDate(track.firstPlayed, locale)
 
   const stats: {
     label: string
@@ -51,42 +54,47 @@ export default async function TrackDetailPage({ params }: PageProps) {
   }[] = []
 
   if (track.playCount > 0) {
-    stats.push({ label: 'Kez Dinledin', value: NF.format(track.playCount), icon: 'play' })
-    stats.push({ label: 'Toplam Süre', value: formatMinutes(track.totalMinutes), icon: 'clock' })
+    stats.push({ label: t('catalog.stats.playCount'), value: NF.format(track.playCount), icon: 'play' })
+    stats.push({ label: t('catalog.stats.totalTime'), value: formatMinutes(track.totalMinutes, locale), icon: 'clock' })
   }
   if (firstPlayed) {
-    stats.push({ label: 'İlk Keşif', value: firstPlayed, icon: 'calendar' })
+    stats.push({ label: t('catalog.stats.firstDiscovered'), value: firstPlayed, icon: 'calendar' })
   }
   if (track.playlistCount > 0) {
     stats.push({
-      label: 'Playlist’inde',
-      value: `${NF.format(track.playlistCount)} liste`,
+      label: t('catalog.stats.inPlaylists'),
+      value: tp('catalog.track.listsValue', track.playlistCount),
       icon: 'disc',
     })
   }
   if (track.isTalisman) {
     stats.push({
-      label: 'Geçilme Oranı',
-      value: `%${track.skipRate} (Tılsım)`,
+      label: t('catalog.stats.skipRate'),
+      value: t('catalog.track.skipRateBadge', { rate: track.skipRate }),
       icon: 'star',
     })
   }
 
   // Relationship description
-  let relTitle = 'Şarkıyla Bağlantın'
-  let relDesc = `${firstPlayed ?? 'Uzun süredir'} kütüphanende · Toplam ${NF.format(track.playCount)} kez çaldın.`
-  let badgeLabel = 'Düzenli Dinleme'
+  let relTitle = t('catalog.track.connectionTitleDefault')
+  let relDesc = t('catalog.track.connectionDescDefault', {
+    date: firstPlayed ?? t('catalog.track.longTermFallback'),
+    count: NF.format(track.playCount),
+  })
+  let badgeLabel = t('catalog.track.regularListeningBadge')
   let badgeTone: 'gold' | 'purple' | 'cyan' = 'purple'
 
   if (track.isTalisman) {
-    relTitle = 'Kişisel Tılsımın'
-    relDesc = `Bu şarkıyı neredeyse hiç atlamıyorsun (%${track.skipRate} skip) · Kusursuz odaklanma ve aidiyet.`
-    badgeLabel = '★ Tılsım Şarkı'
+    relTitle = t('catalog.track.talismanTitle')
+    relDesc = t('catalog.track.talismanDesc', { rate: track.skipRate })
+    badgeLabel = t('catalog.track.talismanTrackBadge')
     badgeTone = 'gold'
   } else if (track.circadianCentroid) {
-    relTitle = `${track.circadianTag ?? 'Sirkadiyen'} Ritmi`
-    relDesc = `Bu şarkıyı en çok saat ${track.circadianCentroid} civarında dinliyorsun.`
-    badgeLabel = `Saat ${track.circadianCentroid}`
+    relTitle = t('catalog.track.circadianTitle', {
+      tag: track.circadianTag ?? t('catalog.track.circadianFallbackTag'),
+    })
+    relDesc = t('catalog.track.circadianDesc', { time: track.circadianCentroid })
+    badgeLabel = t('catalog.track.circadianBadge', { time: track.circadianCentroid })
     badgeTone = 'cyan'
   }
 
@@ -110,7 +118,7 @@ export default async function TrackDetailPage({ params }: PageProps) {
           </HeroReveal>
         </div>
         <div className={styles.heroText}>
-          <span className={styles.heroKindBadge}>Şarkı</span>
+          <span className={styles.heroKindBadge}>{t('catalog.track.kindBadge')}</span>
           <h1 className={styles.heroTitle}>{track.title}</h1>
           <p className={styles.heroSub}>
             {artist && (
@@ -146,7 +154,7 @@ export default async function TrackDetailPage({ params }: PageProps) {
             className={styles.actionPrimary}
           >
             <ExternalLink size={16} strokeWidth={2} aria-hidden />
-            Spotify&apos;da Dinle
+            {t('catalog.actions.listenOnSpotify')}
           </a>
         )}
         {track.genres.length > 0 && (
@@ -161,9 +169,7 @@ export default async function TrackDetailPage({ params }: PageProps) {
       </div>
 
       {track.playCount === 0 ? (
-        <p className={styles.empty}>
-          Bu şarkıyı henüz dinlememişsin — playlist&apos;inde duruyor ama kayıtlarda yok.
-        </p>
+        <p className={styles.empty}>{t('catalog.track.emptyState')}</p>
       ) : (
         <>
           {/* Relationship Banner */}
@@ -182,8 +188,8 @@ export default async function TrackDetailPage({ params }: PageProps) {
           {timeline.length >= 1 && (
             <>
               <h2 className={styles.sectionTitle}>
-                <span className={styles.sectionEyebrow}>Zaman İçindeki Akış</span>
-                Dinleme Ritmin
+                <span className={styles.sectionEyebrow}>{t('catalog.track.rhythmEyebrow')}</span>
+                {t('catalog.track.rhythmTitle')}
               </h2>
               <ListeningTimeline points={timeline} />
             </>
@@ -191,7 +197,11 @@ export default async function TrackDetailPage({ params }: PageProps) {
         </>
       )}
 
-      <BackButton className={styles.backLink} fallbackHref="/dashboard" />
+      <BackButton
+        className={styles.backLink}
+        fallbackHref="/dashboard"
+        label={t('shared.backButton.label')}
+      />
     </div>
   )
 }

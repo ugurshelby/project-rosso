@@ -41,10 +41,29 @@ describe('sözlük eşitliği — "her şeyin Türkçesi var"', () => {
   })
 
   it('Türkçe metin İngilizce ile birebir aynı DEĞİL (çevrilmemiş kopya yakalanır) — marka/ürün terimleri hariç', () => {
-    // Bilinçle aynı kalanlar: ürün terimleri ve dil adları.
+    // Bilinçle aynı kalanlar: ürün terimleri, dil adları, "Spotify" marka terimi,
+    // yalnız sayı/ayraç içeren şablonlar ve Spotify'ın kendi (yalnız İngilizce)
+    // Geliştirici Konsolu'nun alan adlarını birebir aynala eden BYOC mock ekranı
+    // (kullanıcı gerçek Spotify sayfasında gördüğüyle eşleşmeli, çevrilirse şaşırtır).
     const istisna = new Set([
       'nav.journey', 'nav.recap', 'nav.taste',
       'common.language.en', 'common.language.tr',
+      'playlists.likedView.pageInfo',
+      'settings.platformConnections.labels.spotify',
+      'automations.autoPlaylistRule.platformLabel.spotify',
+      'data.byoc.redirectUrisField',
+      'data.byoc.metaClientId',
+      'data.byoc.windowTitle',
+      'data.byoc.windowBreadcrumb',
+      'data.byoc.createApp',
+      'data.byoc.mockAppName',
+      'data.byoc.mockAppNameValue',
+      'data.byoc.mockAppDesc',
+      'data.byoc.mockApiField',
+      'data.byoc.mockApiValue',
+      'data.byoc.settingsPage',
+      'data.byoc.clientId',
+      'data.byoc.clientSecret',
     ])
     for (const anahtar of Object.keys(en)) {
       if (istisna.has(anahtar)) continue

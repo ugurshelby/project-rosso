@@ -13,6 +13,8 @@ import { useExportProgress } from '@/lib/export/use-export-progress'
 import { useToast } from '@/components/ui/toast'
 import { createClient } from '@/lib/supabase/client'
 import type { ExportJobState } from '@/lib/export/use-export-progress'
+import { useT } from '@/lib/i18n/provider'
+import type { Translator } from '@/lib/i18n/translate'
 import styles from './spotify-export.module.css'
 
 function formatBytes(bytes: number): string {
@@ -42,20 +44,24 @@ function formatPeriod(start: string | null | undefined, end: string | null | und
 // ── ZIP tipi etiketleri (FAZ EXPORT-V2, 2026-07-19) ──────────────────────────
 // Worker'ın detect_zip_type çıktısı export_jobs.export_type'a yazılır; burada
 // kullanıcı diline çevrilir. Eski job'larda alan NULL — etiket gösterilmez.
-const EXPORT_TYPE_LABELS: Record<string, string> = {
-  streaming_history: 'Listening history',
-  account_data: 'Account data',
-  technical_log: 'Technical log',
-  mixed: 'Listening + account data',
+function exportTypeLabels(t: Translator['t']): Record<string, string> {
+  return {
+    streaming_history: t('settings.export.typeLabels.streamingHistory'),
+    account_data: t('settings.export.typeLabels.accountData'),
+    technical_log: t('settings.export.typeLabels.technicalLog'),
+    mixed: t('settings.export.typeLabels.mixed'),
+  }
 }
 
-function exportTypeLabel(t: string | null | undefined): string | null {
-  return t ? EXPORT_TYPE_LABELS[t] ?? null : null
+function exportTypeLabel(t: Translator['t'], type: string | null | undefined): string | null {
+  return type ? exportTypeLabels(t)[type] ?? null : null
 }
 
 /** Yan-veri ZIP'lerinde sayılar şarkı değil kayıttır (beğeni/playlist olayı/sinyal). */
-function eventUnit(t: string | null | undefined): string {
-  return t === 'account_data' || t === 'technical_log' ? 'records' : 'tracks'
+function eventUnit(t: Translator['t'], type: string | null | undefined): string {
+  return type === 'account_data' || type === 'technical_log'
+    ? t('settings.export.unit.records')
+    : t('settings.export.unit.tracks')
 }
 
 // ── Geçmiş Job Satırı ────────────────────────────────────────────────────────
@@ -66,6 +72,7 @@ function PastJobRow({
   job: ExportJobState
   onDelete: (id: string) => void
 }) {
+  const { t } = useT()
   const [confirming, setConfirming] = useState(false)
   const [countdown, setCountdown] = useState(5)
   const [timer, setTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
@@ -76,15 +83,15 @@ function PastJobRow({
 
   useEffect(() => {
     if (!confirming || countdown <= 0) return
-    const t = setTimeout(() => setCountdown(p => p - 1), 1000)
-    return () => clearTimeout(t)
+    const timeoutId = setTimeout(() => setCountdown(p => p - 1), 1000)
+    return () => clearTimeout(timeoutId)
   }, [confirming, countdown])
 
   function startDelete() {
     setConfirming(true)
     setCountdown(5)
-    const t = setTimeout(() => onDelete(job.id), 5000)
-    setTimer(t)
+    const timeoutId = setTimeout(() => onDelete(job.id), 5000)
+    setTimer(timeoutId)
   }
 
   function cancelDelete() {
@@ -107,7 +114,7 @@ function PastJobRow({
       </div>
       <div className={styles.pastJobInfo}>
         <span className={styles.pastJobName}>
-          {job.file_name?.replace('.zip', '') ?? 'Spotify history'}
+          {job.file_name?.replace('.zip', '') ?? t('settings.export.processing.handoffFileNameless')}
         </span>
         <div className={styles.pastJobMeta}>
           {period && (
@@ -117,26 +124,26 @@ function PastJobRow({
             </span>
           )}
           <span>{formatDate(job.completed_at ?? job.created_at)}</span>
-          {exportTypeLabel(job.export_type) && (
-            <span>{exportTypeLabel(job.export_type)}</span>
+          {exportTypeLabel(t, job.export_type) && (
+            <span>{exportTypeLabel(t, job.export_type)}</span>
           )}
           {job.file_size && <span>{formatBytes(job.file_size)}</span>}
           {!failed && job.processed_events != null && (
-            <span>{job.processed_events.toLocaleString('en-US')} {eventUnit(job.export_type)}</span>
+            <span>{job.processed_events.toLocaleString('en-US')} {eventUnit(t, job.export_type)}</span>
           )}
           {failed && (
-            <span style={{ color: 'var(--color-error)' }}>Failed</span>
+            <span style={{ color: 'var(--color-error)' }}>{t('settings.export.failedStatus')}</span>
           )}
         </div>
       </div>
       <div className={styles.pastJobActions}>
         {confirming ? (
           <>
-            <span className={styles.pastJobCountdown}>{countdown}s</span>
-            <button className={styles.pastJobUndoBtn} onClick={cancelDelete}>Geri al</button>
+            <span className={styles.pastJobCountdown}>{t('settings.export.uploading.secondsLeft', { count: countdown })}</span>
+            <button className={styles.pastJobUndoBtn} onClick={cancelDelete}>{t('settings.export.undo')}</button>
           </>
         ) : (
-          <button className={styles.pastJobDeleteBtn} onClick={startDelete} aria-label="Delete">
+          <button className={styles.pastJobDeleteBtn} onClick={startDelete} aria-label={t('settings.export.deleteAria')}>
             <Trash2 size={13} aria-hidden />
           </button>
         )}
@@ -189,20 +196,21 @@ function FailedView({
   onRetry: () => void
   onDelete: (id: string) => void
 }) {
+  const { t } = useT()
   const period = formatPeriod(job.period_start, job.period_end)
 
   const friendlyMessage = (() => {
     const msg = job.error_message ?? ''
     if (msg.includes('ConnectionTerminated') || msg.includes('RemoteProtocolError')) {
-      return 'Connection to Spotify dropped. Some data was saved — upload again to finish the rest.'
+      return t('settings.export.failedMessages.connectionDropped')
     }
     if (msg.includes('403')) {
-      return 'Spotify API access error (403). Please upload again.'
+      return t('settings.export.failedMessages.forbidden')
     }
     if (msg.includes('429')) {
-      return 'Spotify rate limit reached. Wait a few minutes and upload again.'
+      return t('settings.export.failedMessages.rateLimited')
     }
-    return 'Something went wrong while processing. Upload again to continue from where it stopped.'
+    return t('settings.export.failedMessages.generic')
   })()
 
   return (
@@ -214,10 +222,10 @@ function FailedView({
           <FileArchive size={18} className={styles.fileIcon} aria-hidden />
           <div className={styles.filePreviewInfo}>
             <span className={styles.filePreviewName}>
-              {job.file_name?.replace('.zip', '') ?? 'Spotify history'}
+              {job.file_name?.replace('.zip', '') ?? t('settings.export.processing.handoffFileNameless')}
             </span>
             <span className={styles.filePreviewMeta}>
-              {period ? `${period} · ` : ''}Failed · {formatDate(job.created_at)}
+              {period ? `${period} · ` : ''}{t('settings.export.failedStatus')} · {formatDate(job.created_at)}
               {job.file_size ? ` · ${formatBytes(job.file_size)}` : ''}
             </span>
           </div>
@@ -229,17 +237,17 @@ function FailedView({
 
         {job.processed_events != null && job.processed_events > 0 && (
           <p style={{ fontSize: '0.75rem', color: 'var(--color-text-tertiary)', fontFamily: 'var(--font-geist-mono)', marginTop: 0 }}>
-            {job.processed_events.toLocaleString('en-US')} plays processed — upload again for the rest
+            {t('settings.export.playsProcessed', { count: job.processed_events.toLocaleString('en-US') })}
           </p>
         )}
 
         <div className={styles.summaryActions}>
           <Button variant="primary" onClick={onRetry}>
             <RotateCcw size={14} aria-hidden />
-            Upload again
+            {t('settings.export.actions.retry')}
           </Button>
           <Button variant="danger" onClick={() => onDelete(job.id)}>
-            Delete
+            {t('settings.export.delete')}
           </Button>
         </div>
       </div>
@@ -257,6 +265,7 @@ function CompletedView({
   onNewUpload: () => void
   onDelete: (id: string) => void
 }) {
+  const { t } = useT()
   const [deleting, setDeleting] = useState(false)
   const [countdown, setCountdown] = useState(5)
   const [timer, setTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
@@ -267,8 +276,8 @@ function CompletedView({
 
   useEffect(() => {
     if (!deleting || countdown <= 0) return
-    const t = setTimeout(() => setCountdown(p => p - 1), 1000)
-    return () => clearTimeout(t)
+    const timeoutId = setTimeout(() => setCountdown(p => p - 1), 1000)
+    return () => clearTimeout(timeoutId)
   }, [deleting, countdown])
 
   const period = formatPeriod(job.period_start, job.period_end)
@@ -276,8 +285,8 @@ function CompletedView({
   function handleDeleteRequest() {
     setDeleting(true)
     setCountdown(5)
-    const t = setTimeout(() => onDelete(job.id), 5000)
-    setTimer(t)
+    const timeoutId = setTimeout(() => onDelete(job.id), 5000)
+    setTimer(timeoutId)
   }
 
   function handleUndo() {
@@ -297,10 +306,10 @@ function CompletedView({
           <FileArchive size={18} className={styles.fileIcon} aria-hidden />
           <div className={styles.filePreviewInfo}>
             <span className={styles.filePreviewName}>
-              {job.file_name?.replace('.zip', '') ?? 'Spotify history'}
+              {job.file_name?.replace('.zip', '') ?? t('settings.export.processing.handoffFileNameless')}
             </span>
             <span className={styles.filePreviewMeta}>
-              {exportTypeLabel(job.export_type) ?? 'ZIP'} · Completed {formatDate(job.completed_at)}
+              {exportTypeLabel(t, job.export_type) ?? 'ZIP'} · {t('settings.export.summary.processed')} {formatDate(job.completed_at)}
               {job.file_size ? ` · ${formatBytes(job.file_size)}` : ''}
             </span>
           </div>
@@ -322,41 +331,41 @@ function CompletedView({
             style={{ gap: 8 }}
           >
             <Sparkles size={13} aria-hidden />
-            <span>Ready! Genre info is enriching in the background.</span>
+            <span>{t('settings.export.genrePending')}</span>
           </div>
         )}
 
         <div className={styles.summaryGrid}>
           <div className={styles.summaryGridItem}>
-            <div className={styles.summaryTitle}>Processed</div>
+            <div className={styles.summaryTitle}>{t('settings.export.summary.processed')}</div>
             <div className={styles.summaryValue}>
               {(job.processed_events ?? 0).toLocaleString('en-US')}
             </div>
-            <div className={styles.summaryMeta}>{eventUnit(job.export_type)}</div>
+            <div className={styles.summaryMeta}>{eventUnit(t, job.export_type)}</div>
           </div>
           <div className={styles.summaryGridItem}>
-            <div className={styles.summaryTitle}>Matched</div>
+            <div className={styles.summaryTitle}>{t('settings.export.summary.matched')}</div>
             <div className={styles.summaryValue}>
               {(job.matched_events ?? 0).toLocaleString('en-US')}
             </div>
-            <div className={styles.summaryMeta}>{eventUnit(job.export_type)}</div>
+            <div className={styles.summaryMeta}>{eventUnit(t, job.export_type)}</div>
           </div>
           {(job.skipped_events ?? 0) > 0 && (
             <div className={styles.summaryGridItem}>
-              <div className={styles.summaryTitle}>Skipped</div>
+              <div className={styles.summaryTitle}>{t('settings.export.summary.skipped')}</div>
               <div className={styles.summaryValue}>
                 {(job.skipped_events ?? 0).toLocaleString('en-US')}
               </div>
-              <div className={styles.summaryMeta}>{eventUnit(job.export_type)}</div>
+              <div className={styles.summaryMeta}>{eventUnit(t, job.export_type)}</div>
             </div>
           )}
           {(job.error_count ?? 0) > 0 && (
             <div className={styles.summaryGridItem}>
-              <div className={styles.summaryTitle}>Error</div>
+              <div className={styles.summaryTitle}>{t('settings.export.summary.error')}</div>
               <div className={styles.summaryValue} style={{ color: 'var(--color-error)' }}>
                 {(job.error_count ?? 0).toLocaleString('en-US')}
               </div>
-              <div className={styles.summaryMeta}>event</div>
+              <div className={styles.summaryMeta}>{t('settings.export.summary.event')}</div>
             </div>
           )}
         </div>
@@ -376,7 +385,7 @@ function CompletedView({
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Sparkles size={18} style={{ color: 'var(--color-accent, #c084fc)' }} aria-hidden="true" />
             <span style={{ fontSize: '0.8125rem', color: '#fff', fontWeight: 500 }}>
-              Verilerin işlendi ve yeni katmanın kilidi açıldı!
+              {t('settings.export.celebration.text')}
             </span>
           </div>
           <Link
@@ -389,16 +398,16 @@ function CompletedView({
               whiteSpace: 'nowrap'
             }}
           >
-            Yolculuğu Gör →
+            {t('settings.export.celebration.cta')}
           </Link>
         </div>
 
         <div className={styles.summaryActions}>
           <Button variant="secondary" onClick={onNewUpload}>
-            Upload a new file
+            {t('settings.export.actions.uploadNew')}
           </Button>
           <Button variant="danger" onClick={handleDeleteRequest} disabled={deleting}>
-            Delete data
+            {t('settings.export.actions.deleteData')}
           </Button>
         </div>
       </div>
@@ -406,10 +415,10 @@ function CompletedView({
       {deleting && (
         <div className={styles.undoBanner}>
           <span className={styles.undoBannerText}>
-            Data will be deleted in {countdown} seconds
+            {t('settings.export.deletingBanner', { count: countdown })}
           </span>
-          <button className={styles.undoButton} onClick={handleUndo} aria-label="Cancel">
-            Undo
+          <button className={styles.undoButton} onClick={handleUndo} aria-label={t('settings.export.cancelAria')}>
+            {t('settings.export.undo')}
           </button>
         </div>
       )}
@@ -419,6 +428,7 @@ function CompletedView({
 
 // ── Ana Bileşen ───────────────────────────────────────────────────────────────
 export function SpotifyExport() {
+  const { t } = useT()
   // Tüm export_jobs kullanıcı bazında
   const [allJobs, setAllJobs] = useState<ExportJobState[] | null>(null)
   const [loadingJobs, setLoadingJobs] = useState(true)
@@ -515,7 +525,7 @@ export function SpotifyExport() {
     if (!onKontrol.ok) throw new Error(onKontrol.error)
     const ilkBaytlar = new Uint8Array(await file.slice(0, 4).arrayBuffer())
     if (!zipImzasiMi(ilkBaytlar)) {
-      throw new Error('Bu dosya geçerli bir ZIP değil — Spotify’ın gönderdiği ZIP dosyasını seç.')
+      throw new Error(t('settings.export.error.notZip'))
     }
 
     // Faz 1 — job kaydı + signed URL al
@@ -526,7 +536,7 @@ export function SpotifyExport() {
     })
     if (!initRes.ok) {
       const d = await initRes.json().catch(() => ({})) as { error?: string }
-      throw new Error(d.error ?? 'Upload couldn’t start.')
+      throw new Error(d.error ?? t('settings.export.error.startFailed'))
     }
     const { jobId, signedUrl, path, token } = await initRes.json() as { jobId: string; signedUrl: string; path: string; token: string }
 
@@ -555,7 +565,7 @@ export function SpotifyExport() {
     const { error: uploadError } = await supabase.storage
       .from('spotify-exports')
       .uploadToSignedUrl(path, token, file, { contentType: 'application/zip', upsert: true })
-    if (uploadError) throw new Error(`Storage upload error — ${uploadError.message}`)
+    if (uploadError) throw new Error(t('settings.export.error.storageUpload', { message: uploadError.message }))
 
     // Yükleme bitti: bu ANDAN İTİBAREN gerçek bir bilgi var — dosya sunucuda.
     setUploadProgress(100)
@@ -568,11 +578,11 @@ export function SpotifyExport() {
     })
     if (!queueRes.ok) {
       const d = await queueRes.json().catch(() => ({})) as { error?: string }
-      throw new Error(d.error ?? 'Couldn’t queue processing.')
+      throw new Error(d.error ?? t('settings.export.error.queueFailed'))
     }
 
     return { jobId }
-  }, [])
+  }, [t])
 
   const handleFile = useCallback(async (file: File) => {
     setError(null)
@@ -586,12 +596,12 @@ export function SpotifyExport() {
       setNewJobId(data.jobId)
       setPendingFile(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed — try again.')
+      setError(err instanceof Error ? err.message : t('settings.export.error.generic'))
     } finally {
       setUploading(false)
       setUploadStartedAt(null)
     }
-  }, [uploadWithProgress])
+  }, [uploadWithProgress, t])
 
   function handleRetry() {
     if (!pendingFile) return
@@ -737,7 +747,7 @@ export function SpotifyExport() {
     return (
       <div className={styles.statusBox}>
         <Clock size={20} style={{ color: 'var(--color-text-tertiary)' }} aria-hidden />
-        <p className={styles.processing}>Loading upload history…</p>
+        <p className={styles.processing}>{t('settings.export.loadingHistory')}</p>
       </div>
     )
   }
@@ -754,13 +764,13 @@ export function SpotifyExport() {
         role="button"
         tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click() }}
-        aria-label="Upload Spotify export ZIP (listening history, account data, or technical log)"
+        aria-label={t('settings.export.dropzone.ariaLabel')}
       >
         <Upload size={32} strokeWidth={1.5} className={styles.dropIcon} aria-hidden />
 
         {dragOver && draggedFileName ? (
           <>
-            <p className={styles.dropTextActive}>Drop it — we’ll start uploading</p>
+            <p className={styles.dropTextActive}>{t('settings.export.dropzone.active')}</p>
             <div className={styles.dragPreview}>
               <FileArchive size={14} aria-hidden />
               <span>{draggedFileName}</span>
@@ -768,11 +778,8 @@ export function SpotifyExport() {
           </>
         ) : (
           <>
-            <p className={styles.dropText}>Drop your Spotify ZIP here</p>
-            <p className={styles.dropHint}>
-              Listening history, account data, or technical log — type is
-              detected automatically · or click to choose · max 200 MB
-            </p>
+            <p className={styles.dropText}>{t('settings.export.dropzone.idle')}</p>
+            <p className={styles.dropHint}>{t('settings.export.dropzone.hint')}</p>
           </>
         )}
 
@@ -798,7 +805,7 @@ export function SpotifyExport() {
           {pendingFile && (
             <button className={styles.retryButton} onClick={handleRetry}>
               <RotateCcw size={13} aria-hidden />
-              Try again
+              {t('settings.export.tryAgain')}
             </button>
           )}
         </div>
@@ -816,9 +823,10 @@ function PastJobList({
   jobs: ExportJobState[]
   onDelete: (id: string) => void
 }) {
+  const { t } = useT()
   return (
     <div className={styles.pastJobsSection}>
-      <p className={styles.pastJobsTitle}>Past uploads</p>
+      <p className={styles.pastJobsTitle}>{t('settings.export.pastUploads')}</p>
       {jobs.map(j => (
         <PastJobRow key={j.id} job={j} onDelete={onDelete} />
       ))}

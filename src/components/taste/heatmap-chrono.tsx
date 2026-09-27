@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { ChronotypeSummary } from '@/lib/analytics/identity'
 import { LockedPreview } from '@/components/ui/locked-preview'
+import { useT } from '@/lib/i18n/provider'
 import styles from './heatmap-chrono.module.css'
 
 type ChronotypeCardData = Pick<ChronotypeSummary, 'label' | 'peakHour' | 'peakHourLabel' | 'hourlyData'>
@@ -10,8 +11,7 @@ type ChronotypeCardData = Pick<ChronotypeSummary, 'label' | 'peakHour' | 'peakHo
 // Boş durum önizlemesi — gerçek kart tasarımı blur arkasında görünür (kilitli/
 // blur sistemi, Efendim madde 9: "kartlar gizlenmesin, gerçek tasarım dursun,
 // kilit ikonuna dokununca açılsın"). Temsili eğri — gerçek veri değil.
-const PREVIEW_DATA: ChronotypeCardData = {
-  label: 'Evening listener',
+const PREVIEW_DATA_BASE: Omit<ChronotypeCardData, 'label'> = {
   peakHour: 21,
   peakHourLabel: '21:00',
   hourlyData: Array.from({ length: 24 }, (_, hour) => ({
@@ -39,6 +39,7 @@ function getCellColor(playCount: number, maxCount: number, isPeak: boolean): str
 }
 
 function HeatmapCard({ data }: { data: ChronotypeCardData }) {
+  const { t, tp } = useT()
   const [hoveredHour, setHoveredHour] = useState<number | null>(null)
   const maxCount = Math.max(...data.hourlyData.map((h) => h.play_count), 1)
   const peakEntry = data.hourlyData.find((h) => h.hour === data.peakHour)
@@ -50,7 +51,7 @@ function HeatmapCard({ data }: { data: ChronotypeCardData }) {
           <p className={styles.typeLabel}>{data.label}</p>
           <span className={styles.peakBadge}>
             <span className={styles.peakDot} aria-hidden="true" />
-            Peak {data.peakHourLabel}
+            {t('taste.heatmap.peak', { label: data.peakHourLabel })}
           </span>
         </div>
         {peakEntry && (
@@ -58,7 +59,7 @@ function HeatmapCard({ data }: { data: ChronotypeCardData }) {
             <span className={styles.statVal}>
               {peakEntry.play_count.toLocaleString('en-US')}
             </span>
-            <span className={styles.statLabel}>plays that hour</span>
+            <span className={styles.statLabel}>{t('taste.heatmap.playsThatHour')}</span>
           </div>
         )}
       </div>
@@ -66,7 +67,7 @@ function HeatmapCard({ data }: { data: ChronotypeCardData }) {
       <div
         className={styles.heatmapGrid}
         role="img"
-        aria-label="Hourly listening heatmap"
+        aria-label={t('taste.heatmap.heatmapAria')}
       >
         {data.hourlyData.map(({ hour, play_count }) => {
           const isPeak = hour === data.peakHour
@@ -79,7 +80,7 @@ function HeatmapCard({ data }: { data: ChronotypeCardData }) {
               style={{ '--cell-color': cellColor } as React.CSSProperties}
               onMouseEnter={() => setHoveredHour(hour)}
               onMouseLeave={() => setHoveredHour(null)}
-              aria-label={`${String(hour).padStart(2, '0')}:00 — ${play_count.toLocaleString('en-US')} plays`}
+              aria-label={t('taste.heatmap.cellAria', { time: `${String(hour).padStart(2, '0')}:00`, count: play_count })}
             >
               {isHovered && (
                 <div className={styles.tooltip} role="tooltip">
@@ -87,7 +88,7 @@ function HeatmapCard({ data }: { data: ChronotypeCardData }) {
                     {String(hour).padStart(2, '0')}:00
                   </span>
                   <span className={styles.tooltipCount}>
-                    {play_count.toLocaleString('en-US')} plays
+                    {tp('taste.heatmap.plays', play_count)}
                   </span>
                 </div>
               )}
@@ -105,14 +106,19 @@ function HeatmapCard({ data }: { data: ChronotypeCardData }) {
 }
 
 export function HeatmapChrono({ data }: HeatmapChronoProps) {
+  const { t } = useT()
+  const previewData: ChronotypeCardData = {
+    ...PREVIEW_DATA_BASE,
+    label: t('taste.identity.chronoFallback.evening'),
+  }
   return (
-    <section className={styles.section} aria-label="Chronotype">
-      <span className={styles.eyebrow}>Chronotype</span>
+    <section className={styles.section} aria-label={t('taste.heatmap.eyebrow')}>
+      <span className={styles.eyebrow}>{t('taste.heatmap.eyebrow')}</span>
       {data.available ? (
         <HeatmapCard data={data} />
       ) : (
-        <LockedPreview label="Load your listening history to see your listening hours here.">
-          <HeatmapCard data={PREVIEW_DATA} />
+        <LockedPreview label={t('taste.heatmap.locked')}>
+          <HeatmapCard data={previewData} />
         </LockedPreview>
       )}
     </section>

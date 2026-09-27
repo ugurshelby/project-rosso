@@ -7,6 +7,7 @@ import { moodByKey, getMoodPackage, getMoodWorkspace, getMoodEtiketleri } from '
 import { getKuratorNotu } from '@/lib/analytics/editorial-read'
 import { MoodWorkspace } from '@/components/mood/mood-workspace'
 import { MoodHero } from '@/components/mood/mood-hero'
+import { getT } from '@/lib/i18n/server'
 import playlistDetailStyles from '@/components/playlists/playlist-detail.module.css'
 import styles from '@/components/mood/mood.module.css'
 
@@ -43,13 +44,14 @@ export default async function MoodDetailPage({ params }: PageProps) {
   // Spotify'a bayat liste yazmamak için.
   // Paket (cron üretimi) ve çalışma alanı (kullanıcı niyeti) PARALEL okunur —
   // ikisi ayrı tablo (migration 0255), biri diğerini beklemez.
-  const [pkg, calismaAlani, kuratorNotu, etiketler] = await Promise.all([
+  const [pkg, calismaAlani, kuratorNotu, etiketler, { t }] = await Promise.all([
     getMoodPackage(user.id, mood.key),
     getMoodWorkspace(mood.key),
     // Liner Notes (AI, opsiyonel): yoksa null → sayfa notsuz, eksiksiz.
     getKuratorNotu(user.id, mood.key),
     // Uygunluk etiketleri (migration 0338): yoksa boş → etiketsiz liste.
     getMoodEtiketleri(mood.key),
+    getT(),
   ])
   const preparing = pkg === null
   const tracks = pkg ?? []
@@ -114,10 +116,13 @@ export default async function MoodDetailPage({ params }: PageProps) {
 
       {kuratorNotu && !preparing ? <p className={styles.kuratorNotu}>{kuratorNotu}</p> : null}
 
-      <section className={playlistDetailStyles.trackSection} aria-label="Tracks">
+      <section
+        className={playlistDetailStyles.trackSection}
+        aria-label={t('playlists.moodDetail.tracksAriaLabel')}
+      >
         {preparing ? (
           <p className={styles.preparing} role="status">
-            Your music history is being analyzed — this moment will be ready shortly.
+            {t('playlists.moodDetail.preparing')}
           </p>
         ) : (
           <MoodWorkspace

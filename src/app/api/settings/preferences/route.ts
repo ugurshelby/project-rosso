@@ -2,9 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
+// 🔴 Mobil i18n (2026-09-27): `locale` eklendi — mobil uygulamanın TEK dil
+//    okuma/yazma noktası burası (web'in kendi `setLocale()` sunucu eylemi
+//    ayrıca var, ama RN'de sunucu eylemi çağrılamaz; bu rota HTTP üzerinden
+//    aynı `user_preferences.locale` kolonunu okur/yazar). `include_incognito`
+//    ve `collaborative_sync` davranışı DEĞİŞMEDİ — geriye uyumlu.
 const PreferencesSchema = z.object({
   include_incognito: z.boolean().optional(),
   collaborative_sync: z.boolean().optional(),
+  locale: z.enum(['en', 'tr']).nullable().optional(),
 })
 
 export async function GET() {
@@ -14,12 +20,12 @@ export async function GET() {
 
   const { data } = await supabase
     .from('user_preferences')
-    .select('include_incognito, collaborative_sync')
+    .select('include_incognito, collaborative_sync, locale')
     .eq('user_id', user.id)
     .single()
 
   return NextResponse.json({
-    preferences: data ?? { include_incognito: false, collaborative_sync: false },
+    preferences: data ?? { include_incognito: false, collaborative_sync: false, locale: null },
   })
 }
 

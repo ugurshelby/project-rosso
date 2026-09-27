@@ -29,6 +29,7 @@ import {
 import type { VibeCardId } from '@/lib/vibe-cards/data'
 import type { JourneyKapanisi, JourneyYilHikayesi } from '@/lib/analytics/editorial-read'
 import { journeyAudio } from '@/lib/journey/journey-audio'
+import { useT } from '@/lib/i18n/provider'
 import { CoverConstellation } from './cover-constellation'
 import { TectonicSplit } from './tectonic-split'
 import { JourneyHero } from './journey-hero'
@@ -79,8 +80,9 @@ export function JourneyView({
   yearNotes,
   closing,
 }: JourneyViewProps) {
+  const { t } = useT()
   const [audioActive, setAudioActive] = useState(false)
-  
+
   // Track active chapter for the floating compass and background color interpolation
   const [activeChapterId, setActiveChapterId] = useState<string>('origin')
 
@@ -253,7 +255,7 @@ export function JourneyView({
           audioActive={audioActive}
           onToggleAudio={handleToggleAudio}
         />
-        <Link href="/recap" className={styles.deckExit} aria-label="Back to the recap archive">
+        <Link href="/recap" className={styles.deckExit} aria-label={t('journey.view.exitAriaLabel')}>
           <span className={styles.deckExitArrow} aria-hidden>←</span>
           <span className={styles.deckExitLabel}>Recap</span>
         </Link>
@@ -285,9 +287,9 @@ export function JourneyView({
                 type="button"
                 className={styles.startJourneyCta}
                 onClick={() => handleCompassSelect(`year-${years[0]?.year}`)}
-                aria-label="Begin the journey"
+                aria-label={t('journey.view.beginJourney')}
               >
-                <span className={styles.startJourneyText}>Begin the journey</span>
+                <span className={styles.startJourneyText}>{t('journey.view.beginJourney')}</span>
                 <span className={styles.startJourneyArrow} aria-hidden>↓</span>
               </button>
             </div>
@@ -343,8 +345,8 @@ export function JourneyView({
                       <div className={styles.yearNumRow}>
                         <h2 className={styles.yearNum}>{y.year}</h2>
                         {isBreak ? (
-                          <span className={styles.breakBadge} title="Break year: major genre mutation">
-                            <span aria-hidden>🔥</span> Break year
+                          <span className={styles.breakBadge} title={t('journey.view.breakYearTitle')}>
+                            <span aria-hidden>🔥</span> {t('journey.view.breakYearBadge')}
                           </span>
                         ) : null}
                       </div>
@@ -422,7 +424,7 @@ export function JourneyView({
               ) : null}
 
               <div className={styles.todayPlaque}>
-                <span className={styles.todayEyebrow}>Latest listen</span>
+                <span className={styles.todayEyebrow}>{t('journey.view.latestListen')}</span>
                 <p className={styles.todayArtist}>{arc.lastTrack.artist}</p>
                 <p className={styles.todayTrack} title={arc.lastTrack.title}>
                   {displayTrackTitle(arc.lastTrack.title)}

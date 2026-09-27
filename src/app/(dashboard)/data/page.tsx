@@ -8,6 +8,7 @@ import { getAppOrigin } from '@/lib/platform-auth'
 import { PlatformConnectionsGrid } from '@/components/settings/platform-connections-grid'
 import { SpotifyByocWizard } from '@/components/data/spotify-byoc-wizard'
 import { SpotifyZipGuide } from '@/components/data/spotify-zip-guide'
+import { getT } from '@/lib/i18n/server'
 import styles from './data.module.css'
 
 async function getPlatformStatuses(userId: string) {
@@ -41,6 +42,7 @@ interface DataPageProps {
 
 export default async function DataPage({ searchParams }: DataPageProps) {
   const user = await requireAuth()
+  const { t } = await getT()
   const [platforms, byocStatus, params] = await Promise.all([
     getPlatformStatuses(user.id),
     getByocStatus(user.id),
@@ -63,8 +65,8 @@ export default async function DataPage({ searchParams }: DataPageProps) {
   return (
     <>
       <PageHeader
-        title="Data"
-        subtitle="Platform connections and listening data"
+        title={t('data.page.title')}
+        subtitle={t('data.page.subtitle')}
       />
 
       <div className={styles.wrap}>
@@ -77,7 +79,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
         <section>
           <h2 className={styles.sectionLabel}>
             <Radio size={13} strokeWidth={1.75} aria-hidden />
-            <span lang="en">SPOTIFY</span> LIVE SYNC (BYOC)
+            <span lang="en">SPOTIFY</span> {t('data.sections.liveSync').toUpperCase()}
           </h2>
           <SpotifyByocWizard
             initialStatus={byocStatus}
@@ -91,7 +93,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
         <section>
           <h2 className={styles.sectionLabel}>
             <FileQuestion size={13} strokeWidth={1.75} aria-hidden />
-            <span lang="en">SPOTIFY</span> HISTORY DATA GUIDE
+            <span lang="en">SPOTIFY</span> {t('data.sections.historyGuide').toUpperCase()}
           </h2>
           <SpotifyZipGuide />
         </section>
@@ -100,7 +102,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
         <section>
           <h2 className={styles.sectionLabel}>
             <Link2 size={13} strokeWidth={1.75} aria-hidden />
-            Platform connections
+            {t('data.sections.connections')}
           </h2>
           <PlatformConnectionsGrid
             platforms={platforms}
@@ -118,7 +120,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
                 dönüyor, marka "SPOTİFY" olarak bozuluyordu (2026-08-14
                 kullanıcı testi, Ş-30). Marka adı elle büyük yazılıp
                 `lang="en"` ile locale dönüşümünden korunuyor. */}
-            <span lang="en">SPOTIFY</span> listening history
+            <span lang="en">SPOTIFY</span> {t('data.sections.listeningHistory')}
           </h2>
           <SpotifyExport />
         </section>

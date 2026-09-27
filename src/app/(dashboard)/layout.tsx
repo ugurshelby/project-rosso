@@ -66,7 +66,11 @@ export default async function DashboardLayout({
        alt ağaç kullanıcının diliyle `<div lang>` içinde çizilir ve istemci
        bileşenleri `useT()` kullanabilir. `namespaces` = istemciye gönderilecek
        sözlük yüzeyleri; yeni yüzey eklerken buraya da ekle (paket boyutu). */
-    <I18nServerProvider namespaces={['common', 'nav', 'lock', 'quickStart', 'onboarding']}>
+    <I18nServerProvider namespaces={[
+      'common', 'nav', 'lock', 'quickStart', 'onboarding',
+      'dashboard', 'taste', 'playlists', 'settings', 'automations', 'data', 'mood',
+      'catalog', 'shared', 'history', 'journey', 'recap',
+    ]}>
     <ToastProvider>
       <SidebarProvider>
           <Sidebar

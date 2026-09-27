@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/progressive-reveal'
 import { HistoryCard } from './history-card'
 import { HistoryPlaylistDialog } from './history-playlist-dialog'
+import { useT } from '@/lib/i18n/provider'
 import styles from './history.module.css'
 
 export type HistoryTab = 'tracks' | 'artists' | 'albums'
@@ -31,18 +32,6 @@ function readStoredGrid(): GridCols {
   const stored = Number(localStorage.getItem(GRID_STORAGE_KEY))
   return stored === 4 || stored === 5 ? (stored as GridCols) : 3
 }
-
-const TABS: { key: HistoryTab; label: string }[] = [
-  { key: 'tracks', label: 'Tracks' },
-  { key: 'artists', label: 'Artists' },
-  { key: 'albums', label: 'Albums' },
-]
-
-const PERIODS: { key: Period; label: string }[] = [
-  { key: 'month', label: 'Monthly' },
-  { key: 'year', label: 'Yearly' },
-  { key: 'alltime', label: 'All time' },
-]
 
 interface HistoryClientProps {
   tab: HistoryTab
@@ -64,6 +53,17 @@ export function HistoryClient({
   albums,
 }: HistoryClientProps) {
   const router = useRouter()
+  const { t } = useT()
+  const TABS: { key: HistoryTab; label: string }[] = [
+    { key: 'tracks', label: t('history.tabs.tracks') },
+    { key: 'artists', label: t('history.tabs.artists') },
+    { key: 'albums', label: t('history.tabs.albums') },
+  ]
+  const PERIODS: { key: Period; label: string }[] = [
+    { key: 'month', label: t('history.controls.monthly') },
+    { key: 'year', label: t('history.controls.yearly') },
+    { key: 'alltime', label: t('history.controls.allTime') },
+  ]
   const [grid, setGrid] = useState<GridCols>(3)
   const [customOpen, setCustomOpen] = useState(false)
   const [playlistOpen, setPlaylistOpen] = useState(false)
@@ -125,8 +125,8 @@ export function HistoryClient({
       {/* Başlık + playlist oluştur eylemi */}
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>LISTENING HISTORY</p>
-          <h1 className={styles.title}>Your most played</h1>
+          <p className={styles.eyebrow}>{t('history.header.eyebrow')}</p>
+          <h1 className={styles.title}>{t('history.header.title')}</h1>
         </div>
         <button
           type="button"
@@ -134,15 +134,15 @@ export function HistoryClient({
           onClick={() => setPlaylistOpen(true)}
         >
           <ListPlus size={16} aria-hidden />
-          Create playlist
+          {t('history.header.createPlaylist')}
         </button>
       </header>
 
       {/* Sekmeler: Şarkı / Sanatçı / Albüm */}
       <SegmentedControl
         layoutId="history-tab-pill"
-        ariaLabel="Content type"
-        options={TABS.map((t) => ({ value: t.key, label: t.label }))}
+        ariaLabel={t('history.tabs.ariaLabel')}
+        options={TABS.map((tb) => ({ value: tb.key, label: tb.label }))}
         value={tab}
         onChange={(v) => navigate({ tab: v })}
         pending={isPending}
@@ -153,12 +153,12 @@ export function HistoryClient({
       <div className={styles.controls}>
         <SegmentedControl
           layoutId="history-period-pill"
-          ariaLabel="Time range"
+          ariaLabel={t('history.controls.timeRangeAriaLabel')}
           options={[
             ...PERIODS.map((p) => ({ value: p.key as Period | 'custom', label: p.label })),
             {
               value: 'custom' as Period | 'custom',
-              label: custom ? 'Custom' : 'Date',
+              label: custom ? t('history.controls.custom') : t('history.controls.date'),
               icon: <Calendar size={15} aria-hidden />,
             },
           ]}
@@ -176,11 +176,11 @@ export function HistoryClient({
           {/* Sıralama: süre / çalma sayısı */}
           <SegmentedControl
             layoutId="history-sort-pill"
-            ariaLabel="Sort"
+            ariaLabel={t('history.controls.sortAriaLabel')}
             iconOnly
             options={[
-              { value: 'time' as HistorySort, label: 'By listening time', icon: <Clock size={17} /> },
-              { value: 'count' as HistorySort, label: 'By play count', icon: <Hash size={17} /> },
+              { value: 'time' as HistorySort, label: t('history.controls.sortByTime'), icon: <Clock size={17} /> },
+              { value: 'count' as HistorySort, label: t('history.controls.sortByCount'), icon: <Hash size={17} /> },
             ]}
             value={sort}
             onChange={(v) => navigate({ sort: v })}
@@ -189,12 +189,12 @@ export function HistoryClient({
           {/* Grid sütun seçici: 3 / 4 / 5 */}
           <SegmentedControl
             layoutId="history-grid-pill"
-            ariaLabel="Grid density"
+            ariaLabel={t('history.controls.gridAriaLabel')}
             iconOnly
             options={[
-              { value: '3', label: '3 columns', icon: <Grid2x2 size={17} /> },
-              { value: '4', label: '4 columns', icon: <Grid3x3 size={17} /> },
-              { value: '5', label: '5 columns', icon: <LayoutGrid size={17} /> },
+              { value: '3', label: t('history.controls.columns3'), icon: <Grid2x2 size={17} /> },
+              { value: '4', label: t('history.controls.columns4'), icon: <Grid3x3 size={17} /> },
+              { value: '5', label: t('history.controls.columns5'), icon: <LayoutGrid size={17} /> },
             ]}
             value={String(grid)}
             onChange={(v) => handleGrid(Number(v) as GridCols)}
@@ -224,7 +224,7 @@ export function HistoryClient({
           data-cols={grid}
           role="status"
           aria-live="polite"
-          aria-label="Loading"
+          aria-label={t('history.loadingAriaLabel')}
         >
           {Array.from({ length: Math.min(items.length || 12, grid * 3) }, (_, i) => (
             <HistoryCardSkeleton key={i} circle={tab === 'artists'} />
@@ -232,15 +232,15 @@ export function HistoryClient({
         </div>
       ) : isEmpty ? (
         <div className={styles.empty} role="status">
-          <p className={styles.emptyText}>No listening records in this range.</p>
-          <p className={styles.emptyHint}>Try a different time range.</p>
+          <p className={styles.emptyText}>{t('history.empty.text')}</p>
+          <p className={styles.emptyHint}>{t('history.empty.hint')}</p>
         </div>
       ) : (
         <>
           <ol
             className={styles.grid}
             data-cols={grid}
-            aria-label={`${TABS.find((t) => t.key === tab)?.label} sıralaması`}
+            aria-label={t('history.listAriaLabel', { label: TABS.find((tb) => tb.key === tab)?.label ?? '' })}
           >
             {tab === 'tracks' &&
               tracks.slice(0, count).map((t, i) => (
@@ -341,15 +341,16 @@ function CustomRangePanel({
   const [from, setFrom] = useState(initial?.from ?? '')
   const [to, setTo] = useState(initial?.to ?? '')
   const valid = from && to && from <= to
+  const { t } = useT()
 
   return (
     <div className={styles.customPanel}>
       <label className={styles.customField}>
-        <span>Start</span>
+        <span>{t('history.customRange.start')}</span>
         <input name="historyFrom" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
       </label>
       <label className={styles.customField}>
-        <span>End</span>
+        <span>{t('history.customRange.end')}</span>
         <input name="historyTo" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
       </label>
       <button
@@ -358,7 +359,7 @@ function CustomRangePanel({
         disabled={!valid}
         onClick={() => valid && onApply(from, to)}
       >
-        Uygula
+        {t('history.customRange.apply')}
       </button>
     </div>
   )

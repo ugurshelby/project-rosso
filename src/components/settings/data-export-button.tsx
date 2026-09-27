@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Download, Loader2, Check } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
+import { useT } from '@/lib/i18n/provider'
 import styles from './data-export-button.module.css'
 
 /**
@@ -23,6 +24,7 @@ export function DataExportButton({ className, iconClassName, labelClassName }: {
 }) {
   const [state, setState] = useState<'idle' | 'working' | 'done' | 'error'>('idle')
   const reduced = usePrefersReducedMotion()
+  const { t } = useT()
 
   async function handleExport() {
     if (state === 'working') return
@@ -50,10 +52,10 @@ export function DataExportButton({ className, iconClassName, labelClassName }: {
   }
 
   const label =
-    state === 'working' ? 'Preparing your data…'
-    : state === 'done' ? 'Downloaded'
-    : state === 'error' ? 'Didn’t work, try again'
-    : 'Export personal data'
+    state === 'working' ? t('settings.dataExportButton.working')
+    : state === 'done' ? t('settings.dataExportButton.done')
+    : state === 'error' ? t('settings.dataExportButton.error')
+    : t('settings.dataExportButton.idle')
 
   const icon =
     state === 'working'

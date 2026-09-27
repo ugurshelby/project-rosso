@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { ChevronUp, ChevronDown } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { useT } from '@/lib/i18n/provider'
 import styles from './playlist-detail.module.css'
 
 interface TrackReorderButtonsProps {
@@ -32,6 +33,7 @@ export function TrackReorderButtons({
   isLast,
 }: TrackReorderButtonsProps) {
   const router = useRouter()
+  const { t } = useT()
   const [hata, setHata] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
@@ -46,12 +48,12 @@ export function TrackReorderButtons({
         })
         if (!res.ok) {
           const data = await res.json().catch(() => null)
-          setHata(data?.error ?? 'Couldn’t move.')
+          setHata(data?.error ?? t('playlists.reorder.errorMove'))
           return
         }
         router.refresh()
       } catch {
-        setHata('Connection error.')
+        setHata(t('playlists.reorder.errorConnection'))
       }
     })
   }
@@ -63,7 +65,7 @@ export function TrackReorderButtons({
         className={styles.reorderButton}
         onClick={() => move('up')}
         disabled={isFirst || pending}
-        aria-label={`${trackTitle} — yukarı taşı`}
+        aria-label={t('playlists.reorder.moveUp', { title: trackTitle })}
         title={hata ?? undefined}
       >
         <ChevronUp size={14} strokeWidth={2} aria-hidden />
@@ -73,7 +75,7 @@ export function TrackReorderButtons({
         className={styles.reorderButton}
         onClick={() => move('down')}
         disabled={isLast || pending}
-        aria-label={`${trackTitle} — aşağı taşı`}
+        aria-label={t('playlists.reorder.moveDown', { title: trackTitle })}
         title={hata ?? undefined}
       >
         <ChevronDown size={14} strokeWidth={2} aria-hidden />

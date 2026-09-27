@@ -5,6 +5,7 @@ import { Heart } from 'lucide-react'
 import { toggleTrackLike } from '@/lib/library/like-action'
 import { useToast } from '@/components/ui/toast'
 import { formatWaitLabel } from '@/lib/platform/format-wait-label'
+import { useT } from '@/lib/i18n/provider'
 import styles from './like-button.module.css'
 
 /**
@@ -30,6 +31,7 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
   const [needsReconnect, setNeedsReconnect] = useState(false)
   const [pending, startTransition] = useTransition()
   const { toast } = useToast()
+  const { t } = useT()
 
   // Spotify id yoksa beğeni yazılamaz (ZIP'ten gelmiş ama katalogda eşleşmemiş).
   // Buton hiç gösterilmez — tıklanınca hata veren bir buton, olmayan butondan kötü.
@@ -53,9 +55,9 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
          * `sessiz`: geri alma çağrısının kendisi yeni toast doğurmasın (döngü).
          */
         if (!next && !opts?.sessiz) {
-          toast('info', `"${title}" was removed from liked songs.`, {
+          toast('info', t('catalog.likeButton.removedToast', { title }), {
             durationMs: 5000,
-            action: { label: 'Undo', onAction: () => onClick({ sessiz: true }) },
+            action: { label: t('catalog.likeButton.undo'), onAction: () => onClick({ sessiz: true }) },
           })
         }
         return
@@ -63,14 +65,14 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
 
       setLiked(!next) // geri al
       if (res.reason === 'blocked') {
-        setError(`Spotify is busy — try again in ${formatWaitLabel(res.retryAfterSeconds)}.`)
+        setError(t('catalog.likeButton.busyError', { wait: formatWaitLabel(res.retryAfterSeconds) }))
       } else if (res.reason === 'no_token') {
-        setError('You need a Spotify connection.')
+        setError(t('catalog.likeButton.needsConnection'))
       } else if (res.reason === 'scope_missing') {
         // Beklemek çözmez — izin eksik. Kullanıcıyı doğrudan çözüme gönder.
         setNeedsReconnect(true)
       } else {
-        setError('Couldn’t save.')
+        setError(t('catalog.likeButton.saveFailed'))
       }
     })
   }
@@ -83,8 +85,8 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
         disabled={pending}
         className={`${styles.btn} ${liked ? styles.btnOn : ''}`}
         aria-pressed={liked}
-        aria-label={liked ? `Unlike ${title}` : `Like ${title}`}
-        title={liked ? 'Unlike' : 'Like'}
+        aria-label={liked ? t('catalog.likeButton.unlikeAria', { title }) : t('catalog.likeButton.likeAria', { title })}
+        title={liked ? t('catalog.likeButton.unlikeTitle') : t('catalog.likeButton.likeTitle')}
       >
         <Heart size={16} strokeWidth={2} fill={liked ? 'currentColor' : 'none'} />
       </button>
@@ -93,7 +95,7 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
           çalışmaz. Bağlantı ayarlar sayfasına götürür. */}
       {needsReconnect ? (
         <a href="/settings/platforms" className={styles.error} role="alert">
-          Refresh Spotify access
+          {t('catalog.likeButton.refreshAccess')}
         </a>
       ) : (
         error && (

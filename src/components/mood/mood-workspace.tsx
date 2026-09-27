@@ -10,6 +10,7 @@ import {
 } from '@/app/(dashboard)/playlists/mood/[key]/actions'
 import { listedenCikarirMi, type MoodEtiketi } from '@/lib/analytics/mood-etiket'
 import { SPRING_UI } from '@/lib/motion/apple-spring'
+import { useT } from '@/lib/i18n/provider'
 import { MoodEtiketMenusu } from './mood-etiket-menusu'
 import styles from './mood.module.css'
 
@@ -59,6 +60,7 @@ interface MoodWorkspaceProps {
  * kullanıcının reddettikleri gizli kalır. Niyet korunur.
  */
 export function MoodWorkspace({ moodKey, rows, initialHidden, initialEtiketler }: MoodWorkspaceProps) {
+  const { t, tp } = useT()
   const [hidden, setHidden] = useState<string[]>(initialHidden)
   const [etiketler, setEtiketler] = useState<Record<string, MoodEtiketi>>(initialEtiketler)
   const [elenenlerAcik, setElenenlerAcik] = useState(false)
@@ -164,9 +166,9 @@ export function MoodWorkspace({ moodKey, rows, initialHidden, initialEtiketler }
     <>
       <div className={styles.workspaceBar}>
         <p className={styles.workspaceCount} role="status">
-          {gorunenler.length} tracks
+          {tp('mood.workspace.trackCount', gorunenler.length)}
           {etiketliSayisi > 0 && (
-            <span className={styles.workspaceEtiketSayisi}> · {etiketliSayisi} etiketli</span>
+            <span className={styles.workspaceEtiketSayisi}>{t('mood.workspace.tagged', { count: etiketliSayisi })}</span>
           )}
         </p>
 
@@ -177,7 +179,7 @@ export function MoodWorkspace({ moodKey, rows, initialHidden, initialEtiketler }
             onClick={hepsiniGeriAl}
           >
             <RotateCcw size={14} aria-hidden />
-            Hepsini geri al
+            {t('mood.workspace.undoAll')}
           </button>
         )}
       </div>
@@ -190,7 +192,7 @@ export function MoodWorkspace({ moodKey, rows, initialHidden, initialEtiketler }
 
       {gorunenler.length === 0 ? (
         <p className={styles.preparing} role="status">
-          Bu andaki tüm şarkıları çıkardın. Aşağıdaki &quot;Elenenler&quot;den geri alabilirsin.
+          {t('mood.workspace.allClearedMessage')}
         </p>
       ) : (
         <div className={styles.workspaceList}>
@@ -202,7 +204,7 @@ export function MoodWorkspace({ moodKey, rows, initialHidden, initialEtiketler }
               `TrackTable animated` ile AYNI exit animasyonu burada da
               tekrarlanır — aksi halde satırlar yavaşça küçülürken düğme
               sütunu anında zıplardı (Efendim: "deneyim arttırılmalı"). */}
-          <ul className={styles.workspaceActions} aria-label="Track actions">
+          <ul className={styles.workspaceActions} aria-label={t('mood.workspace.trackActionsAria')}>
             <AnimatePresence initial={false}>
               {gorunenler.map((r) => {
                 const id = r.tracks?.id ?? ''
@@ -226,8 +228,8 @@ export function MoodWorkspace({ moodKey, rows, initialHidden, initialEtiketler }
                       className={styles.removeBtn}
                       onClick={() => cikar(id, r.tracks?.spotify_id)}
                       disabled={!id}
-                      aria-label={`${r.tracks?.title ?? 'Track'} — etiketsiz çıkar`}
-                      title="Etiketsiz çıkar"
+                      aria-label={t('mood.workspace.removeUntaggedAria', { title: r.tracks?.title ?? 'Track' })}
+                      title={t('mood.workspace.removeUntaggedTitle')}
                     >
                       <X size={15} aria-hidden />
                     </button>
@@ -240,7 +242,7 @@ export function MoodWorkspace({ moodKey, rows, initialHidden, initialEtiketler }
       )}
 
       {elenenler.length > 0 && (
-        <section className={styles.elenenler} aria-label="Elenenler">
+        <section className={styles.elenenler} aria-label={t('mood.workspace.excludedAria')}>
           <button
             type="button"
             className={styles.elenenlerBaslik}
@@ -252,7 +254,7 @@ export function MoodWorkspace({ moodKey, rows, initialHidden, initialEtiketler }
               aria-hidden
               className={elenenlerAcik ? styles.elenenlerOkAcik : styles.elenenlerOk}
             />
-            Elenenler ({elenenler.length})
+            {t('mood.workspace.excludedHeading', { count: elenenler.length })}
           </button>
 
           <AnimatePresence initial={false}>
@@ -285,8 +287,8 @@ export function MoodWorkspace({ moodKey, rows, initialHidden, initialEtiketler }
                             ? etiketSec(id, r.tracks!.spotify_id, null)
                             : kaydet(hiddenRef.current.filter((x) => x !== id))
                         }
-                        aria-label={`${r.tracks!.title} — listeye geri al`}
-                        title="Listeye geri al"
+                        aria-label={t('mood.workspace.restoreAria', { title: r.tracks!.title })}
+                        title={t('mood.workspace.restoreTitle')}
                       >
                         <RotateCcw size={14} aria-hidden />
                       </button>

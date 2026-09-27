@@ -19,6 +19,7 @@ import {
 } from '@/components/catalog/listening-stats'
 import { formatDate, formatMinutes } from '@/lib/catalog/format'
 import styles from '@/components/catalog/catalog-detail.module.css'
+import { getT } from '@/lib/i18n/server'
 
 export const metadata: Metadata = {
   title: 'Artist',
@@ -53,27 +54,34 @@ export default async function ArtistDetailPage({ params }: PageProps) {
 
   if (!artist) notFound()
 
-  const firstPlayed = formatDate(artist.firstPlayed)
+  const { t, tp, locale } = await getT()
+
+  const firstPlayed = formatDate(artist.firstPlayed, locale)
 
   const stats: {
     label: string
     value: string
     icon: 'play' | 'clock' | 'disc' | 'calendar'
   }[] = [
-    { label: 'Kez Dinledin', value: NF.format(artist.playCount), icon: 'play' },
-    { label: 'Toplam Süre', value: formatMinutes(artist.totalMinutes), icon: 'clock' },
-    { label: 'Farklı Şarkı', value: NF.format(artist.trackCount), icon: 'disc' },
+    { label: t('catalog.stats.playCount'), value: NF.format(artist.playCount), icon: 'play' },
+    { label: t('catalog.stats.totalTime'), value: formatMinutes(artist.totalMinutes, locale), icon: 'clock' },
+    { label: t('catalog.stats.uniqueTracks'), value: NF.format(artist.trackCount), icon: 'disc' },
   ]
   if (firstPlayed) {
-    stats.push({ label: 'İlk Keşif', value: firstPlayed, icon: 'calendar' })
+    stats.push({ label: t('catalog.stats.firstDiscovered'), value: firstPlayed, icon: 'calendar' })
   }
 
   const relationshipDescription =
     artist.activeMonths >= 12
-      ? `${artist.activeMonths} aydır müzik evreninin vazgeçilmez bir parçası · Toplam ${formatMinutes(artist.totalMinutes)} dinleme.`
+      ? t('catalog.artist.longTermDesc', {
+          months: artist.activeMonths,
+          duration: formatMinutes(artist.totalMinutes, locale),
+        })
       : artist.activeMonths <= 3
-        ? `Son dönemde yoğun ilgi gösterdiğin bir sanatçı · ${NF.format(artist.playCount)} kez çaldın.`
-        : `Düzenli dinlediğin değerli sanatçılardan biri · İlk keşif ${firstPlayed ?? 'kayıtlarda'}.`
+        ? t('catalog.artist.recentDesc', { count: NF.format(artist.playCount) })
+        : t('catalog.artist.steadyDesc', {
+            date: firstPlayed ?? t('catalog.artist.inRecordsFallback'),
+          })
 
   return (
     <div className={styles.page}>
@@ -95,16 +103,16 @@ export default async function ArtistDetailPage({ params }: PageProps) {
           </HeroReveal>
         </div>
         <div className={styles.heroText}>
-          <span className={styles.heroKindBadge}>Sanatçı</span>
+          <span className={styles.heroKindBadge}>{t('catalog.artist.kindBadge')}</span>
           <h1 className={styles.heroTitle}>{artist.name}</h1>
           <p className={styles.heroSub}>
-            <span>{NF.format(artist.playCount)} dinleme</span>
+            <span>{tp('catalog.artist.plays', artist.playCount)}</span>
             <span>·</span>
-            <span>{NF.format(artist.trackCount)} şarkı</span>
+            <span>{tp('catalog.artist.tracks', artist.trackCount)}</span>
             {artist.activeMonths > 0 && (
               <>
                 <span>·</span>
-                <span>{artist.activeMonths} aktif ay</span>
+                <span>{tp('catalog.artist.activeMonths', artist.activeMonths)}</span>
               </>
             )}
           </p>
@@ -120,7 +128,7 @@ export default async function ArtistDetailPage({ params }: PageProps) {
           className={styles.actionPrimary}
         >
           <ExternalLink size={16} strokeWidth={2} aria-hidden />
-          Spotify&apos;da Dinle
+          {t('catalog.actions.listenOnSpotify')}
         </a>
         {artist.genres.length > 0 && (
           <div className={styles.genreRow}>
@@ -136,7 +144,7 @@ export default async function ArtistDetailPage({ params }: PageProps) {
       {/* Relationship Banner */}
       <RelationshipBanner
         kind="artist"
-        title="Sanatçıyla Bağlantın"
+        title={t('catalog.artist.connectionTitle')}
         description={relationshipDescription}
         badgeLabel={artist.archetypeLabel}
         badgeTone="gold"
@@ -149,8 +157,8 @@ export default async function ArtistDetailPage({ params }: PageProps) {
       {topTracks.length > 0 && (
         <>
           <h2 className={styles.sectionTitle}>
-            <span className={styles.sectionEyebrow}>Kişisel Zirve</span>
-            En Çok Dinlenen Şarkılar
+            <span className={styles.sectionEyebrow}>{t('catalog.artist.peakEyebrow')}</span>
+            {t('catalog.artist.mostPlayedTitle')}
           </h2>
           <div className={styles.insetGroupContainer}>
             <div className={styles.trackList}>
@@ -172,11 +180,11 @@ export default async function ArtistDetailPage({ params }: PageProps) {
                   <div className={styles.trackMetaCol}>
                     <span className={styles.trackName}>{t.title}</span>
                     <span className={styles.trackSubDetails}>
-                      {formatMinutes(t.minutes)}
+                      {formatMinutes(t.minutes, locale)}
                     </span>
                   </div>
                   <div className={styles.trackPlaysCol}>
-                    <span className={styles.trackPlays}>{NF.format(t.playCount)} kez</span>
+                    <span className={styles.trackPlays}>{tp('catalog.artist.playsShort', t.playCount)}</span>
                   </div>
                 </IntentLink>
               ))}
@@ -189,14 +197,18 @@ export default async function ArtistDetailPage({ params }: PageProps) {
       {albums.length > 0 && (
         <>
           <h2 className={styles.sectionTitle}>
-            <span className={styles.sectionEyebrow}>Diskografi</span>
-            Keşfettiğin Albümler
+            <span className={styles.sectionEyebrow}>{t('catalog.artist.discographyEyebrow')}</span>
+            {t('catalog.artist.discoveredAlbumsTitle')}
           </h2>
           <DiscoveredAlbumsGrid albums={albums} />
         </>
       )}
 
-      <BackButton className={styles.backLink} fallbackHref="/dashboard" />
+      <BackButton
+        className={styles.backLink}
+        fallbackHref="/dashboard"
+        label={t('shared.backButton.label')}
+      />
     </div>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { spotifyEpostasiniKaydet } from '@/lib/spotify/eposta-action'
+import { useT } from '@/lib/i18n/provider'
 import styles from './spotify-eposta-formu.module.css'
 
 /**
@@ -16,6 +17,7 @@ import styles from './spotify-eposta-formu.module.css'
  * kayıttan 2'sinde `spotify_email` NULL, biri sırada bekliyor.
  */
 export function SpotifyEpostaFormu() {
+  const { t } = useT()
   const [eposta, setEposta] = useState('')
   const [durum, setDurum] = useState<'bos' | 'gonderiliyor' | 'ok' | 'hata'>('bos')
   const [mesaj, setMesaj] = useState<string | null>(null)
@@ -30,7 +32,7 @@ export function SpotifyEpostaFormu() {
     const sonuc = await spotifyEpostasiniKaydet(eposta)
     if (sonuc.ok) {
       setDurum('ok')
-      setMesaj('Got it. Your data will start flowing once the account is approved.')
+      setMesaj(t('settings.spotifyEmailForm.success'))
     } else {
       setDurum('hata')
       setMesaj(sonuc.hata)
@@ -48,11 +50,12 @@ export function SpotifyEpostaFormu() {
   return (
     <form className={styles.form} onSubmit={gonder}>
       <label className={styles.etiket} htmlFor="spotify-eposta">
-        Your Spotify account email
+        {t('settings.spotifyEmailForm.label')}
       </label>
       <p className={styles.yardim}>
-        In the Spotify app, the address under <strong>Settings → Account</strong>.
-        We need it for approval; it can differ from your Rosso account email.
+        {t('settings.spotifyEmailForm.helpBefore')}{' '}
+        <strong>{t('settings.spotifyEmailForm.settingsAccountPath')}</strong>
+        {t('settings.spotifyEmailForm.helpAfter')}
       </p>
 
       <div className={styles.satir}>
@@ -62,7 +65,7 @@ export function SpotifyEpostaFormu() {
           type="email"
           inputMode="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder={t('settings.spotifyEmailForm.placeholder')}
           value={eposta}
           onChange={(e) => setEposta(e.target.value)}
           required
@@ -75,7 +78,7 @@ export function SpotifyEpostaFormu() {
           className={styles.dugme}
           disabled={durum === 'gonderiliyor' || eposta.trim().length === 0}
         >
-          {durum === 'gonderiliyor' ? 'Sending…' : 'Send'}
+          {durum === 'gonderiliyor' ? t('settings.spotifyEmailForm.sending') : t('settings.spotifyEmailForm.send')}
         </button>
       </div>
 

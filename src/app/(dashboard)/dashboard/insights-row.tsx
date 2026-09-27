@@ -1,5 +1,6 @@
 import { getPatternPackage } from '@/lib/analytics/engine'
 import { LazyHourlyBarChart, LazyDonutChart } from '@/components/charts/lazy-visible-chart'
+import { getT } from '@/lib/i18n/server'
 import styles from './dashboard.module.css'
 
 interface InsightsRowProps {
@@ -21,7 +22,7 @@ interface InsightsRowProps {
  * (ilk ziyaret) geri getirirdi.
  */
 export async function InsightsRow({ userId }: InsightsRowProps) {
-  const pkg = await getPatternPackage(userId)
+  const [pkg, { t, tp }] = await Promise.all([getPatternPackage(userId), getT()])
 
   // Paket yok → gece cron'u üretecek. Kartların iskeleti korunur ki sayfa
   // düzeni zıplamasın; içerik yerine durum metni gösterilir.
@@ -29,9 +30,9 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
     return (
       <>
         <div className={styles.insightRow} data-single="true">
-          <section className={styles.insightCard} aria-label="Hourly listening">
-            <p className={styles.insightCardEyebrow}>Listening mix</p>
-            <div className={styles.insightEmpty}>Your music history is being analyzed</div>
+          <section className={styles.insightCard} aria-label={t('dashboard.insights.hourlyListening')}>
+            <p className={styles.insightCardEyebrow}>{t('dashboard.insights.listeningMix')}</p>
+            <div className={styles.insightEmpty}>{t('dashboard.insights.analyzing')}</div>
           </section>
         </div>
       </>
@@ -61,15 +62,15 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
   return (
     <>
       <div className={styles.insightRow} data-single={multiPlatform ? undefined : 'true'}>
-        <section className={styles.insightCard} aria-label="Hourly listening">
-          <p className={styles.insightCardEyebrow}>Listening mix</p>
+        <section className={styles.insightCard} aria-label={t('dashboard.insights.hourlyListening')}>
+          <p className={styles.insightCardEyebrow}>{t('dashboard.insights.listeningMix')}</p>
           {hourlyPattern.length > 0 ? (
             <>
               <div className={styles.insightPeakRow}>
-                <span className={styles.insightPeakLabel}>Peak hours</span>
+                <span className={styles.insightPeakLabel}>{t('dashboard.insights.peakHours')}</span>
                 <span className={styles.insightPeakValue}>{peakLabel}</span>
                 <span className={styles.insightPeakCount}>
-                  {peakHour?.play_count.toLocaleString('en-US')} plays
+                  {tp('dashboard.insights.plays', peakHour?.play_count ?? 0)}
                 </span>
               </div>
               <div className={styles.insightChartWrap}>
@@ -77,7 +78,7 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
               </div>
             </>
           ) : (
-            <div className={styles.insightEmpty}>Waiting for data</div>
+            <div className={styles.insightEmpty}>{t('dashboard.insights.waitingForData')}</div>
           )}
         </section>
 
@@ -94,8 +95,8 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
             donut anlamsız). Bu hücre şimdilik boş kalıyor; ızgara tek
             kartla da dengeli duruyor. */}
         {multiPlatform ? (
-          <section className={styles.insightCard} aria-label="Platform mix">
-            <p className={styles.insightCardEyebrow}>Platform mix</p>
+          <section className={styles.insightCard} aria-label={t('dashboard.insights.platformMix')}>
+            <p className={styles.insightCardEyebrow}>{t('dashboard.insights.platformMix')}</p>
             <div className={styles.insightDonutWrap}>
               <LazyDonutChart data={platformBreakdown} />
             </div>

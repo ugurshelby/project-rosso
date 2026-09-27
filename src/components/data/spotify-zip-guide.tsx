@@ -1,3 +1,5 @@
+'use client'
+
 import {
   ExternalLink,
   Check,
@@ -7,11 +9,13 @@ import {
   Lock,
   Radio,
 } from 'lucide-react'
+import { useT } from '@/lib/i18n/provider'
 import styles from './spotify-zip-guide.module.css'
 
 export const SPOTIFY_PRIVACY_URL = 'https://www.spotify.com/account/privacy/'
 
 export function SpotifyZipGuide() {
+  const { t } = useT()
   return (
     <div className={styles.container}>
       <div className={styles.windowCard}>
@@ -22,8 +26,8 @@ export function SpotifyZipGuide() {
               <Radio size={16} />
             </span>
             <div className={styles.windowTitle}>
-              <span>Spotify Hesap Gizliliği</span>
-              <span className={styles.windowBreadcrumb}>/ Verilerini İndirin</span>
+              <span>{t('data.zipGuide.windowTitle')}</span>
+              <span className={styles.windowBreadcrumb}>{t('data.zipGuide.windowBreadcrumb')}</span>
             </div>
           </div>
 
@@ -33,7 +37,7 @@ export function SpotifyZipGuide() {
             rel="noopener noreferrer"
             className={styles.externalLinkBtn}
           >
-            <span>Spotify Gizlilik Sayfası</span>
+            <span>{t('data.zipGuide.privacyLinkLabel')}</span>
             <ExternalLink size={12} aria-hidden />
           </a>
         </div>
@@ -41,10 +45,9 @@ export function SpotifyZipGuide() {
         {/* Gövde */}
         <div className={styles.windowBody}>
           <div className={styles.introSection}>
-            <h3 className={styles.introTitle}>Tüm Geçmiş Dinleme Verilerini İndirme</h3>
+            <h3 className={styles.introTitle}>{t('data.zipGuide.introTitle')}</h3>
             <p className={styles.introDesc}>
-              Spotify Hesabınızın Gizlilik sayfasındaki 3 veri paketinin üçünü de isteyin:
-              ayrıntılı dinleme geçmişi zorunludur, diğer ikisi analizi zenginleştirir.
+              {t('data.zipGuide.introDesc')}
             </p>
           </div>
 
@@ -60,18 +63,17 @@ export function SpotifyZipGuide() {
                   <Check size={12} strokeWidth={3} />
                 </div>
                 <div className={styles.packageTitleGroup}>
-                  <span className={styles.packageTitle}>Hesap Verileri</span>
+                  <span className={styles.packageTitle}>{t('data.zipGuide.packages.account.title')}</span>
                   <span className={`${styles.packageTag} ${styles.packageTagSoft}`}>
-                    Önerilir
+                    {t('data.zipGuide.packages.account.tag')}
                   </span>
                 </div>
               </div>
               <p className={styles.packageDesc}>
-                Beğenilen şarkılar, çalma listeleri ve eklenme tarihleri, kitaplığındaki albüm ve
-                sanatçılar, Spotify’ın senin hakkındaki çıkarımları ve Wrapped özeti.
+                {t('data.zipGuide.packages.account.desc')}
               </p>
               <div className={styles.packageScope}>
-                <span>Beğeniler, çalma listesi zaman çizelgesi ve profil sinyalleri</span>
+                <span>{t('data.zipGuide.packages.account.scope')}</span>
               </div>
             </div>
 
@@ -86,17 +88,16 @@ export function SpotifyZipGuide() {
                 </div>
                 <div className={styles.packageTitleGroup}>
                   <span className={styles.packageTitle}>
-                    Ayrıntılı Çevrimiçi Dinleme Geçmişi
+                    {t('data.zipGuide.packages.streaming.title')}
                   </span>
-                  <span className={styles.packageTag}>★ Zorunlu</span>
+                  <span className={styles.packageTag}>{t('data.zipGuide.packages.streaming.tag')}</span>
                 </div>
               </div>
               <p className={styles.packageDesc}>
-                Hesabın açıldığı ilk günden bugüne kadar dinlenen parçalar, sanatçılar, dinleme
-                tarihleri ve milisaniye süreleri.
+                {t('data.zipGuide.packages.streaming.desc')}
               </p>
               <div className={styles.packageScope} style={{ color: '#1ed760' }}>
-                <span>Ömür boyu tüm dinlemeler · Analiz, Recap ve Journey’nin temeli</span>
+                <span>{t('data.zipGuide.packages.streaming.scope')}</span>
               </div>
             </div>
 
@@ -110,18 +111,17 @@ export function SpotifyZipGuide() {
                   <Check size={12} strokeWidth={3} />
                 </div>
                 <div className={styles.packageTitleGroup}>
-                  <span className={styles.packageTitle}>Teknik Günlük Verileri</span>
+                  <span className={styles.packageTitle}>{t('data.zipGuide.packages.technical.title')}</span>
                   <span className={`${styles.packageTag} ${styles.packageTagSoft}`}>
-                    Önerilir
+                    {t('data.zipGuide.packages.technical.tag')}
                   </span>
                 </div>
               </div>
               <p className={styles.packageDesc}>
-                Koleksiyona ekleme ve çıkarma, çalma listesine ekleme, daylist ve On Repeat
-                geçmişi gibi uygulama içi etkileşim kayıtları.
+                {t('data.zipGuide.packages.technical.desc')}
               </p>
               <div className={styles.packageScope}>
-                <span>Beğeni/çıkarma zaman çizelgesi ve daylist geçmişi</span>
+                <span>{t('data.zipGuide.packages.technical.scope')}</span>
               </div>
             </div>
           </div>
@@ -131,44 +131,40 @@ export function SpotifyZipGuide() {
             <div className={styles.expectationCard}>
               <div className={styles.expectationHeader}>
                 <Clock size={15} className={styles.expectationIcon} aria-hidden />
-                <span>Hazırlık Süresi</span>
+                <span>{t('data.zipGuide.expectations.timeTitle')}</span>
               </div>
               <p className={styles.expectationText}>
-                Spotify net bir gün sayısı vermez. Hesap boyutuna bağlı olarak dosyanın
-                hazırlanması genellikle birkaç gün ile 30 gün arasında sürer.
+                {t('data.zipGuide.expectations.timeDesc')}
               </p>
             </div>
 
             <div className={styles.expectationCard}>
               <div className={styles.expectationHeader}>
                 <Lock size={15} className={styles.expectationIcon} aria-hidden />
-                <span>API Takibi Yoktur</span>
+                <span>{t('data.zipGuide.expectations.noApiTitle')}</span>
               </div>
               <p className={styles.expectationText}>
-                Bu süreç Spotify’ın kendi iç güvenlik doğrulamasını gerektirir. Spotify’ın
-                dışarıya açık bir takip ucu olmadığı için Rosso süreci otomatik izleyemez.
+                {t('data.zipGuide.expectations.noApiDesc')}
               </p>
             </div>
 
             <div className={styles.expectationCard}>
               <div className={styles.expectationHeader}>
                 <Mail size={15} className={styles.expectationIcon} aria-hidden />
-                <span>E-posta Bildirimi</span>
+                <span>{t('data.zipGuide.expectations.emailTitle')}</span>
               </div>
               <p className={styles.expectationText}>
-                Veri paketiniz hazırlandığında Spotify, hesabınızda kayıtlı e-posta adresinize
-                tek kullanımlık indirme bağlantısını gönderir.
+                {t('data.zipGuide.expectations.emailDesc')}
               </p>
             </div>
 
             <div className={styles.expectationCard}>
               <div className={styles.expectationHeader}>
                 <UploadCloud size={15} className={styles.expectationIcon} aria-hidden />
-                <span>Rosso’ya Yükleme</span>
+                <span>{t('data.zipGuide.expectations.uploadTitle')}</span>
               </div>
               <p className={styles.expectationText}>
-                Paketler ayrı e-postalarla, farklı günlerde gelebilir. Her ZIP’i indirdikçe
-                aşağıdaki yükleme alanına sürükleyip bırakmanız yeterlidir.
+                {t('data.zipGuide.expectations.uploadDesc')}
               </p>
             </div>
           </div>
@@ -176,9 +172,7 @@ export function SpotifyZipGuide() {
           {/* Alt Aksiyon Çubuğu */}
           <div className={styles.actionFooter}>
             <p className={styles.actionNote}>
-              İpucu: Veri talebini bir kez ilettikten sonra Spotify arka planda hazırlığa başlar;
-              bu süre boyunca Rosso’yu canlı bağlantı veya mevcut dinlemelerinizle kullanmaya
-              devam edebilirsiniz.
+              {t('data.zipGuide.actionNote')}
             </p>
 
             <a
@@ -187,7 +181,7 @@ export function SpotifyZipGuide() {
               rel="noopener noreferrer"
               className={styles.privacyCtaBtn}
             >
-              <span>Spotify Gizlilik Sayfasına Git</span>
+              <span>{t('data.zipGuide.goToPrivacyPage')}</span>
               <ExternalLink size={13} aria-hidden />
             </a>
           </div>

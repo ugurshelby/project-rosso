@@ -2,6 +2,8 @@
 
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { useCountUp } from '@/lib/hooks/use-count-up'
+import { useT } from '@/lib/i18n/provider'
+import type { Translator } from '@/lib/i18n/translate'
 import styles from './discovery-score-card.module.css'
 
 interface DiscoveryScoreCardProps {
@@ -12,12 +14,14 @@ interface DiscoveryScoreCardProps {
   vaultTracks: number
 }
 
-function getScoreLabel(score: number): string {
-  if (score >= 80) return 'Explorer'
-  if (score >= 60) return 'Curious'
-  if (score >= 40) return 'Selective'
-  if (score >= 20) return 'Loyal'
-  return 'Focused'
+type ScoreKey = 'explorer' | 'curious' | 'selective' | 'loyal' | 'focused'
+
+function getScoreKey(score: number): ScoreKey {
+  if (score >= 80) return 'explorer'
+  if (score >= 60) return 'curious'
+  if (score >= 40) return 'selective'
+  if (score >= 20) return 'loyal'
+  return 'focused'
 }
 
 /**
@@ -36,28 +40,30 @@ function getScoreColor(score: number): string {
   return 'var(--v4)'
 }
 
-const SCORE_STORY: Record<string, string> = {
-  Explorer: 'You’re always looking for something new — your library is growing fast.',
-  Curious: 'You balance the familiar with the new — neither obsessed nor scattered.',
-  Selective: 'You choose what you play with care — fewer songs, more intention.',
-  Loyal: 'You stick with what you love — a handful of things, played deeply.',
-  Focused: 'You have a core taste — you rarely wander far from it.',
+function getScoreLabel(key: ScoreKey, t: Translator['t']): string {
+  return t(`taste.discoveryScore.scoreLabels.${key}` as Parameters<typeof t>[0])
+}
+
+function getScoreStory(key: ScoreKey, t: Translator['t']): string {
+  return t(`taste.discoveryScore.stories.${key}` as Parameters<typeof t>[0])
 }
 
 export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: DiscoveryScoreCardProps) {
+  const { t } = useT()
   const reduced = usePrefersReducedMotion()
-  const label = getScoreLabel(score)
+  const scoreKey = getScoreKey(score)
+  const label = getScoreLabel(scoreKey, t)
   const color = getScoreColor(score)
   const circumference = 2 * Math.PI * 22
   const dash = (score / 100) * circumference
-  const story = SCORE_STORY[label] ?? null
+  const story = getScoreStory(scoreKey, t)
   const scoreCount = useCountUp(score)
   const genreCount_ = useCountUp(genreCount)
   const vaultTracksCount = useCountUp(vaultTracks)
 
   return (
     <div className={styles.card}>
-      <span className={styles.cardLabel}>Discovery score</span>
+      <span className={styles.cardLabel}>{t('taste.discoveryScore.label')}</span>
 
       <div className={styles.body}>
         {/* Ring */}
@@ -95,7 +101,7 @@ export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: Discovery
           <p className={styles.scoreLabel} style={{ color }}>{label}</p>
           <p className={styles.genreCount}>
             <span className={styles.genreNum}>{genreCount_}</span>
-            <span className={styles.genreSub}>genre</span>
+            <span className={styles.genreSub}>{t('taste.discoveryScore.genre')}</span>
           </p>
         </div>
       </div>
@@ -104,7 +110,7 @@ export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: Discovery
           söylemiyordu (2026-07-17, Efendim'in gözlemi). */}
       {story && <p className={styles.story}>{story}</p>}
       <p className={styles.factRow}>
-        Bu ay <strong>{vaultTracksCount}</strong> farklı şarkı, <strong>{genreCount_}</strong> farklı tür.
+        {t('taste.discoveryScore.factRowPrefix')} <strong>{vaultTracksCount}</strong> {t('taste.discoveryScore.factRowSongs')}, <strong>{genreCount_}</strong> {t('taste.discoveryScore.factRowGenres')}.
       </p>
     </div>
   )

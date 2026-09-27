@@ -7,6 +7,7 @@ import { PlaylistCard, type PlaylistCardData } from '@/components/playlists/play
 import { MoodCover } from '@/components/mood/mood-cover'
 import { CatalogHero } from '@/components/mood/catalog-hero'
 import { YearCard } from '@/components/mood/year-card'
+import { getT } from '@/lib/i18n/server'
 import playlistStyles from '@/components/playlists/playlists.module.css'
 import styles from '@/components/mood/mood.module.css'
 import type { MoodDef } from '@/lib/analytics/mood'
@@ -43,18 +44,21 @@ export default async function MoodPage() {
   const locked = await phaseGuard(user.id, 'canSeeMood', 'Anlar', 3)
   if (locked) return locked
 
-  const years = await getYearSummaries(user.id)
+  const [years, { t }] = await Promise.all([getYearSummaries(user.id), getT()])
 
   return (
     <div className={styles.page}>
       <CatalogHero />
 
-      <section aria-label="Rosso's Picks" className={styles.section}>
+      <section aria-label={t('playlists.catalog.rossoPicksAriaLabel')} className={styles.section}>
         <header className={styles.sectionHeader}>
-          <p className={styles.eyebrow}>ROSSO&apos;S PICKS</p>
-          <h2 className={styles.sectionTitle}>Made for every mood you live in</h2>
+          <p className={styles.eyebrow}>{t('playlists.catalog.rossoPicksEyebrow')}</p>
+          <h2 className={styles.sectionTitle}>{t('playlists.catalog.rossoPicksTitle')}</h2>
         </header>
-        <div className={`${playlistStyles.grid} ${styles.rossoPicksGrid}`} aria-label="Rosso's Picks grid">
+        <div
+          className={`${playlistStyles.grid} ${styles.rossoPicksGrid}`}
+          aria-label={t('playlists.catalog.rossoPicksGridAriaLabel')}
+        >
           {ROSSO_PICKS.map((m) => (
             <PlaylistCard key={m.key} playlist={toCardData(m)} href={`/playlists/mood/${m.key}`} compact />
           ))}
@@ -62,12 +66,15 @@ export default async function MoodPage() {
       </section>
 
       {years.length > 0 && (
-        <section aria-label="Your Years" className={styles.section}>
+        <section aria-label={t('playlists.catalog.yourYearsAriaLabel')} className={styles.section}>
           <header className={styles.sectionHeader}>
-            <p className={styles.eyebrow}>YOUR YEARS</p>
-            <h2 className={styles.sectionTitle}>Every year, archived</h2>
+            <p className={styles.eyebrow}>{t('playlists.catalog.yourYearsEyebrow')}</p>
+            <h2 className={styles.sectionTitle}>{t('playlists.catalog.yourYearsTitle')}</h2>
           </header>
-          <div className={`${playlistStyles.grid} ${styles.yearsGrid}`} aria-label="Your Years grid">
+          <div
+            className={`${playlistStyles.grid} ${styles.yearsGrid}`}
+            aria-label={t('playlists.catalog.yourYearsGridAriaLabel')}
+          >
             {years.map((y) => (
               <YearCard key={y.year} year={y.year} coverUrl={y.coverUrl} />
             ))}
@@ -75,12 +82,12 @@ export default async function MoodPage() {
         </section>
       )}
 
-      <section aria-label="Daily Picks" className={styles.section}>
+      <section aria-label={t('playlists.catalog.dailyPicksAriaLabel')} className={styles.section}>
         <header className={styles.sectionHeader}>
-          <p className={styles.eyebrow}>DAILY PICKS</p>
-          <h2 className={styles.sectionTitle}>Built fresh, every day</h2>
+          <p className={styles.eyebrow}>{t('playlists.catalog.dailyPicksEyebrow')}</p>
+          <h2 className={styles.sectionTitle}>{t('playlists.catalog.dailyPicksTitle')}</h2>
         </header>
-        <div className={playlistStyles.grid} aria-label="Daily Picks grid">
+        <div className={playlistStyles.grid} aria-label={t('playlists.catalog.dailyPicksGridAriaLabel')}>
           {DAILY_PICKS.map((m) => (
             <PlaylistCard key={m.key} playlist={toCardData(m)} href={`/playlists/mood/${m.key}`} compact />
           ))}

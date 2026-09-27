@@ -18,8 +18,7 @@ import {
 import styles from './catalog-detail.module.css'
 import { sizedUrl } from '@/lib/images/sized-url'
 import type { AlbumTrackItem, ArtistAlbumItem } from '@/lib/catalog/read'
-
-const NF = new Intl.NumberFormat('en-US')
+import { useT } from '@/lib/i18n/provider'
 
 import { formatDate, formatMinutes } from '@/lib/catalog/format'
 export { formatDate, formatMinutes }
@@ -139,26 +138,28 @@ interface TimelineProps {
 }
 
 export function ListeningTimeline({ points }: TimelineProps) {
+  const { tp, locale } = useT()
   if (points.length === 0) return null
 
   const max = Math.max(...points.map((p) => p.plays))
   if (max === 0) return null
 
   const bucket: TimelineBucket = points[0]?.bucket_type ?? 'month'
+  const intlLocale = locale === 'tr' ? 'tr-TR' : 'en-US'
 
   const label = (iso: string) => {
     const d = new Date(iso)
     switch (bucket) {
       case 'day':
       case 'week':
-        return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
+        return d.toLocaleDateString(intlLocale, { day: 'numeric', month: 'short' })
       case 'quarter': {
         const q = Math.floor(d.getMonth() / 3) + 1
         return `Q${q} '${String(d.getFullYear()).slice(2)}`
       }
       case 'month':
       default:
-        return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+        return d.toLocaleDateString(intlLocale, { month: 'short', year: '2-digit' })
     }
   }
 
@@ -173,7 +174,7 @@ export function ListeningTimeline({ points }: TimelineProps) {
             <div
               className={styles.timelineBar}
               style={{ height: `${Math.max(4, (p.plays / max) * 100)}%` }}
-              title={`${label(p.month)}: ${NF.format(p.plays)} plays`}
+              title={tp('catalog.listeningStats.timelineTooltip', p.plays, { label: label(p.month) })}
             />
           </div>
         ))}
@@ -193,6 +194,7 @@ export function AlbumTracklistTable({
   tracks: AlbumTrackItem[]
   albumImageUrl?: string | null
 }) {
+  const { t: tr, tp } = useT()
   if (!tracks || tracks.length === 0) return null
 
   return (
@@ -233,12 +235,14 @@ export function AlbumTracklistTable({
                   {t.title}
                   {t.isTalisman && (
                     <span className={styles.trackBadgeTalisman}>
-                      <Star size={10} fill="currentColor" /> Talisman
+                      <Star size={10} fill="currentColor" /> {tr('catalog.listeningStats.talismanBadge')}
                     </span>
                   )}
                 </span>
                 <span className={styles.trackSubDetails}>
-                  {t.playCount > 0 ? `${NF.format(t.playCount)} plays` : 'Unplayed in Rosso'}
+                  {t.playCount > 0
+                    ? tp('catalog.listeningStats.plays', t.playCount)
+                    : tr('catalog.listeningStats.unplayedInRosso')}
                 </span>
               </div>
               <div className={styles.trackPlaysCol}>
@@ -257,6 +261,7 @@ export function DiscoveredAlbumsGrid({
 }: {
   albums: ArtistAlbumItem[]
 }) {
+  const { t, tp } = useT()
   if (!albums || albums.length === 0) return null
 
   return (
@@ -293,13 +298,14 @@ export function DiscoveredAlbumsGrid({
             )}
             {alb.completionRate > 0 && (
               <span className={styles.albumCompletionPill}>
-                %{alb.completionRate}
+                {t('catalog.listeningStats.completionPill', { rate: alb.completionRate })}
               </span>
             )}
           </div>
           <h4 className={styles.albumTitle}>{alb.name}</h4>
           <p className={styles.albumSubtitle}>
-            {alb.trackCount} tracks · {NF.format(alb.userPlayCount)} plays
+            {tp('catalog.listeningStats.trackCountShort', alb.trackCount)} ·{' '}
+            {tp('catalog.listeningStats.plays', alb.userPlayCount)}
           </p>
         </IntentLink>
       ))}

@@ -9,6 +9,7 @@ import { JourneyCard } from '@/components/journey/journey-card'
 import { getLatestMonthlyRecap, getLatestYearlyRecap, listRecaps } from '@/lib/recap/read'
 import { pickRecapCoverArt, recapCoverArtSrc } from '@/lib/recap/cover-art'
 import { donemEtiketiTr } from '@/lib/recap/period-label'
+import { getT } from '@/lib/i18n/server'
 import styles from './recap.module.css'
 
 // Recap sayfası: tamamlanmış aylık/yıllık recaplar + arşiv bento grid.
@@ -16,6 +17,7 @@ import styles from './recap.module.css'
 
 export default async function RecapPage() {
   const user = await requireAuth('/recap')
+  const { t } = await getT()
 
   // Katman kontrolü: L1 kullanıcısına sayfa kapatılmaz; son dönem açık, geçmiş arşiv kilitli önizleme olur.
   const phaseState = await getPhaseState(user.id)
@@ -51,11 +53,9 @@ export default async function RecapPage() {
         {/* ── Sayfa başlığı ── */}
         <StaggerItem>
           <header className={styles.archiveHeader}>
-            <span className={styles.archiveEyebrow}>Your Recaps</span>
-            <h1 className={styles.archiveTitle}>Listening summary</h1>
-            <p className={styles.archiveSubtitle}>
-              Your completed monthly and yearly listening summaries. Each Recap is a musical photograph of that period.
-            </p>
+            <span className={styles.archiveEyebrow}>{t('recap.archive.eyebrow')}</span>
+            <h1 className={styles.archiveTitle}>{t('recap.archive.title')}</h1>
+            <p className={styles.archiveSubtitle}>{t('recap.archive.subtitle')}</p>
           </header>
         </StaggerItem>
 
@@ -64,7 +64,7 @@ export default async function RecapPage() {
             gösterilsin"). Aylık/yıllık recap listesi büyüdükçe Journey artık
             en alta itilmiyor. ── */}
         <StaggerItem>
-          <section className={styles.journeyHero} aria-label="Musical journey">
+          <section className={styles.journeyHero} aria-label={t('recap.archive.journeySectionLabel')}>
             <JourneyCard />
           </section>
         </StaggerItem>
@@ -78,8 +78,8 @@ export default async function RecapPage() {
             beklemek zorunda değil — bu bölüm `StaggerReveal`'in DIŞINA
             alındı, anında görünür. Header ve Journey kartı stagger'da kalır
             (onlar LCP adayı değil, ölçüldü). */}
-        <section aria-label="Latest recaps">
-            <p className={styles.sectionEyebrow}>Latest</p>
+        <section aria-label={t('recap.archive.latestSectionLabel')}>
+            <p className={styles.sectionEyebrow}>{t('recap.archive.latestEyebrow')}</p>
             <div className={styles.latestRecapGrid}>
               {lastMonthlyRecap ? (
                 <Link
@@ -89,17 +89,15 @@ export default async function RecapPage() {
                   style={{ ['--kapak' as string]: `url(${kapak(lastMonthlyRecap.period_label)})` }}
                 >
                   <span className={styles.archiveCoverLayer} aria-hidden />
-                  <span className={styles.recapCardEyebrow}>Latest monthly</span>
+                  <span className={styles.recapCardEyebrow}>{t('recap.archive.latestMonthlyEyebrow')}</span>
                   {/* Yalnız GÖSTERİM çevrilir; href ve kapak tohumu ham etiketi kullanır. */}
                   <span className={styles.recapCardTitle}>{donemEtiketiTr(lastMonthlyRecap.period_label)}</span>
-                  <span className={styles.recapCardCTA}>Open →</span>
+                  <span className={styles.recapCardCTA}>{t('recap.archive.openCta')}</span>
                 </Link>
               ) : (
                 <div className={`${styles.recapCard} ${styles.recapCardEmpty}`}>
-                  <span className={styles.recapCardEyebrow}>Latest monthly</span>
-                  <span className={styles.recapCardEmptyText}>
-                    It’ll appear here when last month is complete
-                  </span>
+                  <span className={styles.recapCardEyebrow}>{t('recap.archive.latestMonthlyEyebrow')}</span>
+                  <span className={styles.recapCardEmptyText}>{t('recap.archive.emptyMonthly')}</span>
                 </div>
               )}
 
@@ -111,15 +109,15 @@ export default async function RecapPage() {
                   style={{ ['--kapak' as string]: `url(${kapak(lastYearlyRecap.period_label)})` }}
                 >
                   <span className={styles.archiveCoverLayer} aria-hidden />
-                  <span className={styles.recapCardEyebrow}>Latest yearly</span>
+                  <span className={styles.recapCardEyebrow}>{t('recap.archive.latestYearlyEyebrow')}</span>
                   <span className={styles.recapCardTitle}>{donemEtiketiTr(lastYearlyRecap.period_label)}</span>
-                  <span className={styles.recapCardCTA}>Open →</span>
+                  <span className={styles.recapCardCTA}>{t('recap.archive.openCta')}</span>
                 </Link>
               ) : (
                 <div className={`${styles.recapCard} ${styles.recapCardEmpty}`}>
-                  <span className={styles.recapCardEyebrow}>Latest yearly</span>
+                  <span className={styles.recapCardEyebrow}>{t('recap.archive.latestYearlyEyebrow')}</span>
                   <span className={styles.recapCardEmptyText}>
-                    Your 2025 yearly recap is being prepared
+                    {t('recap.archive.emptyYearly', { year: new Date().getFullYear() })}
                   </span>
                 </div>
               )}
@@ -132,10 +130,10 @@ export default async function RecapPage() {
             <ArchiveByYear monthly={archivedMonthly} yearly={archivedYearly} userId={user.id} />
           ) : (
             <LockedPreview
-              badgeLabel="Katman 2 · Dinleme Geçmişi ZIP’i Gerekir"
-              title="Geçmiş Yılların Hikayesini Aç"
-              description="Eski yılların aylık ve yıllık tüm hikaye kartları, Spotify Dinleme Geçmişi ZIP’in işlendiğinde anında canlanır."
-              ctaText="Dinleme Geçmişini Yükle"
+              badgeLabel={t('recap.archive.locked.badgeLabel')}
+              title={t('recap.archive.locked.title')}
+              description={t('recap.archive.locked.description')}
+              ctaText={t('recap.archive.locked.cta')}
               href="/data"
             >
               <ArchivePreviewBackdrop />

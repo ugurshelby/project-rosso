@@ -4,10 +4,12 @@ import type { LoyalArtist } from '@/lib/analytics/identity'
 import { CoverArt } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
 import { LockedPreview } from '@/components/ui/locked-preview'
+import type { Translator } from '@/lib/i18n/translate'
 import styles from './loyal-artists.module.css'
 
 interface LoyalArtistsProps {
   artists: LoyalArtist[]
+  t: Translator['t']
 }
 
 // Boş durum önizlemesi (kilitli/blur sistemi, Efendim madde 9) — gerçek
@@ -25,7 +27,7 @@ function formatMs(ms: number): string {
   return `${mins} min`
 }
 
-export function LoyalArtists({ artists }: LoyalArtistsProps) {
+export function LoyalArtists({ artists, t }: LoyalArtistsProps) {
   // ≥4 sanatçıda anlamlı; azsa şerit gösterilmez.
   const marqueeItems =
     artists.length >= 4
@@ -45,9 +47,9 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
       : []
 
   return (
-    <section className={styles.section} aria-label="Artists of the year">
-      <span className={styles.eyebrow}>Artists of the year</span>
-      <p className={styles.subtitle}>The artist you played most each year — champions of your listening history.</p>
+    <section className={styles.section} aria-label={t('taste.loyalArtists.ariaLabel')}>
+      <span className={styles.eyebrow}>{t('taste.loyalArtists.eyebrow')}</span>
+      <p className={styles.subtitle}>{t('taste.loyalArtists.subtitle')}</p>
 
       {/* Sonsuz kayan kapak şeridi (dekoratif — okuyucular listeyi kullanır) */}
       {marqueeItems.length > 0 && (
@@ -55,7 +57,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
           <Marquee
             items={marqueeItems}
             keyOf={(i) => `${artists[i % artists.length]!.year}-${i}`}
-            ariaLabel="Artists of the year strip"
+            ariaLabel={t('taste.loyalArtists.marqueeAria')}
           />
         </div>
       )}
@@ -72,7 +74,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
                 id={artist_name}
                 size={44}
                 rounded
-                alt={`${artist_name} — artist`}
+                alt={t('taste.loyalArtists.artistNameAria', { artist: artist_name })}
                 fallback={<Mic2 size={18} strokeWidth={1.5} />}
               />
               <div className={styles.info}>
@@ -82,16 +84,20 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
                 >
                   {artist_name}
                 </IntentLink>
-                <span className={styles.years}>Artist of {year}</span>
+                <span className={styles.years}>{t('taste.loyalArtists.artistOfYear', { year })}</span>
               </div>
-              <span className={styles.playCount} role="img" aria-label={`${year}: ${play_count} plays, ${formatMs(total_ms)}`}>
+              <span
+                className={styles.playCount}
+                role="img"
+                aria-label={t('taste.loyalArtists.yearAria', { year, plays: play_count, duration: formatMs(total_ms) })}
+              >
                 {play_count.toLocaleString('en-US')} · {formatMs(total_ms)}
               </span>
             </li>
           ))}
         </ol>
       ) : (
-        <LockedPreview label="Load your listening history to see artists of the year here.">
+        <LockedPreview label={t('taste.loyalArtists.locked')}>
           <ol className={styles.list}>
             {PREVIEW_ROWS.map(({ year, name, plays }) => (
               <li key={year} className={styles.row}>
@@ -101,7 +107,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
                 </span>
                 <div className={styles.info}>
                   <span className={styles.name}>{name}</span>
-                  <span className={styles.years}>Artist of {year}</span>
+                  <span className={styles.years}>{t('taste.loyalArtists.artistOfYear', { year })}</span>
                 </div>
                 <span className={styles.playCount}>{plays}</span>
               </li>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useT } from '@/lib/i18n/provider'
 import styles from './mood.module.css'
 
 /**
@@ -9,6 +10,7 @@ import styles from './mood.module.css'
  * karşılığı, yalnız bir aksiyonu var.
  */
 export function YearExportButton({ year }: { year: number }) {
+  const { t } = useT()
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
 
   async function handleExport() {
@@ -33,8 +35,8 @@ export function YearExportButton({ year }: { year: number }) {
       onClick={handleExport}
       disabled={state === 'loading' || state === 'done'}
     >
-      {state === 'done' ? 'Added to Spotify' : state === 'loading' ? 'Adding…' : 'Add to Spotify'}
-      {state === 'error' && <span className={styles.workspaceError}>Something went wrong — try again.</span>}
+      {state === 'done' ? t('mood.yearExport.added') : state === 'loading' ? t('mood.yearExport.adding') : t('mood.yearExport.addToSpotify')}
+      {state === 'error' && <span className={styles.workspaceError}>{t('mood.yearExport.error')}</span>}
     </button>
   )
 }

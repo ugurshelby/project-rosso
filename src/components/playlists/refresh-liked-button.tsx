@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { refreshLikedSongs } from '@/lib/library/like-action'
 import { formatWaitLabel } from '@/lib/platform/format-wait-label'
+import { useT } from '@/lib/i18n/provider'
 import styles from './refresh-liked-button.module.css'
 
 /**
@@ -19,6 +20,7 @@ import styles from './refresh-liked-button.module.css'
  */
 
 export function RefreshLikedButton() {
+  const { t } = useT()
   const [message, setMessage] = useState<string | null>(null)
   const [isError, setIsError] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -33,25 +35,25 @@ export function RefreshLikedButton() {
       if (res.ok) {
         setIsError(false)
         const parcalar: string[] = []
-        if (res.added > 0) parcalar.push(`${res.added} new likes`)
-        if (res.removed > 0) parcalar.push(`${res.removed} removed`)
+        if (res.added > 0) parcalar.push(t('playlists.refresh.newLikes', { count: res.added }))
+        if (res.removed > 0) parcalar.push(t('playlists.refresh.removed', { count: res.removed }))
         setMessage(
           parcalar.length > 0
             ? `${parcalar.join(' · ')}.`
-            : 'Already up to date — same as Spotify.',
+            : t('playlists.refresh.upToDate'),
         )
         return
       }
 
       setIsError(true)
       if (res.reason === 'blocked') {
-        setMessage(`Spotify is busy — try again in ${formatWaitLabel(res.retryAfterSeconds)}.`)
+        setMessage(t('playlists.refresh.blocked', { wait: formatWaitLabel(res.retryAfterSeconds) }))
       } else if (res.reason === 'scope_missing') {
-        setMessage('You need to refresh Spotify access (Settings → Platform connections).')
+        setMessage(t('playlists.refresh.scopeMissing'))
       } else if (res.reason === 'no_token') {
-        setMessage('You need a Spotify connection.')
+        setMessage(t('playlists.refresh.noToken'))
       } else {
-        setMessage('Couldn’t refresh.')
+        setMessage(t('playlists.refresh.genericError'))
       }
     })
   }
@@ -63,7 +65,7 @@ export function RefreshLikedButton() {
         onClick={onClick}
         disabled={pending}
         className={styles.btn}
-        aria-label="Refresh likes from Spotify"
+        aria-label={t('playlists.refresh.ariaLabel')}
       >
         <RefreshCw
           size={15}
@@ -71,7 +73,7 @@ export function RefreshLikedButton() {
           aria-hidden
           className={pending ? styles.spin : undefined}
         />
-        {pending ? 'Refreshing…' : 'Refresh'}
+        {pending ? t('playlists.refresh.refreshing') : t('playlists.refresh.button')}
       </button>
       {message && (
         <span

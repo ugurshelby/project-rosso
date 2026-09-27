@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useT } from '@/lib/i18n/provider'
 
 const CONFIRM_PHRASE = 'DELETE MY ACCOUNT'
 
 export function DeleteAccount() {
   const router = useRouter()
+  const { t } = useT()
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -27,17 +29,17 @@ export function DeleteAccount() {
     }).catch(() => null)
 
     if (!res) {
-      setError('Connection error — try again.')
+      setError(t('settings.deleteAccount.errors.connection'))
       setLoading(false)
       return
     }
     if (res.status === 403) {
-      setError('Wrong password.')
+      setError(t('settings.deleteAccount.errors.wrongPassword'))
       setLoading(false)
       return
     }
     if (!res.ok) {
-      setError('Account couldn’t be deleted — try again.')
+      setError(t('settings.deleteAccount.errors.generic'))
       setLoading(false)
       return
     }
@@ -55,24 +57,25 @@ export function DeleteAccount() {
           onClick={() => setOpen(true)}
           className="text-sm font-medium text-(--color-error) border border-(--color-error) rounded-md px-3 py-1.5 backdrop-blur-md bg-(--color-error)/10 hover:bg-(--color-error) hover:text-white transition-colors"
         >
-          Delete account
+          {t('settings.deleteAccount.trigger')}
         </button>
       ) : (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Confirm account deletion"
+          aria-label={t('settings.deleteAccount.dialogLabel')}
           className="border border-(--color-error) rounded-md p-4 space-y-3"
         >
           <p className="text-sm text-(--color-text-primary)">
-            Onaylamak için şifreni gir ve aşağıya{' '}
-            <code className="font-(--font-geist-mono)">{CONFIRM_PHRASE}</code> yaz.
+            {t('settings.deleteAccount.instructionsBefore')}{' '}
+            <code className="font-(--font-geist-mono)">{CONFIRM_PHRASE}</code>{' '}
+            {t('settings.deleteAccount.instructionsAfter')}
           </p>
 
           <input name="currentPassword"
             type="password"
             autoComplete="current-password"
-            placeholder="Your password"
+            placeholder={t('settings.deleteAccount.passwordPlaceholder')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full text-sm rounded-md border border-(--color-border) bg-transparent px-3 py-2 text-(--color-text-primary)"
@@ -98,7 +101,7 @@ export function DeleteAccount() {
               disabled={!canDelete || loading}
               className="text-sm font-medium text-white bg-(--color-error) rounded-md px-3 py-1.5 disabled:opacity-50"
             >
-              {loading ? 'Deleting…' : 'Delete permanently'}
+              {loading ? t('settings.deleteAccount.deleting') : t('settings.deleteAccount.deletePermanently')}
             </button>
             <button
               type="button"
@@ -111,7 +114,7 @@ export function DeleteAccount() {
               disabled={loading}
               className="text-sm text-(--color-text-secondary) px-3 py-1.5"
             >
-              Cancel
+              {t('settings.deleteAccount.cancel')}
             </button>
           </div>
         </div>

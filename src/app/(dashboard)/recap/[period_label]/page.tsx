@@ -6,6 +6,7 @@ import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import { pickRecapCoverArt } from '@/lib/recap/cover-art'
 import { donemEtiketiTr } from '@/lib/recap/period-label'
 import type { RecapExtrasPayload } from '@/lib/recap/read'
+import { getT } from '@/lib/i18n/server'
 import { RecapDeck } from '@/components/recap/recap-deck'
 import type { NumberOneData } from '@/components/recap/cards/number-one-card'
 import type { ObsessionData } from '@/components/recap/cards/obsession-card'
@@ -188,17 +189,16 @@ export default async function RecapDetailPage({
     )
   }
 
+  const { t } = await getT()
+
   return (
     <main className={styles.wrap}>
       <div className={styles.card}>
-        <p className={styles.eyebrow}>BEING REBUILT</p>
-        <h1 className={styles.title}>Recap screens are being refreshed</h1>
-        <p className={styles.body}>
-          We’re redesigning the Recap experience. Your data is still here —
-          new screens will land in this place when they’re ready.
-        </p>
+        <p className={styles.eyebrow}>{t('recap.detail.rebuiltEyebrow')}</p>
+        <h1 className={styles.title}>{t('recap.detail.rebuiltTitle')}</h1>
+        <p className={styles.body}>{t('recap.detail.rebuiltBody')}</p>
         <Link className={styles.back} href="/recap">
-          Back to Recap archive
+          {t('recap.detail.backLink')}
         </Link>
       </div>
     </main>

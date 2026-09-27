@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { GenreDistribution } from '@/lib/analytics/identity'
 import { getGenreColor } from '@/lib/genre-colors'
 import { LockedPreview } from '@/components/ui/locked-preview'
+import { useT } from '@/lib/i18n/provider'
 import styles from './genre-dna.module.css'
 
 interface GenreDNAProps {
@@ -30,6 +31,7 @@ const PREVIEW_GENRES: GenreDistribution['genres'] = [
 ]
 
 export function GenreDNA({ data, coveragePct, isMature }: GenreDNAProps) {
+  const { t } = useT()
   const [openGenre, setOpenGenre] = useState<string | null>(null)
 
   function toggle(genre: string) {
@@ -38,9 +40,9 @@ export function GenreDNA({ data, coveragePct, isMature }: GenreDNAProps) {
 
   if (!data.available || data.genres.length === 0) {
     return (
-      <section className={styles.section} aria-label="Genre DNA">
-        <span className={styles.eyebrow}>Genre DNA</span>
-        <LockedPreview label="Load your listening history to see your genres here.">
+      <section className={styles.section} aria-label={t('taste.genreDna.ariaLabel')}>
+        <span className={styles.eyebrow}>{t('taste.genreDna.eyebrow')}</span>
+        <LockedPreview label={t('taste.genreDna.locked')}>
           <div className={styles.grid} role="list">
             {PREVIEW_GENRES.map(({ genre, percentage }, index) => {
               const color = getGenreColor(genre)
@@ -81,14 +83,14 @@ export function GenreDNA({ data, coveragePct, isMature }: GenreDNAProps) {
   const isGrowing = isMature === false && (coveragePct ?? 100) < 90
 
   return (
-    <section className={styles.section} aria-label="Genre DNA">
-      <span className={styles.eyebrow}>Genre DNA</span>
+    <section className={styles.section} aria-label={t('taste.genreDna.ariaLabel')}>
+      <span className={styles.eyebrow}>{t('taste.genreDna.eyebrow')}</span>
       <p className={isGrowing ? styles.hintTight : styles.hint}>
-        Your top {data.genres.length} genres — each in its own color. Tap for detail.
+        {t('taste.genreDna.hint', { count: data.genres.length })}
       </p>
       {isGrowing && (
         <p className={styles.growing} role="status">
-          DNA {Math.round(coveragePct ?? 0)}% complete — it deepens as your catalog is processed.
+          {t('taste.genreDna.growing', { pct: Math.round(coveragePct ?? 0) })}
         </p>
       )}
       <div className={styles.grid} role="list">
@@ -129,25 +131,25 @@ export function GenreDNA({ data, coveragePct, isMature }: GenreDNAProps) {
                   aria-hidden="true"
                 />
                 <span className={styles.tapHint} aria-hidden>
-                  {isOpen ? 'close ↑' : 'detail ↓'}
+                  {isOpen ? t('taste.genreDna.close') : t('taste.genreDna.detail')}
                 </span>
               </button>
               {isOpen && (
                 <div
                   id={`genre-panel-${rank}`}
                   className={styles.accordionPanel}
-                  aria-label={`${genre} detail`}
+                  aria-label={t('taste.genreDna.detailAria', { genre })}
                 >
                   <div className={styles.accordionRow}>
-                    <span className={styles.accordionKey}>Play count</span>
+                    <span className={styles.accordionKey}>{t('taste.genreDna.playCount')}</span>
                     <span className={styles.accordionVal}>{track_count.toLocaleString('en-US')}</span>
                   </div>
                   <div className={styles.accordionRow}>
-                    <span className={styles.accordionKey}>Share of total</span>
+                    <span className={styles.accordionKey}>{t('taste.genreDna.shareOfTotal')}</span>
                     <span className={styles.accordionVal}>%{percentage.toFixed(1)}</span>
                   </div>
                   <div className={styles.accordionRow}>
-                    <span className={styles.accordionKey}>Your rank</span>
+                    <span className={styles.accordionKey}>{t('taste.genreDna.yourRank')}</span>
                     <span className={styles.accordionVal}>#{rank}{totalPlays > 0 ? ` / ${data.genres.length}` : ''}</span>
                   </div>
                 </div>

@@ -4,6 +4,7 @@ import { ArrowLeft, Settings2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getKullaniciTurleri, getKullaniciSanatcilari } from '@/lib/playlists/create-options'
 import { PlaylistOlusturucu } from '@/components/playlists/playlist-olusturucu'
+import { getT } from '@/lib/i18n/server'
 import styles from './automations.module.css'
 
 /**
@@ -23,6 +24,7 @@ import styles from './automations.module.css'
  *   → `/settings/automations`: kendi kendine üreyen listeleri yönet
  */
 export default async function CreatePlaylistPage() {
+  const { t } = await getT()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -46,13 +48,10 @@ export default async function CreatePlaylistPage() {
       <header className={styles.hero}>
         <Link href="/playlists" className={styles.heroBack}>
           <ArrowLeft size={14} strokeWidth={1.75} aria-hidden />
-          Playlists
+          {t('playlists.createPage.backToPlaylists')}
         </Link>
-        <h1 className={styles.heroTitle}>Create playlist</h1>
-        <p className={styles.heroDesc}>
-          Pick from your own listening history: period, genre, artist. Rosso
-          builds the list and writes it to Spotify.
-        </p>
+        <h1 className={styles.heroTitle}>{t('playlists.createPage.title')}</h1>
+        <p className={styles.heroDesc}>{t('playlists.createPage.description')}</p>
       </header>
 
       <PlaylistOlusturucu
@@ -66,9 +65,9 @@ export default async function CreatePlaylistPage() {
         <Link href="/settings/automations" className={styles.crossLink}>
           <Settings2 size={15} strokeWidth={1.75} aria-hidden />
           <span>
-            <strong>Automations</strong>
+            <strong>{t('playlists.createPage.automationsTitle')}</strong>
             <span className={styles.crossLinkHint}>
-              Let monthly/yearly lists generate themselves
+              {t('playlists.createPage.automationsHint')}
             </span>
           </span>
         </Link>

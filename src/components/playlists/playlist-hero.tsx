@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { Plus, Sparkle, Heart } from 'lucide-react'
+import { getT } from '@/lib/i18n/server'
+import { formatNumber } from '@/lib/i18n'
 import styles from './playlist-hero.module.css'
 
 interface PlaylistHeroProps {
@@ -46,7 +48,7 @@ interface PlaylistHeroProps {
  * Araç çubuğu ve ızgara bu bileşenin DIŞINDA kalır — konumları ve boyutları
  * değişmez (Efendim'in net şartı: sayfa açılışında ilk playlist'ler görünmeli).
  */
-export function PlaylistHero({
+export async function PlaylistHero({
   playlistCount,
   trackCount,
   showActions = false,
@@ -54,6 +56,7 @@ export function PlaylistHero({
   coverUrls = [],
   vibeCardSrc = null,
 }: PlaylistHeroProps) {
+  const { t, locale } = await getT()
   /*
    * ── Sayılar tek cümleye indi (2026-08-13) ──────────────────────────────
    *
@@ -66,8 +69,11 @@ export function PlaylistHero({
    * altındaki sakin bir alt satırdır. Bilgi aynı, gürültü yok.
    */
   const ozet = playlistCount > 0
-    ? `${playlistCount.toLocaleString('en-US')} lists · ${trackCount.toLocaleString('en-US')} tracks`
-    : 'Your library across platforms'
+    ? t('playlists.hero.summaryWithCounts', {
+        count: formatNumber(playlistCount, locale),
+        tracks: formatNumber(trackCount, locale),
+      })
+    : t('playlists.hero.summaryEmpty')
 
   /*
    * Hero dokusu: kütüphanenin kendi kapakları.
@@ -108,7 +114,7 @@ export function PlaylistHero({
 
       <div className={styles.headRow}>
         <div className={styles.titleBlock}>
-          <h1 className={styles.title}>Playlists</h1>
+          <h1 className={styles.title}>{t('playlists.hero.title')}</h1>
           <p className={styles.subtitle}>{ozet}</p>
         </div>
       </div>
@@ -132,27 +138,33 @@ export function PlaylistHero({
             <span className={styles.heroCardIcon}>
               <Plus size={18} strokeWidth={1.75} aria-hidden />
             </span>
-            <span className={styles.heroCardTitle}>Create</span>
-            <span className={styles.heroCardDesc}>Create playlists · automations</span>
+            <span className={styles.heroCardTitle}>{t('playlists.hero.cards.create.title')}</span>
+            <span className={styles.heroCardDesc}>{t('playlists.hero.cards.create.desc')}</span>
             {autoPlaylistEnabled && (
-              <span className={styles.actionDot} role="img" aria-label="on" title="Monthly top playlist on" />
+              <span
+                className={styles.actionDot}
+                role="img"
+                aria-label="on"
+                title={t('playlists.hero.autoPlaylistOn')}
+              />
             )}
           </Link>
 
+          {/* "Mood" marka terimi — çevrilmez, dilden bağımsız aynı yazılır. */}
           <Link href="/playlists/mood" className={`${styles.heroCard} ${styles.heroCardMood}`}>
             <span className={styles.heroCardIcon}>
               <Sparkle size={18} strokeWidth={1.75} aria-hidden />
             </span>
             <span className={styles.heroCardTitle}>Mood</span>
-            <span className={styles.heroCardDesc}>Different yous of the day</span>
+            <span className={styles.heroCardDesc}>{t('playlists.hero.cards.mood.desc')}</span>
           </Link>
 
           <Link href="/playlists/liked" className={styles.heroCard}>
             <span className={styles.heroCardIcon}>
               <Heart size={18} strokeWidth={1.75} aria-hidden />
             </span>
-            <span className={styles.heroCardTitle}>Liked</span>
-            <span className={styles.heroCardDesc}>Liked, overlooked, dusty shelves</span>
+            <span className={styles.heroCardTitle}>{t('playlists.hero.cards.liked.title')}</span>
+            <span className={styles.heroCardDesc}>{t('playlists.hero.cards.liked.desc')}</span>
           </Link>
         </div>
       )}

@@ -3,6 +3,7 @@
 import { IntentLink } from '@/components/ui/intent-link'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { platformConfig } from '@/lib/platforms'
+import { useT } from '@/lib/i18n/provider'
 import type { Platform } from '@rosso/shared-types'
 import type { PlaylistCardData } from './playlist-card'
 import styles from './playlists.module.css'
@@ -17,10 +18,13 @@ interface PlaylistListRowProps {
 }
 
 export function PlaylistListRow({ playlist }: PlaylistListRowProps) {
+  const { t, tp } = useT()
   const config = platformConfig[playlist.platform as Platform]
   const platformLabel = config?.label ?? playlist.platform
   const trackLabel =
-    playlist.track_count != null ? `${playlist.track_count} tracks` : 'No track count'
+    playlist.track_count != null
+      ? tp('playlists.listRow.tracksCount', playlist.track_count)
+      : t('playlists.listRow.noTrackCount')
   const subtitle = `${trackLabel} · ${platformLabel}`
 
   return (

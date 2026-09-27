@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Check, X } from 'lucide-react'
 import { SPRING_REVEAL, SPRING_UI, springFor } from '@/lib/motion/apple-spring'
+import { useT } from '@/lib/i18n/provider'
 import styles from './playlist-action-overlay.module.css'
 
 export type PlaylistActionState = 'loading' | 'success' | 'error' | null
@@ -31,7 +32,7 @@ export function PlaylistActionOverlay({
   state,
   successLabel,
   errorLabel,
-  loadingLabel = 'Adding to Spotify…',
+  loadingLabel,
 }: {
   state: PlaylistActionState
   successLabel: string
@@ -39,6 +40,8 @@ export function PlaylistActionOverlay({
   /** Yükleme metni — çağıran özelleştirebilir (yıllık export vs mood). */
   loadingLabel?: string
 }) {
+  const { t } = useT()
+  const resolvedLoadingLabel = loadingLabel ?? t('playlists.actionOverlay.addingToSpotify')
   const reduced = useReducedMotion() ?? false
 
   const durum = state === 'loading' ? 'loading' : state === 'error' ? 'error' : 'success'
@@ -105,7 +108,7 @@ export function PlaylistActionOverlay({
                 transition={springFor(reduced, SPRING_UI)}
               >
                 {state === 'loading'
-                  ? loadingLabel
+                  ? resolvedLoadingLabel
                   : state === 'error'
                     ? errorLabel
                     : successLabel}

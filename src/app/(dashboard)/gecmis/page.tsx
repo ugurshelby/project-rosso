@@ -11,9 +11,11 @@ import {
   type HistoryRange,
 } from '@/lib/analytics/history'
 import { HistoryClient, type HistoryTab } from '@/components/history/history-client'
+import { getT } from '@/lib/i18n/server'
 
-export const metadata: Metadata = {
-  title: 'Listening history',
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT()
+  return { title: t('history.meta.title') }
 }
 
 // Period preset'leri sayfada: aylık / yıllık / tüm zamanlar (Efendim tarifi).

@@ -7,6 +7,8 @@ import { requireAuth } from '@/lib/auth'
 import { getYearPackage, getYearSummaries } from '@/lib/analytics/year-pkg'
 import { TrackTable } from '@/components/playlists/track-table'
 import { YearExportButton } from '@/components/mood/year-export-button'
+import { getT } from '@/lib/i18n/server'
+import { formatNumber } from '@/lib/i18n'
 import playlistDetailStyles from '@/components/playlists/playlist-detail.module.css'
 import styles from '@/components/mood/mood.module.css'
 
@@ -30,9 +32,10 @@ export default async function YearDetailPage({ params }: PageProps) {
   if (!Number.isInteger(year)) notFound()
 
   const user = await requireAuth()
-  const [tracks, summaries] = await Promise.all([
+  const [tracks, summaries, { t, locale }] = await Promise.all([
     getYearPackage(user.id, year),
     getYearSummaries(user.id),
+    getT(),
   ])
   if (tracks === null) notFound()
 
@@ -68,14 +71,19 @@ export default async function YearDetailPage({ params }: PageProps) {
           </div>
         )}
         <div>
-          <p className={styles.eyebrow}>YOUR YEARS</p>
+          <p className={styles.eyebrow}>{t('playlists.yearDetail.eyebrow')}</p>
           <h1 className={styles.title}>{year}</h1>
-          <p className={styles.subtitle}>Your top {tracks.length} tracks from {year}, archived for good.</p>
+          <p className={styles.subtitle}>
+            {t('playlists.yearDetail.subtitle', { count: formatNumber(tracks.length, locale), year })}
+          </p>
           <YearExportButton year={year} />
         </div>
       </header>
 
-      <section className={playlistDetailStyles.trackSection} aria-label="Tracks">
+      <section
+        className={playlistDetailStyles.trackSection}
+        aria-label={t('playlists.yearDetail.tracksAriaLabel')}
+      >
         <TrackTable rows={trackRows} />
       </section>
     </div>

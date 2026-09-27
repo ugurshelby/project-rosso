@@ -2,9 +2,9 @@ import { getInferencesComparison } from '@/lib/taste/inferences'
 import { getCuratorBehavior } from '@/lib/taste/curator'
 import { LockedPreview } from '@/components/ui/locked-preview'
 import { Cpu, Fingerprint, Archive, Sparkles, ShieldCheck } from 'lucide-react'
+import { getT } from '@/lib/i18n/server'
+import { formatNumber } from '@/lib/i18n'
 import styles from './taste.module.css'
-
-const nf = new Intl.NumberFormat('tr-TR')
 
 export async function L3BentoGrid({
   userId,
@@ -15,15 +15,17 @@ export async function L3BentoGrid({
   hasL3: boolean
   identityWords: string[]
 }) {
+  const { t, locale } = await getT()
+
   if (!hasL3) {
     return (
       <>
         <div className={styles.l3LockedAyna}>
           <LockedPreview
-            badgeLabel="Katman 3 · Teknik Log"
-            title="Ayna Tezatı"
-            description="Rosso, Spotify'ın algoritmasında nasıl etiketlendiğini gösterir ve kendi DNA'nla karşılaştırır."
-            ctaText="Aç"
+            badgeLabel={t('taste.l3Bento.mirror.badgeLabel')}
+            title={t('taste.l3Bento.mirror.title')}
+            description={t('taste.l3Bento.mirror.description')}
+            ctaText={t('taste.l3Bento.mirror.cta')}
             href="/data"
           >
             {null}
@@ -31,10 +33,10 @@ export async function L3BentoGrid({
         </div>
         <div className={styles.l3LockedCurator}>
           <LockedPreview
-            badgeLabel="Katman 3"
-            title="Küratör Davranışı"
-            description="Beğenilerden sildiğin ve listelerinden attığın şarkıların oranını ve kütüphane arketipini gösterir."
-            ctaText="Aç"
+            badgeLabel={t('taste.l3Bento.curator.badgeLabel')}
+            title={t('taste.l3Bento.curator.title')}
+            description={t('taste.l3Bento.curator.description')}
+            ctaText={t('taste.l3Bento.curator.cta')}
             href="/data"
           >
             {null}
@@ -62,13 +64,13 @@ export async function L3BentoGrid({
             <div className={styles.bentoEyebrowRow}>
               <span className={styles.bentoBadge}>
                 <Sparkles size={12} className={styles.bentoBadgeIcon} aria-hidden />
-                <span>Derinlik Analizi</span>
+                <span>{t('taste.l3Bento.mirror.badge')}</span>
               </span>
-              <span className={styles.bentoTagline}>Teknik Log Sinyali</span>
+              <span className={styles.bentoTagline}>{t('taste.l3Bento.mirror.tagline')}</span>
             </div>
-            <h3 className={styles.bentoAynaTitle}>Ayna Tezatı</h3>
+            <h3 className={styles.bentoAynaTitle}>{t('taste.l3Bento.mirror.title')}</h3>
             <p className={styles.bentoSubhead}>
-              Ticari algoritmaların seni nasıl kategorize ettiği ile Rosso’nun müzikal ruhunda gördüğü gerçeklik.
+              {t('taste.l3Bento.mirror.subhead')}
             </p>
           </header>
 
@@ -80,8 +82,8 @@ export async function L3BentoGrid({
                   <Cpu size={15} aria-hidden />
                 </div>
                 <div>
-                  <h4 className={styles.aynaColHeading}>Algoritmanın Gözünden</h4>
-                  <span className={styles.aynaColSub}>Spotify Ticari Reklam & Öneri Hedefi</span>
+                  <h4 className={styles.aynaColHeading}>{t('taste.l3Bento.mirror.spotifyHeading')}</h4>
+                  <span className={styles.aynaColSub}>{t('taste.l3Bento.mirror.spotifySub')}</span>
                 </div>
               </div>
               <ul className={styles.aynaList}>
@@ -108,8 +110,8 @@ export async function L3BentoGrid({
                   <Fingerprint size={15} aria-hidden />
                 </div>
                 <div>
-                  <h4 className={styles.aynaColHeadingRosso}>Gerçek DNA’n</h4>
-                  <span className={styles.aynaColSubRosso}>Rosso’nun Çözdüğü Ruhsal Titreşim</span>
+                  <h4 className={styles.aynaColHeadingRosso}>{t('taste.l3Bento.mirror.rossoHeading')}</h4>
+                  <span className={styles.aynaColSubRosso}>{t('taste.l3Bento.mirror.rossoSub')}</span>
                 </div>
               </div>
               <ul className={styles.aynaList}>
@@ -125,7 +127,7 @@ export async function L3BentoGrid({
 
           <div className={styles.aynaFooterPlaque}>
             <p className={styles.aynaAltMetin}>
-              « Algoritmalar seni bir tüketim segmentine hapseder; Rosso müzikle kurduğun bağı çözer. »
+              {t('taste.l3Bento.mirror.footerQuote')}
             </p>
           </div>
         </div>
@@ -137,11 +139,11 @@ export async function L3BentoGrid({
             <div className={styles.bentoEyebrowRow}>
               <span className={styles.bentoBadge}>
                 <Archive size={12} className={styles.bentoBadgeIcon} aria-hidden />
-                <span>Kütüphane Titizliği</span>
+                <span>{t('taste.l3Bento.curator.badge')}</span>
               </span>
-              <span className={styles.bentoTagline}>Arşiv & Eleme</span>
+              <span className={styles.bentoTagline}>{t('taste.l3Bento.curator.tagline')}</span>
             </div>
-            <h3 className={styles.bentoCuratorTitle}>Küratör Davranışı</h3>
+            <h3 className={styles.bentoCuratorTitle}>{t('taste.l3Bento.curator.title')}</h3>
           </header>
 
           {/* Archetype Badge Pill */}
@@ -162,9 +164,9 @@ export async function L3BentoGrid({
                 %{curator.curationStrictnessPct}
               </span>
               <div className={styles.curatorLabelCol}>
-                <span className={styles.curatorLabel}>Eleme Oranı</span>
+                <span className={styles.curatorLabel}>{t('taste.l3Bento.curator.curationRate')}</span>
                 <span className={styles.curatorLabelSub}>
-                  %{curator.archetype.preservationRatePct} Koruma
+                  {t('taste.l3Bento.curator.preservation', { pct: curator.archetype.preservationRatePct })}
                 </span>
               </div>
             </div>
@@ -175,24 +177,24 @@ export async function L3BentoGrid({
                 <div
                   className={styles.curatorBarAdded}
                   style={{ width: `${addedPct}%` }}
-                  title={`Eklenen: ${nf.format(curator.addedCount)} parça`}
+                  title={t('taste.l3Bento.curator.addedTitle', { count: formatNumber(curator.addedCount, locale) })}
                 />
                 {curator.removedCount > 0 && (
                   <div
                     className={styles.curatorBarRemoved}
                     style={{ width: `${removedPct}%` }}
-                    title={`Elenen: ${nf.format(curator.removedCount)} parça`}
+                    title={t('taste.l3Bento.curator.removedTitle', { count: formatNumber(curator.removedCount, locale) })}
                   />
                 )}
               </div>
               <div className={styles.curatorBarLegend}>
                 <span className={styles.legendAdded}>
                   <span className={styles.legendDotAdded} aria-hidden />
-                  {nf.format(curator.addedCount)} Eklenen
+                  {formatNumber(curator.addedCount, locale)} {t('taste.l3Bento.curator.added')}
                 </span>
                 <span className={styles.legendRemoved}>
                   <span className={styles.legendDotRemoved} aria-hidden />
-                  {nf.format(curator.removedCount)} Silinen
+                  {formatNumber(curator.removedCount, locale)} {t('taste.l3Bento.curator.removed')}
                 </span>
               </div>
             </div>

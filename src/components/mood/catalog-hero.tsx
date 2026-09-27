@@ -1,3 +1,4 @@
+import { getT } from '@/lib/i18n/server'
 import styles from './mood.module.css'
 
 /**
@@ -8,17 +9,16 @@ import styles from './mood.module.css'
  * Arka plan kolajı statik `.webp`'lerin CSS `background-image` katmanlaması
  * — runtime sunucu işi gerektirmez (mevcut vibe-card görsel dilinden 3 tanesi).
  */
-export function CatalogHero() {
+export async function CatalogHero() {
+  const { t } = await getT()
   return (
     <header className={styles.catalogHero}>
       <div className={styles.catalogHeroBackdrop} aria-hidden />
       <div className={styles.catalogHeroContent}>
-        <p className={styles.eyebrow}>THE CATALOG</p>
-        <h1 className={styles.catalogTitle}>Music, curated for exactly you</h1>
+        <p className={styles.eyebrow}>{t('mood.catalogHero.eyebrow').toUpperCase()}</p>
+        <h1 className={styles.catalogTitle}>{t('mood.catalogHero.title')}</h1>
         <p className={styles.catalogSubtitle}>
-          Playlists built from your own listening — the moments you live in, the years
-          behind you, and the day ahead. Nothing here is generic; every list is drawn
-          from your data alone.
+          {t('mood.catalogHero.subtitle')}
         </p>
       </div>
     </header>

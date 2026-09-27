@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { useT } from '@/lib/i18n/provider'
+import type { Translator } from '@/lib/i18n/translate'
 import styles from './platform-connections-grid.module.css'
 
 // 2026-07-28 (plan 07): Rosso saf Spotify.
@@ -23,20 +25,21 @@ interface PlatformConnectionsGridProps {
   errorCode?: string
 }
 
-const PLATFORM_LABELS: Record<string, string> = {
-  spotify: 'Spotify',
+function platformLabels(): Record<string, string> {
+  return { spotify: 'Spotify' }
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  spotify_denied: 'Spotify access was denied.',
-  spotify_state_mismatch: 'Security check failed. Try again.',
-  spotify_token_failed: 'Couldn’t get a Spotify token. Try again.',
-  spotify_config: 'Spotify configuration is missing.',
-  spotify_db: 'Connection couldn’t be saved.',
-  // BYOC (2026-09-23): BYOC akışının OAuth dönüşü artık `/data`'ya geliyor.
-  spotify_byoc_redirect_uri:
-    'Spotify rejected the connection. Check that your own Spotify app’s Redirect URIs include exactly the address shown below, then try again.',
-  spotify_pending_access: 'Spotify connected, but access is still pending.',
+function errorMessages(t: Translator['t']): Record<string, string> {
+  return {
+    spotify_denied: t('settings.platformConnections.errors.spotifyDenied'),
+    spotify_state_mismatch: t('settings.platformConnections.errors.spotifyStateMismatch'),
+    spotify_token_failed: t('settings.platformConnections.errors.spotifyTokenFailed'),
+    spotify_config: t('settings.platformConnections.errors.spotifyConfig'),
+    spotify_db: t('settings.platformConnections.errors.spotifyDb'),
+    // BYOC (2026-09-23): BYOC akışının OAuth dönüşü artık `/data`'ya geliyor.
+    spotify_byoc_redirect_uri: t('settings.platformConnections.errors.spotifyByocRedirectUri'),
+    spotify_pending_access: t('settings.platformConnections.errors.spotifyPendingAccess'),
+  }
 }
 
 const PLATFORM_META: Record<PlatformId, {
@@ -44,12 +47,10 @@ const PLATFORM_META: Record<PlatformId, {
       türetilmiş varyant tutulmaz (E-FAZ 2, 2026-08-02: `bgGlow` kaldırıldı). */
   color: string
   icon: string
-  desc: string
 }> = {
   spotify: {
     color: '#1DB954',
     icon: '♪',
-    desc: 'Listening history and top lists',
   },
 }
 
@@ -69,6 +70,7 @@ function PlatformCard({
   onDisconnect,
 }: PlatformStatus & { isConnecting: boolean; onConnect: () => void; onDisconnect: () => void }) {
   const meta = PLATFORM_META[platform]
+  const { t } = useT()
 
   return (
     <div
@@ -101,11 +103,13 @@ function PlatformCard({
       <div className={styles.cardBody}>
         <div className={styles.cardNameRow}>
           <span className={styles.cardName}>{displayName}</span>
-          {reAuthRequired && <Badge tone="error">Sign in again</Badge>}
+          {reAuthRequired && <Badge tone="error">{t('settings.platformConnections.reAuthShort')}</Badge>}
         </div>
 
         <p className={styles.cardMeta}>
-          {connected && lastSyncedAt ? `Sync: ${formatLastSync(lastSyncedAt)}` : meta.desc}
+          {connected && lastSyncedAt
+            ? t('settings.platformConnections.lastSync', { date: formatLastSync(lastSyncedAt) })
+            : t('settings.platformConnections.platformDesc.spotify')}
         </p>
       </div>
 
@@ -115,24 +119,24 @@ function PlatformCard({
           variant="secondary"
           onClick={onDisconnect}
           disabled={isConnecting}
-          aria-label={`Disconnect ${displayName}`}
+          aria-label={t('settings.platformConnections.ariaDisconnect', { platform: displayName })}
         >
-          Disconnect
+          {t('settings.platformConnections.disconnect')}
         </Button>
       ) : (
         <Button
           variant="primary"
           onClick={onConnect}
           disabled={isConnecting}
-          aria-label={`Connect ${displayName}`}
+          aria-label={t('settings.platformConnections.ariaConnect', { platform: displayName })}
         >
           {isConnecting ? (
             <>
               <Loader2 size={14} className="animate-spin" aria-hidden />
-              Connecting…
+              {t('settings.platformConnections.connecting')}
             </>
           ) : (
-            'Connect'
+            t('settings.platformConnections.connect')
           )}
         </Button>
       )}
@@ -145,6 +149,7 @@ export function PlatformConnectionsGrid({
   connectedPlatform,
   errorCode,
 }: PlatformConnectionsGridProps) {
+  const { t } = useT()
   const [connecting, setConnecting] = useState<PlatformId | null>(null)
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
@@ -152,15 +157,15 @@ export function PlatformConnectionsGrid({
     if (!connectedPlatform && !errorCode) return
     const id = requestAnimationFrame(() => {
       if (connectedPlatform) {
-        const label = PLATFORM_LABELS[connectedPlatform] ?? connectedPlatform
-        setBanner({ type: 'success', message: `${label} connected.` })
+        const label = platformLabels()[connectedPlatform] ?? connectedPlatform
+        setBanner({ type: 'success', message: t('settings.platformConnections.connectedBanner', { platform: label }) })
       } else if (errorCode) {
-        const msg = ERROR_MESSAGES[errorCode] ?? 'Something went wrong while connecting.'
+        const msg = errorMessages(t)[errorCode] ?? t('settings.platformConnections.errors.generic')
         setBanner({ type: 'error', message: msg })
       }
     })
     return () => cancelAnimationFrame(id)
-  }, [connectedPlatform, errorCode])
+  }, [connectedPlatform, errorCode, t])
 
   async function handleConnect(platform: PlatformId) {
     setConnecting(platform)

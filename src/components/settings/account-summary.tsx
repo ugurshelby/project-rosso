@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { UserAvatar } from '@/components/user-avatar'
 import { SignOutButton } from '@/components/settings/sign-out-button'
 import { DisplayNameField } from '@/components/settings/display-name-field'
+import { getT } from '@/lib/i18n/server'
 import styles from './account-summary.module.css'
 
 interface AccountSummaryProps {
@@ -15,7 +16,8 @@ interface AccountSummaryProps {
  * Hesap kartı — görünen ad (yerinde düzenleme) · şifre · çıkış.
  * Avatar yalnız Spotify/OAuth meta verisinden gelir; fotoğraf yükleme yok.
  */
-export function AccountSummary({ avatarUrl, displayName, email }: AccountSummaryProps) {
+export async function AccountSummary({ avatarUrl, displayName, email }: AccountSummaryProps) {
+  const { t } = await getT()
   return (
     <div className={styles.wrap}>
       <div className={styles.heroBand}>
@@ -43,12 +45,12 @@ export function AccountSummary({ avatarUrl, displayName, email }: AccountSummary
         <DisplayNameField initialName={displayName} />
 
         <div className={styles.fieldRow}>
-          <span className={styles.fieldLabel}>Password</span>
+          <span className={styles.fieldLabel}>{t('settings.accountSummary.password')}</span>
           <span className={styles.fieldValue} aria-hidden>
             ••••••••
           </span>
           <Link href="/update-password" className={styles.fieldAction}>
-            Update
+            {t('settings.accountSummary.update')}
             <ChevronRight size={14} strokeWidth={1.75} aria-hidden />
           </Link>
         </div>

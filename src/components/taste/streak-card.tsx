@@ -2,6 +2,7 @@
 
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import type { Streak } from '@/lib/profile/queries'
+import { useT } from '@/lib/i18n/provider'
 import styles from './streak-card.module.css'
 
 interface StreakCardProps {
@@ -11,6 +12,7 @@ interface StreakCardProps {
 /** Dinleme serisi. Tür dengesi Taste'teki Tür DNA bölümünde zaten var, taşınmadı. */
 export function StreakCard({ streak }: StreakCardProps) {
   const reduced = usePrefersReducedMotion()
+  const { t } = useT()
 
   return (
     <div className={styles.grid}>
@@ -60,13 +62,13 @@ export function StreakCard({ streak }: StreakCardProps) {
         {streak.currentDays > 0 ? (
           <>
             <span className={styles.streakValue}>{streak.currentDays}</span>
-            <span className={styles.streakLabel}>Ongoing now</span>
-            <span className={styles.streakSubValue}>Rekor: {streak.longestDays} gün</span>
+            <span className={styles.streakLabel}>{t('taste.streak.ongoingNow')}</span>
+            <span className={styles.streakSubValue}>{t('taste.streak.record', { days: streak.longestDays })}</span>
           </>
         ) : (
           <>
             <span className={styles.streakValue}>{streak.longestDays}</span>
-            <span className={styles.streakLabel}>En Uzun Seri</span>
+            <span className={styles.streakLabel}>{t('taste.streak.longestStreak')}</span>
           </>
         )}
       </div>

@@ -1,6 +1,9 @@
+'use client'
+
 import Link from 'next/link'
 import { AlertTriangle } from 'lucide-react'
 import { platformConfig } from '@/lib/platforms'
+import { useT } from '@/lib/i18n/provider'
 import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
 
@@ -23,13 +26,17 @@ interface DisconnectedPlatformNoticeProps {
  * kullanıcıya yanlış sinyal verir.
  */
 export function DisconnectedPlatformNotice({ platforms }: DisconnectedPlatformNoticeProps) {
+  const { t } = useT()
   if (platforms.length === 0) return null
 
   const names = platforms.map((p) => platformConfig[p]?.label ?? p)
   const label =
     names.length === 1
-      ? `${names[0]} bağlantın kopmuş`
-      : `${names.slice(0, -1).join(', ')} ve ${names[names.length - 1]} bağlantıların kopmuş`
+      ? t('playlists.disconnectedNotice.oneDisconnected', { name: names[0] })
+      : t('playlists.disconnectedNotice.manyDisconnected', {
+          names: names.slice(0, -1).join(', '),
+          last: names[names.length - 1],
+        })
 
   return (
     <div className={styles.disconnectNotice} role="status">
@@ -37,11 +44,10 @@ export function DisconnectedPlatformNotice({ platforms }: DisconnectedPlatformNo
         <AlertTriangle size={16} strokeWidth={2} />
       </span>
       <p className={styles.disconnectText}>
-        <strong>{label}.</strong> Bu platformdaki playlist&apos;ler güncellenmiyor ve
-        otomatik listelerin oluşmuyor.
+        <strong>{label}.</strong> {t('playlists.disconnectedNotice.body')}
       </p>
       <Link href="/settings/platforms" className={styles.disconnectAction}>
-        Reconnect
+        {t('playlists.disconnectedNotice.reconnect')}
       </Link>
     </div>
   )

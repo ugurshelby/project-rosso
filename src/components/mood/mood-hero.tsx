@@ -9,6 +9,7 @@ import { moodCoverSrc } from '@/lib/analytics/mood-cover-art'
 import { moodExportDamgala, moodHaftalikSenkronAyarla } from '@/app/(dashboard)/playlists/mood/[key]/actions'
 import { useCoverPalette } from '@/hooks/use-cover-palette'
 import { PlaylistActionOverlay, type PlaylistActionState } from '@/components/playlists/playlist-action-overlay'
+import { useT } from '@/lib/i18n/provider'
 import styles from '@/components/playlists/playlist-detail.module.css'
 
 interface MoodHeroProps {
@@ -69,6 +70,7 @@ export function MoodHero({
   weeklySyncEnabled = false,
 }: MoodHeroProps) {
   const router = useRouter()
+  const { t, tp } = useT()
   // Başlangıç durumu SUNUCUDAN gelir — sayfa yenilenince kaybolmaz (0255).
   const [addState, setAddState] = useState<AddState>(exportedAt ? 'done' : 'idle')
   const [message, setMessage] = useState<string | null>(null)
@@ -90,7 +92,7 @@ export function MoodHero({
     const res = await moodHaftalikSenkronAyarla(moodKey, next)
     if (!res.ok) {
       setSyncOn(!next) // geri al
-      setMessage(res.hata || 'Sync setting couldn’t be saved.')
+      setMessage(res.hata || t('mood.hero.syncSaveFailed'))
     }
     setSyncBusy(false)
   }
@@ -138,7 +140,7 @@ export function MoodHero({
       const spotifyId: string | undefined = outcome.playlistId ?? undefined
 
       setAddState('done')
-      setMessage(`${outcome.trackCount} tracks added to Spotify.`)
+      setMessage(t('mood.hero.tracksAdded', { count: outcome.trackCount }))
       setSonuc('success')
 
       /* Damga AKTARIMDAN SONRA atılır — sıra önemli. Önce damgalayıp
@@ -173,7 +175,7 @@ export function MoodHero({
       spotifySekmesi?.close()
       setAddState('error')
       setSonuc('error')
-      setMessage(err instanceof Error ? err.message : 'Something went wrong.')
+      setMessage(err instanceof Error ? err.message : t('mood.hero.addFailed'))
       setTimeout(() => setSonuc(null), 1600)
     }
   }
@@ -191,10 +193,10 @@ export function MoodHero({
         <img src={coverUrl} alt="" className={styles.heroCoverImg} />
 
         <div className={styles.heroInfo}>
-          <span className={styles.heroEyebrow}>Rosso · Moment</span>
+          <span className={styles.heroEyebrow}>{t('mood.hero.eyebrow')}</span>
           <h1 className={styles.heroTitle}>{title}</h1>
           <p className={styles.heroDescription}>{tagline}</p>
-          <p className={styles.heroMeta}>{trackCount} tracks · from your data</p>
+          <p className={styles.heroMeta}>{tp('mood.hero.trackCount', trackCount)}</p>
         </div>
       </div>
 
@@ -211,7 +213,7 @@ export function MoodHero({
               className={styles.heroActionSecondary}
             >
               <ExternalLink size={15} strokeWidth={1.75} aria-hidden />
-              <span className={styles.heroActionSecondaryLabel}>Open in Spotify</span>
+              <span className={styles.heroActionSecondaryLabel}>{t('mood.hero.openInSpotify')}</span>
             </a>
           )}
 
@@ -248,13 +250,13 @@ export function MoodHero({
               aria-pressed={syncOn}
               aria-label={
                 syncOn
-                  ? 'Daily sync on — tap to turn off'
-                  : 'Daily sync off — tap to turn on'
+                  ? t('mood.hero.dailySyncOnAria')
+                  : t('mood.hero.dailySyncOffAria')
               }
               title={
                 syncOn
-                  ? 'Rosso keeps this Spotify playlist identical to the list here, every day.'
-                  : 'Turn on to keep the Spotify playlist identical to this list, every day.'
+                  ? t('mood.hero.dailySyncOnTitle')
+                  : t('mood.hero.dailySyncOffTitle')
               }
             >
               <RefreshCw
@@ -263,7 +265,7 @@ export function MoodHero({
                 className={syncBusy ? styles.moodSpin : undefined}
               />
               <span className={styles.moodSyncToggleLabel}>
-                {syncOn ? 'Daily sync on' : 'Sync daily'}
+                {syncOn ? t('mood.hero.dailySyncOnLabel') : t('mood.hero.dailySyncOffLabel')}
               </span>
             </button>
           )}
@@ -294,16 +296,16 @@ export function MoodHero({
             ) : (
               <Plus size={18} aria-hidden />
             )}
-            {isDone ? 'Added to Spotify' : 'Add to Spotify'}
+            {isDone ? t('mood.hero.addedToSpotify') : t('mood.hero.addToSpotify')}
           </button>
         </div>
       </div>
 
       <PlaylistActionOverlay
         state={sonuc}
-        loadingLabel="Adding to Spotify…"
-        successLabel="Added to Spotify"
-        errorLabel="Couldn’t add to Spotify"
+        loadingLabel={t('mood.hero.overlay.loading')}
+        successLabel={t('mood.hero.overlay.success')}
+        errorLabel={t('mood.hero.overlay.error')}
       />
     </header>
   )

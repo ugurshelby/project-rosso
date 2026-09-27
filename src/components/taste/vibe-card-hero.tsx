@@ -1,6 +1,7 @@
 import { VibeCardArt } from '@/components/vibe-cards/vibe-card-art'
 import { VIBE_CARDS, pickVibeCardId, type VibeCardId } from '@/lib/vibe-cards/data'
 import { getVibeCardNarrative } from '@/lib/vibe-cards/narrative'
+import type { Translator } from '@/lib/i18n/translate'
 import styles from './vibe-card-hero.module.css'
 
 interface VibeCardHeroProps {
@@ -10,6 +11,7 @@ interface VibeCardHeroProps {
   vibeCardId?: VibeCardId
   /** Kişiye özel açıklama (Katman D, AI). Yoksa elle küratlı sabit metin çizilir. */
   narrativeOverride?: string | null
+  t: Translator['t']
 }
 
 /**
@@ -27,13 +29,13 @@ interface VibeCardHeroProps {
  * kez gösteriliyordu, kafa karıştırıyordu. Görsel artık yalnız "Kalıcı
  * Kimlik" etiketini taşıyor, gerçek ad tek yerde (alttaki metin sütunu).
  */
-export function VibeCardHero({ seed, vibeCardId: matched, narrativeOverride }: VibeCardHeroProps) {
+export function VibeCardHero({ seed, vibeCardId: matched, narrativeOverride, t }: VibeCardHeroProps) {
   const vibeCardId = matched ?? pickVibeCardId(seed)
   const vibeCard = VIBE_CARDS[vibeCardId]
   const narrative = narrativeOverride ?? getVibeCardNarrative(vibeCardId)
 
   return (
-    <section className={styles.card} aria-label="Vibe card">
+    <section className={styles.card} aria-label={t('taste.vibeCardHero.ariaLabel')}>
       {/* Progressive blur sahnesi (design-techniques/progressive-blur-card-design.md):
           sanat eseri kare çerçevede; TEK katman blur+gradient+mask — etiket her
           görselde garantili kontrastla okunur, görselin en fazla ~%38'i kapanır. */}
@@ -47,11 +49,11 @@ export function VibeCardHero({ seed, vibeCardId: matched, narrativeOverride }: V
         <VibeCardArt id={vibeCardId} sizes="(min-width: 768px) 420px, 100vw" />
         <div className={styles.blurLayer} aria-hidden />
         <div className={styles.overlayText}>
-          <p className={styles.eyebrow}>Lasting identity</p>
+          <p className={styles.eyebrow}>{t('taste.vibeCardHero.lastingIdentity')}</p>
         </div>
       </div>
       <div className={styles.textCol}>
-        <p className={styles.textColEyebrow}>Your sound right now</p>
+        <p className={styles.textColEyebrow}>{t('taste.vibeCardHero.soundRightNow')}</p>
         <h2 className={styles.textColName}>{vibeCard.nameTr}</h2>
         <p className={styles.desc}>{narrative}</p>
       </div>

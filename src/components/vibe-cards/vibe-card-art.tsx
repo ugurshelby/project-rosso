@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import { VIBE_CARDS, type VibeCardId } from '@/lib/vibe-cards/data'
+import { getT } from '@/lib/i18n/server'
 
 /**
  * Vibe Kartı görselleri — gerçek sanat eserleri (2026-07-14, Efendim temin etti).
@@ -55,17 +56,18 @@ interface VibeCardArtProps {
   sizes?: string
 }
 
-export function VibeCardArt({
+export async function VibeCardArt({
   id,
   className,
   priority = false,
   sizes = '(min-width: 768px) 480px, 100vw',
 }: VibeCardArtProps) {
   const card = VIBE_CARDS[id]
+  const { t } = await getT()
   return (
     <Image
       src={`/vibe-cards/${id}.webp`}
-      alt={`${card.nameTr} vibe kartı sanat eseri`}
+      alt={t('catalog.vibeCard.artAlt', { name: card.nameEn })}
       fill
       className={className}
       style={{ objectFit: 'cover' }}

@@ -6,6 +6,7 @@ import { PlaylistCard, type PlaylistCardData } from './playlist-card'
 import { PlaylistListRow } from './playlist-list-row'
 import { groupByYear } from './group-by-year'
 import type { PlaylistViewMode } from './playlist-library-toolbar'
+import { useT } from '@/lib/i18n/provider'
 import styles from './playlists.module.css'
 
 interface PlaylistYearFoldersProps {
@@ -28,6 +29,7 @@ export function PlaylistYearFolders({
   playlists,
   viewMode,
 }: PlaylistYearFoldersProps) {
+  const { t } = useT()
   const { folders, unfoldered } = useMemo(() => groupByYear(playlists), [playlists])
 
   // Varsayılan: hepsi AÇIK. Kapatılan yılları set'te tutuyoruz (açık = varsayılan,
@@ -45,13 +47,13 @@ export function PlaylistYearFolders({
 
   const renderPlaylists = (items: PlaylistCardData[]) =>
     viewMode === 'grid' ? (
-      <div className={styles.grid} aria-label="Playlist grid">
+      <div className={styles.grid} aria-label={t('playlists.yearFolders.gridAriaLabel')}>
         {items.map((p) => (
           <PlaylistCard key={p.id} playlist={p} compact />
         ))}
       </div>
     ) : (
-      <div className={styles.listView} aria-label="Playlist listesi" role="list">
+      <div className={styles.listView} aria-label={t('playlists.yearFolders.listAriaLabel')} role="list">
         {items.map((p) => (
           <div key={p.id} role="listitem">
             <PlaylistListRow playlist={p} />
@@ -91,7 +93,9 @@ export function PlaylistYearFolders({
                 aria-hidden
               />
               <span className={styles.folderYear}>{folder.year}</span>
-              <span className={styles.folderCount}>{folder.playlists.length} playlist</span>
+              <span className={styles.folderCount}>
+                {t('playlists.yearFolders.playlistCount', { count: folder.playlists.length })}
+              </span>
             </button>
             {isOpen && (
               <div id={panelId} className={styles.folderPanel}>

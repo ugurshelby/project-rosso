@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Settings, LogOut } from 'lucide-react'
 import { UserAvatar } from '@/components/user-avatar'
 import { cn } from '@/lib/cn'
+import { useT } from '@/lib/i18n/provider'
 import styles from './avatar-menu.module.css'
 
 /**
@@ -33,6 +34,7 @@ export function AvatarMenu({
 }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const { t } = useT()
   const wrapRef = useRef<HTMLDivElement>(null)
   const firstItemRef = useRef<HTMLAnchorElement>(null)
   const router = useRouter()
@@ -75,7 +77,7 @@ export function AvatarMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Account menu — ${displayName}`}
+        aria-label={t('dashboard.avatarMenu.accountMenu', { name: displayName })}
       >
         <UserAvatar
           src={avatarUrl}
@@ -86,7 +88,7 @@ export function AvatarMenu({
       </button>
 
       {open && (
-        <div className={styles.menu} role="menu" aria-label="Account">
+        <div className={styles.menu} role="menu" aria-label={t('dashboard.avatarMenu.account')}>
           <p className={styles.menuName}>{displayName}</p>
 
           <Link
@@ -98,7 +100,7 @@ export function AvatarMenu({
             onClick={() => setOpen(false)}
           >
             <Settings size={16} strokeWidth={1.5} aria-hidden />
-            Settings
+            {t('dashboard.avatarMenu.settings')}
           </Link>
 
           <button
@@ -109,7 +111,7 @@ export function AvatarMenu({
             disabled={loading}
           >
             <LogOut size={16} strokeWidth={1.5} aria-hidden />
-            {loading ? 'Signing out…' : 'Sign out'}
+            {loading ? t('dashboard.avatarMenu.signingOut') : t('dashboard.avatarMenu.signOut')}
           </button>
         </div>
       )}

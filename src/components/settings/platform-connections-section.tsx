@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react'
 import { PlatformConnectionCard, type PlatformId } from './platform-connection-card'
 import { SpotifyEpostaFormu } from './spotify-eposta-formu'
+import { useT } from '@/lib/i18n/provider'
+import type { Translator } from '@/lib/i18n/translate'
 
 interface PlatformStatus {
   platform: PlatformId
@@ -27,16 +29,18 @@ interface PlatformConnectionsSectionProps {
 }
 
 // 2026-07-28 (plan 07): Rosso saf Spotify.
-const PLATFORM_LABELS: Record<string, string> = {
-  spotify: 'Spotify',
+function platformLabels(): Record<string, string> {
+  return { spotify: 'Spotify' }
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  spotify_denied: 'Spotify access was denied.',
-  spotify_state_mismatch: 'Security check failed. Try again.',
-  spotify_token_failed: 'Couldn’t get a Spotify token. Try again.',
-  spotify_config: 'Spotify configuration is missing.',
-  spotify_db: 'Connection couldn’t be saved.',
+function errorMessages(t: Translator['t']): Record<string, string> {
+  return {
+    spotify_denied: t('settings.platformConnections.errors.spotifyDenied'),
+    spotify_state_mismatch: t('settings.platformConnections.errors.spotifyStateMismatch'),
+    spotify_token_failed: t('settings.platformConnections.errors.spotifyTokenFailed'),
+    spotify_config: t('settings.platformConnections.errors.spotifyConfig'),
+    spotify_db: t('settings.platformConnections.errors.spotifyDb'),
+  }
 }
 
 /**
@@ -44,9 +48,10 @@ const ERROR_MESSAGES: Record<string, string> = {
  * henüz allowlist'te değil. Kırmızı hata kutusu yanlış olur — bekleyen bir istek
  * var, kullanıcı bir şey yanlış yapmadı.
  */
-const INFO_MESSAGES: Record<string, string> = {
-  spotify_pending_access:
-    'Your Spotify account isn’t registered with Rosso yet. We’re in a limited beta — we have your request and will let you know when you’re approved.',
+function infoMessages(t: Translator['t']): Record<string, string> {
+  return {
+    spotify_pending_access: t('settings.platformConnections.infoMessages.spotifyPendingAccess'),
+  }
 }
 
 const BANNER_TONE: Record<'success' | 'error' | 'info', { base: string; text: string }> = {
@@ -63,13 +68,12 @@ const BANNER_TONE: Record<'success' | 'error' | 'info', { base: string; text: st
  * Bu durum kaybolmaz — kullanıcı sayfaya her geldiğinde görmeli, yoksa "neden
  * verim yok?" sorusuyla yalnız kalır.
  */
-const ACCESS_NOTES: Record<string, string> = {
-  pending:
-    'Your Spotify access is in the queue. We’re in a limited beta, so accounts are approved by hand — data will start flowing once you’re approved.',
-  approved:
-    'Your Spotify access is approved. First data should appear within a few minutes.',
-  rejected:
-    'Your Spotify access request can’t be fulfilled right now. Get in touch for details.',
+function ACCESS_NOTES(t: Translator['t']): Record<string, string> {
+  return {
+    pending: t('settings.platformConnections.accessNotes.pending'),
+    approved: t('settings.platformConnections.accessNotes.approved'),
+    rejected: t('settings.platformConnections.accessNotes.rejected'),
+  }
 }
 
 /**
@@ -91,7 +95,8 @@ export function PlatformConnectionsSection({
   spotifyAccess,
   spotifyEmailBiliniyor = false,
 }: PlatformConnectionsSectionProps) {
-  const accessNote = spotifyAccess ? ACCESS_NOTES[spotifyAccess] : undefined
+  const { t } = useT()
+  const accessNote = spotifyAccess ? ACCESS_NOTES(t)[spotifyAccess] : undefined
   const [connecting, setConnecting] = useState<PlatformId | null>(null)
   const [banner, setBanner] = useState<
     { type: 'success' | 'error' | 'info'; message: string } | null
@@ -101,29 +106,29 @@ export function PlatformConnectionsSection({
     if (!connectedPlatform && !errorCode) return
     const id = requestAnimationFrame(() => {
       if (connectedPlatform) {
-        const label = PLATFORM_LABELS[connectedPlatform] ?? connectedPlatform
+        const label = platformLabels()[connectedPlatform] ?? connectedPlatform
         // Erişim onaylanmadıysa "başarıyla bağlandı" yanıltıcı: OAuth bitti ama
         // veri akmıyor. Durumu olduğu gibi söyle.
         if (spotifyAccess === 'pending') {
           setBanner({
             type: 'info',
-            message: `${label} is connected. Data will start flowing once access is approved.`,
+            message: t('settings.platformConnections.connectedPendingBanner', { platform: label }),
           })
           return
         }
-        setBanner({ type: 'success', message: `${label} connected.` })
-      } else if (errorCode && INFO_MESSAGES[errorCode]) {
+        setBanner({ type: 'success', message: t('settings.platformConnections.connectedBanner', { platform: label }) })
+      } else if (errorCode && infoMessages(t)[errorCode]) {
         // Kalıcı not aynı şeyi söylüyorsa banner'ı gösterme — tek mesaj yeter.
         const duplicates = BANNER_DUPLICATES_NOTE[errorCode] ?? []
         if (spotifyAccess && duplicates.includes(spotifyAccess)) return
-        setBanner({ type: 'info', message: INFO_MESSAGES[errorCode] })
+        setBanner({ type: 'info', message: infoMessages(t)[errorCode] })
       } else if (errorCode) {
-        const msg = ERROR_MESSAGES[errorCode] ?? 'Something went wrong while connecting.'
+        const msg = errorMessages(t)[errorCode] ?? t('settings.platformConnections.errors.generic')
         setBanner({ type: 'error', message: msg })
       }
     })
     return () => cancelAnimationFrame(id)
-  }, [connectedPlatform, errorCode, spotifyAccess])
+  }, [connectedPlatform, errorCode, spotifyAccess, t])
 
   async function handleConnect(platform: PlatformId) {
     setConnecting(platform)

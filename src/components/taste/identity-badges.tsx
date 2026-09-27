@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Modal } from '@/components/ui/modal'
 import { getIdentityWordMeaning, displayIdentityWord } from '@/lib/taste/identity-word-meanings'
 import { Compass, Infinity as InfinityIcon, Sparkles, ChevronRight, Layers } from 'lucide-react'
+import { useT } from '@/lib/i18n/provider'
+import type { Translator } from '@/lib/i18n/translate'
 import styles from './identity-badges.module.css'
 
 interface IdentityBadgesProps {
@@ -18,21 +20,29 @@ interface IdentityBadgesProps {
   comments?: Record<string, string> | null
 }
 
-const SHORT_ESSENCE: Record<string, string> = {
-  Deep: 'Genişlik değil derinlik; sevilen çekirdeğe sadakat.',
-  Explorer: 'Sürekli yeni arayışı; kütüphane durmaksızın büyür.',
-  Patient: 'Şarkıyı atlamadan sonuna kadar dinleme sabrı.',
-  Skipper: 'Zaman kıymetli; sarmayan parçayı anında geçme.',
-  'In the Flow': 'Kontrolü rastgele akışa ve akıntıya bırakma.',
-  'In Control': 'Sırayı ve anı bizzat inşa etme iradesi.',
-  Loyal: 'Yıllardır aynı omurgaya dönme; şarkılarla yaşlanma.',
-  'Come and Go': 'Kökler sağlam, kapı açık; yeniyle eski bir arada.',
-  'Always Forward': 'Nadir geri bakış; müzik daima ileri dönük.',
-  Dawn: 'Müzik sabahın ilk uyanış sesi.',
-  Midday: 'Günün ortasında, molalarda kurulan ritim.',
-  Twilight: 'Akşamın çöküşüyle başlayan dinleme seansı.',
-  'Night Owl': 'Şehir uyurken gecenin karanlığında beliren zevk.',
-  Constant: 'Belirli bir saate bağlı değil; gün boyu kesintisiz eşlik.',
+// Görünen özet metinler `messages/{en,tr}/taste.ts` → `identityBadges.essence`'te.
+// Bu harita yalnız ham kimlik kelimesini (`identity-word-meanings`'ten gelir)
+// sözlük anahtarına çevirir — GÖSTERİLMEZ.
+const ESSENCE_KEY_MAP: Record<string, string> = {
+  Deep: 'deep',
+  Explorer: 'explorer',
+  Patient: 'patient',
+  Skipper: 'skipper',
+  'In the Flow': 'inTheFlow',
+  'In Control': 'inControl',
+  Loyal: 'loyal',
+  'Come and Go': 'comeAndGo',
+  'Always Forward': 'alwaysForward',
+  Dawn: 'dawn',
+  Midday: 'midday',
+  Twilight: 'twilight',
+  'Night Owl': 'nightOwl',
+  Constant: 'constant',
+}
+
+function getShortEssence(word: string, t: Translator['t']): string | null {
+  const key = ESSENCE_KEY_MAP[word]
+  return key ? t(`taste.identityBadges.essence.${key}` as Parameters<typeof t>[0]) : null
 }
 
 function getAxisIcon(axis?: string) {
@@ -48,20 +58,21 @@ function getAxisIcon(axis?: string) {
   }
 }
 
-function getAxisLabel(axis?: string) {
+function getAxisLabel(axis: string | undefined, t: Translator['t']) {
   switch (axis) {
     case 'Behavior':
-      return 'DAVRANIŞ · BEHAVIOR'
+      return t('taste.identityBadges.axis.behavior')
     case 'Bond':
-      return 'İLİŞKİ · BOND'
+      return t('taste.identityBadges.axis.bond')
     case 'Ritual':
-      return 'RİTÜEL · RITUAL'
+      return t('taste.identityBadges.axis.ritual')
     default:
-      return axis ?? 'KİMLİK'
+      return axis ?? t('taste.identityBadges.axis.identity')
   }
 }
 
 export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }: IdentityBadgesProps) {
+  const { t } = useT()
   const [openWord, setOpenWord] = useState<string | null>(null)
 
   if (!words || words.length === 0) return null
@@ -69,15 +80,15 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }
   const growing = isMature === false && (coveragePct ?? 0) < 90
 
   return (
-    <section className={styles.section} aria-label="Müzikal Kimlik Boyutları">
+    <section className={styles.section} aria-label={t('taste.identityBadges.ariaLabel')}>
       <header className={styles.header}>
         <div className={styles.eyebrowRow}>
-          <span className={styles.eyebrow}>Müzikal Kimlik Sistemi</span>
-          <span className={styles.eyebrowTag}>3 Temel Eksen</span>
+          <span className={styles.eyebrow}>{t('taste.identityBadges.eyebrow')}</span>
+          <span className={styles.eyebrowTag}>{t('taste.identityBadges.eyebrowTag')}</span>
         </div>
-        <h3 className={styles.title}>Karakterinin 3 Taşı</h3>
+        <h3 className={styles.title}>{t('taste.identityBadges.title')}</h3>
         <p className={styles.hint}>
-          Rosso dinleme alışkanlıklarını 3 felsefi eksende çözer. Derin anlamını ve arka planını görmek için karta dokun.
+          {t('taste.identityBadges.hint')}
         </p>
       </header>
 
@@ -85,7 +96,7 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }
         {words.map((word) => {
           const meaning = getIdentityWordMeaning(word)
           const essence =
-            comments?.[word] ?? SHORT_ESSENCE[word] ?? meaning?.meaning ?? 'Bu boyut kütüphaneni nasıl dinlediğini tanımlar.'
+            comments?.[word] ?? getShortEssence(word, t) ?? meaning?.meaning ?? t('taste.identityBadges.defaultEssence')
 
           return (
             <li key={word} className={styles.badgeItem}>
@@ -93,7 +104,7 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }
                 type="button"
                 className={styles.badge}
                 onClick={() => setOpenWord(word)}
-                aria-label={`${displayIdentityWord(word)} boyutu hakkında detaylı bilgi al`}
+                aria-label={t('taste.identityBadges.detailAria', { word: displayIdentityWord(word) })}
               >
                 <span className={styles.badgeGlow} aria-hidden />
                 
@@ -101,7 +112,7 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }
                 <div className={styles.badgeTopRow}>
                   <div className={styles.badgeAxisWrap}>
                     {getAxisIcon(meaning?.axis)}
-                    <span className={styles.badgeAxis}>{getAxisLabel(meaning?.axis)}</span>
+                    <span className={styles.badgeAxis}>{getAxisLabel(meaning?.axis, t)}</span>
                   </div>
                   <div className={styles.badgeArrowWrap} aria-hidden>
                     <ChevronRight size={14} className={styles.badgeArrow} />
@@ -115,7 +126,7 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }
                 </div>
 
                 <div className={styles.badgeFooter}>
-                  <span className={styles.badgeExploreText}>Detayı gör</span>
+                  <span className={styles.badgeExploreText}>{t('taste.identityBadges.exploreDetail')}</span>
                   <span className={styles.badgeExploreDot} aria-hidden />
                 </div>
               </button>
@@ -127,7 +138,7 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }
       {blurb && <p className={styles.blurb}>{blurb}</p>}
       {growing && (
         <p className={styles.growing} role="status">
-          Dinleme geçmişin ve kütüphanen işlendikçe kimliğin yeni katmanlarla derinleşir.
+          {t('taste.identityBadges.growing')}
         </p>
       )}
 
@@ -138,15 +149,15 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }
             <div className={styles.wordPanel}>
               <div className={styles.modalAxisBadge}>
                 {getAxisIcon(meaning?.axis)}
-                <span className={styles.modalAxisText}>{getAxisLabel(meaning?.axis)}</span>
+                <span className={styles.modalAxisText}>{getAxisLabel(meaning?.axis, t)}</span>
               </div>
               <h4 className={styles.modalWordTitle}>{displayIdentityWord(openWord)}</h4>
               {comments?.[openWord] ? <p className={styles.wordPersonal}>{comments[openWord]}</p> : null}
               <p className={styles.wordMeaning}>
-                {meaning?.meaning ?? 'Bu kelimenin edebi açıklaması henüz eklenmedi.'}
+                {meaning?.meaning ?? t('taste.identityBadges.defaultMeaning')}
               </p>
               <div className={styles.modalFooterNote}>
-                <span>Rosso Felsefi Kimlik Motoru · 2026</span>
+                <span>{t('taste.identityBadges.footerNote')}</span>
               </div>
             </div>
           )

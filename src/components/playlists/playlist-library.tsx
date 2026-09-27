@@ -20,6 +20,7 @@ import {
   useProgressiveReveal,
 } from '@/components/ui/progressive-reveal'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useT } from '@/lib/i18n/provider'
 import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
 
@@ -50,6 +51,7 @@ export function PlaylistLibrary({
   playlists,
   connectedPlatforms,
 }: PlaylistLibraryProps) {
+  const { t } = useT()
   const connectedSet = useMemo(() => new Set(connectedPlatforms), [connectedPlatforms])
 
   // Bağlantısı kopmuş platformlar — yalnız KÜTÜPHANEDE playlist'i olanlar.
@@ -127,7 +129,7 @@ export function PlaylistLibrary({
 
       {filtered.length === 0 ? (
         <div className={styles.filterEmpty} role="status">
-          <p className={styles.filterEmptyText}>No playlists match your search.</p>
+          <p className={styles.filterEmptyText}>{t('playlists.library.noMatches')}</p>
           <button
             type="button"
             className={styles.filterEmptyReset}
@@ -136,7 +138,7 @@ export function PlaylistLibrary({
               setToolbarResetKey((k) => k + 1)
             }}
           >
-            Clear search
+            {t('playlists.library.clearSearch')}
           </button>
         </div>
       ) : useFolderView ? (
@@ -146,7 +148,7 @@ export function PlaylistLibrary({
         <PlaylistYearFolders playlists={filtered} viewMode={viewMode} />
       ) : viewMode === 'grid' ? (
         <>
-          <div className={styles.grid} aria-label="Playlist grid">
+          <div className={styles.grid} aria-label={t('playlists.library.gridAriaLabel')}>
             {visible.map((p, i) => {
               const anim = revealItemProps(i, initial, step)
               return (
@@ -164,7 +166,7 @@ export function PlaylistLibrary({
         </>
       ) : (
         <>
-          <div className={styles.listView} aria-label="Playlist listesi" role="list">
+          <div className={styles.listView} aria-label={t('playlists.library.listAriaLabel')} role="list">
             {visible.map((p, i) => {
               const anim = revealItemProps(i, initial, step)
               return (

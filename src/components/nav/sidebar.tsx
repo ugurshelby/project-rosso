@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { UserAvatar } from '@/components/user-avatar'
 import { cn } from '@/lib/cn'
 import { Lock } from 'lucide-react'
+import { useT } from '@/lib/i18n/provider'
 import { NAV_ITEMS } from './nav-config'
 import styles from './nav.module.css'
 
@@ -29,6 +30,7 @@ export function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname()
   const items = NAV_ITEMS
+  const { t } = useT()
 
   return (
     <aside className={styles.sidebar}>
@@ -36,15 +38,16 @@ export function Sidebar({
         href="/dashboard"
         prefetch={false}
         className={styles.logo}
-        aria-label="Rosso — Ana sayfa"
+        aria-label={t('nav.logoHome')}
       >
         <span className={styles.logoWordmark}>Rosso</span>
       </Link>
 
-      <nav className={styles.nav} aria-label="Main menu">
-        {items.map(({ href, label, icon: Icon }) => {
+      <nav className={styles.nav} aria-label={t('nav.mainMenu')}>
+        {items.map(({ href, labelKey, icon: Icon }) => {
           const active = isActive(pathname, href)
           const isLocked = lockedHrefs.includes(href)
+          const label = t(`nav.${labelKey}`)
 
           return (
             <Link
@@ -57,14 +60,14 @@ export function Sidebar({
                 isLocked && styles.navItemLocked,
               )}
               aria-current={active ? 'page' : undefined}
-              title={isLocked ? `${label} (Locked)` : label}
+              title={isLocked ? `${label} (${t('nav.locked')})` : label}
             >
               <span className={styles.navIconWrap}>
                 <Icon size={17} aria-hidden />
               </span>
               <span className={styles.navLabelText}>{label}</span>
               {isLocked && (
-                <span className={styles.navLockBadge} aria-label="Locked">
+                <span className={styles.navLockBadge} aria-label={t('nav.locked')}>
                   <Lock size={12} aria-hidden />
                 </span>
               )}

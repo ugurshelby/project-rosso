@@ -11,6 +11,7 @@ import { LikedSongsCount } from './liked-songs-count'
 import { getPhaseState } from '@/lib/phase/read'
 import { getTasteProfile } from '@/lib/analytics/taste-profile'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
+import { getT } from '@/lib/i18n/server'
 import type { Platform } from '@rosso/shared-types'
 import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
 
 export default async function PlaylistsPage() {
   const user = await requireAuth()
+  const { t } = await getT()
 
   // FAZ 2: playlist'leri arka planda tazele (fire-and-forget).
   void triggerUserRefresh(user.id, 'playlists')
@@ -113,28 +115,30 @@ export default async function PlaylistsPage() {
             )}
           </div>
           <h2 className={styles.emptyTitle}>
-            {hasConnections ? 'No playlists yet' : 'A platform connection is required'}
+            {hasConnections
+              ? t('playlists.emptyState.titleConnected')
+              : t('playlists.emptyState.titleDisconnected')}
           </h2>
           <p className={styles.emptyDesc}>
             {hasConnections
-              ? 'Go to Data to start playlist sync from your platforms.'
-              : 'Connect at least one platform to manage playlists here.'}
+              ? t('playlists.emptyState.descConnected')
+              : t('playlists.emptyState.descDisconnected')}
           </p>
           <div className={styles.emptyActions}>
             {hasConnections ? (
               <Link href="/data" className={styles.emptyActionPrimary}>
                 <Plus size={14} />
-                Start sync
+                {t('playlists.emptyState.startSync')}
               </Link>
             ) : (
               <Link href="/data" className={styles.emptyActionPrimary}>
-                Connect a platform
+                {t('playlists.emptyState.connectPlatform')}
               </Link>
             )}
           </div>
-          <div className={styles.dropZone} aria-label="Playlist drop zone">
-            <span className={styles.dropZoneText}>Drag & drop a playlist file</span>
-            <span className={styles.dropZoneSubtext}>soon</span>
+          <div className={styles.dropZone} aria-label={t('playlists.emptyState.dropZoneAriaLabel')}>
+            <span className={styles.dropZoneText}>{t('playlists.emptyState.dropZoneText')}</span>
+            <span className={styles.dropZoneSubtext}>{t('playlists.emptyState.dropZoneSoon')}</span>
           </div>
         </div>
       ) : (

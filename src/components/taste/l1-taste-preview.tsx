@@ -2,10 +2,12 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Music2 } from 'lucide-react'
 import type { LongTermTopTrack } from '@/lib/spotify/long-term-top'
+import type { Translator } from '@/lib/i18n/translate'
 import styles from './l1-taste-preview.module.css'
 
 interface L1TastePreviewProps {
   tracks: LongTermTopTrack[]
+  t: Translator['t']
 }
 
 /**
@@ -18,24 +20,23 @@ interface L1TastePreviewProps {
  * bileşenleriyle AYNI görsel dilde değil — net biçimde "bu farklı bir şey"
  * hissettirmesi gerekiyor (spec: "bu kimlik değil, geçmişini yükle").
  */
-export function L1TastePreview({ tracks }: L1TastePreviewProps) {
+export function L1TastePreview({ tracks, t }: L1TastePreviewProps) {
   if (tracks.length === 0) return null
 
   return (
-    <section className={styles.section} aria-label="Spotify'daki son bir yılın">
+    <section className={styles.section} aria-label={t('taste.l1Preview.ariaLabel')}>
       {/* "Spotify" özel isim + `text-transform: uppercase` + `lang="tr"`
           → `i` yerine `İ` basılıyordu ("SPOTİFY"). Bkz. Ş-30. */}
       <span className={styles.eyebrow}>
-        <span lang="en">SPOTIFY</span> · Son ~1 yıl
+        <span lang="en">SPOTIFY</span> · {t('taste.l1Preview.eyebrowSuffix')}
       </span>
       <p className={styles.subtitle}>
-        Bu senin müzikal kimliğin değil — Spotify&apos;ın kısa hafızası.
-        Gerçek kimliğin için dinleme geçmişini yükle.
+        {t('taste.l1Preview.subtitle')}
       </p>
       <ol className={styles.list}>
         {tracks.map((track, index) => (
           <li key={track.id} className={styles.row}>
-            <span className={styles.rank} role="img" aria-label={`${index + 1}. sıra`}>
+            <span className={styles.rank} role="img" aria-label={t('taste.l1Preview.rank', { rank: index + 1 })}>
               {String(index + 1).padStart(2, '0')}
             </span>
             {track.imageUrl ? (
@@ -59,7 +60,7 @@ export function L1TastePreview({ tracks }: L1TastePreviewProps) {
         ))}
       </ol>
       <Link href="/data" className={styles.cta}>
-        Upload your history, discover your real identity
+        {t('taste.l1Preview.cta')}
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
           <path d="M2.5 7h9M9 4l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

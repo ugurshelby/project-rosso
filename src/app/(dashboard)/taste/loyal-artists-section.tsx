@@ -1,5 +1,6 @@
 import { getLoyalArtists } from '@/lib/analytics/identity'
 import { LoyalArtists } from '@/components/taste/loyal-artists'
+import { getT } from '@/lib/i18n/server'
 
 interface LoyalArtistsSectionProps {
   userId: string
@@ -12,6 +13,6 @@ interface LoyalArtistsSectionProps {
  * bu bölüm <Suspense> ile ayrıca akar (page.tsx).
  */
 export async function LoyalArtistsSection({ userId }: LoyalArtistsSectionProps) {
-  const loyalArtists = await getLoyalArtists(userId)
-  return <LoyalArtists artists={loyalArtists} />
+  const [loyalArtists, { t }] = await Promise.all([getLoyalArtists(userId), getT()])
+  return <LoyalArtists artists={loyalArtists} t={t} />
 }

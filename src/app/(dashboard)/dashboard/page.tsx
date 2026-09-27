@@ -4,6 +4,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, Upload, Link2, Disc3 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
+import { getT } from '@/lib/i18n/server'
+import { formatRelative } from '@/lib/i18n'
 import { createClient } from '@/lib/supabase/server'
 import { triggerSmartSyncIfNeeded } from '@/lib/services/spotify-sync-recently-played'
 import { donemEtiketiTr } from '@/lib/recap/period-label'
@@ -83,30 +85,19 @@ function parsePeriod(raw: string | undefined, allowed: Period[]): Period {
   return allowed.includes('month') ? 'month' : (allowed[0] ?? 'month')
 }
 
-function formatRelativeTime(isoString: string): string {
-  const diff = Date.now() - new Date(isoString).getTime()
-  const m = Math.floor(diff / 60000)
-  if (m < 1) return 'Just now'
-  if (m < 60) return `${m}m ago`
-  const h = Math.floor(m / 60)
-  if (h < 24) return `${h}h ago`
-  const d = Math.floor(h / 24)
-  return `${d}d ago`
-}
-
-function formatMinutes(minutes: number): string {
+function formatMinutes(minutes: number, t: Awaited<ReturnType<typeof getT>>['t']): string {
   if (minutes === 0) return '0'
-  if (minutes < 60) return `${minutes}m`
+  if (minutes < 60) return t('dashboard.time.minutesShort', { count: minutes })
   const h = Math.floor(minutes / 60)
-  if (h < 24) return `${h}h`
+  if (h < 24) return t('dashboard.time.hoursShort', { count: h })
   const d = Math.floor(h / 24)
-  return `${d}d`
+  return t('dashboard.time.daysShort', { count: d })
 }
 
 /** Günün saatine göre selamlama (Europe/Istanbul — sunucu UTC'de çalışır,
  *  timezone.ts ile aynı referans dilim). Efendim 2026-07-17: statik "Merhaba"
  *  yerine saate göre dinamik karşılama. */
-function timeGreeting(): string {
+function timeGreeting(t: Awaited<ReturnType<typeof getT>>['t']): string {
   const hour = parseInt(
     new Intl.DateTimeFormat('en-US', {
       timeZone: 'Europe/Istanbul',
@@ -115,10 +106,10 @@ function timeGreeting(): string {
     }).format(new Date()),
     10
   ) % 24
-  if (hour >= 6 && hour <= 11) return 'Good morning'
-  if (hour >= 12 && hour <= 17) return 'Good afternoon'
-  if (hour >= 18 && hour <= 22) return 'Good evening'
-  return 'Good night'
+  if (hour >= 6 && hour <= 11) return t('dashboard.greeting.morning')
+  if (hour >= 12 && hour <= 17) return t('dashboard.greeting.afternoon')
+  if (hour >= 18 && hour <= 22) return t('dashboard.greeting.evening')
+  return t('dashboard.greeting.night')
 }
 
 interface DashboardPageProps {
@@ -127,6 +118,7 @@ interface DashboardPageProps {
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
   const user = await requireAuth()
+  const { t, tp, locale } = await getT()
 
   // Spotify kota kalkanı & akıllı sync (Faz 3): 30 dk DB korumalı, fire-and-forget.
   void triggerSmartSyncIfNeeded(user.id).catch(() => {})
@@ -209,7 +201,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     ? syncTimestamps.reduce((latest, t) => (new Date(t) > new Date(latest) ? t : latest))
     : null
 
-  const lastSyncLabel = lastSyncAt ? formatRelativeTime(lastSyncAt) : null
+  const lastSyncLabel = lastSyncAt ? formatRelative(lastSyncAt, locale) : null
 
   // 1:1 Kapak ve Vibe Kartı Sanat Eserleri (Dashboard rail arka planları)
   const monthlyCoverSrc = lastMonthlyRecap
@@ -231,22 +223,22 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     {
       raw: dashStats.uniqueTracks,
       display: dashStats.uniqueTracks.toLocaleString('en-US'),
-      label: 'Track',
+      label: t('dashboard.stats.track'),
     },
     {
       raw: dashStats.uniqueArtists,
       display: dashStats.uniqueArtists.toLocaleString('en-US'),
-      label: 'Artist',
+      label: t('dashboard.stats.artist'),
     },
     {
       raw: dashStats.topGenres.length,
       display: dashStats.topGenres.length.toLocaleString('en-US'),
-      label: 'Genre',
+      label: t('dashboard.stats.genre'),
     },
     {
       raw: dashStats.totalMinutes,
-      display: formatMinutes(dashStats.totalMinutes),
-      label: 'Listening',
+      display: formatMinutes(dashStats.totalMinutes, t),
+      label: t('dashboard.stats.listening'),
     },
   ]
 
@@ -275,7 +267,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   // geçmişi sanmasın diye StatBar'a bir bağlam etiketi geçilir.
   const statsWindowLabel =
     caps.historyWindow === 'api' && recentPlays.length > 0
-      ? 'Since you connected Spotify'
+      ? t('dashboard.stats.windowLabel')
       : null
 
   return (
@@ -289,9 +281,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       <div className={styles.zoneBanner}>
         <div className={styles.cover}>
           <header className={styles.header}>
-            <span className={styles.eyebrow}>Overview</span>
+            <span className={styles.eyebrow}>{t('dashboard.overview')}</span>
             <h1 className={styles.welcomeTitle}>
-              {timeGreeting()}, <em>{name}</em>
+              {timeGreeting(t)}, <em>{name}</em>
             </h1>
             <FreshnessBar lastSyncLabel={lastSyncLabel} />
           </header>
@@ -304,7 +296,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               (§12.4-A). Gece cron'u üretecek. */}
           {statsPreparing && (
             <p className={styles.statsPreparing} role="status">
-              Your music history is being analyzed — stats will be ready shortly.
+              {t('dashboard.stats.preparing')}
             </p>
           )}
         </div>
@@ -327,12 +319,12 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         <Suspense
           fallback={
             <div className={styles.insightRow}>
-              <section className={styles.insightCard} aria-label="Loading listening mix">
-                <p className={styles.insightCardEyebrow}>Listening mix</p>
+              <section className={styles.insightCard} aria-label={t('dashboard.insights.loadingListeningMix')}>
+                <p className={styles.insightCardEyebrow}>{t('dashboard.insights.listeningMix')}</p>
                 <Skeleton height="8rem" width="100%" radius="8px" style={{ marginTop: '1rem' }} />
               </section>
-              <section className={styles.insightCard} aria-label="Loading platform mix">
-                <p className={styles.insightCardEyebrow}>Platform mix</p>
+              <section className={styles.insightCard} aria-label={t('dashboard.insights.loadingPlatformMix')}>
+                <p className={styles.insightCardEyebrow}>{t('dashboard.insights.platformMix')}</p>
                 <Skeleton height="8rem" width="100%" radius="8px" style={{ marginTop: '1rem' }} />
               </section>
             </div>
@@ -381,7 +373,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           /recap/[period] sayfasına götüren bağlantı sunmayız. */}
       {phaseState.capabilities.canSeeRecap && (
       <section className={styles.recapsSection}>
-        <h2 className={styles.sectionLabel}>Your Recaps</h2>
+        <h2 className={styles.sectionLabel}>{t('dashboard.recaps.title')}</h2>
         <div className={styles.recapCardGrid} style={{ marginTop: 'var(--space-4)' }}>
           {lastMonthlyRecap ? (
             <Link
@@ -403,17 +395,17 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                   <div className={styles.cardArtworkOverlay} />
                 </div>
               )}
-              <span className={styles.recapQuickEyebrow}>Latest monthly</span>
+              <span className={styles.recapQuickEyebrow}>{t('dashboard.recaps.latestMonthly')}</span>
               {/* Yalnız GÖSTERİM çevrilir — href ham `period_label`'ı kullanır (URL anahtarı). */}
               <span className={styles.recapQuickTitle}>{donemEtiketiTr(lastMonthlyRecap.period_label)}</span>
-              <span className={styles.recapQuickSub}>Open Recap</span>
+              <span className={styles.recapQuickSub}>{t('dashboard.recaps.openRecap')}</span>
               <ArrowRight size={14} className={styles.recapQuickArrow} />
             </Link>
           ) : (
             <div className={styles.recapQuickCard} aria-disabled="true">
-              <span className={styles.recapQuickEyebrow}>Latest monthly</span>
-              <span className={styles.recapQuickTitle}>Preparing</span>
-              <span className={styles.recapQuickSub}>It’ll show when the month ends</span>
+              <span className={styles.recapQuickEyebrow}>{t('dashboard.recaps.latestMonthly')}</span>
+              <span className={styles.recapQuickTitle}>{t('dashboard.recaps.preparing')}</span>
+              <span className={styles.recapQuickSub}>{t('dashboard.recaps.preparingMonthlyBody')}</span>
             </div>
           )}
           {lastYearlyRecap ? (
@@ -436,16 +428,16 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                   <div className={styles.cardArtworkOverlay} />
                 </div>
               )}
-              <span className={styles.recapQuickEyebrow}>Latest yearly</span>
+              <span className={styles.recapQuickEyebrow}>{t('dashboard.recaps.latestYearly')}</span>
               <span className={styles.recapQuickTitle}>{donemEtiketiTr(lastYearlyRecap.period_label)}</span>
-              <span className={styles.recapQuickSub}>Open Recap</span>
+              <span className={styles.recapQuickSub}>{t('dashboard.recaps.openRecap')}</span>
               <ArrowRight size={14} className={styles.recapQuickArrow} />
             </Link>
           ) : (
             <div className={styles.recapQuickCard} aria-disabled="true">
-              <span className={styles.recapQuickEyebrow}>Latest yearly</span>
-              <span className={styles.recapQuickTitle}>Preparing</span>
-              <span className={styles.recapQuickSub}>Ready after you upload listening history</span>
+              <span className={styles.recapQuickEyebrow}>{t('dashboard.recaps.latestYearly')}</span>
+              <span className={styles.recapQuickTitle}>{t('dashboard.recaps.preparing')}</span>
+              <span className={styles.recapQuickSub}>{t('dashboard.recaps.preparingYearlyBody')}</span>
             </div>
           )}
         </div>
@@ -478,12 +470,12 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               </div>
             )}
             <div className={styles.ctaCardContent}>
-              <span className={styles.ctaEyebrow}>Your Taste</span>
+              <span className={styles.ctaEyebrow}>{t('dashboard.cta.tasteEyebrow')}</span>
               <span className={styles.ctaHero}>TASTE</span>
-              <span className={styles.ctaBody}>A Taste map made for you</span>
+              <span className={styles.ctaBody}>{t('dashboard.cta.tasteBody')}</span>
             </div>
             <span className={styles.ctaCTA}>
-              Discover
+              {t('dashboard.cta.discover')}
               <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                 <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>

@@ -9,6 +9,7 @@ import {
   getDiscoveryCounts,
 } from '@/lib/library/liked-songs'
 import { LikedSongsView, type LikedView } from '@/components/playlists/liked-songs-view'
+import { getT } from '@/lib/i18n/server'
 
 export const metadata: Metadata = {
   title: 'Liked songs',
@@ -41,17 +42,21 @@ function parseView(raw: string | undefined): LikedView {
 
 export default async function LikedSongsPage({ searchParams }: PageProps) {
   const user = await requireAuth()
-  const [phase, params] = await Promise.all([getPhaseState(user.id), searchParams])
+  const [phase, params, { t }] = await Promise.all([
+    getPhaseState(user.id),
+    searchParams,
+    getT(),
+  ])
 
   if (!phase.capabilities.canSeeLikedSongs) {
     return (
       <>
         <PageHeader
-          title="Liked songs"
-          subtitle="Likes, overlooked tracks, and dusty shelves"
+          title={t('playlists.likedView.title')}
+          subtitle={t('playlists.likedView.lockedSubtitle')}
         />
         <PhaseLocked
-          title="Liked songs"
+          title={t('playlists.likedView.title')}
           requiredPhase={4}
           currentPhase={phase.phase}
           partialPhase4={phase.partialPhase4}

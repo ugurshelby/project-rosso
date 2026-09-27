@@ -10,6 +10,7 @@ import { ZamanPaneli } from './zaman-paneli'
 import { PlaylistActionOverlay, type PlaylistActionState } from './playlist-action-overlay'
 import { compressCoverImage } from '@/lib/playlists/client-image-compress'
 import type { CreateOption } from '@/lib/playlists/create-options'
+import { useT } from '@/lib/i18n/provider'
 import styles from './playlist-olusturucu.module.css'
 
 /**
@@ -35,6 +36,7 @@ export function PlaylistOlusturucu({
 }) {
   const router = useRouter()
   const { toast } = useToast()
+  const { t } = useT()
   const [pending, startTransition] = useTransition()
 
   const bugun = useMemo(() => new Date().toISOString().slice(0, 10), [])
@@ -72,7 +74,7 @@ export function PlaylistOlusturucu({
       setKapak(compressed)
       setKapakAdi(file.name)
     } catch {
-      toast('error', 'That image couldn’t be processed. Try another one.')
+      toast('error', t('playlists.creator.imageErrorToast'))
     } finally {
       setKapakIsleniyor(false)
       e.target.value = ''
@@ -105,7 +107,7 @@ export function PlaylistOlusturucu({
 
       if (!basarili) {
         setSonuc('error')
-        toast('error', data?.error ?? 'Playlist couldn’t be created.')
+        toast('error', data?.error ?? t('playlists.creator.createErrorToast'))
         setTimeout(() => setSonuc(null), 1600)
         return
       }
@@ -125,7 +127,7 @@ export function PlaylistOlusturucu({
   return (
     <div className={styles.wrap}>
       {/* ── Kimlik: Spotify "Create playlist" gibi solda büyük kapak + ad + açıklama ── */}
-      <section className={styles.identity} aria-label="The list’s identity">
+      <section className={styles.identity} aria-label={t('playlists.creator.identityAriaLabel')}>
         <label className={styles.coverPicker}>
           {kapak ? (
             /* Kullanıcının kendi dosyası, data: URI — next/image gereksiz. */
@@ -138,7 +140,13 @@ export function PlaylistOlusturucu({
           )}
           <span className={styles.coverOverlay}>
             <ImageIcon size={32} strokeWidth={1.5} aria-hidden />
-            <span>{kapakIsleniyor ? 'Processing…' : kapak ? 'Change photo' : 'Choose photo'}</span>
+            <span>
+              {kapakIsleniyor
+                ? t('playlists.creator.coverProcessing')
+                : kapak
+                  ? t('playlists.creator.coverChangePhoto')
+                  : t('playlists.creator.coverChoosePhoto')}
+            </span>
           </span>
           <input name="playlistCover"
             type="file"
@@ -149,29 +157,29 @@ export function PlaylistOlusturucu({
           />
         </label>
         <p className={styles.coverHint}>
-          {kapakAdi ?? 'No cover? We’ll build one from your top 4 tracks, like Spotify does.'}
+          {kapakAdi ?? t('playlists.creator.coverHintDefault')}
         </p>
 
-        <label htmlFor="pl-ad" className={styles.srOnly}>Name</label>
+        <label htmlFor="pl-ad" className={styles.srOnly}>{t('playlists.creator.nameLabel')}</label>
         <input
           id="pl-ad"
           type="text"
           value={ad}
           onChange={(e) => setAd(e.target.value)}
           maxLength={120}
-          placeholder="My playlist"
+          placeholder={t('playlists.creator.namePlaceholder')}
           className={styles.titleInput}
         />
-        <p className={styles.nameHint}>Leave blank to derive the name from the period.</p>
+        <p className={styles.nameHint}>{t('playlists.creator.nameHint')}</p>
 
-        <label htmlFor="pl-aciklama" className={styles.srOnly}>Description</label>
+        <label htmlFor="pl-aciklama" className={styles.srOnly}>{t('playlists.creator.descriptionLabel')}</label>
         <textarea
           id="pl-aciklama"
           value={aciklama}
           onChange={(e) => setAciklama(e.target.value)}
           maxLength={300}
           rows={3}
-          placeholder="Add an optional description"
+          placeholder={t('playlists.creator.descriptionPlaceholder')}
           className={styles.textArea}
         />
       </section>
@@ -179,37 +187,37 @@ export function PlaylistOlusturucu({
       <div className={styles.filterCol}>
         {/* ── Neyi seçelim ── */}
         <section className={styles.group}>
-          <h2 className={styles.groupTitle}>What to pick from</h2>
+          <h2 className={styles.groupTitle}>{t('playlists.creator.whatToPick')}</h2>
           <p className={styles.groupHint}>
-            Empty filters don’t apply — they mean “all”.
+            {t('playlists.creator.whatToPickHint')}
           </p>
 
           <ZamanPaneli from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
 
           <SecimPaneli
-            label="Genre"
+            label={t('playlists.creator.genre')}
             options={turler}
             selected={secilenTurler}
             onChange={setSecilenTurler}
-            searchPlaceholder="Search genres…"
+            searchPlaceholder={t('playlists.creator.genreSearchPlaceholder')}
           />
 
           <SecimPaneli
-            label="Artist"
+            label={t('playlists.creator.artist')}
             options={sanatcilar}
             selected={secilenSanatcilar}
             onChange={setSecilenSanatcilar}
-            searchPlaceholder="Search artists…"
+            searchPlaceholder={t('playlists.creator.artistSearchPlaceholder')}
           />
         </section>
 
         {/* ── Nasıl sıralansın ── */}
         <section className={styles.group}>
-          <h2 className={styles.groupTitle}>How to pick</h2>
+          <h2 className={styles.groupTitle}>{t('playlists.creator.howToPick')}</h2>
 
           <div className={styles.row}>
             <label htmlFor="sarki-sayisi" className={styles.rowLabel}>
-              Track count
+              {t('playlists.creator.trackCountLabel')}
             </label>
             <input
               id="sarki-sayisi"
@@ -225,15 +233,15 @@ export function PlaylistOlusturucu({
 
           <div className={styles.row}>
             <span className={styles.rowLabel}>
-              Sort by duration
+              {t('playlists.creator.sortByDuration')}
               <span className={styles.rowHint}>
                 {sureyeGore
-                  ? 'The tracks you spent the most time with'
-                  : 'Off: the tracks you played most'}
+                  ? t('playlists.creator.sortByDurationOnHint')
+                  : t('playlists.creator.sortByDurationOffHint')}
               </span>
             </span>
             <Toggle
-              label="Sort by duration"
+              label={t('playlists.creator.sortByDuration')}
               checked={sureyeGore}
               onChange={(e) => setSureyeGore(e.target.checked)}
             />
@@ -244,7 +252,7 @@ export function PlaylistOlusturucu({
         <div className={styles.footer}>
           {!spotifyBagli && (
             <p className={styles.warn}>
-              Connect Spotify first to create a list.
+              {t('playlists.creator.connectFirst')}
             </p>
           )}
           <button
@@ -254,9 +262,9 @@ export function PlaylistOlusturucu({
             disabled={!gecerli || pending || kapakIsleniyor}
           >
             {pending ? (
-              <><Loader2 size={16} className={styles.spin} aria-hidden /> Creating…</>
+              <><Loader2 size={16} className={styles.spin} aria-hidden /> {t('playlists.creator.creating')}</>
             ) : (
-              <><Sparkles size={16} strokeWidth={1.75} aria-hidden /> Create playlist</>
+              <><Sparkles size={16} strokeWidth={1.75} aria-hidden /> {t('playlists.creator.createButton')}</>
             )}
           </button>
         </div>
@@ -265,8 +273,8 @@ export function PlaylistOlusturucu({
 
       <PlaylistActionOverlay
         state={sonuc}
-        successLabel="Playlist created"
-        errorLabel="Couldn’t create playlist"
+        successLabel={t('playlists.creator.successLabel')}
+        errorLabel={t('playlists.creator.errorLabel')}
       />
     </div>
   )

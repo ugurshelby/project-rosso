@@ -13,6 +13,7 @@ import {
 import { formatDate, formatMinutes } from '@/lib/catalog/format'
 import styles from '@/components/catalog/catalog-detail.module.css'
 import { sizedUrl } from '@/lib/images/sized-url'
+import { getT } from '@/lib/i18n/server'
 
 export const metadata: Metadata = {
   title: 'Album',
@@ -55,37 +56,49 @@ export default async function AlbumDetailPage({ params, searchParams }: PageProp
 
   if (!album) notFound()
 
-  const firstPlayed = formatDate(album.firstPlayed)
+  const { t, tp, locale } = await getT()
+
+  const firstPlayed = formatDate(album.firstPlayed, locale)
 
   const stats: {
     label: string
     value: string
     icon: 'play' | 'clock' | 'award' | 'calendar'
   }[] = [
-    { label: 'Kez Dinledin', value: NF.format(album.playCount), icon: 'play' },
-    { label: 'Toplam Süre', value: formatMinutes(album.totalMinutes), icon: 'clock' },
-    { label: 'Tamamlama Oranı', value: `%${album.completionRate}`, icon: 'award' },
+    { label: t('catalog.stats.playCount'), value: NF.format(album.playCount), icon: 'play' },
+    { label: t('catalog.stats.totalTime'), value: formatMinutes(album.totalMinutes, locale), icon: 'clock' },
+    {
+      label: t('catalog.stats.completionRate'),
+      value: t('catalog.album.completionValue', { rate: album.completionRate }),
+      icon: 'award',
+    },
   ]
   if (firstPlayed) {
-    stats.push({ label: 'İlk Keşif', value: firstPlayed, icon: 'calendar' })
+    stats.push({ label: t('catalog.stats.firstDiscovered'), value: firstPlayed, icon: 'calendar' })
   }
 
   const spotifySearchUrl = `https://open.spotify.com/search/${encodeURIComponent(`${album.name} ${album.artist}`)}`
 
   // Relationship description
-  let relTitle = 'Albümle Bağlantın'
-  let relDesc = `${firstPlayed ?? 'Uzun süredir'} kütüphanende · Toplam ${NF.format(album.playCount)} kez çaldın.`
-  let badgeLabel = `%${album.completionRate} Keşfedildi`
+  let relTitle = t('catalog.album.connectionTitle')
+  let relDesc = t('catalog.album.connectionDescDefault', {
+    date: firstPlayed ?? t('catalog.album.longTermFallback'),
+    count: NF.format(album.playCount),
+  })
+  let badgeLabel = t('catalog.album.discoveredBadge', { percent: album.completionRate })
   let badgeTone: 'gold' | 'purple' | 'cyan' = 'purple'
 
   if (album.completionRate >= 80) {
-    relTitle = 'Eksiksiz Bir Anlatı'
-    relDesc = `Albümün parçalarını tek tek ayırmadan bütünsel bir yapıt olarak deneyimledin · %${album.completionRate} dinleme oranı.`
-    badgeLabel = '★ Tam Albüm Deneyimi'
+    relTitle = t('catalog.album.completeStoryTitle')
+    relDesc = t('catalog.album.completeStoryDesc', { percent: album.completionRate })
+    badgeLabel = t('catalog.album.fullAlbumBadge')
     badgeTone = 'gold'
   } else if (album.dominantTrack) {
-    relTitle = 'Öne Çıkan Tutku'
-    relDesc = `Bu albümde en çok "${album.dominantTrack.title}" şarkısına tutuldun (${NF.format(album.dominantTrack.playCount)} dinleme).`
+    relTitle = t('catalog.album.standoutTitle')
+    relDesc = t('catalog.album.standoutDesc', {
+      track: album.dominantTrack.title,
+      count: NF.format(album.dominantTrack.playCount),
+    })
     badgeLabel = album.dominantTrack.title
     badgeTone = 'cyan'
   }
@@ -121,7 +134,7 @@ export default async function AlbumDetailPage({ params, searchParams }: PageProp
           )}
         </div>
         <div className={styles.heroText}>
-          <span className={styles.heroKindBadge}>Albüm</span>
+          <span className={styles.heroKindBadge}>{t('catalog.album.kindBadge')}</span>
           <h1 className={styles.heroTitle}>{album.name}</h1>
           <p className={styles.heroSub}>
             <Link
@@ -137,9 +150,9 @@ export default async function AlbumDetailPage({ params, searchParams }: PageProp
               </>
             )}
             <span>·</span>
-            <span>{album.trackCount} şarkı</span>
+            <span>{tp('catalog.album.trackCount', album.trackCount)}</span>
             <span>·</span>
-            <span>{formatMinutes(album.totalMinutes)}</span>
+            <span>{formatMinutes(album.totalMinutes, locale)}</span>
           </p>
         </div>
       </header>
@@ -153,7 +166,7 @@ export default async function AlbumDetailPage({ params, searchParams }: PageProp
           className={styles.actionPrimary}
         >
           <ExternalLink size={16} strokeWidth={2} aria-hidden />
-          Spotify&apos;da Dinle
+          {t('catalog.actions.listenOnSpotify')}
         </a>
         {album.genres.length > 0 && (
           <div className={styles.genreRow}>
@@ -182,14 +195,18 @@ export default async function AlbumDetailPage({ params, searchParams }: PageProp
       {album.tracks.length > 0 && (
         <>
           <h2 className={styles.sectionTitle}>
-            <span className={styles.sectionEyebrow}>Parça Listesi</span>
-            Kişisel Dinleme Geçmişi
+            <span className={styles.sectionEyebrow}>{t('catalog.album.tracklistEyebrow')}</span>
+            {t('catalog.album.tracklistTitle')}
           </h2>
           <AlbumTracklistTable tracks={album.tracks} albumImageUrl={album.imageUrl} />
         </>
       )}
 
-      <BackButton className={styles.backLink} fallbackHref="/dashboard" />
+      <BackButton
+        className={styles.backLink}
+        fallbackHref="/dashboard"
+        label={t('shared.backButton.label')}
+      />
     </div>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useT } from '@/lib/i18n/provider'
 
 interface Props {
   includeIncognito: boolean
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
+  const { t } = useT()
   const [prefs, setPrefs] = useState({ includeIncognito, collaborativeSync })
   const [, startTransition] = useTransition()
 
@@ -35,11 +37,10 @@ export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-(--color-text-primary)">
-            Include incognito listens in stats
+            {t('settings.privacyToggles.incognito.title')}
           </p>
           <p className="text-xs text-(--color-text-secondary) mt-0.5">
-            Songs you play in Spotify incognito are left out of recap and taste.
-            Turn this on to include them.
+            {t('settings.privacyToggles.incognito.desc')}
           </p>
         </div>
         {/* p-2.5 -m-2.5: dokunma hedefini 44px'e büyütür, görünen anahtar boyutu değişmez. */}
@@ -64,10 +65,10 @@ export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-(--color-text-primary)">
-            Collaborative playlist sync
+            {t('settings.privacyToggles.collaborative.title')}
           </p>
           <p className="text-xs text-(--color-text-secondary) mt-0.5">
-            Playlists you co-edit with others on Spotify are included in sync.
+            {t('settings.privacyToggles.collaborative.desc')}
           </p>
         </div>
         <label className="relative inline-flex items-center shrink-0 cursor-pointer p-2.5 -m-2.5">
@@ -86,9 +87,9 @@ export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
       </div>
 
       <p className="text-xs text-(--color-text-secondary)">
-        Data policy →{' '}
+        {t('settings.privacyToggles.dataPolicy')}{' '}
         <a href="/privacy" className="underline hover:text-(--color-accent) inline-block py-1">
-          privacy page
+          {t('settings.privacyToggles.privacyPageLink')}
         </a>
       </p>
     </div>

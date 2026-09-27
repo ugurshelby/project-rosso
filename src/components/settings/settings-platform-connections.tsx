@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/lib/i18n/provider'
+import type { Translator } from '@/lib/i18n/translate'
 import styles from './settings-platform-connections.module.css'
 
 // 2026-07-28 (plan 07): Rosso saf Spotify. Tip tek platforma indi.
@@ -23,24 +25,25 @@ interface SettingsPlatformConnectionsProps {
   errorCode?: string
 }
 
-const PLATFORM_LABELS: Record<string, string> = {
-  spotify: 'Spotify',
+function platformLabels(): Record<string, string> {
+  return { spotify: 'Spotify' }
 }
 
 const PLATFORM_COLORS: Record<SettingsPlatformId, string> = {
   spotify: '#1DB954',
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  spotify_denied: 'Spotify access was denied.',
-  spotify_state_mismatch: 'Security check failed. Try again.',
-  spotify_token_failed: 'Couldn’t get a Spotify token. Try again.',
-  spotify_config: 'Spotify configuration is missing.',
-  spotify_db: 'Connection couldn’t be saved.',
-  // BYOC (2026-09-23): en olası sebep kullanıcının kendi Spotify app'ine
-  // Rosso'nun redirect URI'sini eklememiş olması — bkz. callback/route.ts.
-  spotify_byoc_redirect_uri:
-    'Spotify rejected the connection. Check that your own Spotify app’s Redirect URIs include exactly this address, then try again.',
+function errorMessages(t: Translator['t']): Record<string, string> {
+  return {
+    spotify_denied: t('settings.platformConnections.errors.spotifyDenied'),
+    spotify_state_mismatch: t('settings.platformConnections.errors.spotifyStateMismatch'),
+    spotify_token_failed: t('settings.platformConnections.errors.spotifyTokenFailed'),
+    spotify_config: t('settings.platformConnections.errors.spotifyConfig'),
+    spotify_db: t('settings.platformConnections.errors.spotifyDb'),
+    // BYOC (2026-09-23): en olası sebep kullanıcının kendi Spotify app'ine
+    // Rosso'nun redirect URI'sini eklememiş olması — bkz. callback/route.ts.
+    spotify_byoc_redirect_uri: t('settings.platformConnections.errors.spotifyByocRedirectUri'),
+  }
 }
 
 const DISCONNECT_ENDPOINTS: Record<SettingsPlatformId, string> = {
@@ -62,6 +65,7 @@ export function SettingsPlatformConnections({
   connectedPlatform,
   errorCode,
 }: SettingsPlatformConnectionsProps) {
+  const { t } = useT()
   const [busy, setBusy] = useState<SettingsPlatformId | null>(null)
   const [confirmPlatform, setConfirmPlatform] = useState<SettingsPlatformId | null>(null)
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
@@ -70,15 +74,15 @@ export function SettingsPlatformConnections({
     if (!connectedPlatform && !errorCode) return
     const id = requestAnimationFrame(() => {
       if (connectedPlatform) {
-        const label = PLATFORM_LABELS[connectedPlatform] ?? connectedPlatform
-        setBanner({ type: 'success', message: `${label} connected.` })
+        const label = platformLabels()[connectedPlatform] ?? connectedPlatform
+        setBanner({ type: 'success', message: t('settings.platformConnections.connectedBanner', { platform: label }) })
       } else if (errorCode) {
-        const msg = ERROR_MESSAGES[errorCode] ?? 'Something went wrong while connecting.'
+        const msg = errorMessages(t)[errorCode] ?? t('settings.platformConnections.errors.generic')
         setBanner({ type: 'error', message: msg })
       }
     })
     return () => cancelAnimationFrame(id)
-  }, [connectedPlatform, errorCode])
+  }, [connectedPlatform, errorCode, t])
 
   async function handleConnect() {
     setBusy('spotify')
@@ -97,7 +101,7 @@ export function SettingsPlatformConnections({
       if (!res.ok) {
         setBanner({
           type: 'error',
-          message: 'Connection couldn’t be removed. Try again.',
+          message: t('settings.platformConnections.errors.removeFailed'),
         })
         return
       }
@@ -105,7 +109,7 @@ export function SettingsPlatformConnections({
     } catch {
       setBanner({
         type: 'error',
-        message: 'Connection error — try again.',
+        message: t('settings.platformConnections.errors.connectionError'),
       })
     } finally {
       setBusy(null)
@@ -116,9 +120,7 @@ export function SettingsPlatformConnections({
   return (
     <div className={styles.wrap}>
       <p className={styles.lockNote}>
-        Removing a connection keeps your past listening data; only updates from
-        that platform stop. Features tied to that platform lock until you
-        reconnect. Every connection can be removed, including your last one.
+        {t('settings.platformConnections.lockNote')}
       </p>
 
       {banner && (
@@ -138,11 +140,11 @@ export function SettingsPlatformConnections({
 
           let statusText: string
           if (p.connected && p.lastSyncedAt) {
-            statusText = `Last sync: ${formatLastSync(p.lastSyncedAt)}`
+            statusText = t('settings.platformConnections.lastSync', { date: formatLastSync(p.lastSyncedAt) })
           } else if (p.connected) {
-            statusText = 'Connected'
+            statusText = t('settings.platformConnections.connected')
           } else {
-            statusText = 'Not connected'
+            statusText = t('settings.platformConnections.notConnected')
           }
 
           return (
@@ -175,9 +177,9 @@ export function SettingsPlatformConnections({
                         className={styles.removeBtn}
                         onClick={() => setConfirmPlatform(p.platform)}
                         disabled={isBusy}
-                        aria-label={`Remove ${p.displayName} connection`}
+                        aria-label={t('settings.platformConnections.ariaRemove', { platform: p.displayName })}
                       >
-                        Remove connection
+                        {t('settings.platformConnections.removeConnection')}
                       </Button>
                     ) : (
                       <Button
@@ -185,15 +187,15 @@ export function SettingsPlatformConnections({
                         size="sm"
                         onClick={() => handleConnect()}
                         disabled={isBusy}
-                        aria-label={`Connect ${p.displayName}`}
+                        aria-label={t('settings.platformConnections.ariaConnect', { platform: p.displayName })}
                       >
                         {isBusy ? (
                           <>
                             <Loader2 size={14} className="animate-spin" aria-hidden />
-                            Connecting…
+                            {t('settings.platformConnections.connecting')}
                           </>
                         ) : (
-                          'Connect'
+                          t('settings.platformConnections.connect')
                         )}
                       </Button>
                     )}
@@ -206,12 +208,11 @@ export function SettingsPlatformConnections({
                   className={styles.confirm}
                   role="dialog"
                   aria-modal="true"
-                  aria-label={`Confirm removing ${p.displayName} connection`}
+                  aria-label={t('settings.platformConnections.confirm.ariaLabel', { platform: p.displayName })}
                 >
-                  <p className={styles.confirmTitle}>Are you sure?</p>
+                  <p className={styles.confirmTitle}>{t('settings.platformConnections.confirm.title')}</p>
                   <p className={styles.confirmBody}>
-                    Past data is kept; only updates from this platform stop.
-                    Features tied to it lock until you reconnect.
+                    {t('settings.platformConnections.confirm.body')}
                   </p>
                   <div className={styles.confirmActions}>
                     <Button
@@ -221,7 +222,7 @@ export function SettingsPlatformConnections({
                       disabled={isBusy}
                       loading={isBusy}
                     >
-                      Yes
+                      {t('settings.platformConnections.confirm.yes')}
                     </Button>
                     <Button
                       variant="ghost"
@@ -229,7 +230,7 @@ export function SettingsPlatformConnections({
                       onClick={() => setConfirmPlatform(null)}
                       disabled={isBusy}
                     >
-                      No
+                      {t('settings.platformConnections.confirm.no')}
                     </Button>
                   </div>
                 </div>

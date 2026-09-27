@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 import type { CreateOption } from '@/lib/playlists/create-options'
+import { useT } from '@/lib/i18n/provider'
 import styles from './secim-paneli.module.css'
 
 /**
@@ -28,8 +29,8 @@ export function SecimPaneli({
   options,
   selected,
   onChange,
-  emptyLabel = 'All',
-  searchPlaceholder = 'Ara…',
+  emptyLabel,
+  searchPlaceholder,
 }: {
   label: string
   options: CreateOption[]
@@ -38,6 +39,9 @@ export function SecimPaneli({
   emptyLabel?: string
   searchPlaceholder?: string
 }) {
+  const { t } = useT()
+  const resolvedEmptyLabel = emptyLabel ?? t('playlists.selectionPanel.all')
+  const resolvedSearchPlaceholder = searchPlaceholder ?? t('playlists.selectionPanel.searchPlaceholder')
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
 
@@ -49,10 +53,10 @@ export function SecimPaneli({
 
   const ozet =
     selected.length === 0
-      ? emptyLabel
+      ? resolvedEmptyLabel
       : selected.length <= 2
         ? selected.join(', ')
-        : `${selected.length} seçili`
+        : t('playlists.selectionPanel.selectedCount', { count: selected.length })
 
   function toggle(value: string) {
     onChange(
@@ -82,15 +86,15 @@ export function SecimPaneli({
                 className={styles.search}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={searchPlaceholder}
-                aria-label={`${label} içinde ara`}
+                placeholder={resolvedSearchPlaceholder}
+                aria-label={t('playlists.selectionPanel.searchAriaLabel', { label })}
               />
               {query && (
                 <button
                   type="button"
                   className={styles.searchClear}
                   onClick={() => setQuery('')}
-                  aria-label="Clear search"
+                  aria-label={t('playlists.selectionPanel.clearSearchAriaLabel')}
                 >
                   <X size={14} strokeWidth={2} aria-hidden />
                 </button>
@@ -101,8 +105,8 @@ export function SecimPaneli({
           <div className={styles.bulkRow}>
             <span className={styles.bulkInfo}>
               {selected.length === 0
-                ? `${emptyLabel} — süzgeç uygulanmaz`
-                : `${selected.length} seçili`}
+                ? t('playlists.selectionPanel.noFilterHint', { label: resolvedEmptyLabel })
+                : t('playlists.selectionPanel.selectedCount', { count: selected.length })}
             </span>
             <span className={styles.bulkActions}>
               <button
@@ -110,7 +114,7 @@ export function SecimPaneli({
                 className={styles.bulkBtn}
                 onClick={() => onChange(filtered.map((o) => o.value))}
               >
-                Select all
+                {t('playlists.selectionPanel.selectAll')}
               </button>
               <button
                 type="button"
@@ -118,14 +122,14 @@ export function SecimPaneli({
                 onClick={() => onChange([])}
                 disabled={selected.length === 0}
               >
-                Temizle
+                {t('playlists.selectionPanel.clear')}
               </button>
             </span>
           </div>
 
           <ul className={styles.list}>
             {filtered.length === 0 && (
-              <li className={styles.empty}>No matches.</li>
+              <li className={styles.empty}>{t('playlists.selectionPanel.noMatches')}</li>
             )}
             {filtered.map((o) => {
               const isSel = selected.includes(o.value)

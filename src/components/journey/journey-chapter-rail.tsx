@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
 import type { JourneyYear } from '@/lib/journey/types'
+import { useT } from '@/lib/i18n/provider'
 import styles from './journey-chapter-rail.module.css'
 
 interface JourneyChapterRailProps {
@@ -26,6 +27,7 @@ export function JourneyChapterRail({
   onToggleAudio,
 }: JourneyChapterRailProps) {
   const btnRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
+  const { t } = useT()
 
   useEffect(() => {
     const key = activeChapterId === 'hero' ? 'origin' : activeChapterId
@@ -39,7 +41,7 @@ export function JourneyChapterRail({
   const isTodayActive = activeChapterId === 'today'
 
   return (
-    <nav className={styles.rail} aria-label="Journey chapters navigation">
+    <nav className={styles.rail} aria-label={t('journey.chapterRail.navAriaLabel')}>
       <div className={styles.railCenter}>
         <div className={styles.railCapsule}>
           <div className={styles.railTrack} role="tablist">
@@ -54,10 +56,10 @@ export function JourneyChapterRail({
               aria-selected={isOriginActive}
               className={`${styles.chapter} ${isOriginActive ? styles.chapterOn : ''}`}
               onClick={() => onChapterSelect(activeChapterId === 'origin' ? 'hero' : 'origin')}
-              aria-label="Go to Origin: The Beginning"
+              aria-label={t('journey.chapterRail.originAriaLabel')}
             >
               <span className={styles.chapterSpecialIcon} aria-hidden>✧</span>
-              <span className={styles.chapterYear}>Origin</span>
+              <span className={styles.chapterYear}>{t('journey.chapterRail.originLabel')}</span>
             </button>
 
             <span className={styles.chapterSpine} aria-hidden />
@@ -80,11 +82,15 @@ export function JourneyChapterRail({
                     aria-selected={isActive}
                     className={`${styles.chapter} ${isActive ? styles.chapterOn : ''} ${isBreak ? styles.chapterBreak : ''}`}
                     onClick={() => onChapterSelect(id)}
-                    aria-label={`Go to chapter ${y.year}${isBreak ? ' (Break year)' : ''}`}
+                    aria-label={
+                      isBreak
+                        ? t('journey.chapterRail.chapterAriaLabelBreak', { year: y.year })
+                        : t('journey.chapterRail.chapterAriaLabel', { year: y.year })
+                    }
                   >
                     <span className={styles.chapterYear}>{y.year}</span>
                     {isBreak ? (
-                      <span className={styles.chapterMark} aria-hidden title="Break year">🔥</span>
+                      <span className={styles.chapterMark} aria-hidden title={t('journey.chapterRail.breakTitle')}>🔥</span>
                     ) : null}
                   </button>
                   {i < years.length - 1 ? (
@@ -107,9 +113,9 @@ export function JourneyChapterRail({
               aria-selected={isTodayActive}
               className={`${styles.chapter} ${isTodayActive ? styles.chapterOn : ''}`}
               onClick={() => onChapterSelect('today')}
-              aria-label="Go to Today and Car Sessions"
+              aria-label={t('journey.chapterRail.todayAriaLabel')}
             >
-              <span className={styles.chapterYear}>Today</span>
+              <span className={styles.chapterYear}>{t('journey.chapterRail.todayLabel')}</span>
               <span className={styles.chapterPulseDot} aria-hidden />
             </button>
 
@@ -121,8 +127,8 @@ export function JourneyChapterRail({
                   type="button"
                   className={`${styles.chapter} ${audioActive ? styles.audioBtnOn : styles.audioBtn}`}
                   onClick={onToggleAudio}
-                  aria-label={audioActive ? 'Turn off ambient sound' : 'Turn on ambient 55Hz sound'}
-                  title={audioActive ? 'Acoustic resonance: on' : 'Acoustic resonance: off'}
+                  aria-label={audioActive ? t('journey.chapterRail.audioOnAriaLabel') : t('journey.chapterRail.audioOffAriaLabel')}
+                  title={audioActive ? t('journey.chapterRail.audioOnTitle') : t('journey.chapterRail.audioOffTitle')}
                 >
                   {audioActive ? (
                     <Volume2 size={13} className={styles.audioIconOn} aria-hidden />

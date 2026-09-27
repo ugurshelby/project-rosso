@@ -1,6 +1,9 @@
+import type { ReactElement } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { I18nProvider } from '@/lib/i18n/provider'
+import { playlists as playlistsEn } from '@/lib/i18n/messages/en/playlists'
 
 const refreshMock = vi.fn()
 vi.mock('next/navigation', () => ({
@@ -13,6 +16,14 @@ import { TrackReorderButtons } from './track-reorder-buttons'
  * Efendim (2026-08-11): playlist detayında şarkı sıralaması yukarı/aşağı
  * ok ile değişmeli, `/api/playlists/[id]/reorder`'a POST atmalı.
  */
+function renderWithI18n(ui: ReactElement) {
+  return render(
+    <I18nProvider locale="en" messages={{ playlists: playlistsEn }}>
+      {ui}
+    </I18nProvider>,
+  )
+}
+
 describe('TrackReorderButtons', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -20,7 +31,7 @@ describe('TrackReorderButtons', () => {
   })
 
   it('ilk satırda yukarı ok devre dışı', () => {
-    render(
+    renderWithI18n(
       <TrackReorderButtons
         playlistId="pl1"
         position={0}
@@ -29,12 +40,12 @@ describe('TrackReorderButtons', () => {
         isLast={false}
       />,
     )
-    expect(screen.getByRole('button', { name: /yukarı taşı/i })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /aşağı taşı/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /move up/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /move down/i })).toBeEnabled()
   })
 
   it('son satırda aşağı ok devre dışı', () => {
-    render(
+    renderWithI18n(
       <TrackReorderButtons
         playlistId="pl1"
         position={4}
@@ -43,15 +54,15 @@ describe('TrackReorderButtons', () => {
         isLast
       />,
     )
-    expect(screen.getByRole('button', { name: /aşağı taşı/i })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /yukarı taşı/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /move down/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /move up/i })).toBeEnabled()
   })
 
   it('yukarı tıklayınca doğru position+direction ile POST atar', async () => {
     vi.mocked(global.fetch).mockResolvedValue({ ok: true } as Response)
     const user = userEvent.setup()
 
-    render(
+    renderWithI18n(
       <TrackReorderButtons
         playlistId="pl1"
         position={2}
@@ -61,7 +72,7 @@ describe('TrackReorderButtons', () => {
       />,
     )
 
-    await user.click(screen.getByRole('button', { name: /yukarı taşı/i }))
+    await user.click(screen.getByRole('button', { name: /move up/i }))
 
     expect(global.fetch).toHaveBeenCalledWith(
       '/api/playlists/pl1/reorder',
@@ -80,7 +91,7 @@ describe('TrackReorderButtons', () => {
     } as Response)
     const user = userEvent.setup()
 
-    render(
+    renderWithI18n(
       <TrackReorderButtons
         playlistId="pl1"
         position={2}
@@ -90,7 +101,7 @@ describe('TrackReorderButtons', () => {
       />,
     )
 
-    await user.click(screen.getByRole('button', { name: /aşağı taşı/i }))
+    await user.click(screen.getByRole('button', { name: /move down/i }))
 
     expect(refreshMock).not.toHaveBeenCalled()
   })

@@ -1,7 +1,18 @@
+import type { ReactElement } from 'react'
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { I18nProvider } from '@/lib/i18n/provider'
+import { playlists as playlistsEn } from '@/lib/i18n/messages/en/playlists'
 
 import { PlaylistActionOverlay } from './playlist-action-overlay'
+
+function renderWithI18n(ui: ReactElement) {
+  return render(
+    <I18nProvider locale="en" messages={{ playlists: playlistsEn }}>
+      {ui}
+    </I18nProvider>,
+  )
+}
 
 // ---------------------------------------------------------------------------
 // Spotify'a ekleme geri bildirimi. 2026-09-21'de `'loading'` durumu eklendi
@@ -26,37 +37,37 @@ const ETIKETLER = {
 
 describe('PlaylistActionOverlay', () => {
   it('state=null iken hiçbir şey çizmez', () => {
-    const { container } = render(<PlaylistActionOverlay state={null} {...ETIKETLER} />)
+    const { container } = renderWithI18n(<PlaylistActionOverlay state={null} {...ETIKETLER} />)
     expect(container).toBeEmptyDOMElement()
   })
 
   it('yükleniyor: yalnız yükleme metni, onay metni YOK', () => {
-    render(<PlaylistActionOverlay state="loading" {...ETIKETLER} />)
+    renderWithI18n(<PlaylistActionOverlay state="loading" {...ETIKETLER} />)
     expect(screen.getByText('Adding to Spotify…')).toBeTruthy()
     expect(screen.queryByText('Added to Spotify')).toBeNull()
     expect(screen.queryByText('Couldn’t add to Spotify')).toBeNull()
   })
 
   it('başarı: yalnız onay metni, yükleme metni YOK', () => {
-    render(<PlaylistActionOverlay state="success" {...ETIKETLER} />)
+    renderWithI18n(<PlaylistActionOverlay state="success" {...ETIKETLER} />)
     expect(screen.getByText('Added to Spotify')).toBeTruthy()
     expect(screen.queryByText('Adding to Spotify…')).toBeNull()
   })
 
   it('hata: yalnız hata metni', () => {
-    render(<PlaylistActionOverlay state="error" {...ETIKETLER} />)
+    renderWithI18n(<PlaylistActionOverlay state="error" {...ETIKETLER} />)
     expect(screen.getByText('Couldn’t add to Spotify')).toBeTruthy()
     expect(screen.queryByText('Added to Spotify')).toBeNull()
   })
 
   it('durum değişimi ekran okuyucuya bildirilir (role=status, aria-live)', () => {
-    render(<PlaylistActionOverlay state="loading" {...ETIKETLER} />)
+    renderWithI18n(<PlaylistActionOverlay state="loading" {...ETIKETLER} />)
     const durum = screen.getByRole('status')
     expect(durum.getAttribute('aria-live')).toBe('polite')
   })
 
   it('özel yükleme metni geçilebilir — yıllık export mood’dan farklı konuşur', () => {
-    render(
+    renderWithI18n(
       <PlaylistActionOverlay
         state="loading"
         {...ETIKETLER}

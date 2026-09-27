@@ -1,7 +1,18 @@
+import type { ReactElement } from 'react'
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { I18nProvider } from '@/lib/i18n/provider'
+import { playlists as playlistsEn } from '@/lib/i18n/messages/en/playlists'
 import { TrackTable } from './track-table'
+
+function renderWithI18n(ui: ReactElement) {
+  return render(
+    <I18nProvider locale="en" messages={{ playlists: playlistsEn }}>
+      {ui}
+    </I18nProvider>,
+  )
+}
 
 /**
  * Efendim'in bildirdiği BUG (2026-07-11):
@@ -48,7 +59,7 @@ function menuButton(name: string) {
 describe('TrackTable — üç nokta menüsü', () => {
   it('bir menü açıkken DİĞERİNE tıklanınca ilki KAPANIR (bildirilen bug)', async () => {
     const user = userEvent.setup()
-    render(<TrackTable rows={rows} />)
+    renderWithI18n(<TrackTable rows={rows} />)
 
     await user.click(menuButton('Rüzgar Gülü'))
     expect(menuButton('Rüzgar Gülü')).toHaveAttribute('aria-expanded', 'true')
@@ -62,7 +73,7 @@ describe('TrackTable — üç nokta menüsü', () => {
 
   it('menüde ISRC YOKTUR (kullanıcı ISRC görmek istemez)', async () => {
     const user = userEvent.setup()
-    render(<TrackTable rows={rows} />)
+    renderWithI18n(<TrackTable rows={rows} />)
 
     await user.click(menuButton('Rüzgar Gülü'))
 
@@ -73,7 +84,7 @@ describe('TrackTable — üç nokta menüsü', () => {
 
   it('menü gerçek eylemler sunar: şarkı detayı, sanatçı detayı, Spotify', async () => {
     const user = userEvent.setup()
-    render(<TrackTable rows={rows} />)
+    renderWithI18n(<TrackTable rows={rows} />)
 
     await user.click(menuButton('Rüzgar Gülü'))
 
@@ -93,7 +104,7 @@ describe('TrackTable — üç nokta menüsü', () => {
 
   it('spotify_id yoksa "Open in Spotify" GÖSTERİLMEZ (kırık link üretmeyiz)', async () => {
     const user = userEvent.setup()
-    render(<TrackTable rows={rows} />)
+    renderWithI18n(<TrackTable rows={rows} />)
 
     await user.click(menuButton('Dance Up'))
 
@@ -103,7 +114,7 @@ describe('TrackTable — üç nokta menüsü', () => {
 
   it('Escape menüyü kapatır (a11y)', async () => {
     const user = userEvent.setup()
-    render(<TrackTable rows={rows} />)
+    renderWithI18n(<TrackTable rows={rows} />)
 
     await user.click(menuButton('Rüzgar Gülü'))
     expect(menuButton('Rüzgar Gülü')).toHaveAttribute('aria-expanded', 'true')
@@ -113,7 +124,7 @@ describe('TrackTable — üç nokta menüsü', () => {
   })
 
   it('şarkı ve sanatçı adları detay sayfalarına bağlanır', () => {
-    render(<TrackTable rows={rows} />)
+    renderWithI18n(<TrackTable rows={rows} />)
 
     expect(screen.getByRole('link', { name: 'Rüzgar Gülü' })).toHaveAttribute(
       'href',

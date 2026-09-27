@@ -9,6 +9,7 @@ import { getJourneyKapanisi, getJourneyYilNotlari } from '@/lib/analytics/editor
 import { getTasteProfile } from '@/lib/analytics/taste-profile'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { CarSessionsBento } from './car-sessions-bento'
+import { getT } from '@/lib/i18n/server'
 import { Suspense } from 'react'
 import styles from './journey.module.css'
 
@@ -24,6 +25,7 @@ const COVERS_PER_YEAR = 12
 
 export default async function JourneyPage() {
   const user = await requireAuth('/journey')
+  const { t } = await getT()
 
   // Tüm veritabanı ve durum sorgularını tek bir paralel turda çek (TTFB optimizasyonu)
   const [phaseState, arc, pkg, tasteProfile, yearNotes, closing] = await Promise.all([
@@ -43,10 +45,10 @@ export default async function JourneyPage() {
     return (
       <LockedPreview
         variant="fullscreen"
-        badgeLabel="Katman 2 · Dinleme Geçmişi ZIP’i Gerekir"
-        title="Müzikal Yolculuğunun Kapısını Aç"
-        description="Rosso’nun senin yıllar içindeki müzik rotanı, unutulmuş takıntılarını ve kırılma anlarını çizebilmesi için Spotify Dinleme Geçmişi verine ihtiyacı var."
-        ctaText="Dinleme Geçmişi ZIP’ini Yükle"
+        badgeLabel={t('journey.page.lockedBadge')}
+        title={t('journey.page.lockedTitle')}
+        description={t('journey.page.lockedDescription')}
+        ctaText={t('journey.page.lockedCta')}
         href="/data"
       >
         <JourneyPreviewBackdrop />
@@ -57,11 +59,9 @@ export default async function JourneyPage() {
   if (!pkg) {
     return (
       <div className={styles.emptyPage}>
-        <h1 className={styles.emptyTitle}>Your Journey is being prepared</h1>
-        <p className={styles.emptyBody}>
-          Your music history is being analyzed. It’ll be here in a few minutes.
-        </p>
-        <Link href="/recap" className={styles.backLink}>← Back to Recaps</Link>
+        <h1 className={styles.emptyTitle}>{t('journey.page.preparingTitle')}</h1>
+        <p className={styles.emptyBody}>{t('journey.page.preparingBody')}</p>
+        <Link href="/recap" className={styles.backLink}>{t('journey.page.backToRecaps')}</Link>
       </div>
     )
   }
@@ -71,11 +71,9 @@ export default async function JourneyPage() {
   if (!arc || years.length === 0) {
     return (
       <div className={styles.emptyPage}>
-        <h1 className={styles.emptyTitle}>Not enough listening yet</h1>
-        <p className={styles.emptyBody}>
-          Journey needs a little more music to accumulate.
-        </p>
-        <Link href="/recap" className={styles.backLink}>← Back to Recaps</Link>
+        <h1 className={styles.emptyTitle}>{t('journey.page.notEnoughTitle')}</h1>
+        <p className={styles.emptyBody}>{t('journey.page.notEnoughBody')}</p>
+        <Link href="/recap" className={styles.backLink}>{t('journey.page.backToRecaps')}</Link>
       </div>
     )
   }

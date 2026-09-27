@@ -2,31 +2,35 @@ import Link from 'next/link'
 import { Music2 } from 'lucide-react'
 import type { TopStrips } from '@/lib/analytics/taste-profile'
 import { CoverArt } from '@/components/media/cover-art'
+import type { Translator } from '@/lib/i18n/translate'
 import styles from './two-strips.module.css'
 
 interface TwoStripsProps {
   strips: TopStrips
+  t: Translator['t']
 }
 
 // FAZ P6.8 — İki şerit gösterimi (§1.9, §1.14-D):
 //   "Şu An" (decay) + "Değişmeyenler" (evergreen), yan yana (mobil alt alta).
 //   Karıştırma yok — iki ayrı kimlik. Yatay scroll yok (mobil dikey).
-export function TwoStrips({ strips }: TwoStripsProps) {
+export function TwoStrips({ strips, t }: TwoStripsProps) {
   const hasData = strips.now.length > 0 || strips.evergreen.length > 0
   if (!hasData) return null
 
   return (
-    <section className={styles.section} aria-label="Taste strips">
+    <section className={styles.section} aria-label={t('taste.strips.ariaLabel')}>
       <div className={styles.grid}>
         <StripColumn
-          eyebrow="Right now"
-          subtitle="What you’ve been playing lately."
+          eyebrow={t('taste.strips.rightNowEyebrow')}
+          subtitle={t('taste.strips.rightNowSubtitle')}
           items={strips.now}
+          t={t}
         />
         <StripColumn
-          eyebrow="Constants"
-          subtitle="The ones who’ve been with you for years."
+          eyebrow={t('taste.strips.constantsEyebrow')}
+          subtitle={t('taste.strips.constantsSubtitle')}
           items={strips.evergreen}
+          t={t}
         />
       </div>
     </section>
@@ -37,10 +41,12 @@ function StripColumn({
   eyebrow,
   subtitle,
   items,
+  t,
 }: {
   eyebrow: string
   subtitle: string
   items: TopStrips['now']
+  t: Translator['t']
 }) {
   return (
     <div className={styles.column}>
@@ -50,7 +56,7 @@ function StripColumn({
         <ol className={styles.list}>
           {items.map((item) => (
             <li key={`${item.rank}-${item.title}`} className={styles.row}>
-              <span className={styles.rank} role="img" aria-label={`Rank ${item.rank}`}>
+              <span className={styles.rank} role="img" aria-label={t('taste.strips.rankAria', { rank: item.rank })}>
                 {String(item.rank).padStart(2, '0')}
               </span>
               <CoverArt
@@ -88,7 +94,7 @@ function StripColumn({
           ))}
         </ol>
       ) : (
-        <p className={styles.empty}>Not enough data yet.</p>
+        <p className={styles.empty}>{t('taste.strips.empty')}</p>
       )}
     </div>
   )

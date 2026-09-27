@@ -6,6 +6,7 @@ import { SPRING_UI } from '@/lib/motion/apple-spring'
 import { StatBlock } from '@/components/recap/stat-block'
 import { TopList } from '@/components/recap/top-list'
 import { PeriodSelector } from '@/components/recap/period-selector'
+import { useT } from '@/lib/i18n/provider'
 import styles from './dashboard.module.css'
 
 import { useState } from 'react'
@@ -49,6 +50,7 @@ interface ListeningsContentProps {
 export function ListeningsContent({ defaultPeriod, allowedPeriods, initialDataByPeriod }: ListeningsContentProps) {
   const [period, setPeriod] = useState<Period>(defaultPeriod)
   const reduced = useReducedMotion()
+  const { t } = useT()
 
   const currentData = initialDataByPeriod[period]
   if (!currentData) return null
@@ -59,7 +61,7 @@ export function ListeningsContent({ defaultPeriod, allowedPeriods, initialDataBy
   return (
     <>
       <div className={styles.listeningSectionHeader}>
-        <h2 className={styles.sectionLabel}>Your listening</h2>
+        <h2 className={styles.sectionLabel}>{t('dashboard.listenings.title')}</h2>
         <PeriodSelector 
           value={period} 
           periods={allowedPeriods} 
@@ -89,8 +91,8 @@ export function ListeningsContent({ defaultPeriod, allowedPeriods, initialDataBy
         ) : (
           <div className={styles.emptyState}>
             <p className={styles.emptyStateText}>
-              No data for this period yet.{' '}
-              <Link href="/data" prefetch={false} className={styles.emptyStateLink}>Upload data</Link>
+              {t('dashboard.listenings.noData')}{' '}
+              <Link href="/data" prefetch={false} className={styles.emptyStateLink}>{t('dashboard.listenings.uploadData')}</Link>
             </p>
           </div>
         )}

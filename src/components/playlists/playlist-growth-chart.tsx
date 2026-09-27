@@ -4,6 +4,8 @@ import {
   peakMonth,
   type GrowthPoint,
 } from '@/lib/library/playlist-growth'
+import { getT } from '@/lib/i18n/server'
+import { formatNumber } from '@/lib/i18n'
 import styles from './playlist-growth-chart.module.css'
 
 /**
@@ -39,10 +41,12 @@ const H = 160
 const PAD_T = 12
 const PAD_B = 22
 
-export function PlaylistGrowthChart({ series, title = 'How it grew' }: Props) {
+export async function PlaylistGrowthChart({ series, title }: Props) {
   // "Veri yoksa özellik yok": eşiğin altında hiç render etme.
   if (!hasGrowthStory(series)) return null
 
+  const { t, locale } = await getT()
+  const resolvedTitle = title ?? t('playlists.growthChart.defaultTitle')
   const peak = peakMonth(series)
   const maxCum = Math.max(...series.map((p) => p.cumulative), 1)
   const lastPoint = series[series.length - 1]
@@ -60,15 +64,17 @@ export function PlaylistGrowthChart({ series, title = 'How it grew' }: Props) {
   const peakIndex = peak ? series.findIndex((p) => p.month === peak.month) : -1
   const showPeakDot = peak != null && peakIndex >= 0 && series.length >= 4
 
-  const summary =
-    `${monthLabel(firstPoint.month)} ile ${monthLabel(lastPoint.month)} arasında ` +
-    `${lastPoint.cumulative.toLocaleString('en-US')} tracks eklendi.`
+  const summary = t('playlists.growthChart.summary', {
+    from: monthLabel(firstPoint.month),
+    to: monthLabel(lastPoint.month),
+    count: formatNumber(lastPoint.cumulative, locale),
+  })
 
   return (
     <section className={styles.card} aria-labelledby="growth-title">
       <header className={styles.head}>
         <h2 id="growth-title" className={styles.title}>
-          {title}
+          {resolvedTitle}
         </h2>
         <p className={styles.range}>
           {monthLabel(firstPoint.month)} — {monthLabel(lastPoint.month)}
@@ -120,8 +126,10 @@ export function PlaylistGrowthChart({ series, title = 'How it grew' }: Props) {
         <p className={styles.summary}>{summary}</p>
         {peak && peak.added > 0 && (
           <p className={styles.peak}>
-            En hareketli ay <strong>{monthLabel(peak.month)}</strong> —{' '}
-            <span className="num-data">{peak.added.toLocaleString('en-US')}</span> tracks.
+            {t('playlists.growthChart.peakLine', {
+              month: monthLabel(peak.month),
+              count: formatNumber(peak.added, locale),
+            })}
           </p>
         )}
       </footer>

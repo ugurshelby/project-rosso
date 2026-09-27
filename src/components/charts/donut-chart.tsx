@@ -2,6 +2,7 @@
 
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { useState } from 'react'
+import { useT } from '@/lib/i18n/provider'
 
 interface PlatformItem {
   source: string
@@ -19,6 +20,9 @@ export const PLATFORM_COLORS: Record<string, string> = {
   spotifyexport: '#1DB954',
 }
 
+// "Other" bir marka adı değil — displayName'i çağıran taraf `getPlatformDisplayName`'i
+// yalnız `source` gruplama anahtarı olarak kullanır; GÖRÜNÜR metin bileşende t() ile
+// çözülür (bkz. `PlatformBadge`, `MultiPlatformView`).
 export const PLATFORM_DISPLAY_NAMES: Record<string, string> = {
   spotify: 'Spotify',
   spotifyexport: 'Spotify',
@@ -43,8 +47,10 @@ export function getPlatformDisplayName(source: string): string {
 
 // Platform ikonu — renk dot yerine brand rengiyle küçük pill
 function PlatformBadge({ source }: { source: string }) {
+  const { t } = useT()
   const color = getPlatformColor(source)
-  const name = getPlatformDisplayName(source)
+  const rawName = getPlatformDisplayName(source)
+  const name = rawName === 'Other' ? t('dashboard.charts.otherPlatform') : rawName
   return (
     <span
       style={{
@@ -87,9 +93,12 @@ interface CustomTooltipProps {
 }
 
 function CustomTooltip({ active, payload }: CustomTooltipProps) {
+  const { t } = useT()
   if (!active || !payload || payload.length === 0) return null
   const item = payload[0]?.payload
   if (!item) return null
+  const rawName = getPlatformDisplayName(item.source)
+  const displayName = rawName === 'Other' ? t('dashboard.charts.otherPlatform') : rawName
   return (
     <div
       style={{
@@ -104,9 +113,9 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
         boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
       }}
     >
-      <div style={{ fontWeight: 600 }}>{getPlatformDisplayName(item.source)}</div>
+      <div style={{ fontWeight: 600 }}>{displayName}</div>
       <div style={{ color: 'var(--color-text-tertiary)', marginTop: 2 }}>
-        {item.percentage}% · {item.play_count.toLocaleString('en-US')} plays
+        {item.percentage}% · {t('dashboard.charts.plays', { count: item.play_count.toLocaleString('en-US') })}
       </div>
     </div>
   )
@@ -114,6 +123,7 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
 
 // Tek platform: dinleme sayısı hero
 function SinglePlatformView({ item }: { item: PlatformItem }) {
+  const { t } = useT()
   const color = getPlatformColor(item.source)
   return (
     <div
@@ -150,7 +160,7 @@ function SinglePlatformView({ item }: { item: PlatformItem }) {
             letterSpacing: '0.1em',
           }}
         >
-          TOTAL PLAYS
+          {t('dashboard.charts.totalPlays')}
         </span>
       </div>
 
@@ -170,7 +180,7 @@ function SinglePlatformView({ item }: { item: PlatformItem }) {
           color: 'var(--color-text-tertiary)',
           letterSpacing: '0.08em',
         }}>
-          Tek kaynak
+          {t('dashboard.charts.singleSource')}
         </span>
         <span style={{
           fontFamily: 'var(--font-geist-mono, monospace)',
@@ -188,11 +198,15 @@ function SinglePlatformView({ item }: { item: PlatformItem }) {
 
 // Çok platform: donut + legend
 function MultiPlatformView({ data }: { data: PlatformItem[] }) {
+  const { t } = useT()
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const total = data.reduce((s, d) => s + d.play_count, 0)
   const activeEntry = activeIndex !== null ? data[activeIndex] : null
   const centerValue = activeEntry ? `${activeEntry.percentage}%` : total.toLocaleString('en-US')
-  const centerLabel = activeEntry ? getPlatformDisplayName(activeEntry.source) : 'dinleme'
+  const activeRawLabel = activeEntry ? getPlatformDisplayName(activeEntry.source) : null
+  const centerLabel = activeRawLabel
+    ? (activeRawLabel === 'Other' ? t('dashboard.charts.otherPlatform') : activeRawLabel)
+    : t('dashboard.charts.listening')
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
@@ -278,6 +292,7 @@ function MultiPlatformView({ data }: { data: PlatformItem[] }) {
 }
 
 export function DonutChart({ data }: DonutChartProps) {
+  const { t } = useT()
   if (data.length === 0) {
     return (
       <div style={{
@@ -290,7 +305,7 @@ export function DonutChart({ data }: DonutChartProps) {
         color: 'var(--color-text-tertiary)',
         letterSpacing: '0.06em',
       }}>
-        Veri bekleniyor
+        {t('dashboard.charts.waitingForData')}
       </div>
     )
   }

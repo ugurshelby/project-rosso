@@ -6,6 +6,7 @@ import { Disc3, Mic2 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { CoverArt } from '@/components/media/cover-art'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { useT } from '@/lib/i18n/provider'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
 interface TrackItem {
@@ -43,20 +44,21 @@ function formatRank(index: number): string {
 export function TopList({ tracks, artists }: TopListProps) {
   const [mode, setMode] = useState<'tracks' | 'artists'>('tracks')
   const showToggle = artists && artists.length > 0
+  const { t, tp } = useT()
 
   return (
-    <section className={styles.section} aria-label="Most played">
+    <section className={styles.section} aria-label={t('recap.topList.ariaLabel')}>
       <div className={styles.sectionHeader}>
-        <p className={styles.sectionEyebrow}>Most played</p>
+        <p className={styles.sectionEyebrow}>{t('recap.topList.eyebrow')}</p>
         {showToggle && (
           <SegmentedControl
             layoutId="dashboard-toplist-pill"
-            ariaLabel="Choose view"
+            ariaLabel={t('recap.topList.viewAriaLabel')}
             value={mode}
             onChange={setMode}
             options={[
-              { value: 'tracks', label: 'Track', icon: <Disc3 size={12} strokeWidth={1.5} aria-hidden /> },
-              { value: 'artists', label: 'Artist', icon: <Mic2 size={12} strokeWidth={1.5} aria-hidden /> },
+              { value: 'tracks', label: t('recap.topList.trackTab'), icon: <Disc3 size={12} strokeWidth={1.5} aria-hidden /> },
+              { value: 'artists', label: t('recap.topList.artistTab'), icon: <Mic2 size={12} strokeWidth={1.5} aria-hidden /> },
             ]}
           />
         )}
@@ -76,7 +78,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                 key={track.track_id ?? `${track.raw_track_name}-${i}`}
                 className={styles.trackRow}
               >
-                <span className={styles.trackRank} role="img" aria-label={`Rank ${formatRank(i)}`}>
+                <span className={styles.trackRank} role="img" aria-label={t('recap.topList.rankAriaLabel', { rank: formatRank(i) })}>
                   {formatRank(i)}
                 </span>
                 {track.track_id ? (
@@ -85,7 +87,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                     id={track.track_id}
                     size={40}
                     className={styles.trackCoverFrame}
-                    alt={track.raw_track_name ?? 'Track cover'}
+                    alt={track.raw_track_name ?? t('recap.topList.trackCoverAlt')}
                     src={track.image_url ?? null}
                     fallbackTitle={track.raw_track_name ?? undefined}
                     fallbackSubtitle={track.raw_artist_name ?? undefined}
@@ -115,7 +117,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                   )}
                 </div>
                 <span className={styles.trackDuration}>
-                  {track.play_count.toLocaleString('en-US')} {track.play_count === 1 ? 'play' : 'plays'}
+                  {tp('recap.topList.playsCount', track.play_count)}
                 </span>
               </li>
             ))}
@@ -135,7 +137,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                 key={artist.artist_name}
                 className={styles.trackRow}
               >
-                <span className={styles.trackRank} role="img" aria-label={`Rank ${formatRank(i)}`}>
+                <span className={styles.trackRank} role="img" aria-label={t('recap.topList.rankAriaLabel', { rank: formatRank(i) })}>
                   {formatRank(i)}
                 </span>
                 <CoverArt
@@ -144,7 +146,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                   size={40}
                   rounded
                   className={styles.trackCoverFrame}
-                  alt={`${artist.artist_name} — artist`}
+                  alt={t('recap.topList.artistAlt', { name: artist.artist_name })}
                   src={artist.image_url ?? null}
                   fallbackTitle={artist.artist_name}
                   fallback={<Mic2 size={16} strokeWidth={1.5} />}
@@ -159,7 +161,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                   </Link>
                 </div>
                 <span className={styles.trackDuration}>
-                  {artist.play_count.toLocaleString('en-US')} {artist.play_count === 1 ? 'play' : 'plays'}
+                  {tp('recap.topList.playsCount', artist.play_count)}
                 </span>
               </li>
             ))}

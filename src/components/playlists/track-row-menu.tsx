@@ -5,6 +5,7 @@ import { MoreHorizontal, ExternalLink, Disc3, Mic2 } from 'lucide-react'
 import { ActionMenu } from '@/components/ui/action-menu/action-menu'
 import type { MenuAction } from '@/components/ui/action-menu/types'
 import { getTrackSpotifyUrl } from '@/lib/platforms'
+import { useT } from '@/lib/i18n/provider'
 import styles from './playlist-detail.module.css'
 
 interface TrackRowMenuProps {
@@ -19,13 +20,14 @@ interface TrackRowMenuProps {
  * Şarkı satırı menüsü — tek ActionMenu kaynağı; masaüstü popover, mobil sheet.
  */
 export function TrackRowMenu({ trackId, title, artist, spotifyId }: TrackRowMenuProps) {
+  const { t } = useT()
   const spotifyUrl = getTrackSpotifyUrl(spotifyId)
 
   const actions = useMemo<MenuAction[]>(() => {
     const items: MenuAction[] = [
       {
         id: 'track',
-        label: 'Track details',
+        label: t('playlists.rowMenu.trackDetails'),
         icon: <Disc3 size={15} strokeWidth={1.75} aria-hidden />,
         href: `/track/${trackId}`,
       },
@@ -34,7 +36,7 @@ export function TrackRowMenu({ trackId, title, artist, spotifyId }: TrackRowMenu
     if (artist) {
       items.push({
         id: 'artist',
-        label: 'Artist details',
+        label: t('playlists.rowMenu.artistDetails'),
         icon: <Mic2 size={15} strokeWidth={1.75} aria-hidden />,
         href: `/artist/${encodeURIComponent(artist)}`,
       })
@@ -43,7 +45,7 @@ export function TrackRowMenu({ trackId, title, artist, spotifyId }: TrackRowMenu
     if (spotifyUrl) {
       items.push({
         id: 'spotify',
-        label: 'Open in Spotify',
+        label: t('playlists.rowMenu.openInSpotify'),
         icon: <ExternalLink size={15} strokeWidth={1.75} aria-hidden />,
         href: spotifyUrl,
         external: true,
@@ -51,12 +53,13 @@ export function TrackRowMenu({ trackId, title, artist, spotifyId }: TrackRowMenu
     }
 
     return items
-  }, [artist, spotifyUrl, trackId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [artist, spotifyUrl, trackId, t])
 
   return (
     <ActionMenu
       actions={actions}
-      triggerLabel={`${title} — options`}
+      triggerLabel={t('playlists.rowMenu.optionsFor', { title })}
       sheetTitle={title}
       className={styles.trackRowMenu}
       enableLongPress

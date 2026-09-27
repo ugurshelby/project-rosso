@@ -7,6 +7,7 @@ import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
 import { PlaylistGrowthChart } from '@/components/playlists/playlist-growth-chart'
 import { TrackTable } from '@/components/playlists/track-table'
 import { getPlaylistGrowth } from '@/lib/library/playlist-growth'
+import { getT } from '@/lib/i18n/server'
 import type { Platform } from '@rosso/shared-types'
 import styles from '@/components/playlists/playlist-detail.module.css'
 
@@ -23,6 +24,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
   if (!isUuid(id)) notFound()  // P4: geçersiz id DB'ye gitmeden 404
   const user = await requireAuth()
   const supabase = await createClient()
+  const { t } = await getT()
 
   // ── Üç sorgu PARALEL (2026-07-30 performans turu, Aşama 1 — Bulgu 6.2-B) ──
   // Eskiden üç aşama SERİ bekliyordu: playlist → sync_rules → mode → bağlantılar.
@@ -115,14 +117,17 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
         platformId={playlist.platform_id}
       />
 
-      <section className={styles.trackSection} aria-label="Tracks">
+      <section className={styles.trackSection} aria-label={t('playlists.detail.tracksAriaLabel')}>
         <TrackTable rows={trackRows} playlistId={playlist.id} />
       </section>
 
       {/* A8 — büyüme grafiği. Şarkı tablosundan SONRA: önce "bu listede ne var"
           sorusu cevaplanır, sonra "nasıl bu hâle geldi". Seri 3 aydan kısaysa
           bileşen kendisi null döner (eşleşen 30 listenin 16'sı geçiyor). */}
-      <PlaylistGrowthChart series={growthSeries} title={`${playlist.name} nasıl büyüdü`} />
+      <PlaylistGrowthChart
+        series={growthSeries}
+        title={t('playlists.detail.growthTitle', { name: playlist.name })}
+      />
 
       {/* 🗑 ÖNERİ BÖLÜMÜ KALDIRILDI (2026-08-11, Efendim kararı) — "Rosso
           playlistlerin altında şarkı önermesin." `RecommendationsSection`,

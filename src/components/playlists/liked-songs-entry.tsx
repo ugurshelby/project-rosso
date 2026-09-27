@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { Heart } from 'lucide-react'
+import { getT } from '@/lib/i18n/server'
+import { formatNumber } from '@/lib/i18n'
 import styles from './liked-songs-entry.module.css'
 
 /**
@@ -20,18 +22,19 @@ interface Props {
   trackCount: number | null
 }
 
-export function LikedSongsEntry({ trackCount }: Props) {
+export async function LikedSongsEntry({ trackCount }: Props) {
+  const { t, locale } = await getT()
   return (
     <Link href="/playlists/liked" className={styles.entry}>
       <span className={styles.cover} aria-hidden>
         <Heart size={22} strokeWidth={1.75} fill="currentColor" />
       </span>
       <span className={styles.body}>
-        <span className={styles.name}>Liked songs</span>
+        <span className={styles.name}>{t('playlists.entry.title')}</span>
         <span className={styles.meta}>
           {trackCount != null
-            ? `${trackCount.toLocaleString('en-US')} tracks · Liked, overlooked, dusty shelves`
-            : 'Likes, overlooked tracks, dusty shelves'}
+            ? t('playlists.entry.metaWithCount', { count: formatNumber(trackCount, locale) })
+            : t('playlists.entry.metaNoCount')}
         </span>
       </span>
     </Link>

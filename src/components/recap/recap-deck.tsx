@@ -17,6 +17,7 @@ import { ObsessionCard, type ObsessionData } from './cards/obsession-card'
 import { NumberOneCard, type NumberOneData } from './cards/number-one-card'
 import { PlacardCard, type PlacardData } from './cards/placard-card'
 import type { RecapCoverArtId } from '@/lib/recap/cover-art'
+import { useT } from '@/lib/i18n/provider'
 import styles from './recap-deck.module.css'
 
 /**
@@ -50,6 +51,7 @@ export interface RecapDeckData {
 
 export function RecapDeck({ data }: { data: RecapDeckData }) {
   const router = useRouter()
+  const { t } = useT()
   const exitToArchive = useCallback(() => router.push('/recap'), [router])
   // Yalnız verisi olan kartlar deck'e girer — boş kart basılmaz.
   const cards: Array<{ key: string; node: React.ReactNode }> = [
@@ -144,7 +146,7 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
         type="button"
         className={styles.closeBtn}
         onClick={exitToArchive}
-        aria-label="Back to Recap archive"
+        aria-label={t('recap.deck.closeLabel')}
       >
         <X size={20} strokeWidth={2} aria-hidden />
       </button>
@@ -159,7 +161,7 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
               className={`${styles.segment} ${
                 i === index ? styles.segmentActive : i < index ? styles.segmentSeen : ''
               }`}
-              aria-label={`${i + 1}. karta git`}
+              aria-label={t('recap.deck.segmentLabel', { n: i + 1 })}
               aria-current={i === index}
               onClick={() => go(i)}
             />
@@ -173,14 +175,14 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
           <button
             type="button"
             className={styles.zone}
-            aria-label="Previous card"
+            aria-label={t('recap.deck.prevLabel')}
             onClick={() => go(index - 1)}
             disabled={index === 0}
           />
           <button
             type="button"
             className={styles.zone}
-            aria-label={isLastCard ? 'Back to Recap archive' : 'Next card'}
+            aria-label={isLastCard ? t('recap.deck.closeLabel') : t('recap.deck.nextLabel')}
             onClick={() => go(index + 1)}
           />
         </div>
@@ -195,7 +197,7 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
           {isLastCard ? (
             <>
               {index + 1} / {total}
-              <span className={styles.footerExitCue}> · tap right to return to the archive</span>
+              <span className={styles.footerExitCue}> · {t('recap.deck.footerExitCue')}</span>
             </>
           ) : (
             <>

@@ -15,6 +15,7 @@ import {
   vibeMotionStyle,
 } from '@/lib/vibe-cards/journey-vibe-motion'
 import { JourneyVibeTile } from './journey-vibe-tile'
+import { useT } from '@/lib/i18n/provider'
 import styles from './journey-hero.module.css'
 
 interface JourneyHeroProps {
@@ -37,6 +38,7 @@ export const JourneyHero = memo(function JourneyHero({
   const heroRef = useRef<HTMLElement>(null)
   const scrollP = useSectionScrollProgress(heroRef, reduced)
   const vibeCard = VIBE_CARDS[vibeCardId]
+  const { t } = useT()
 
   const companions = useMemo(
     () => pickJourneyHeroCompanions(vibeCardId, userSeed, JOURNEY_HERO_COMPANION_COUNT),
@@ -44,7 +46,7 @@ export const JourneyHero = memo(function JourneyHero({
   )
 
   return (
-    <section ref={heroRef} className={styles.hero} aria-label="Journey opening">
+    <section ref={heroRef} className={styles.hero} aria-label={t('journey.hero.ariaLabel')}>
       <div className={styles.vibeField} aria-hidden>
         {companions.map((slug, i) => (
           <JourneyVibeTile
@@ -76,7 +78,7 @@ export const JourneyHero = memo(function JourneyHero({
             />
             <div className={styles.heroTitlePlaque}>
               <div className={styles.heroIdentityBadge}>
-                <span className={styles.heroIdentityEyebrow}>Your sound right now</span>
+                <span className={styles.heroIdentityEyebrow}>{t('journey.hero.soundNowEyebrow')}</span>
                 <span className={styles.heroIdentityName}>{vibeCard.nameTr}</span>
               </div>
               <h1 className={styles.heroTitle}>Journey</h1>
@@ -93,9 +95,9 @@ export const JourneyHero = memo(function JourneyHero({
 
       {!hideExit && (
         <header className={styles.heroChrome}>
-          <Link href="/recap" className={styles.heroExit} aria-label="Back to Recap archive">
+          <Link href="/recap" className={styles.heroExit} aria-label={t('journey.hero.exitAriaLabel')}>
             <span className={styles.heroExitArrow} aria-hidden>←</span>
-            <span className={styles.heroExitLabel}>Recap archive</span>
+            <span className={styles.heroExitLabel}>{t('journey.hero.exitLabel')}</span>
           </Link>
         </header>
       )}
@@ -105,7 +107,7 @@ export const JourneyHero = memo(function JourneyHero({
       {!hideScrollCue && (
         <p className={styles.scrollCue} aria-hidden>
           <span className={styles.scrollCueLine} />
-          <span className={styles.scrollCueText}>Scroll</span>
+          <span className={styles.scrollCueText}>{t('journey.hero.scrollCue')}</span>
         </p>
       )}
     </section>

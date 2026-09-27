@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { getSpotifyAccessStatus, spotifyEpostasiBiliniyorMu } from '@/lib/spotify/allowlist'
 import { begeniYazmaIzniVarMi } from '@/lib/spotify/scope-durumu'
+import { getT } from '@/lib/i18n/server'
 
 async function getPlatformStatuses(userId: string) {
   const supabase = await createClient()
@@ -45,6 +46,7 @@ interface PlatformsPageProps {
 
 export default async function PlatformsPage({ searchParams }: PlatformsPageProps) {
   const user = await requireAuth()
+  const { t } = await getT()
   const [platforms, params, spotifyAccess, spotifyEmailBiliniyor] = await Promise.all([
     getPlatformStatuses(user.id),
     searchParams,
@@ -59,8 +61,8 @@ export default async function PlatformsPage({ searchParams }: PlatformsPageProps
   return (
     <>
       <PageHeader
-        title="Platform connections"
-        subtitle="Connect your Spotify account"
+        title={t('settings.platformsPage.title')}
+        subtitle={t('settings.platformsPage.subtitle')}
       />
       <PlatformConnectionsSection
         platforms={platforms}

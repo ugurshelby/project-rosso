@@ -17,6 +17,7 @@ import type { DashboardAlert } from '@/lib/platform/dashboard-alerts.types'
 import { formatWaitLabel } from '@/lib/platform/format-wait-label'
 import { cn } from '@/lib/cn'
 import { useMediaQuery } from '@/lib/hooks/use-media-query'
+import { useT } from '@/lib/i18n/provider'
 import styles from './notification-menu.module.css'
 
 interface NotificationMenuProps {
@@ -35,6 +36,7 @@ export function NotificationMenu({
   alerts = [],
 }: NotificationMenuProps) {
   const router = useRouter()
+  const { t, tp } = useT()
   const [open, setOpen] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
   const isMobile = useMediaQuery('(max-width: 639px)')
@@ -131,13 +133,13 @@ export function NotificationMenu({
       className={styles.panel}
       role="dialog"
       aria-modal={isMobile ? 'true' : undefined}
-      aria-label="Notifications panel"
+      aria-label={t('dashboard.notifications.panelLabel')}
     >
           <div className={styles.panelHeader}>
             <div className={styles.headerLeft}>
-              <h3 className={styles.panelTitle}>Notifications</h3>
+              <h3 className={styles.panelTitle}>{t('dashboard.notifications.title')}</h3>
               {totalCount > 0 && (
-                <span className={styles.countPill}>{totalCount} new</span>
+                <span className={styles.countPill}>{tp('dashboard.notifications.new', totalCount)}</span>
               )}
             </div>
             {activeAlerts.length > 0 && (
@@ -146,7 +148,7 @@ export function NotificationMenu({
                 className={styles.clearBtn}
                 onClick={clearAll}
               >
-                Dismiss all
+                {t('dashboard.notifications.dismissAll')}
               </button>
             )}
           </div>
@@ -164,22 +166,21 @@ export function NotificationMenu({
                     </div>
                     <div className={styles.cardContent}>
                       <div className={styles.cardTop}>
-                        <span className={styles.cardTitle}>Spotify Rate Limit</span>
+                        <span className={styles.cardTitle}>{t('dashboard.notifications.rateLimitTitle')}</span>
                         <button
                           type="button"
                           className={styles.dismissBtn}
                           onClick={() => dismissAlert(key)}
-                          aria-label="Dismiss notification"
+                          aria-label={t('dashboard.notifications.dismiss')}
                         >
                           <X size={14} aria-hidden />
                         </button>
                       </div>
                       <p className={styles.cardBody}>
-                        Spotify is slow right now — try again in{' '}
-                        {formatWaitLabel(alert.remainingSeconds)}.
+                        {t('dashboard.notifications.rateLimitBody', { wait: formatWaitLabel(alert.remainingSeconds) })}
                       </p>
                       <div className={styles.cardMeta}>
-                        <span className={styles.cardHint}>API protection cooldown</span>
+                        <span className={styles.cardHint}>{t('dashboard.notifications.rateLimitHint')}</span>
                       </div>
                     </div>
                   </div>
@@ -194,25 +195,25 @@ export function NotificationMenu({
                     </div>
                     <div className={styles.cardContent}>
                       <div className={styles.cardTop}>
-                        <span className={styles.cardTitle}>Spotify Permission Needed</span>
+                        <span className={styles.cardTitle}>{t('dashboard.notifications.permissionTitle')}</span>
                         <button
                           type="button"
                           className={styles.dismissBtn}
                           onClick={() => dismissAlert(key)}
-                          aria-label="Dismiss notification"
+                          aria-label={t('dashboard.notifications.dismiss')}
                         >
                           <X size={14} aria-hidden />
                         </button>
                       </div>
                       <p className={styles.cardBody}>
-                        One more permission is needed to read your listening history, playlists, and likes.
+                        {t('dashboard.notifications.permissionBody')}
                       </p>
                       <Link
                         href="/api/spotify/connect"
                         className={styles.cardLink}
                         onClick={() => setOpen(false)}
                       >
-                        Grant permission →
+                        {t('dashboard.notifications.grantPermission')}
                       </Link>
                     </div>
                   </div>
@@ -227,20 +228,20 @@ export function NotificationMenu({
                   </div>
                   <div className={styles.cardContent}>
                     <div className={styles.cardTop}>
-                      <span className={styles.cardTitle}>Listening Sync Status</span>
+                      <span className={styles.cardTitle}>{t('dashboard.notifications.syncTitle')}</span>
                       <button
                         type="button"
                         className={styles.dismissBtn}
                         onClick={() => dismissAlert(key)}
-                        aria-label="Dismiss notification"
+                        aria-label={t('dashboard.notifications.dismiss')}
                       >
                         <X size={14} aria-hidden />
                       </button>
                     </div>
                     <p className={styles.cardBody}>
                       {alert.hoursSinceSync >= 24
-                        ? `Last listening update is over ${alert.hoursSinceSync} hours old — data may be a bit behind.`
-                        : 'Listening data is updating — there may be a few minutes of delay.'}
+                        ? t('dashboard.notifications.syncStale', { hours: alert.hoursSinceSync })
+                        : t('dashboard.notifications.syncFresh')}
                     </p>
                     <button
                       type="button"
@@ -253,11 +254,11 @@ export function NotificationMenu({
                         className={cn(isSyncing && 'animate-spin')}
                         aria-hidden
                       />
-                      {isSyncing ? 'Syncing with Spotify...' : 'Sync with Spotify now'}
+                      {isSyncing ? t('dashboard.notifications.syncing') : t('dashboard.notifications.syncNow')}
                     </button>
                     <div className={styles.cardMeta}>
                       <span className={styles.cardHint}>
-                        Automatic background sync will resume with new playback.
+                        {t('dashboard.notifications.autoSyncHint')}
                       </span>
                     </div>
                   </div>
@@ -271,9 +272,9 @@ export function NotificationMenu({
                 <div className={styles.emptyIconPod}>
                   <CheckCircle2 size={20} strokeWidth={1.5} aria-hidden />
                 </div>
-                <h4 className={styles.emptyTitle}>All caught up</h4>
+                <h4 className={styles.emptyTitle}>{t('dashboard.notifications.allCaughtUpTitle')}</h4>
                 <p className={styles.emptyDesc}>
-                  No new notifications or system alerts right now.
+                  {t('dashboard.notifications.allCaughtUpBody')}
                 </p>
               </div>
             )}
@@ -295,8 +296,8 @@ export function NotificationMenu({
         aria-expanded={open}
         aria-label={
           totalCount > 0
-            ? `Notifications, ${totalCount} unread`
-            : 'Notifications'
+            ? t('dashboard.notifications.unread', { count: totalCount })
+            : t('dashboard.notifications.bell')
         }
       >
         <Bell size={compact ? 17 : 18} strokeWidth={1.5} aria-hidden />

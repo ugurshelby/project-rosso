@@ -13,6 +13,7 @@ import {
   Radio,
   Unplug,
 } from 'lucide-react'
+import { useT } from '@/lib/i18n/provider'
 import styles from './spotify-byoc-wizard.module.css'
 
 export const SPOTIFY_REDIRECT_URI = 'https://project-rosso.site/api/spotify/callback'
@@ -55,6 +56,7 @@ export function SpotifyByocWizard({
   errorCode,
   redirectUri = SPOTIFY_REDIRECT_URI,
 }: SpotifyByocWizardProps) {
+  const { t } = useT()
   const [status, setStatus] = useState<SpotifyByocStatus>(initialStatus)
   const [clientId, setClientId] = useState(initialStatus.clientId ?? '')
   const [clientSecret, setClientSecret] = useState('')
@@ -91,14 +93,12 @@ export function SpotifyByocWizard({
     const trimmedSecret = clientSecret.trim()
 
     if (!trimmedClientId || !trimmedSecret) {
-      setErrorMsg('Lütfen hem Client ID hem de Client Secret alanlarını doldurun.')
+      setErrorMsg(t('data.byoc.errors.missingFields'))
       return
     }
 
     if (!HEX32_REGEX.test(trimmedClientId) || !HEX32_REGEX.test(trimmedSecret)) {
-      setErrorMsg(
-        'Client ID veya Secret geçersiz biçimde. Spotify kimlik bilgileri 32 karakterlik hex dizeleri olmalıdır.',
-      )
+      setErrorMsg(t('data.byoc.errors.invalidFormat'))
       return
     }
 
@@ -115,38 +115,32 @@ export function SpotifyByocWizard({
 
       if (!res.ok) {
         if (res.status === 429) {
-          setErrorMsg('Çok sık denedin, lütfen birkaç dakika bekleyin.')
+          setErrorMsg(t('data.byoc.errors.rateLimited'))
           return
         }
 
         const data = (await res.json().catch(() => ({}))) as { error?: string }
         switch (data.error) {
           case 'gecersiz_bicim':
-            setErrorMsg(
-              'Biçim geçersiz. Client ID ve Secret 32 karakterlik hex dizesi olmalıdır.',
-            )
+            setErrorMsg(t('data.byoc.errors.serverInvalidFormat'))
             break
           case 'spotify_reddetti':
-            setErrorMsg(
-              'Spotify bu kimlik bilgilerini reddetti (401). Lütfen Dashboard’unuzdan Client ID ve Secret değerlerini kontrol edin.',
-            )
+            setErrorMsg(t('data.byoc.errors.rejected'))
             break
           case 'ag_hatasi':
-            setErrorMsg(
-              'Spotify sunucularına ulaşılamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin.',
-            )
+            setErrorMsg(t('data.byoc.errors.network'))
             break
           case 'db_hatasi':
-            setErrorMsg('Kimlik bilgileri kaydedilirken bir veritabanı hatası oluştu.')
+            setErrorMsg(t('data.byoc.errors.db'))
             break
           default:
-            setErrorMsg('Doğrulama başarısız oldu. Lütfen bilgileri kontrol edin.')
+            setErrorMsg(t('data.byoc.errors.generic'))
             break
         }
         return
       }
 
-      setSuccessMsg('Kimlik bilgileri doğrulandı! Spotify yetkilendirmesi başlatılıyor…')
+      setSuccessMsg(t('data.byoc.verifiedSuccess'))
       setStatus((prev) => ({
         ...prev,
         configured: true,
@@ -160,7 +154,7 @@ export function SpotifyByocWizard({
         window.location.href = '/api/spotify/connect'
       }, 750)
     } catch {
-      setErrorMsg('Bir ağ hatası oluştu. Lütfen tekrar deneyin.')
+      setErrorMsg(t('data.byoc.errors.networkGeneric'))
     } finally {
       setIsVerifying(false)
     }
@@ -185,12 +179,12 @@ export function SpotifyByocWizard({
           <AlertTriangle size={18} className={styles.alertIcon} aria-hidden />
           <div className={styles.alertContent}>
             <span className={styles.alertTitle}>
-              Spotify bağlantıyı reddetti (Redirect URI Uyuşmazlığı)
+              {t('data.byoc.redirectUriErrorTitle')}
             </span>
             <p className={styles.alertDesc}>
-              Kendi Spotify Developer uygulamanızın <strong>Redirect URIs</strong>{' '}
-              bölümüne aşağıdaki tam adresi eklediğinizden emin olun. Spotify paneline gidip
-              adresi kaydedin, ardından tekrar bağlanmayı deneyin.
+              {t('data.byoc.redirectUriErrorDescBefore')}{' '}
+              <strong>{t('data.byoc.redirectUrisField')}</strong>{' '}
+              {t('data.byoc.redirectUriErrorDescAfter')}
             </p>
             <div className={styles.copyBox} style={{ maxWidth: '440px' }}>
               <span className={styles.copyBoxValue}>{redirectUri}</span>
@@ -198,10 +192,10 @@ export function SpotifyByocWizard({
                 type="button"
                 className={`${styles.copyBtn} ${copied ? styles.copyBtnCopied : ''}`}
                 onClick={handleCopyRedirectUri}
-                aria-label="Redirect URI kopyala"
+                aria-label={t('data.byoc.copyRedirectUriAria')}
               >
                 {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
-                <span>{copied ? 'Kopyalandı' : 'Kopyala'}</span>
+                <span>{copied ? t('data.byoc.copied') : t('data.byoc.copy')}</span>
               </button>
             </div>
           </div>
@@ -216,10 +210,10 @@ export function SpotifyByocWizard({
               <div className={styles.liveDotPulse} aria-hidden />
               <div className={styles.connectedTitleWrap}>
                 <h3 className={styles.connectedMainTitle}>
-                  Kendi Spotify Geliştirici Uygulamanız Bağlı
+                  {t('data.byoc.connectedTitle')}
                 </h3>
                 <span className={styles.connectedSubTitle}>
-                  Geliştirici Modu (BYOC) Canlı Senkronizasyon Devrede
+                  {t('data.byoc.connectedSubtitle')}
                 </span>
               </div>
             </div>
@@ -230,42 +224,40 @@ export function SpotifyByocWizard({
               rel="noopener noreferrer"
               className={styles.externalLinkBtn}
             >
-              <span>Spotify Dashboard</span>
+              <span>{t('data.byoc.openDashboard')}</span>
               <ExternalLink size={12} aria-hidden />
             </a>
           </div>
 
           <div className={styles.connectedMetaGrid}>
             <div className={styles.metaItem}>
-              <span className={styles.metaLabel}>Client ID</span>
+              <span className={styles.metaLabel}>{t('data.byoc.metaClientId')}</span>
               <span className={styles.metaValue}>
                 {status.clientId
                   ? `${status.clientId.slice(0, 6)}••••••••••••••••••••${status.clientId.slice(-4)}`
-                  : 'Aktif'}
+                  : t('data.byoc.metaClientIdActive')}
               </span>
             </div>
 
             <div className={styles.metaItem}>
-              <span className={styles.metaLabel}>Doğrulandı</span>
+              <span className={styles.metaLabel}>{t('data.byoc.metaVerified')}</span>
               <span className={styles.metaValue}>
-                {status.verifiedAt ? formatDate(status.verifiedAt) : 'Evet'}
+                {status.verifiedAt ? formatDate(status.verifiedAt) : t('data.byoc.metaVerifiedYes')}
               </span>
             </div>
 
             <div className={styles.metaItem}>
-              <span className={styles.metaLabel}>Kota Durumu</span>
+              <span className={styles.metaLabel}>{t('data.byoc.metaQuota')}</span>
               <span className={styles.metaValue} style={{ color: '#1ed760' }}>
                 <ShieldCheck size={14} aria-hidden />
-                Limitsiz Kişisel Kota
+                {t('data.byoc.metaQuotaUnlimited')}
               </span>
             </div>
           </div>
 
           <div className={styles.connectedFooter}>
             <p className={styles.connectedNote}>
-              Bağlantınız doğrudan kendi oluşturduğunuz Spotify uygulaması üzerinden
-              çalıştığından 5 kullanıcı allowlist sınırına takılmaz. Bağlantıyı kestiğinizde
-              güvenliğiniz için kayıtlı istemci bilgisi silinir.
+              {t('data.byoc.connectedNote')}
             </p>
 
             <button
@@ -279,7 +271,7 @@ export function SpotifyByocWizard({
               ) : (
                 <Unplug size={13} aria-hidden />
               )}
-              <span>{isDisconnecting ? 'Bağlantı Kesiliyor…' : 'Bağlantıyı Kes'}</span>
+              <span>{isDisconnecting ? t('data.byoc.disconnecting') : t('data.byoc.disconnect')}</span>
             </button>
           </div>
         </div>
@@ -293,8 +285,8 @@ export function SpotifyByocWizard({
                 <Radio size={16} />
               </span>
               <div className={styles.windowTitle}>
-                <span>Spotify for Developers</span>
-                <span className={styles.windowBreadcrumb}>/ Dashboard / Create app</span>
+                <span>{t('data.byoc.windowTitle')}</span>
+                <span className={styles.windowBreadcrumb}>{t('data.byoc.windowBreadcrumb')}</span>
               </div>
             </div>
 
@@ -305,7 +297,7 @@ export function SpotifyByocWizard({
                 rel="noopener noreferrer"
                 className={styles.externalLinkBtn}
               >
-                <span>Dashboard’u Aç</span>
+                <span>{t('data.byoc.openDashboardCta')}</span>
                 <ExternalLink size={12} aria-hidden />
               </a>
             </div>
@@ -316,11 +308,11 @@ export function SpotifyByocWizard({
             <div className={styles.twoColGrid}>
               {/* Adım 1: Spotify Create App Formu Mockup'ı */}
               <div className={styles.mockupPanel}>
-                <div className={styles.stepBadge}>Adım 1</div>
-                <h3 className={styles.panelTitle}>1. Spotify’da Uygulama Oluştur</h3>
+                <div className={styles.stepBadge}>{t('data.byoc.step1Badge')}</div>
+                <h3 className={styles.panelTitle}>{t('data.byoc.step1Title')}</h3>
                 <p className={styles.panelDesc}>
-                  Spotify Developer Dashboard’a gidin, <strong>Create app</strong> butonuna
-                  tıklayın ve form alanlarını aşağıdaki gibi doldurun:
+                  {t('data.byoc.step1DescBefore')} <strong>{t('data.byoc.createApp')}</strong>{' '}
+                  {t('data.byoc.step1DescAfter')}
                 </p>
                 {/*
                   Claude Code (2026-09-23): Spotify'ın Şubat 2026 kuralı — geliştirici
@@ -329,26 +321,25 @@ export function SpotifyByocWizard({
                   kurulumdan ÖNCE bilmeli, sonradan anlamsız 403'le değil.
                 */}
                 <p className={styles.fieldHint}>
-                  Spotify, geliştirici uygulamalarını yalnız Premium hesaplara açıyor. Premium
-                  sona ererse uygulaman ve canlı senkron durur.
+                  {t('data.byoc.premiumHint')}
                 </p>
 
                 <div className={styles.spotifyFormMock}>
                   <div className={mockFieldWrap(styles)}>
-                    <span className={styles.mockLabel}>App name</span>
-                    <div className={styles.mockValue}>Rosso Sync</div>
+                    <span className={styles.mockLabel}>{t('data.byoc.mockAppName')}</span>
+                    <div className={styles.mockValue}>{t('data.byoc.mockAppNameValue')}</div>
                   </div>
 
                   <div className={mockFieldWrap(styles)}>
-                    <span className={styles.mockLabel}>App description</span>
+                    <span className={styles.mockLabel}>{t('data.byoc.mockAppDesc')}</span>
                     <div className={styles.mockValue}>
-                      Rosso müzik analitiği ve canlı dinleme senkronizasyonu
+                      {t('data.byoc.mockAppDescValue')}
                     </div>
                   </div>
 
                   <div className={styles.copyBoxContainer}>
                     <div className={styles.copyBoxLabel}>
-                      <span>Redirect URIs (Zorunlu)</span>
+                      <span>{t('data.byoc.redirectUrisRequired')}</span>
                     </div>
                     <div className={styles.copyBox}>
                       <span className={styles.copyBoxValue}>{redirectUri}</span>
@@ -356,22 +347,22 @@ export function SpotifyByocWizard({
                         type="button"
                         className={`${styles.copyBtn} ${copied ? styles.copyBtnCopied : ''}`}
                         onClick={handleCopyRedirectUri}
-                        aria-label="Redirect URI kopyala"
+                        aria-label={t('data.byoc.copyRedirectUriAria')}
                       >
                         {copied ? (
                           <Check size={12} aria-hidden />
                         ) : (
                           <Copy size={12} aria-hidden />
                         )}
-                        <span>{copied ? 'Kopyalandı' : 'Kopyala'}</span>
+                        <span>{copied ? t('data.byoc.copied') : t('data.byoc.copy')}</span>
                       </button>
                     </div>
                   </div>
 
                   <div className={mockFieldWrap(styles)}>
-                    <span className={styles.mockLabel}>Which API/SDKs are you using?</span>
+                    <span className={styles.mockLabel}>{t('data.byoc.mockApiField')}</span>
                     <div className={styles.mockValue} style={{ color: '#1ed760' }}>
-                      ✓ Web API
+                      {t('data.byoc.mockApiValue')}
                     </div>
                   </div>
                 </div>
@@ -379,11 +370,11 @@ export function SpotifyByocWizard({
 
               {/* Adım 2: Client ID / Secret Yapıştırma Alanı (Basic Information Mockup) */}
               <div className={styles.mockupPanel}>
-                <div className={styles.stepBadge}>Adım 2</div>
-                <h3 className={styles.panelTitle}>2. Kimlik Bilgilerini Yapıştır</h3>
+                <div className={styles.stepBadge}>{t('data.byoc.step2Badge')}</div>
+                <h3 className={styles.panelTitle}>{t('data.byoc.step2Title')}</h3>
                 <p className={styles.panelDesc}>
-                  Uygulamanızın <strong>Settings</strong> sayfasından aldığınız Client ID ve
-                  Client Secret değerlerini buraya yapıştırıp doğrulayın:
+                  {t('data.byoc.step2DescBefore')} <strong>{t('data.byoc.settingsPage')}</strong>{' '}
+                  {t('data.byoc.step2DescAfter')}
                 </p>
 
                 {/*
@@ -400,9 +391,9 @@ export function SpotifyByocWizard({
                   <div className={styles.formField}>
                     <div className={styles.fieldLabelRow}>
                       <label htmlFor="byoc-client-id" className={styles.fieldLabel}>
-                        Client ID
+                        {t('data.byoc.clientId')}
                       </label>
-                      <span className={styles.fieldHint}>32 karakter hex</span>
+                      <span className={styles.fieldHint}>{t('data.byoc.clientIdHint')}</span>
                     </div>
                     <div className={styles.inputWrapper}>
                       <input
@@ -415,7 +406,7 @@ export function SpotifyByocWizard({
                         data-bwignore
                         spellCheck="false"
                         className={styles.textInput}
-                        placeholder="Client ID’yi buraya yapıştır"
+                        placeholder={t('data.byoc.clientIdPlaceholder')}
                         value={clientId}
                         onChange={(e) => setClientId(e.target.value)}
                         disabled={isVerifying}
@@ -426,9 +417,9 @@ export function SpotifyByocWizard({
                   <div className={styles.formField}>
                     <div className={styles.fieldLabelRow}>
                       <label htmlFor="byoc-client-secret" className={styles.fieldLabel}>
-                        Client Secret
+                        {t('data.byoc.clientSecret')}
                       </label>
-                      <span className={styles.fieldHint}>Şifreli Saklanır (AES-256)</span>
+                      <span className={styles.fieldHint}>{t('data.byoc.clientSecretHint')}</span>
                     </div>
                     <div className={styles.inputWrapper}>
                       <input
@@ -441,7 +432,7 @@ export function SpotifyByocWizard({
                         data-bwignore
                         spellCheck="false"
                         className={styles.textInput}
-                        placeholder="Client Secret’ı buraya yapıştır"
+                        placeholder={t('data.byoc.clientSecretPlaceholder')}
                         value={clientSecret}
                         onChange={(e) => setClientSecret(e.target.value)}
                         disabled={isVerifying}
@@ -450,7 +441,7 @@ export function SpotifyByocWizard({
                         type="button"
                         className={styles.inputIconRight}
                         onClick={() => setShowSecret((prev) => !prev)}
-                        aria-label={showSecret ? 'Secret gizle' : 'Secret göster'}
+                        aria-label={showSecret ? t('data.byoc.hideSecretAria') : t('data.byoc.showSecretAria')}
                       >
                         {showSecret ? <EyeOff size={15} /> : <Eye size={15} />}
                       </button>
@@ -464,8 +455,7 @@ export function SpotifyByocWizard({
                     orada takılınca ne olduğunu anlasın diye önceden söylenir.
                   */}
                   <p className={styles.fieldHint}>
-                    Spotify’da “INVALID_CLIENT: Invalid redirect URI” görürsen, Adım 1’deki
-                    adresi uygulamanın Redirect URIs alanına eklemeyi unutmuşsun demektir.
+                    {t('data.byoc.invalidClientHint')}
                   </p>
 
                   {errorMsg && (
@@ -490,12 +480,12 @@ export function SpotifyByocWizard({
                     {isVerifying ? (
                       <>
                         <Loader2 size={16} className="animate-spin" aria-hidden />
-                        <span>Spotify’a Doğrulanıyor…</span>
+                        <span>{t('data.byoc.verifying')}</span>
                       </>
                     ) : (
                       <>
                         <ShieldCheck size={16} aria-hidden />
-                        <span>Doğrula ve Spotify’a Bağlan</span>
+                        <span>{t('data.byoc.verifyAndConnect')}</span>
                       </>
                     )}
                   </button>

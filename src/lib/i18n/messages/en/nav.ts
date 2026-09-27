@@ -9,4 +9,8 @@ export const nav = {
   taste: 'Taste',
   data: 'Data',
   settings: 'Settings',
+  logoHome: 'Rosso — Home',
+  mainMenu: 'Main menu',
+  mainMenuMobile: 'Main menu (mobile)',
+  locked: 'Locked',
 } as const

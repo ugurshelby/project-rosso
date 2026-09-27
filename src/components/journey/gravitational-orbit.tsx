@@ -7,6 +7,7 @@ import type { JourneyCover, YearPalette } from '@/lib/journey/types'
 import { formatMinutes } from '@/components/catalog/listening-stats'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { displayTrackTitle } from '@/lib/journey/display-title'
+import { useT } from '@/lib/i18n/provider'
 import styles from './gravitational-orbit.module.css'
 
 interface GravitationalOrbitProps {
@@ -37,6 +38,7 @@ export function GravitationalOrbit({
 }: GravitationalOrbitProps) {
   const [inspected, setInspected] = useState<OrbitNode | null>(null)
   const [isMobile, setIsMobile] = useState(false)
+  const { t } = useT()
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 640px)')
@@ -242,7 +244,7 @@ export function GravitationalOrbit({
             <Link
               href={`/track/${inspected.cover.trackId}`}
               className={styles.inspectorLink}
-              aria-label="View track"
+              aria-label={t('journey.orbit.viewTrack')}
             >
               <ExternalLink size={14} />
             </Link>
@@ -250,7 +252,7 @@ export function GravitationalOrbit({
               type="button"
               className={styles.inspectorClose}
               onClick={() => setInspected(null)}
-              aria-label="Close details"
+              aria-label={t('journey.orbit.closeDetails')}
             >
               <X size={14} />
             </button>

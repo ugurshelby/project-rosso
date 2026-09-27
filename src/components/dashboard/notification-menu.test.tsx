@@ -1,5 +1,8 @@
+import type { ReactElement } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { I18nProvider } from '@/lib/i18n/provider'
+import { dashboard as dashboardEn } from '@/lib/i18n/messages/en/dashboard'
 import { NotificationMenu } from './notification-menu'
 import type { DashboardAlert } from '@/lib/platform/dashboard-alerts.types'
 
@@ -10,6 +13,14 @@ vi.mock('next/navigation', () => ({
     replace: vi.fn(),
   }),
 }))
+
+function renderWithI18n(ui: ReactElement) {
+  return render(
+    <I18nProvider locale="en" messages={{ dashboard: dashboardEn }}>
+      {ui}
+    </I18nProvider>,
+  )
+}
 
 describe('NotificationMenu', () => {
   beforeEach(() => {
@@ -32,7 +43,7 @@ describe('NotificationMenu', () => {
       { kind: 'spotify_cooldown', remainingSeconds: 45 },
     ]
 
-    render(<NotificationMenu alerts={alerts} />)
+    renderWithI18n(<NotificationMenu alerts={alerts} />)
 
     const trigger = screen.getByRole('button', { name: /notifications, 1 unread/i })
     expect(trigger).toBeInTheDocument()
@@ -41,7 +52,7 @@ describe('NotificationMenu', () => {
   })
 
   it('opens desktop popover anchored to trigger button when clicked', () => {
-    render(<NotificationMenu alerts={[]} />)
+    renderWithI18n(<NotificationMenu alerts={[]} />)
 
     const trigger = screen.getByRole('button', { name: /notifications/i })
     fireEvent.click(trigger)
@@ -53,7 +64,7 @@ describe('NotificationMenu', () => {
   })
 
   it('closes popover when Escape is pressed or clicking outside', () => {
-    render(
+    renderWithI18n(
       <div>
         <div data-testid="outside">Outside area</div>
         <NotificationMenu alerts={[]} />
@@ -91,7 +102,7 @@ describe('NotificationMenu', () => {
       { kind: 'spotify_veri_izni_gerekli' },
     ]
 
-    render(
+    renderWithI18n(
       <div data-testid="app-container">
         <NotificationMenu alerts={alerts} />
       </div>,
@@ -123,7 +134,7 @@ describe('NotificationMenu', () => {
       { kind: 'sync_delay', hoursSinceSync: 2 },
     ]
 
-    render(<NotificationMenu alerts={alerts} />)
+    renderWithI18n(<NotificationMenu alerts={alerts} />)
 
     const trigger = screen.getByRole('button', { name: /notifications/i })
     fireEvent.click(trigger)

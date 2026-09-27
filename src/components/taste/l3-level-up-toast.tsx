@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { useToast } from '@/components/ui/toast'
+import { useT } from '@/lib/i18n/provider'
 
 const STORAGE_KEY = 'rosso_taste_l3_seen'
 
@@ -26,6 +27,7 @@ interface L3LevelUpToastProps {
  */
 export function L3LevelUpToast({ hasL3 }: L3LevelUpToastProps) {
   const { toast } = useToast()
+  const { t } = useT()
 
   useEffect(() => {
     if (!hasL3) return
@@ -37,8 +39,8 @@ export function L3LevelUpToast({ hasL3 }: L3LevelUpToastProps) {
       // kritik değil.
       return
     }
-    toast('success', 'Your identity deepened — new layers opened.')
-  }, [hasL3, toast])
+    toast('success', t('taste.l3Toast.message'))
+  }, [hasL3, toast, t])
 
   return null
 }

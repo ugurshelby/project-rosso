@@ -5,12 +5,14 @@ import { AccountSummary } from '@/components/settings/account-summary'
 import { DataExportButton } from '@/components/settings/data-export-button'
 import { resolveAvatarUrl } from '@/components/user-avatar'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
+import { LanguageSwitch } from '@/components/settings/language-switch'
 import {
   SettingsPlatformConnections,
   type SettingsPlatformStatus,
 } from '@/components/settings/settings-platform-connections'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { getLocale, getT } from '@/lib/i18n/server'
 import { HelpCircle } from 'lucide-react'
 import styles from './settings.module.css'
 
@@ -47,14 +49,16 @@ async function getSettingsPlatformStatuses(
 export default async function SettingsPage() {
   const user = await requireAuth()
   const supabase = await createClient()
+  const { t } = await getT()
 
-  const [prefsResp, platforms] = await Promise.all([
+  const [prefsResp, platforms, locale] = await Promise.all([
     supabase
       .from('user_preferences')
       .select('include_incognito, collaborative_sync')
       .eq('user_id', user.id)
       .single(),
     getSettingsPlatformStatuses(user.id),
+    getLocale(),
   ])
 
   const displayName =
@@ -71,7 +75,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="Account preferences" />
+      <PageHeader title={t('settings.page.title')} subtitle={t('settings.page.subtitle')} />
 
       {/* Asimetrik bento (V2): Hesap sol tarafta iki satır boyunca uzun;
           sağda Tercihler geniş, altında Veri ve Yardım iki küçük kart.
@@ -80,8 +84,8 @@ export default async function SettingsPage() {
 
         {/* ── Hesap — sol, uzun: görünen ad · şifre · çıkış ── */}
         <div className={styles.bentoCard + ' ' + styles.bentoCardHalf + ' ' + styles.bentoCardTall}>
-          <p className={styles.bentoEyebrow}>Account</p>
-          <h2 className={styles.bentoTitle}>You</h2>
+          <p className={styles.bentoEyebrow}>{t('settings.bento.account.eyebrow')}</p>
+          <h2 className={styles.bentoTitle}>{t('settings.bento.account.title')}</h2>
           <div className={styles.bentoContent}>
             <AccountSummary
               avatarUrl={avatarUrl}
@@ -93,8 +97,8 @@ export default async function SettingsPage() {
 
         {/* ── Tercihler — sağ üst, geniş ── */}
         <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
-          <p className={styles.bentoEyebrow}>Listening</p>
-          <h2 className={styles.bentoTitle}>Preferences</h2>
+          <p className={styles.bentoEyebrow}>{t('settings.bento.listening.eyebrow')}</p>
+          <h2 className={styles.bentoTitle}>{t('settings.bento.listening.title')}</h2>
           <div className={styles.bentoContent}>
             <PrivacyToggles
               includeIncognito={preferences.include_incognito}
@@ -103,12 +107,21 @@ export default async function SettingsPage() {
           </div>
         </div>
 
+        {/* ── Dil — sağ, tercihlerin altında ── */}
+        <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
+          <p className={styles.bentoEyebrow}>{t('settings.bento.interface.eyebrow')}</p>
+          <h2 className={styles.bentoTitle}>{t('settings.bento.interface.title')}</h2>
+          <div className={styles.bentoContent}>
+            <LanguageSwitch locale={locale} />
+          </div>
+        </div>
+
         {/* ── Veri & Bağlantılar → link kart ── */}
         <Link href="/data" className={styles.bentoCardLink}>
-          <p className={styles.bentoEyebrow}>Data</p>
-          <h2 className={styles.bentoTitle}>Data & connections</h2>
+          <p className={styles.bentoEyebrow}>{t('settings.bento.data.eyebrow')}</p>
+          <h2 className={styles.bentoTitle}>{t('settings.bento.data.title')}</h2>
           <p className={styles.bentoDesc}>
-            Spotify history and platform status
+            {t('settings.bento.data.desc')}
           </p>
           <div className={styles.bentoArrow} aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
@@ -119,10 +132,10 @@ export default async function SettingsPage() {
 
         {/* ── Yardım → link kart ── */}
         <Link href="/help" className={styles.bentoCardLink}>
-          <p className={styles.bentoEyebrow}>Help</p>
-          <h2 className={styles.bentoTitle}>Help & guides</h2>
+          <p className={styles.bentoEyebrow}>{t('settings.bento.help.eyebrow')}</p>
+          <h2 className={styles.bentoTitle}>{t('settings.bento.help.title')}</h2>
           <p className={styles.bentoDesc}>
-            Setup steps, Spotify app, FAQ
+            {t('settings.bento.help.desc')}
           </p>
           <div className={styles.bentoArrow} aria-hidden="true">
             <HelpCircle size={20} strokeWidth={1.5} />
@@ -131,10 +144,10 @@ export default async function SettingsPage() {
 
         {/* ── Platform bağlantıları (bozuk Apple kaldırma burada) ── */}
         <div className={styles.bentoCard + ' ' + styles.bentoCardFull}>
-          <p className={styles.bentoEyebrow}>Connections</p>
-          <h2 className={styles.bentoTitle}>Platform connections</h2>
+          <p className={styles.bentoEyebrow}>{t('settings.bento.connections.eyebrow')}</p>
+          <h2 className={styles.bentoTitle}>{t('settings.bento.connections.title')}</h2>
           <p className={styles.bentoDesc}>
-            Removing a connection keeps your past listening data; only updates from that platform stop.
+            {t('settings.bento.connections.desc')}
           </p>
           <div className={styles.bentoContent}>
             <SettingsPlatformConnections platforms={platforms} />
@@ -145,7 +158,7 @@ export default async function SettingsPage() {
 
       {/* ── Aksiyonlar bölümü ── */}
       <div className={styles.actionsSection}>
-        <p className={styles.actionsSectionLabel}>Other</p>
+        <p className={styles.actionsSectionLabel}>{t('settings.other')}</p>
         <div className={styles.actionsList}>
 
           <DataExportButton
@@ -159,12 +172,12 @@ export default async function SettingsPage() {
 
       {/* ── Tehlike bölgesi — en alt ── */}
       <div className={styles.dangerSection}>
-        <p className={styles.dangerSectionLabel}>Danger zone</p>
+        <p className={styles.dangerSectionLabel}>{t('settings.dangerZone.label')}</p>
         <div className={styles.dangerCard}>
           <div className={styles.dangerCardHeader}>
-            <p className={styles.dangerCardTitle}>Delete account</p>
+            <p className={styles.dangerCardTitle}>{t('settings.dangerZone.title')}</p>
             <p className={styles.dangerCardDesc}>
-              Your account and all of your data are permanently deleted. This can’t be undone.
+              {t('settings.dangerZone.desc')}
             </p>
           </div>
           <DeleteAccount />

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { ArrowLeft, ListMusic, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { AutoPlaylistRule, type AutoPlaylistRuleData } from '@/components/automations/auto-playlist-rule'
+import { getT } from '@/lib/i18n/server'
 import styles from '@/app/(dashboard)/playlists/create/automations.module.css'
 
 /**
@@ -21,6 +22,7 @@ import styles from '@/app/(dashboard)/playlists/create/automations.module.css'
  *   → `/playlists/create`: tek seferlik playlist üretimi (parametreli)
  */
 export default async function AutomationsPage() {
+  const { t, tp } = await getT()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -62,14 +64,13 @@ export default async function AutomationsPage() {
       <header className={styles.hero}>
         <Link href="/settings" className={styles.heroBack}>
           <ArrowLeft size={14} strokeWidth={1.75} aria-hidden />
-          Settings
+          {t('settings.automationsPage.back')}
         </Link>
-        <h1 className={styles.heroTitle}>Automations</h1>
+        <h1 className={styles.heroTitle}>{t('settings.automationsPage.title')}</h1>
         <p className={styles.heroDesc}>
-          Set it once, let Rosso make them for you. Lists here refresh on their
-          own — if you want a one-off list,{' '}
+          {t('settings.automationsPage.descPrefix')}{' '}
           <Link href="/playlists/create" className={styles.heroInlineLink}>
-            create playlist
+            {t('settings.automationsPage.createPlaylistLink')}
           </Link>
           .
         </p>
@@ -80,9 +81,9 @@ export default async function AutomationsPage() {
         <div className={styles.sectionHeader}>
           <span className={styles.sectionLabel}>
             <ListMusic size={13} strokeWidth={1.75} aria-hidden />
-            Otomatik Top Playlist
+            {t('settings.automationsPage.sectionLabel')}
           </span>
-          <span className={styles.sectionHint}>On/off · track count · sort</span>
+          <span className={styles.sectionHint}>{t('settings.automationsPage.sectionHint')}</span>
         </div>
 
         <AutoPlaylistRule variant="monthly" initialRule={monthlyRule} />
@@ -90,7 +91,7 @@ export default async function AutomationsPage() {
 
         {(autoRuns ?? []).length > 0 && (
           <div className={styles.runsList}>
-            <p className={styles.runsTitle}>Latest runs</p>
+            <p className={styles.runsTitle}>{t('settings.automationsPage.latestRuns')}</p>
             {(autoRuns ?? []).map((run: {
               id: string
               platform: string
@@ -112,12 +113,12 @@ export default async function AutomationsPage() {
                   }`}
                 >
                   {run.status === 'completed'
-                    ? 'Completed'
+                    ? t('settings.automationsPage.status.completed')
                     : run.status === 'partial'
-                    ? 'Partial'
-                    : 'Failed'}
+                    ? t('settings.automationsPage.status.partial')
+                    : t('settings.automationsPage.status.failed')}
                 </span>
-                <span>{run.track_count} tracks</span>
+                <span>{tp('settings.automationsPage.tracks', run.track_count)}</span>
                 <span className={styles.runMeta}>
                   {new Date(run.ran_at).toLocaleDateString('en-US')}
                 </span>
@@ -143,9 +144,9 @@ export default async function AutomationsPage() {
         <Link href="/playlists/create" className={styles.crossLink}>
           <Plus size={15} strokeWidth={1.75} aria-hidden />
           <span>
-            <strong>Create a one-off playlist</strong>
+            <strong>{t('settings.automationsPage.crossLink.title')}</strong>
             <span className={styles.crossLinkHint}>
-              Build your own list by genre, artist, and period
+              {t('settings.automationsPage.crossLink.hint')}
             </span>
           </span>
         </Link>

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { motion, useReducedMotion } from 'motion/react'
 import { recapCoverArtSrc, type RecapCoverArtId } from '@/lib/recap/cover-art'
 import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
+import { useT } from '@/lib/i18n/provider'
 import styles from './placard-card.module.css'
 
 export interface PlacardData {
@@ -42,6 +43,7 @@ const nf = new Intl.NumberFormat('en-US')
  */
 export function PlacardCard({ data }: { data: PlacardData }) {
   const reduced = useReducedMotion()
+  const { t } = useT()
   const src = recapCoverArtSrc(data.coverArtId)
 
   return (
@@ -62,7 +64,7 @@ export function PlacardCard({ data }: { data: PlacardData }) {
         <figure className={styles.artStage}>
           <Image
             src={src}
-            alt="Period cover art"
+            alt={t('recap.placard.coverAlt')}
             fill
             className={styles.art}
             sizes="(min-width: 768px) 320px, 62vw"
@@ -104,7 +106,7 @@ export function PlacardCard({ data }: { data: PlacardData }) {
       </motion.div>
 
       <Link href="/recap" className={styles.exportTag}>
-        BACK TO ARCHIVE
+        {t('recap.placard.backToArchive')}
       </Link>
     </div>
   )

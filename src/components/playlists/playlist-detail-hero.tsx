@@ -13,6 +13,8 @@ import { getPlaylistExternalUrl, platformConfig } from '@/lib/platforms'
 import { useCoverPalette } from '@/hooks/use-cover-palette'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { springFor, SPRING_REVEAL } from '@/lib/motion/apple-spring'
+import { useT } from '@/lib/i18n/provider'
+import type { Translator } from '@/lib/i18n/translate'
 import type { Platform } from '@rosso/shared-types'
 import styles from './playlist-detail.module.css'
 
@@ -40,21 +42,18 @@ function formatSyncedAt(iso: string): string {
   })
 }
 
-/** Toplam süreyi insan diline çevirir: 565 dk → "9s 25dk" (catalog-detail'in
+/** Toplam süreyi insan diline çevirir: 565 dk → "9h 25m" (catalog-detail'in
     `formatMinutes`'ı ile aynı kural — hero'ya özel küçük kopya, modüller
-    arası bağımlılık yaratmamak için). */
-/*
- * 🔴 DÜZELTME (Antigravity denetimi #03, 2026-09-27): "9s 25dk" (TR kısaltma)
- * "songs" gibi İngilizce metadata'nın yanında sürüyordu — arayüz dili baskın
- * olarak İngilizce (bkz. `PlaylistEditModal`, `TrackTable`), bu tek satır
- * TR kalmıştı. "hr"/"min" ile aynı dile hizalandı.
- */
-function formatTotalDuration(ms: number): string {
+    arası bağımlılık yaratmamak için). Çeviri metni `t` üzerinden gelir;
+    yalnız sayı biçimi burada. */
+function formatTotalDuration(ms: number, t: Translator['t']): string {
   const totalMinutes = Math.round(ms / 60000)
-  if (totalMinutes < 60) return `${NF.format(totalMinutes)} min`
+  if (totalMinutes < 60) return t('playlists.detailHero.durationMin', { count: totalMinutes })
   const h = Math.floor(totalMinutes / 60)
   const m = totalMinutes % 60
-  return m === 0 ? `${NF.format(h)} hr` : `${NF.format(h)}h ${m}m`
+  return m === 0
+    ? t('playlists.detailHero.durationHr', { count: h })
+    : t('playlists.detailHero.durationHrMin', { hours: h, minutes: m })
 }
 
 /** Spotify'daki gibi tek satırlık, hep görünen metadata — açıklama varsa bile
@@ -63,11 +62,12 @@ function buildMetaLine(
   trackCount: number | null,
   totalDurationMs: number | null,
   platform: Platform,
+  t: Translator['t'],
 ): string {
   const platformLabel = platformConfig[platform]?.label ?? platform
   const parts: string[] = []
-  if (trackCount != null) parts.push(`${NF.format(trackCount)} songs`)
-  if (totalDurationMs) parts.push(formatTotalDuration(totalDurationMs))
+  if (trackCount != null) parts.push(t('playlists.detailHero.songsCount', { count: NF.format(trackCount) }))
+  if (totalDurationMs) parts.push(formatTotalDuration(totalDurationMs, t))
   parts.push(platformLabel)
   return parts.join(' • ')
 }
@@ -83,9 +83,10 @@ export function PlaylistDetailHero({
   syncedAt,
   platformId,
 }: PlaylistDetailHeroProps) {
+  const { t } = useT()
   const externalUrl = getPlaylistExternalUrl(platform, platformId)
   const platformLabel = platformConfig[platform]?.label ?? platform
-  const metaLine = buildMetaLine(trackCount, totalDurationMs, platform)
+  const metaLine = buildMetaLine(trackCount, totalDurationMs, platform, t)
   const trimmedDescription = description?.trim() || null
   const [editOpen, setEditOpen] = useState(false)
   const reduced = usePrefersReducedMotion()
@@ -111,7 +112,7 @@ export function PlaylistDetailHero({
     () => [
       {
         id: 'edit',
-        label: "Edit playlist",
+        label: t('playlists.detailHero.editPlaylist'),
         icon: <Pencil size={15} strokeWidth={1.75} aria-hidden />,
         onSelect: () => setEditOpen(true),
       },
@@ -120,12 +121,13 @@ export function PlaylistDetailHero({
             {
               id: 'synced-at',
               kind: 'meta' as const,
-              label: `Last updated: ${formatSyncedAt(syncedAt)}`,
+              label: t('playlists.detailHero.lastUpdated', { date: formatSyncedAt(syncedAt) }),
             },
           ]
         : []),
     ],
-    [syncedAt],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [syncedAt, t],
   )
 
   return (
@@ -146,7 +148,7 @@ export function PlaylistDetailHero({
             type="button"
             className={styles.heroCoverButton}
             onClick={() => setEditOpen(true)}
-            aria-label="Edit playlist"
+            aria-label={t('playlists.detailHero.editPlaylist')}
           >
           {coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -172,12 +174,12 @@ export function PlaylistDetailHero({
           )}
             <span className={styles.heroCoverEdit} aria-hidden>
               <Pencil size={40} strokeWidth={1.5} />
-              <span>Choose photo</span>
+              <span>{t('playlists.detailHero.choosePhoto')}</span>
             </span>
           </button>
         </motion.div>
         <div className={styles.heroInfo}>
-          <span className={styles.heroEyebrow}>Playlist</span>
+          <span className={styles.heroEyebrow}>{t('playlists.detailHero.eyebrow')}</span>
           <h1 className={styles.heroTitle}>{name}</h1>
           {trimmedDescription && (
             <p className={styles.heroDescription}>{trimmedDescription}</p>
@@ -195,7 +197,7 @@ export function PlaylistDetailHero({
               target="_blank"
               rel="noopener noreferrer"
               className={styles.heroActionPrimary}
-              aria-label={`${platformLabel} platformunda çal`}
+              aria-label={t('playlists.detailHero.playOnPlatform', { platform: platformLabel })}
             >
               <Play size={24} fill="currentColor" strokeWidth={0} aria-hidden />
             </a>
@@ -204,15 +206,15 @@ export function PlaylistDetailHero({
               type="button"
               className={styles.heroActionPrimaryNeutral}
               onClick={() => setEditOpen(true)}
-              aria-label="Edit playlist"
+              aria-label={t('playlists.detailHero.editPlaylist')}
             >
               <Pencil size={22} strokeWidth={2} aria-hidden />
             </button>
           )}
           <ActionMenu
             actions={heroMenuActions}
-            triggerLabel="More options"
-            sheetTitle="Playlist options"
+            triggerLabel={t('playlists.detailHero.moreOptions')}
+            sheetTitle={t('playlists.detailHero.playlistOptions')}
           >
             {({ ref, onClick, longPressHandlers, ...aria }) => (
               <button

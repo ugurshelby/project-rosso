@@ -6,6 +6,7 @@ import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { useSectionScrollProgress } from '@/lib/journey/use-section-scroll-progress'
 import type { JourneyArc } from '@/lib/journey/types'
+import { useT } from '@/lib/i18n/provider'
 import styles from './journey-origin.module.css'
 
 interface JourneyOriginProps {
@@ -45,13 +46,14 @@ export const JourneyOrigin = memo(function JourneyOrigin({
   const reduced = usePrefersReducedMotion()
   const sectionRef = useRef<HTMLElement>(null)
   const scrollP = useSectionScrollProgress(sectionRef, reduced)
+  const { t } = useT()
   const origin = parseOriginDate(arc.firstTrack.playedAt)
   const coverUrl = arc.firstTrack.imageUrl
   const coverTrackId = arc.firstTrack.trackId
   const artSrc = coverUrl ? sizedUrl(coverUrl, 960) : null
 
   return (
-    <section ref={sectionRef} className={styles.origin} aria-label="First listen">
+    <section ref={sectionRef} className={styles.origin} aria-label={t('journey.origin.ariaLabel')}>
       <div
         className={styles.inner}
         style={
@@ -65,7 +67,7 @@ export const JourneyOrigin = memo(function JourneyOrigin({
       >
         <div className={styles.storyCol}>
           <header className={styles.storyHeader}>
-            <span className={styles.storyEyebrow}>First listen</span>
+            <span className={styles.storyEyebrow}>{t('journey.origin.eyebrow')}</span>
             <span className={styles.storyCaption}>The moment your Journey began</span>
           </header>
 
@@ -81,12 +83,12 @@ export const JourneyOrigin = memo(function JourneyOrigin({
           <div className={styles.metrics}>
             <p className={styles.statBlock}>
               <span className={styles.statNum}>{nf.format(totalPlays)}</span>
-              <span className={styles.statLabel}>plays · to today</span>
+              <span className={styles.statLabel}>{t('journey.origin.playsUnit')}</span>
             </p>
 
             <div
               className={styles.journeyMarker}
-              aria-label={`${journeyStartYear} ile ${journeyEndYear} arası yolculuk`}
+              aria-label={t('journey.origin.rangeAriaLabel', { start: journeyStartYear, end: journeyEndYear })}
             >
               <span className={styles.journeyYears}>
                 {journeyStartYear}
@@ -95,7 +97,7 @@ export const JourneyOrigin = memo(function JourneyOrigin({
                 </span>
                 {journeyEndYear}
               </span>
-              <span className={styles.journeyLabel}>Your Journey</span>
+              <span className={styles.journeyLabel}>{t('journey.origin.yourJourneyLabel')}</span>
             </div>
           </div>
         </div>

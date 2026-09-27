@@ -1,6 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { I18nProvider } from '@/lib/i18n/provider'
+import { playlists as playlistsEn } from '@/lib/i18n/messages/en/playlists'
 import {
   PlaylistLibraryToolbar,
   readStoredViewMode,
@@ -16,18 +18,20 @@ import {
 function setup(viewMode: PlaylistViewMode = 'grid') {
   const onViewModeChange = vi.fn()
   render(
-    <PlaylistLibraryToolbar
-      onSearchChange={vi.fn()}
-      sort="synced_desc"
-      onSortChange={vi.fn()}
-      viewMode={viewMode}
-      onViewModeChange={onViewModeChange}
-      folderMode="folder"
-      onFolderModeChange={vi.fn()}
-      canFolder={false}
-      resultCount={10}
-      totalCount={10}
-    />,
+    <I18nProvider locale="en" messages={{ playlists: playlistsEn }}>
+      <PlaylistLibraryToolbar
+        onSearchChange={vi.fn()}
+        sort="synced_desc"
+        onSortChange={vi.fn()}
+        viewMode={viewMode}
+        onViewModeChange={onViewModeChange}
+        folderMode="folder"
+        onFolderModeChange={vi.fn()}
+        canFolder={false}
+        resultCount={10}
+        totalCount={10}
+      />
+    </I18nProvider>,
   )
   return { onViewModeChange }
 }

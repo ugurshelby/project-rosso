@@ -3,6 +3,7 @@ import { Upload } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { requireAuth } from '@/lib/auth'
 import { DataExportButton } from '@/components/settings/data-export-button'
+import { getT } from '@/lib/i18n/server'
 import styles from './export.module.css'
 
 /**
@@ -21,19 +22,18 @@ import styles from './export.module.css'
  */
 export default async function ExportPage() {
   await requireAuth()
+  const { t } = await getT()
 
   return (
     <>
       <PageHeader
-        title="Download my data"
-        subtitle="Get everything that’s yours on Rosso in one file"
+        title={t('settings.exportPage.title')}
+        subtitle={t('settings.exportPage.subtitle')}
       />
 
       <section className={styles.card}>
         <p className={styles.lede}>
-          Your profile, listening history, playlists, recaps, and social
-          connections are packed into a single JSON file and downloaded to your
-          browser. The file stays with you — it isn’t shared.
+          {t('settings.exportPage.lede')}
         </p>
 
         <DataExportButton
@@ -43,22 +43,20 @@ export default async function ExportPage() {
         />
 
         <p className={styles.note}>
-          This is covered by your data portability right (GDPR Art. 20).
-          Preparing it may take a few seconds.
+          {t('settings.exportPage.note')}
         </p>
       </section>
 
       {/* Karışıklığın kaynağı buydu: kullanıcı ZIP yüklemeyi burada arıyordu.
           Artık yönü açıkça gösteriyoruz. */}
       <section className={styles.card}>
-        <h2 className={styles.subTitle}>Want to upload data?</h2>
+        <h2 className={styles.subTitle}>{t('settings.exportPage.uploadPrompt.title')}</h2>
         <p className={styles.lede}>
-          Use Data &amp; Connections to upload the ZIP archive you downloaded
-          from Spotify.
+          {t('settings.exportPage.uploadPrompt.lede')}
         </p>
         <Link href="/data" className={styles.action}>
           <Upload size={16} className={styles.actionIcon} aria-hidden />
-          <span className={styles.actionLabel}>Go to Data &amp; Connections</span>
+          <span className={styles.actionLabel}>{t('settings.exportPage.uploadPrompt.cta')}</span>
         </Link>
       </section>
     </>

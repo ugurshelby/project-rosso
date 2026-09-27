@@ -1,6 +1,9 @@
+import type { ReactElement } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { I18nProvider } from '@/lib/i18n/provider'
+import { playlists as playlistsEn } from '@/lib/i18n/messages/en/playlists'
 
 const refreshMock = vi.fn()
 vi.mock('next/navigation', () => ({
@@ -8,6 +11,14 @@ vi.mock('next/navigation', () => ({
 }))
 
 import { PlaylistEditModal } from './playlist-edit-modal'
+
+function renderWithI18n(ui: ReactElement) {
+  return render(
+    <I18nProvider locale="en" messages={{ playlists: playlistsEn }}>
+      {ui}
+    </I18nProvider>,
+  )
+}
 
 /**
  * Efendim (2026-08-11): hero'daki hayalet senkron menüsü yerine gerçek
@@ -20,7 +31,7 @@ describe('PlaylistEditModal', () => {
   })
 
   it('mevcut ad ve açıklamayla açılır', () => {
-    render(
+    renderWithI18n(
       <PlaylistEditModal
         open
         onClose={vi.fn()}
@@ -35,7 +46,7 @@ describe('PlaylistEditModal', () => {
 
   it('boş ad ile Kaydet devre dışı kalır', async () => {
     const user = userEvent.setup()
-    render(
+    renderWithI18n(
       <PlaylistEditModal
         open
         onClose={vi.fn()}
@@ -55,7 +66,7 @@ describe('PlaylistEditModal', () => {
     const onClose = vi.fn()
     const user = userEvent.setup()
 
-    render(
+    renderWithI18n(
       <PlaylistEditModal
         open
         onClose={onClose}
@@ -89,7 +100,7 @@ describe('PlaylistEditModal', () => {
     const onClose = vi.fn()
     const user = userEvent.setup()
 
-    render(
+    renderWithI18n(
       <PlaylistEditModal
         open
         onClose={onClose}

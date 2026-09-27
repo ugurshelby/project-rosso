@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useT } from '@/lib/i18n/provider'
 import inputStyles from '@/components/ui/input.module.css'
 import styles from './playlist-detail.module.css'
 
@@ -44,6 +45,7 @@ export function PlaylistEditModal({
   coverUrl = null,
 }: PlaylistEditModalProps) {
   const router = useRouter()
+  const { t } = useT()
   const [name, setName] = useState(initialName)
   const [description, setDescription] = useState(initialDescription ?? '')
   const [hata, setHata] = useState<string | null>(null)
@@ -96,7 +98,7 @@ export function PlaylistEditModal({
         })
         if (!res.ok) {
           const data = await res.json().catch(() => null)
-          setHata(data?.error ?? 'Could not save.')
+          setHata(data?.error ?? t('playlists.editModal.errorSaveGeneric'))
           return
         }
 
@@ -111,7 +113,7 @@ export function PlaylistEditModal({
             const data = await coverRes.json().catch(() => null)
             // Ad/açıklama zaten kaydedildi — yalnız kapak hatası bildirilir,
             // kullanıcı tekrar "Save"e basınca yalnız kapak yeniden dener.
-            setHata(data?.error ?? 'Name saved, but the cover couldn’t be uploaded.')
+            setHata(data?.error ?? t('playlists.editModal.errorCoverUpload'))
             return
           }
         }
@@ -120,13 +122,13 @@ export function PlaylistEditModal({
         router.refresh()
         onClose()
       } catch {
-        setHata('Connection error — try again.')
+        setHata(t('playlists.editModal.errorConnection'))
       }
     })
   }
 
   return (
-    <Modal open={open} onClose={handleClose} title="Edit playlist">
+    <Modal open={open} onClose={handleClose} title={t('playlists.editModal.title')}>
       <div className={styles.editForm}>
         <div className={styles.editLayout}>
           <div className={styles.editCoverCol}>
@@ -134,7 +136,7 @@ export function PlaylistEditModal({
               type="button"
               className={styles.editCoverTrigger}
               onClick={() => fileInputRef.current?.click()}
-              aria-label="Change cover image"
+              aria-label={t('playlists.editModal.changeCoverAriaLabel')}
             >
               {coverPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -144,7 +146,7 @@ export function PlaylistEditModal({
               )}
               <span className={styles.editCoverOverlay}>
                 <Pencil size={36} strokeWidth={1.5} aria-hidden />
-                <span>Choose photo</span>
+                <span>{t('playlists.editModal.choosePhoto')}</span>
               </span>
             </button>
             <input name="playlistCover"
@@ -157,14 +159,14 @@ export function PlaylistEditModal({
             {/* Yeni bir kapak seçildiğini "Save"e basmadan da söyler — sessiz
                 bekleyen bir değişiklik bırakmamak için (§Predictability). */}
             {coverFile && (
-              <p className={styles.editCoverPending}>New cover selected — saved with “Save”.</p>
+              <p className={styles.editCoverPending}>{t('playlists.editModal.newCoverSelected')}</p>
             )}
           </div>
 
           <div className={styles.editFieldsCol}>
             <div className={styles.editField}>
               <label htmlFor="playlist-edit-name" className={styles.editLabel}>
-                Name
+                {t('playlists.editModal.nameLabel')}
               </label>
               <Input
                 id="playlist-edit-name"
@@ -178,7 +180,7 @@ export function PlaylistEditModal({
 
             <div className={styles.editField}>
               <label htmlFor="playlist-edit-description" className={styles.editLabel}>
-                Description
+                {t('playlists.editModal.descriptionLabel')}
               </label>
               <textarea
                 id="playlist-edit-description"
@@ -205,10 +207,10 @@ export function PlaylistEditModal({
 
         <div className={styles.editActions}>
           <Button variant="ghost" onClick={handleClose} disabled={saving}>
-            Cancel
+            {t('playlists.editModal.cancel')}
           </Button>
           <Button onClick={handleSave} loading={saving} disabled={nameInvalid || descriptionInvalid}>
-            Save
+            {t('playlists.editModal.save')}
           </Button>
         </div>
       </div>

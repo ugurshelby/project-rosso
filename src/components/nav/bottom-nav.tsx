@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Lock } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { useT } from '@/lib/i18n/provider'
 import { ALWAYS_HIGHLIGHTED_HREF, MOBILE_NAV_ITEMS } from './nav-config'
 import styles from './nav.module.css'
 
@@ -27,17 +28,19 @@ export function BottomNav({
   lockedHrefs?: string[]
 }) {
   const pathname = usePathname()
+  const { t } = useT()
   if (isImmersiveRoute(pathname)) {
     return null
   }
   const items = MOBILE_NAV_ITEMS
 
   return (
-    <nav className={styles.bottomNav} aria-label="Main menu (mobile)">
-      {items.map(({ href, label, icon: Icon }) => {
+    <nav className={styles.bottomNav} aria-label={t('nav.mainMenuMobile')}>
+      {items.map(({ href, labelKey, icon: Icon }) => {
         const active = isActive(pathname, href)
         const highlighted = href === ALWAYS_HIGHLIGHTED_HREF
         const isLocked = lockedHrefs.includes(href)
+        const label = t(`nav.${labelKey}`)
 
         return (
           <Link
@@ -51,12 +54,12 @@ export function BottomNav({
               isLocked && styles.navItemLocked,
             )}
             aria-current={active ? 'page' : undefined}
-            title={isLocked ? `${label} (Locked)` : label}
+            title={isLocked ? `${label} (${t('nav.locked')})` : label}
           >
             <span className={styles.navIconWrap}>
               <Icon size={20} aria-hidden />
               {isLocked && (
-                <span className={styles.bottomLockBadge} aria-label="Locked">
+                <span className={styles.bottomLockBadge} aria-label={t('nav.locked')}>
                   <Lock size={10} aria-hidden />
                 </span>
               )}

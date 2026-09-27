@@ -3,6 +3,7 @@
 import { CheckCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { useT } from '@/lib/i18n/provider'
 
 // 2026-07-28 (plan 07): Rosso saf Spotify.
 export type PlatformId = 'spotify'
@@ -47,6 +48,7 @@ export function PlatformConnectionCard({
   isConnecting = false,
 }: PlatformConnectionCardProps) {
   const color = PLATFORM_COLORS[platform]
+  const { t } = useT()
 
   return (
     <div
@@ -86,7 +88,7 @@ export function PlatformConnectionCard({
             {connected && !reAuthRequired && !awaitingApproval && (
               <CheckCircle
                 size={14}
-                aria-label="Connected"
+                aria-label={t('settings.platformConnections.connected')}
                 style={{ color }}
               />
             )}
@@ -94,10 +96,10 @@ export function PlatformConnectionCard({
             {/* neutral: bu bir hata değil, bekleyen bir durum. Accent (mor)
                 kullanılmaz — mor "aksiyon alabilirsin" der, burada kullanıcının
                 yapacağı bir şey yok (dashboard-design.md §3.1). */}
-            {awaitingApproval && <Badge tone="neutral">Awaiting approval</Badge>}
+            {awaitingApproval && <Badge tone="neutral">{t('settings.platformConnections.awaitingApproval')}</Badge>}
 
             {reAuthRequired && (
-              <Badge tone="error">Sign-in required again</Badge>
+              <Badge tone="error">{t('settings.platformConnections.reAuthBadge')}</Badge>
             )}
           </div>
 
@@ -105,14 +107,14 @@ export function PlatformConnectionCard({
             {/* Rozet "yeniden giriş gerekli" diyor; NEDEN gerektiğini burada
                 söylüyoruz. Sebepsiz bir uyarı kullanıcıyı tıklatmaz. */}
             {reAuthRequired
-              ? 'New permission is needed to add/remove likes — reconnect'
+              ? t('settings.platformConnections.reAuthDesc')
               : awaitingApproval
-                ? 'Account connected, waiting for access approval'
+                ? t('settings.platformConnections.awaitingApprovalDesc')
                 : connected && lastSyncedAt
-                  ? `Last sync: ${formatLastSync(lastSyncedAt)}`
+                  ? t('settings.platformConnections.lastSync', { date: formatLastSync(lastSyncedAt) })
                   : connected
-                    ? 'Connected'
-                    : 'Not connected'}
+                    ? t('settings.platformConnections.connected')
+                    : t('settings.platformConnections.notConnected')}
           </p>
         </div>
       </div>
@@ -127,15 +129,15 @@ export function PlatformConnectionCard({
           variant="primary"
           onClick={onConnect}
           disabled={isConnecting}
-          aria-label={`Refresh ${displayName} access`}
+          aria-label={t('settings.platformConnections.ariaRefresh', { platform: displayName })}
         >
           {isConnecting ? (
             <>
               <Loader2 size={14} className="animate-spin" aria-hidden />
-              Connecting…
+              {t('settings.platformConnections.connecting')}
             </>
           ) : (
-            'Reconnect'
+            t('settings.platformConnections.reconnect')
           )}
         </Button>
       ) : connected ? (
@@ -143,24 +145,24 @@ export function PlatformConnectionCard({
           variant="secondary"
           onClick={onDisconnect}
           disabled={isConnecting}
-          aria-label={`Disconnect ${displayName}`}
+          aria-label={t('settings.platformConnections.ariaDisconnect', { platform: displayName })}
         >
-          Disconnect
+          {t('settings.platformConnections.disconnect')}
         </Button>
       ) : (
         <Button
           variant="primary"
           onClick={onConnect}
           disabled={isConnecting}
-          aria-label={`Connect ${displayName}`}
+          aria-label={t('settings.platformConnections.ariaConnect', { platform: displayName })}
         >
           {isConnecting ? (
             <>
               <Loader2 size={14} className="animate-spin" aria-hidden />
-              Connecting…
+              {t('settings.platformConnections.connecting')}
             </>
           ) : (
-            'Connect'
+            t('settings.platformConnections.connect')
           )}
         </Button>
       )}

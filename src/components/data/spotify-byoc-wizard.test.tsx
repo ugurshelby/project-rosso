@@ -1,10 +1,24 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
+import { I18nProvider } from '@/lib/i18n/provider'
+import { data } from '@/lib/i18n/messages/en/data'
 import {
   SpotifyByocWizard,
   SPOTIFY_REDIRECT_URI,
 } from './spotify-byoc-wizard'
+
+/**
+ * `data` yüzeyi henüz merkezi kayıtta değil (Catalog'a eklenmedi) — testler
+ * bileşenin `useT()` ihtiyacını kendi `I18nProvider`'ıyla karşılar. Merkezi
+ * kayıttan sonra bu saramayı kaldırmaya gerek yok, `I18nServerProvider` zaten
+ * aynı mekanizmayı kullanıyor.
+ */
+function renderWithI18n(ui: ReactElement) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- `data` henüz Catalog'a kayıtlı değil
+  return render(<I18nProvider locale="en" messages={{ data } as any}>{ui}</I18nProvider>)
+}
 
 describe('SpotifyByocWizard', () => {
   beforeEach(() => {
@@ -12,7 +26,7 @@ describe('SpotifyByocWizard', () => {
   })
 
   it('bağlı değilken Adım 1 ve Adım 2 panellerini render eder', () => {
-    render(
+    renderWithI18n(
       <SpotifyByocWizard
         initialStatus={{
           configured: false,
@@ -24,14 +38,14 @@ describe('SpotifyByocWizard', () => {
       />,
     )
 
-    expect(screen.getByText('1. Spotify’da Uygulama Oluştur')).toBeInTheDocument()
-    expect(screen.getByText('2. Kimlik Bilgilerini Yapıştır')).toBeInTheDocument()
+    expect(screen.getByText('1. Create an app on Spotify')).toBeInTheDocument()
+    expect(screen.getByText('2. Paste your credentials')).toBeInTheDocument()
     expect(screen.getAllByText(SPOTIFY_REDIRECT_URI).length).toBeGreaterThan(0)
-    expect(screen.getByRole('button', { name: /Doğrula ve Spotify’a Bağlan/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Verify and connect Spotify/i })).toBeInTheDocument()
   })
 
   it('bağlı ve doğrulanmış durumdayken kilitli bağlı kartını gösterir', () => {
-    render(
+    renderWithI18n(
       <SpotifyByocWizard
         initialStatus={{
           configured: true,
@@ -43,15 +57,15 @@ describe('SpotifyByocWizard', () => {
       />,
     )
 
-    expect(screen.getByText('Kendi Spotify Geliştirici Uygulamanız Bağlı')).toBeInTheDocument()
-    expect(screen.getByText('Limitsiz Kişisel Kota')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Bağlantıyı Kes/i })).toBeInTheDocument()
+    expect(screen.getByText('Your own Spotify developer app is connected')).toBeInTheDocument()
+    expect(screen.getByText('Unlimited personal quota')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Disconnect/i })).toBeInTheDocument()
     // Yapıştırma formu kilitli ve gizli olmalı
-    expect(screen.queryByText('2. Kimlik Bilgilerini Yapıştır')).not.toBeInTheDocument()
+    expect(screen.queryByText('2. Paste your credentials')).not.toBeInTheDocument()
   })
 
   it('redirect URI hatası geldiğinde uyarı banner’ını görüntüler', () => {
-    render(
+    renderWithI18n(
       <SpotifyByocWizard
         initialStatus={{
           configured: true,
@@ -65,15 +79,15 @@ describe('SpotifyByocWizard', () => {
     )
 
     expect(
-      screen.getByText(/Spotify bağlantıyı reddetti \(Redirect URI Uyuşmazlığı\)/i),
+      screen.getByText(/Spotify rejected the connection \(Redirect URI mismatch\)/i),
     ).toBeInTheDocument()
     // Redirect URI hatası varken bağlı ekranına geçilmez, form alanı açık tutulur
-    expect(screen.getByText('2. Kimlik Bilgilerini Yapıştır')).toBeInTheDocument()
+    expect(screen.getByText('2. Paste your credentials')).toBeInTheDocument()
   })
 
   it('geçersiz hex formatında Client ID girildiğinde hata gösterir', async () => {
     const user = userEvent.setup()
-    render(
+    renderWithI18n(
       <SpotifyByocWizard
         initialStatus={{
           configured: false,
@@ -91,11 +105,11 @@ describe('SpotifyByocWizard', () => {
     await user.type(clientIdInput, 'gecersiz-id')
     await user.type(secretInput, 'gecersiz-secret')
 
-    const submitBtn = screen.getByRole('button', { name: /Doğrula ve Spotify’a Bağlan/i })
+    const submitBtn = screen.getByRole('button', { name: /Verify and connect Spotify/i })
     await user.click(submitBtn)
 
     expect(
-      await screen.findByText(/Spotify kimlik bilgileri 32 karakterlik hex dizeleri olmalıdır/i),
+      await screen.findByText(/Spotify credentials must be 32-character hex strings/i),
     ).toBeInTheDocument()
   })
 
@@ -107,7 +121,7 @@ describe('SpotifyByocWizard', () => {
     })
     global.fetch = fetchMock
 
-    render(
+    renderWithI18n(
       <SpotifyByocWizard
         initialStatus={{
           configured: false,
@@ -125,7 +139,7 @@ describe('SpotifyByocWizard', () => {
     await user.type(screen.getByLabelText('Client ID'), validHex32_1)
     await user.type(screen.getByLabelText('Client Secret'), validHex32_2)
 
-    await user.click(screen.getByRole('button', { name: /Doğrula ve Spotify’a Bağlan/i }))
+    await user.click(screen.getByRole('button', { name: /Verify and connect Spotify/i }))
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -142,7 +156,7 @@ describe('SpotifyByocWizard', () => {
     })
 
     expect(
-      await screen.findByText(/Kimlik bilgileri doğrulandı! Spotify yetkilendirmesi başlatılıyor/i),
+      await screen.findByText(/Credentials verified! Starting Spotify authorization/i),
     ).toBeInTheDocument()
   })
 })

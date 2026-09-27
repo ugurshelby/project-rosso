@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { Music, Mic2, Disc, Sparkles } from 'lucide-react'
 import { CoverArt } from '@/components/media/cover-art'
 import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
+import { useT } from '@/lib/i18n/provider'
 import styles from './top-five-overview.module.css'
 
 export type TopFiveTab = 'tracks' | 'artists' | 'albums'
@@ -54,21 +55,22 @@ export function TopFiveOverview({
   className,
 }: TopFiveOverviewProps) {
   const [activeTab, setActiveTab] = useState<TopFiveTab>('tracks')
+  const { t } = useT()
   const trackList = tracks
   const artistList = artists
   const albumList = albums
   const reducedMotion = useReducedMotion()
 
   return (
-    <section className={`${styles.card} ${className ?? ''}`} aria-label="Top 5 Overview">
+    <section className={`${styles.card} ${className ?? ''}`} aria-label={t('taste.topFive.ariaLabel')}>
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <Sparkles size={16} className={styles.titleIcon} aria-hidden />
-          <h2 className={styles.title}>Top 5 Overview</h2>
+          <h2 className={styles.title}>{t('taste.topFive.title')}</h2>
         </div>
 
         {/* Segmented Control */}
-        <div className={styles.segmentedControl} role="tablist" aria-label="Top 5 Category">
+        <div className={styles.segmentedControl} role="tablist" aria-label={t('taste.topFive.categoryAria')}>
           <button
             type="button"
             role="tab"
@@ -84,7 +86,7 @@ export function TopFiveOverview({
                 aria-hidden
               />
             )}
-            Tracks
+            {t('taste.topFive.tracks')}
           </button>
 
           <button
@@ -102,7 +104,7 @@ export function TopFiveOverview({
                 aria-hidden
               />
             )}
-            Artists
+            {t('taste.topFive.artists')}
           </button>
 
           <button
@@ -120,14 +122,14 @@ export function TopFiveOverview({
                 aria-hidden
               />
             )}
-            Albums
+            {t('taste.topFive.albums')}
           </button>
         </div>
       </div>
 
       {/* Content for active tab */}
       {activeTab === 'tracks' && (
-        <div className={styles.list} role="tabpanel" aria-label="Top 5 Tracks">
+        <div className={styles.list} role="tabpanel" aria-label={t('taste.topFive.tracksPanelAria')}>
           {trackList.length > 0 ? (
             trackList.slice(0, 5).map((track, idx) => (
               <div key={track.trackId ?? `${track.title}-${idx}`} className={styles.item}>
@@ -154,10 +156,10 @@ export function TopFiveOverview({
                   <p className={styles.name}>
                     {track.trackId ? (
                       <Link href={`/track/${track.trackId}`} prefetch={false} className="entity-link">
-                        {track.title ?? 'Unknown track'}
+                        {track.title ?? t('taste.topFive.unknownTrack')}
                       </Link>
                     ) : (
-                      track.title ?? 'Unknown track'
+                      track.title ?? t('taste.topFive.unknownTrack')
                     )}
                   </p>
                   <p className={styles.sub}>
@@ -170,7 +172,7 @@ export function TopFiveOverview({
                         {track.artist}
                       </Link>
                     ) : (
-                      'Unknown artist'
+                      t('taste.topFive.unknownArtist')
                     )}
                   </p>
                 </div>
@@ -179,14 +181,14 @@ export function TopFiveOverview({
           ) : (
             <div className={styles.emptyState}>
               <Music size={18} strokeWidth={1.5} aria-hidden />
-              <p>No top tracks recorded yet.</p>
+              <p>{t('taste.topFive.noTracks')}</p>
             </div>
           )}
         </div>
       )}
 
       {activeTab === 'artists' && (
-        <div className={styles.list} role="tabpanel" aria-label="Top 5 Artists">
+        <div className={styles.list} role="tabpanel" aria-label={t('taste.topFive.artistsPanelAria')}>
           {artistList.length > 0 ? (
             artistList.slice(0, 5).map((artistItem, idx) => {
               const artist = artistItem.name
@@ -227,7 +229,7 @@ export function TopFiveOverview({
                         {artist}
                       </Link>
                     </p>
-                    <p className={styles.sub}>Artist</p>
+                    <p className={styles.sub}>{t('taste.topFive.artist')}</p>
                   </div>
                 </div>
               )
@@ -235,14 +237,14 @@ export function TopFiveOverview({
           ) : (
             <div className={styles.emptyState}>
               <Mic2 size={18} strokeWidth={1.5} aria-hidden />
-              <p>No top artists recorded yet.</p>
+              <p>{t('taste.topFive.noArtists')}</p>
             </div>
           )}
         </div>
       )}
 
       {activeTab === 'albums' && (
-        <div className={styles.list} role="tabpanel" aria-label="Top 5 Albums">
+        <div className={styles.list} role="tabpanel" aria-label={t('taste.topFive.albumsPanelAria')}>
           {albumList.length > 0 ? (
             albumList.slice(0, 5).map((album, idx) => (
               <div key={`${album.name}-${idx}`} className={styles.item}>
@@ -276,9 +278,9 @@ export function TopFiveOverview({
                         {album.artist}
                       </Link>
                     ) : (
-                      'Album'
+                      t('taste.topFive.album')
                     )}
-                    {album.playCount && ` · ${album.playCount} plays`}
+                    {album.playCount ? ` · ${t('taste.topFive.plays', { count: album.playCount })}` : null}
                   </p>
                 </div>
               </div>
@@ -286,7 +288,7 @@ export function TopFiveOverview({
           ) : (
             <div className={styles.emptyState}>
               <Disc size={18} strokeWidth={1.5} aria-hidden />
-              <p>No top albums recorded yet.</p>
+              <p>{t('taste.topFive.noAlbums')}</p>
             </div>
           )}
         </div>

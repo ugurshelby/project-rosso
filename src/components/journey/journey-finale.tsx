@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import type { JourneyKapanisi } from '@/lib/analytics/editorial-read'
+import { useT } from '@/lib/i18n/provider'
 import styles from './journey-finale.module.css'
 
 interface JourneyFinaleProps {
@@ -30,6 +31,7 @@ export function JourneyFinale({ closing, startYear, endYear, onRestart }: Journe
   const reduced = usePrefersReducedMotion()
   const kokRef = useRef<HTMLDivElement>(null)
   const [gorundu, setGorundu] = useState(false)
+  const { t } = useT()
 
   useEffect(() => {
     const el = kokRef.current
@@ -56,7 +58,7 @@ export function JourneyFinale({ closing, startYear, endYear, onRestart }: Journe
   const gorunur = reduced || gorundu
 
   return (
-    <section className={styles.finale} aria-label="Yolculuk sonu">
+    <section className={styles.finale} aria-label={t('journey.finale.ariaLabel')}>
       <div className={styles.horizon} aria-hidden />
       <div className={styles.body}>
         <span className={styles.eyebrow}>Yolculuk devam ediyor</span>
@@ -86,12 +88,12 @@ export function JourneyFinale({ closing, startYear, endYear, onRestart }: Journe
         )}
 
         <div className={styles.actions}>
-          <button type="button" className={styles.restart} onClick={onRestart} aria-label="Back to the start">
+          <button type="button" className={styles.restart} onClick={onRestart} aria-label={t('journey.finale.restartAriaLabel')}>
             <span aria-hidden>↑</span>
-            <span>Back to start</span>
+            <span>{t('journey.finale.restartLabel')}</span>
           </button>
           <Link href="/recap" className={styles.cta}>
-            Recap Arşivine Dön
+            {t('journey.finale.backToArchive')}
           </Link>
         </div>
       </div>

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { RecapSummary } from '@/lib/recap/read'
 import { pickRecapCoverArt, recapCoverArtSrc } from '@/lib/recap/cover-art'
 import { ayAdiTr } from '@/lib/recap/period-label'
+import { getT } from '@/lib/i18n/server'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
 // Arşiv — yıl bölümleri (2026-07-18, Efendim'in bilgi mimarisi kararı):
@@ -68,7 +69,8 @@ function buildSections(monthly: RecapSummary[], yearly: RecapSummary[]): YearSec
   return sections
 }
 
-export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
+export async function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
+  const { t } = await getT()
   const sections = buildSections(monthly, yearly)
   const currentYear = String(new Date().getFullYear())
 
@@ -78,13 +80,13 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
 
   if (sections.length === 0) {
     return (
-      <section aria-label="Recap archive">
-        <p className={styles.sectionEyebrow}>Archive</p>
+      <section aria-label={t('recap.byYear.archiveLabel')}>
+        <p className={styles.sectionEyebrow}>{t('recap.byYear.eyebrow')}</p>
         <div className={styles.archiveEmptyState}>
-          <p className={styles.archiveEmptyTitle}>No completed Recap yet</p>
+          <p className={styles.archiveEmptyTitle}>{t('recap.byYear.emptyTitle')}</p>
           <p className={styles.archiveEmptyBody}>
-            Your first recap will appear here when the month ends.{' '}
-            <Link href="/data" prefetch={false} className={styles.archiveEmptyLink}>Upload Spotify history</Link>
+            {t('recap.byYear.emptyBody')}{' '}
+            <Link href="/data" prefetch={false} className={styles.archiveEmptyLink}>{t('recap.byYear.emptyLink')}</Link>
           </p>
         </div>
       </section>
@@ -92,12 +94,12 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
   }
 
   return (
-    <section aria-label="Recap archive">
-      <p className={styles.sectionEyebrow}>Archive</p>
+    <section aria-label={t('recap.byYear.archiveLabel')}>
+      <p className={styles.sectionEyebrow}>{t('recap.byYear.eyebrow')}</p>
 
       <div className={styles.yearSections}>
         {sections.map((s) => (
-          <section key={s.year} className={styles.yearSection} aria-label={`${s.year} recap archive`}>
+          <section key={s.year} className={styles.yearSection} aria-label={t('recap.byYear.yearArchiveLabel', { year: s.year })}>
             <div className={styles.yearHeader}>
               <h2 className={styles.yearHeading}>{s.year}</h2>
               <span className={styles.yearRule} aria-hidden />
@@ -115,10 +117,10 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
                     okuyucuya bir şey söylemez, `alt` gerektirmez. */}
                 <span className={styles.archiveCoverLayer} aria-hidden />
                 <span className={styles.yearlyArchiveInfo}>
-                  <span className={styles.recapCardEyebrow}>Yearly Recap</span>
+                  <span className={styles.recapCardEyebrow}>{t('recap.byYear.yearlyLabel')}</span>
                   <span className={styles.yearlyArchiveTitle}>{s.year}</span>
                 </span>
-                <span className={styles.recapCardCTA}>Open →</span>
+                <span className={styles.recapCardCTA}>{t('recap.byYear.openCta')}</span>
               </Link>
             ) : s.year === currentYear ? (
               /* Geçmiş yıllarda placeholder gösterilmez — veri yetersiz yıllara
@@ -126,9 +128,9 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
                  bulunduğumuz yılın recap'i "henüz" yoktur. */
               <div className={`${styles.yearlyArchiveCard} ${styles.yearlyArchivePending}`}>
                 <span className={styles.yearlyArchiveInfo}>
-                  <span className={styles.recapCardEyebrow}>Yearly Recap</span>
+                  <span className={styles.recapCardEyebrow}>{t('recap.byYear.yearlyLabel')}</span>
                   <span className={styles.yearlyArchivePendingText}>
-                    Your {s.year} recap will be ready when the year ends
+                    {t('recap.byYear.yearlyPending', { year: s.year })}
                   </span>
                 </span>
               </div>
@@ -146,7 +148,7 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
                   >
                     <span className={styles.archiveCoverLayer} aria-hidden />
                     <span className={styles.archiveBentoLabel}>{monthOf(m.period_label)}</span>
-                    <span className={styles.archiveBentoCTA}>Open →</span>
+                    <span className={styles.archiveBentoCTA}>{t('recap.byYear.openCta')}</span>
                   </Link>
                 ))}
               </div>

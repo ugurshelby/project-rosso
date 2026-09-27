@@ -9,6 +9,7 @@ import {
   type MoodEtiketi,
 } from '@/lib/analytics/mood-etiket'
 import { SPRING_UI } from '@/lib/motion/apple-spring'
+import { useT } from '@/lib/i18n/provider'
 import styles from './mood.module.css'
 
 const IKON: Record<MoodEtiketi, typeof Tag> = {
@@ -44,6 +45,7 @@ interface MoodEtiketMenusuProps {
  * dokunulmadan satır hizasındaki eylem sütununda açılır.
  */
 export function MoodEtiketMenusu({ parcaAdi, etiket, onSec, disabled }: MoodEtiketMenusuProps) {
+  const { t } = useT()
   const [acik, setAcik] = useState(false)
   const kapRef = useRef<HTMLDivElement>(null)
   const azHareket = useReducedMotion()
@@ -80,7 +82,7 @@ export function MoodEtiketMenusu({ parcaAdi, etiket, onSec, disabled }: MoodEtik
   }, [acik, etiket, onSec])
 
   const Ikon = etiket ? IKON[etiket] : Tag
-  const mevcutAd = etiket ? moodEtiketBilgisi(etiket).ad : 'Etiketle'
+  const mevcutAd = etiket ? moodEtiketBilgisi(etiket).ad : t('mood.tagMenu.tagButtonFallback')
 
   return (
     <div ref={kapRef} className={styles.etiketKap}>
@@ -91,7 +93,7 @@ export function MoodEtiketMenusu({ parcaAdi, etiket, onSec, disabled }: MoodEtik
         disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={acik}
-        aria-label={`${parcaAdi} — uygunluk: ${mevcutAd}`}
+        aria-label={t('mood.tagMenu.ariaLabel', { title: parcaAdi, tag: mevcutAd })}
         title={mevcutAd}
       >
         <Ikon size={15} aria-hidden fill={etiket === 'cok_sevdim' ? 'currentColor' : 'none'} />
@@ -101,7 +103,7 @@ export function MoodEtiketMenusu({ parcaAdi, etiket, onSec, disabled }: MoodEtik
         {acik && (
           <motion.div
             role="menu"
-            aria-label={`${parcaAdi} için uygunluk`}
+            aria-label={t('mood.tagMenu.menuAriaLabel', { title: parcaAdi })}
             className={styles.etiketMenu}
             initial={azHareket ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -150,7 +152,7 @@ export function MoodEtiketMenusu({ parcaAdi, etiket, onSec, disabled }: MoodEtik
               >
                 <X size={14} aria-hidden />
                 <span className={styles.etiketSecenekMetin}>
-                  <span className={styles.etiketSecenekAd}>Etiketi kaldır</span>
+                  <span className={styles.etiketSecenekAd}>{t('mood.tagMenu.removeTag')}</span>
                 </span>
                 <kbd className={styles.etiketKisayol} aria-hidden>
                   0

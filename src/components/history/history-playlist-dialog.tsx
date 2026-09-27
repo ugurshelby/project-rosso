@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import Link from 'next/link'
 import { X, ListPlus } from 'lucide-react'
+import { useT } from '@/lib/i18n/provider'
 import styles from './history.module.css'
 
 interface HistoryPlaylistDialogProps {
@@ -19,6 +20,7 @@ interface HistoryPlaylistDialogProps {
  * (paralel ikilik yaratmadan — Efendim ilkesi).
  */
 export function HistoryPlaylistDialog({ open, onClose, rangeLabel }: HistoryPlaylistDialogProps) {
+  const { t } = useT()
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -39,22 +41,20 @@ export function HistoryPlaylistDialog({ open, onClose, rangeLabel }: HistoryPlay
         aria-labelledby="history-playlist-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <button type="button" className={styles.dialogClose} onClick={onClose} aria-label="Close">
+        <button type="button" className={styles.dialogClose} onClick={onClose} aria-label={t('history.playlistDialog.closeAriaLabel')}>
           <X size={18} />
         </button>
         <div className={styles.dialogIcon} aria-hidden>
           <ListPlus size={22} />
         </div>
         <h2 id="history-playlist-title" className={styles.dialogTitle}>
-          Playlist from your most played
+          {t('history.playlistDialog.title')}
         </h2>
         <p className={styles.dialogText}>
-          Create a playlist that auto-updates from your most played tracks in
-          this view ({rangeLabel}). Set the time range, sort order, and length
-          in Automations — it refreshes itself every night.
+          {t('history.playlistDialog.body', { range: rangeLabel })}
         </p>
         <Link href="/settings/automations" className={styles.dialogCta}>
-          Create in Automations
+          {t('history.playlistDialog.cta')}
         </Link>
       </div>
     </div>

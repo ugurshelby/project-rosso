@@ -4,6 +4,7 @@ import { useState, useTransition, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { updateDisplayName } from '@/lib/account/display-name-actions'
 import { useToast } from '@/components/ui/toast'
+import { useT } from '@/lib/i18n/provider'
 import styles from './account-summary.module.css'
 
 /**
@@ -20,6 +21,7 @@ export function DisplayNameField({ initialName }: { initialName: string }) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const router = useRouter()
   const { toast } = useToast()
+  const { t } = useT()
 
   useEffect(() => {
     if (editing) inputRef.current?.focus()
@@ -45,7 +47,7 @@ export function DisplayNameField({ initialName }: { initialName: string }) {
       setSaved(res.data.displayName)
       setValue(res.data.displayName)
       setEditing(false)
-      toast('success', 'Display name updated.')
+      toast('success', t('settings.displayName.updated'))
       // Kartın üstündeki hero bandı ve diğer yüzeyler sunucudan gelir.
       router.refresh()
     })
@@ -54,14 +56,14 @@ export function DisplayNameField({ initialName }: { initialName: string }) {
   if (!editing) {
     return (
       <div className={styles.fieldRow}>
-        <span className={styles.fieldLabel}>Display name</span>
+        <span className={styles.fieldLabel}>{t('settings.displayName.label')}</span>
         <span className={styles.fieldValue}>{saved}</span>
         <button
           type="button"
           className={styles.fieldAction}
           onClick={() => setEditing(true)}
         >
-          Edit
+          {t('settings.displayName.edit')}
         </button>
       </div>
     )
@@ -70,7 +72,7 @@ export function DisplayNameField({ initialName }: { initialName: string }) {
   return (
     <div className={styles.fieldRow}>
       <label className={styles.fieldLabel} htmlFor="display-name-input">
-        Display name
+        {t('settings.displayName.label')}
       </label>
       <input
         id="display-name-input"
@@ -92,7 +94,7 @@ export function DisplayNameField({ initialName }: { initialName: string }) {
           onClick={cancel}
           disabled={pending}
         >
-          Cancel
+          {t('settings.displayName.cancel')}
         </button>
         <button
           type="button"
@@ -100,7 +102,7 @@ export function DisplayNameField({ initialName }: { initialName: string }) {
           onClick={save}
           disabled={pending || value.trim().length === 0}
         >
-          {pending ? 'Kaydediliyor…' : 'Save'}
+          {pending ? t('settings.displayName.saving') : t('settings.displayName.save')}
         </button>
       </span>
     </div>

@@ -11,6 +11,7 @@ import {
   LabelList,
 } from 'recharts'
 import { useEffect, useState } from 'react'
+import { useT } from '@/lib/i18n/provider'
 
 interface HourlyBarChartProps {
   data: Array<{ hour: number; play_count: number }>
@@ -28,6 +29,7 @@ interface CustomTooltipProps {
 }
 
 function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
+  const { t } = useT()
   if (!active || !payload || payload.length === 0) return null
   const count = payload[0]?.value ?? 0
   const hourStr = String(label ?? 0).padStart(2, '0') + ':00'
@@ -49,7 +51,7 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
       }}
     >
       <div style={{ fontWeight: 600 }}>{hourStr}</div>
-      <div style={{ color: 'var(--color-text-tertiary)', marginTop: 2 }}>{count} plays</div>
+      <div style={{ color: 'var(--color-text-tertiary)', marginTop: 2 }}>{t('dashboard.charts.plays', { count })}</div>
     </div>
   )
 }
@@ -63,6 +65,7 @@ interface PeakLabelProps {
 }
 
 function PeakLabel({ x = 0, y = 0, value, isPeak, accentColor = 'var(--color-accent)' }: PeakLabelProps) {
+  const { t } = useT()
   if (!isPeak || !value) return null
   return (
     <text
@@ -73,7 +76,7 @@ function PeakLabel({ x = 0, y = 0, value, isPeak, accentColor = 'var(--color-acc
       fontSize={9}
       fontFamily="var(--font-geist-mono, monospace)"
       letterSpacing="0.04em"
-      aria-label={`Zirve: ${value} plays`}
+      aria-label={t('dashboard.charts.peak', { count: value })}
     >
       ★
     </text>

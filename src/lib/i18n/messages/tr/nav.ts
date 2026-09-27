@@ -15,4 +15,8 @@ export const nav: Catalog['nav'] = {
   taste: 'Taste',
   data: 'Veri',
   settings: 'Ayarlar',
+  logoHome: 'Rosso — Ana sayfa',
+  mainMenu: 'Ana menü',
+  mainMenuMobile: 'Ana menü (mobil)',
+  locked: 'Kilitli',
 }

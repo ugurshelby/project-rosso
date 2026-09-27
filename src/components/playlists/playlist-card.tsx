@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { CoverArt } from '@/components/media/cover-art'
 import { platformConfig } from '@/lib/platforms'
+import { useT } from '@/lib/i18n/provider'
 import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
 
@@ -76,6 +77,7 @@ export function PlaylistCard({
   onSelect,
   href,
 }: PlaylistCardProps) {
+  const { t, tp } = useT()
   const cardClass = [
     styles.card,
     compact ? styles.cardCompact : '',
@@ -137,12 +139,16 @@ export function PlaylistCard({
         <p className={styles.cardName}>{playlist.name}</p>
         <div className={styles.cardMeta}>
           {playlist.track_count != null ? (
-            <span className={styles.cardTrackCount}>{playlist.track_count} tracks</span>
+            <span className={styles.cardTrackCount}>
+              {tp('playlists.card.tracksCount', playlist.track_count)}
+            </span>
           ) : playlist.subtitle ? (
             <span className={styles.cardTrackCount}>{playlist.subtitle}</span>
           ) : null}
           {!compact && playlist.synced_at && (
-            <span className={styles.cardSyncedAt}>Last updated: {formatLastSync(playlist.synced_at)}</span>
+            <span className={styles.cardSyncedAt}>
+              {t('playlists.card.lastUpdated', { date: formatLastSync(playlist.synced_at) })}
+            </span>
           )}
         </div>
       </div>

@@ -4,6 +4,7 @@ import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import type { Period } from '@/lib/analytics/engine'
+import { useT } from '@/lib/i18n/provider'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
 interface PeriodSelectorProps {
@@ -19,38 +20,7 @@ interface PeriodSelectorProps {
   periods?: Period[]
 }
 
-const PERIOD_LABELS: Record<Period, string> = {
-  week: 'Weekly',
-  month: 'Monthly',
-  year: 'Yearly',
-  alltime: 'All time',
-}
-
 const ALL_PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
-
-function getPeriodSubLabel(period: Period): string | null {
-  const now = new Date()
-  if (period === 'month') {
-    return now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-  }
-  if (period === 'year') {
-    return String(now.getFullYear())
-  }
-  if (period === 'week') {
-    const from = new Date(now)
-    from.setDate(from.getDate() - 7)
-    const fromStr = from.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
-    const toStr = now.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
-    return `${fromStr} – ${toStr}`
-  }
-  // `alltime` eskiden null dönüyordu: diğer üç sekmede tarih yazarken bu sekme
-  // seçilince alan tamamen boşalıyor, şerit "eksik" görünüyordu (2026-08-14
-  // kullanıcı testi, Ş-12). Kapsamı söyleyen sabit bir etiket veriliyor.
-  if (period === 'alltime') {
-    return 'From the beginning to now'
-  }
-  return null
-}
 
 export function PeriodSelector({
   value,
@@ -59,6 +29,39 @@ export function PeriodSelector({
   periods = ALL_PERIODS,
 }: PeriodSelectorProps) {
   const router = useRouter()
+  const { t } = useT()
+
+  const PERIOD_LABELS: Record<Period, string> = {
+    week: t('recap.periodSelector.week'),
+    month: t('recap.periodSelector.month'),
+    year: t('recap.periodSelector.year'),
+    alltime: t('recap.periodSelector.alltime'),
+  }
+
+  function getPeriodSubLabel(period: Period): string | null {
+    const now = new Date()
+    if (period === 'month') {
+      return now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    }
+    if (period === 'year') {
+      return String(now.getFullYear())
+    }
+    if (period === 'week') {
+      const from = new Date(now)
+      from.setDate(from.getDate() - 7)
+      const fromStr = from.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
+      const toStr = now.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
+      return `${fromStr} – ${toStr}`
+    }
+    // `alltime` eskiden null dönüyordu: diğer üç sekmede tarih yazarken bu sekme
+    // seçilince alan tamamen boşalıyor, şerit "eksik" görünüyordu (2026-08-14
+    // kullanıcı testi, Ş-12). Kapsamı söyleyen sabit bir etiket veriliyor.
+    if (period === 'alltime') {
+      return t('recap.periodSelector.alltimeSubLabel')
+    }
+    return null
+  }
+
   const subLabel = getPeriodSubLabel(value)
   // KATMAN 3 (2026-07-25): filtre değişince "donmuş hissi" vardı (skeleton yok).
   // router.push'u transition'a sar → isPending sırasında selector dimmed/pulse
@@ -79,7 +82,7 @@ export function PeriodSelector({
     <div className={styles.periodSelectorWrap}>
       <SegmentedControl
         layoutId="recap-period-pill"
-        ariaLabel="Zaman dilimi"
+        ariaLabel={t('recap.periodSelector.ariaLabel')}
         options={periods.map((p) => ({ value: p, label: PERIOD_LABELS[p] }))}
         value={value}
         onChange={handleClick}

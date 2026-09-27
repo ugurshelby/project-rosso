@@ -1145,10 +1145,6 @@
   outline-offset: 3px;
 }
 
-.editCoverTrigger:disabled {
-  cursor: progress;
-}
-
 .editCoverImg,
 .editCoverEmpty {
   display: block;
@@ -1173,9 +1169,14 @@
   transition: opacity 150ms ease;
 }
 
-.editCoverOverlay[data-busy],
 .editCoverTrigger:focus-visible .editCoverOverlay {
   opacity: 1;
+}
+
+.editCoverPending {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
 }
 
 @media (hover: hover) {

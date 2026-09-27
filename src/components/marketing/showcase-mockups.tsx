@@ -197,22 +197,33 @@ function TrackCover({
   )
 }
 
-export const RecapMockup = memo(function RecapMockup({ accent }: { accent: string }) {
+export const RecapMockup = memo(function RecapMockup({
+  accent,
+  dil = 'tr',
+}: {
+  accent: string
+  dil?: Dil
+}) {
+  const metin =
+    dil === 'tr'
+      ? { period: 'Mayıs 2026', title: 'Uykusuz Indie Ayı', mins: '2.340 dk', repeats: '41× tekrar', genre: 'Hip-Hop %48' }
+      : { period: 'May 2026', title: 'Sleepless Indie Month', mins: '2,340 min', repeats: '41× replays', genre: 'Hip-Hop 48%' }
+
   return (
     <MockShell label="Recap" accent={accent}>
       <div className={styles.recapStage}>
         <MockImg src={MOCK_COVERS.recap} fill fit="cover" eager className={styles.recapCover} />
         <div className={styles.recapScrim} aria-hidden />
         <div className={styles.recapTop}>
-          <span className={styles.recapPeriod}>Mayıs 2026</span>
+          <span className={styles.recapPeriod}>{metin.period}</span>
           <span className={styles.recapCounter}>01 / 05</span>
         </div>
         <div className={styles.recapBottom}>
-          <h4 className={styles.recapTitle}>Uykusuz Indie Ayı</h4>
+          <h4 className={styles.recapTitle}>{metin.title}</h4>
           <div className={styles.recapStats}>
-            <span className={styles.recapStat}>2.340 dk</span>
-            <span className={styles.recapStat}>41× tekrar</span>
-            <span className={styles.recapStat}>Hip-Hop %48</span>
+            <span className={styles.recapStat}>{metin.mins}</span>
+            <span className={styles.recapStat}>{metin.repeats}</span>
+            <span className={styles.recapStat}>{metin.genre}</span>
           </div>
         </div>
       </div>
@@ -220,14 +231,52 @@ export const RecapMockup = memo(function RecapMockup({ accent }: { accent: strin
   )
 })
 
-export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: string }) {
+export const JourneyMockup = memo(function JourneyMockup({
+  accent,
+  dil = 'tr',
+}: {
+  accent: string
+  dil?: Dil
+}) {
   const j = MOCK_JOURNEY
   const topGenreShare = j.genres[0]?.share ?? 100
+  const locale = dil === 'tr' ? 'tr-TR' : 'en-US'
+  const pct = (n: number) => (dil === 'tr' ? `%${n}` : `${n}%`)
+  const t =
+    dil === 'tr'
+      ? {
+          years: 'Yıllar',
+          firstListen: 'İlk dinleme',
+          genresLabel: 'Dinlediğin türler',
+          genreCount: (n: number) => `${n} farklı tür`,
+          discovery: 'Keşif',
+          newArtists: 'yeni sanatçı',
+          totalArtists: 'toplam sanatçı',
+          listening: 'Dinleme',
+          plays: 'çalma',
+          duration: 'süre',
+          tracks: 'şarkı',
+          faces: 'O yılın yüzleri',
+        }
+      : {
+          years: 'Years',
+          firstListen: 'First listen',
+          genresLabel: 'Genres you listen to',
+          genreCount: (n: number) => `${n} genres`,
+          discovery: 'Discovery',
+          newArtists: 'new artists',
+          totalArtists: 'total artists',
+          listening: 'Listening',
+          plays: 'plays',
+          duration: 'duration',
+          tracks: 'songs',
+          faces: 'Faces of the year',
+        }
 
   return (
     <MockShell label="Journey" accent={accent}>
       <div className={styles.journeyShowcase}>
-        <nav className={styles.journeyRail} aria-label="Yıllar">
+        <nav className={styles.journeyRail} aria-label={t.years}>
           {j.years.map((year) => {
             const isActive = year === j.activeYear
             const isBreak = year === j.breakYear
@@ -247,7 +296,7 @@ export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: s
           <div className={styles.journeyOrigin}>
             <TrackCover src={j.origin.cover} className={styles.journeyOriginCover} size={32} />
             <div className={styles.journeyOriginText}>
-              <span className={styles.journeyOriginLabel}>İlk dinleme · {j.origin.date}</span>
+              <span className={styles.journeyOriginLabel}>{t.firstListen} · {j.origin.date}</span>
               <span className={styles.journeyOriginTrack}>
                 {j.origin.artist} — {j.origin.title}
               </span>
@@ -261,10 +310,10 @@ export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: s
 
         <div className={styles.journeyBento}>
           <section className={`${styles.journeyCell} ${styles.journeyCellGenre}`}>
-            <span className={styles.journeyCellLabel}>Dinlediğin türler</span>
+            <span className={styles.journeyCellLabel}>{t.genresLabel}</span>
             <div className={styles.journeyGenreHead}>
               <p className={styles.journeyGenreHero}>{j.genres[0]?.label}</p>
-              <p className={styles.journeyGenreSub}>{j.genres.length} farklı tür</p>
+              <p className={styles.journeyGenreSub}>{t.genreCount(j.genres.length)}</p>
             </div>
             <ul className={styles.journeyBars}>
               {j.genres.map((g, i) => (
@@ -279,51 +328,51 @@ export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: s
                       }}
                     />
                   </span>
-                  <span className={styles.journeyBarPct}>%{g.share}</span>
+                  <span className={styles.journeyBarPct}>{pct(g.share)}</span>
                 </li>
               ))}
             </ul>
           </section>
 
           <section className={`${styles.journeyCell} ${styles.journeyCellDiscovery}`}>
-            <span className={styles.journeyCellLabel}>Keşif</span>
+            <span className={styles.journeyCellLabel}>{t.discovery}</span>
             <div className={styles.journeyStatCore}>
-              <p className={styles.journeyBigNum}>%{j.discovery.rate}</p>
+              <p className={styles.journeyBigNum}>{pct(j.discovery.rate)}</p>
             </div>
             <ul className={styles.journeySignalStats}>
               <li>
                 <span className={styles.journeySignalNum}>{j.discovery.newArtists}</span>
-                <span className={styles.journeySignalLabel}>yeni sanatçı</span>
+                <span className={styles.journeySignalLabel}>{t.newArtists}</span>
               </li>
               <li>
                 <span className={styles.journeySignalNum}>{j.discovery.totalArtists}</span>
-                <span className={styles.journeySignalLabel}>toplam sanatçı</span>
+                <span className={styles.journeySignalLabel}>{t.totalArtists}</span>
               </li>
             </ul>
           </section>
 
           <section className={`${styles.journeyCell} ${styles.journeyCellVolume}`}>
-            <span className={styles.journeyCellLabel}>Dinleme</span>
+            <span className={styles.journeyCellLabel}>{t.listening}</span>
             <div className={styles.journeyStatCore}>
               <p className={styles.journeyBigNum}>
-                {j.volume.plays.toLocaleString('tr-TR')}
-                <span className={styles.journeyBigUnit}> çalma</span>
+                {j.volume.plays.toLocaleString(locale)}
+                <span className={styles.journeyBigUnit}> {t.plays}</span>
               </p>
             </div>
             <ul className={styles.journeySignalStats}>
               <li>
                 <span className={styles.journeySignalNum}>{j.volume.minutes}</span>
-                <span className={styles.journeySignalLabel}>süre</span>
+                <span className={styles.journeySignalLabel}>{t.duration}</span>
               </li>
               <li>
-                <span className={styles.journeySignalNum}>{j.volume.tracks.toLocaleString('tr-TR')}</span>
-                <span className={styles.journeySignalLabel}>şarkı</span>
+                <span className={styles.journeySignalNum}>{j.volume.tracks.toLocaleString(locale)}</span>
+                <span className={styles.journeySignalLabel}>{t.tracks}</span>
               </li>
             </ul>
           </section>
 
           <section className={`${styles.journeyCell} ${styles.journeyCellPodium}`}>
-            <span className={styles.journeyCellLabel}>O yılın yüzleri</span>
+            <span className={styles.journeyCellLabel}>{t.faces}</span>
             <div className={styles.journeyPodium}>
               {[j.podium[1], j.podium[0], j.podium[2]].map((track) => (
                 <div
@@ -431,15 +480,26 @@ export const VibeMockup = memo(function VibeMockup({
   )
 })
 
-export const TasteMockup = memo(function TasteMockup({ accent }: { accent: string }) {
+export const TasteMockup = memo(function TasteMockup({
+  accent,
+  dil = 'tr',
+}: {
+  accent: string
+  dil?: Dil
+}) {
   const t = MOCK_TASTE
+  const pct = (n: number) => (dil === 'tr' ? `%${n}` : `${n}%`)
+  const metin =
+    dil === 'tr'
+      ? { eyebrow: 'Müzikal kimlik', now: 'Şu an', nowHint: 'Son dönem çaldıkların.', core: 'Değişmeyenler', coreHint: 'Yıllardır yanında olanlar.' }
+      : { eyebrow: 'Musical identity', now: 'Right now', nowHint: 'What you’ve been playing lately.', core: 'The constants', coreHint: 'What’s stayed with you for years.' }
 
   return (
     <MockShell label="Taste" accent={accent}>
       <div className={styles.tasteShowcase}>
         <header className={styles.tasteHeroBand}>
           <div className={styles.tasteHeroGlow} aria-hidden />
-          <span className={styles.tasteHeroEyebrow}>Müzikal kimlik</span>
+          <span className={styles.tasteHeroEyebrow}>{metin.eyebrow}</span>
           <h4 className={styles.tasteIdentity}>{t.identity.name}</h4>
           <p className={styles.tasteHeroSubtitle}>{t.identity.subtitle}</p>
           <p className={styles.tasteBlurb}>{t.identity.blurb}</p>
@@ -459,7 +519,7 @@ export const TasteMockup = memo(function TasteMockup({ accent }: { accent: strin
             >
               <span className={styles.tasteGenreDot} />
               {g.label}
-              <span className={styles.tasteGenrePct}>%{g.share}</span>
+              <span className={styles.tasteGenrePct}>{pct(g.share)}</span>
             </span>
           ))}
         </div>
@@ -467,8 +527,8 @@ export const TasteMockup = memo(function TasteMockup({ accent }: { accent: strin
         <div className={styles.tasteDualGrid}>
           <section className={`${styles.tastePanel} ${styles.tastePanelNow}`}>
             <div className={styles.tastePanelHead}>
-              <span className={styles.tastePanelLabel}>Şu an</span>
-              <p className={styles.tastePanelHint}>Son dönem çaldıkların.</p>
+              <span className={styles.tastePanelLabel}>{metin.now}</span>
+              <p className={styles.tastePanelHint}>{metin.nowHint}</p>
             </div>
             <ol className={styles.tasteTrackList}>
               {t.now.map((track) => (
@@ -490,8 +550,8 @@ export const TasteMockup = memo(function TasteMockup({ accent }: { accent: strin
 
           <section className={`${styles.tastePanel} ${styles.tastePanelCore}`}>
             <div className={styles.tastePanelHead}>
-              <span className={styles.tastePanelLabel}>Değişmeyenler</span>
-              <p className={styles.tastePanelHint}>Yıllardır yanında olanlar.</p>
+              <span className={styles.tastePanelLabel}>{metin.core}</span>
+              <p className={styles.tastePanelHint}>{metin.coreHint}</p>
             </div>
             <ol className={styles.tasteTrackList}>
               {t.evergreen.map((track) => (
@@ -822,26 +882,54 @@ export const ProfileMockup = memo(function ProfileMockup({ accent }: { accent: s
   )
 })
 
-export const PlaylistsMockup = memo(function PlaylistsMockup({ accent }: { accent: string }) {
+export const PlaylistsMockup = memo(function PlaylistsMockup({
+  accent,
+  dil = 'tr',
+}: {
+  accent: string
+  dil?: Dil
+}) {
   const pl = MOCK_PLAYLISTS
   const d = pl.detail
+  const metin =
+    dil === 'tr'
+      ? {
+          shell: 'Listeler',
+          search: 'Liste ara…',
+          all: 'Tümü',
+          lastSync: 'Son senkron · bugün',
+          library: 'Kütüphane',
+          songs: (n: number) => `${n} şarkı`,
+          detail: 'Liste detayı',
+          type: 'Çalma listesi',
+        }
+      : {
+          shell: 'Playlists',
+          search: 'Search playlists…',
+          all: 'All',
+          lastSync: 'Last synced · today',
+          library: 'Library',
+          songs: (n: number) => `${n} songs`,
+          detail: 'Playlist detail',
+          type: 'Playlist',
+        }
 
   return (
-    <MockShell label="Listeler" accent={accent}>
+    <MockShell label={metin.shell} accent={accent}>
       <div className={styles.playlistsShowcase}>
         <header className={styles.playlistsToolbar}>
-          <span className={styles.playlistsToolbarSearch}>Liste ara…</span>
+          <span className={styles.playlistsToolbarSearch}>{metin.search}</span>
           <div className={styles.playlistsToolbarFilters}>
             <span className={`${styles.playlistsFilterChip} ${styles.playlistsFilterChipOn}`}>
-              Tümü
+              {metin.all}
             </span>
             <span className={styles.playlistsFilterChip}>Rosso</span>
           </div>
-          <span className={styles.playlistsToolbarMeta}>Son senkron · bugün</span>
+          <span className={styles.playlistsToolbarMeta}>{metin.lastSync}</span>
         </header>
 
         <div className={styles.playlistsWorkspace}>
-          <section className={styles.playlistsLibrary} aria-label="Kütüphane">
+          <section className={styles.playlistsLibrary} aria-label={metin.library}>
             <span className={styles.playlistsLibraryLabel}>{pl.headline}</span>
             <div className={styles.playlistsGrid}>
               {pl.library.map((item) => (
@@ -860,25 +948,25 @@ export const PlaylistsMockup = memo(function PlaylistsMockup({ accent }: { accen
                     {'rossoGenerated' in item && item.rossoGenerated ? (
                       <span className={styles.playlistRossoBadge}>Rosso</span>
                     ) : null}
-                    <span>{item.trackCount} şarkı</span>
+                    <span>{metin.songs(item.trackCount)}</span>
                   </p>
                 </article>
               ))}
             </div>
           </section>
 
-          <section className={styles.playlistsDetail} aria-label="Liste detayı">
+          <section className={styles.playlistsDetail} aria-label={metin.detail}>
             <div className={styles.playlistDetailHero}>
               <div className={styles.playlistDetailCover}>
                 <MockImg src={d.cover} fill fit="cover" eager />
                 <span className={styles.playlistDetailPlay} aria-hidden />
               </div>
               <div className={styles.playlistDetailHeroCopy}>
-                <span className={styles.playlistDetailType}>Çalma listesi</span>
+                <span className={styles.playlistDetailType}>{metin.type}</span>
                 <h4 className={styles.playlistDetailTitle}>{d.name}</h4>
                 <p className={styles.playlistDetailDesc}>{d.description}</p>
                 <p className={styles.playlistDetailMeta}>
-                  {d.trackCount} şarkı · {d.duration} · {d.platform}
+                  {metin.songs(d.trackCount)} · {d.duration} · {d.platform}
                 </p>
               </div>
             </div>

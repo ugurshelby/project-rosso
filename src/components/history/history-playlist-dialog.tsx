@@ -39,7 +39,7 @@ export function HistoryPlaylistDialog({ open, onClose, rangeLabel }: HistoryPlay
         aria-labelledby="history-playlist-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <button type="button" className={styles.dialogClose} onClick={onClose} aria-label="Kapat">
+        <button type="button" className={styles.dialogClose} onClick={onClose} aria-label="Close">
           <X size={18} />
         </button>
         <div className={styles.dialogIcon} aria-hidden>
@@ -49,12 +49,12 @@ export function HistoryPlaylistDialog({ open, onClose, rangeLabel }: HistoryPlay
           Playlist from your most played
         </h2>
         <p className={styles.dialogText}>
-          Şu anki görünümündeki ({rangeLabel}) en çok dinlediklerinden otomatik
-          güncellenen bir çalma listesi oluştur. Zaman aralığını, sıralamayı ve
-          uzunluğu Otomasyonlar bölümünden ayarlarsın; her gece kendini yeniler.
+          Create a playlist that auto-updates from your most played tracks in
+          this view ({rangeLabel}). Set the time range, sort order, and length
+          in Automations — it refreshes itself every night.
         </p>
         <Link href="/settings/automations" className={styles.dialogCta}>
-          Otomasyonlar&apos;da oluştur
+          Create in Automations
         </Link>
       </div>
     </div>

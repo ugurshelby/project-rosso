@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Modal } from '@/components/ui/modal'
@@ -25,9 +25,15 @@ interface PlaylistEditModalProps {
 /**
  * Playlist ad/açıklama/kapak düzenleme — hero'daki "..." menüsünün gerçek
  * eylemi (Efendim, 2026-08-11: eskiden hayalet bir senkron paneline
- * bağlıydı). İkisi ayrı Spotify çağrısı olduğu için ayrı ayrı kaydedilir:
- * kapak seçilir seçilmez hemen yüklenir (dosya seçici anlık geri bildirim
- * ister), ad/açıklama "Kaydet" ile teker teker gönderilir.
+ * bağlıydı).
+ *
+ * 🔴 DÜZELTME (Antigravity denetimi #07, 2026-09-27): kapak eskiden dosya
+ * SEÇİLİR SEÇİLMEZ Spotify'a yükleniyordu; ad/açıklama ise ayrı "Save"
+ * bekliyordu. Sonuç: kullanıcı "Cancel"a bassa BİLE kapak zaten değişmiş
+ * oluyordu — modalın "iptal" sözü yalandı. Artık kapak yalnız YEREL önizleme
+ * (`URL.createObjectURL`) alır; asıl yükleme ad/açıklamayla BİRLİKTE, tek
+ * "Save" basışında, sırayla gönderilir (Spotify'ın iki ayrı endpoint'i var,
+ * gerçek atomiklik yok — ama kullanıcı deneyiminde tek an gibi görünür).
  */
 export function PlaylistEditModal({
   open,
@@ -41,13 +47,42 @@ export function PlaylistEditModal({
   const [name, setName] = useState(initialName)
   const [description, setDescription] = useState(initialDescription ?? '')
   const [hata, setHata] = useState<string | null>(null)
-  const [coverHata, setCoverHata] = useState<string | null>(null)
-  const [coverYukleniyor, setCoverYukleniyor] = useState(false)
+  /** Seçilen ama HENÜZ yüklenmemiş kapak dosyası — yalnız "Save"de gönderilir. */
+  const [coverFile, setCoverFile] = useState<File | null>(null)
+  /** `coverFile`den türeyen yerel önizleme URL'i; kapak yoksa mevcut `coverUrl`. */
+  const [coverPreview, setCoverPreview] = useState<string | null>(coverUrl)
   const [saving, startSaving] = useTransition()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const nameInvalid = name.trim().length === 0 || name.length > NAME_MAX
   const descriptionInvalid = description.length > DESCRIPTION_MAX
+
+  // Modal her açılışta önceki turun state'ini değil, güncel props'u gösterir.
+  useEffect(() => {
+    if (!open) return
+    setName(initialName)
+    setDescription(initialDescription ?? '')
+    setCoverFile(null)
+    setCoverPreview(coverUrl)
+    setHata(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  function handleCoverChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // Aynı dosyayı arka arkaya seçebilmek için sıfırla.
+    if (!file) return
+    setCoverFile(file)
+    setCoverPreview((eski) => {
+      if (eski && eski.startsWith('blob:')) URL.revokeObjectURL(eski)
+      return URL.createObjectURL(file)
+    })
+  }
+
+  function handleClose() {
+    if (coverPreview?.startsWith('blob:')) URL.revokeObjectURL(coverPreview)
+    onClose()
+  }
 
   function handleSave() {
     if (nameInvalid || descriptionInvalid) return
@@ -61,9 +96,27 @@ export function PlaylistEditModal({
         })
         if (!res.ok) {
           const data = await res.json().catch(() => null)
-          setHata(data?.error ?? 'Kaydedilemedi.')
+          setHata(data?.error ?? 'Could not save.')
           return
         }
+
+        if (coverFile) {
+          const formData = new FormData()
+          formData.append('cover', coverFile)
+          const coverRes = await fetch(`/api/playlists/${playlistId}/cover`, {
+            method: 'PUT',
+            body: formData,
+          })
+          if (!coverRes.ok) {
+            const data = await coverRes.json().catch(() => null)
+            // Ad/açıklama zaten kaydedildi — yalnız kapak hatası bildirilir,
+            // kullanıcı tekrar "Save"e basınca yalnız kapak yeniden dener.
+            setHata(data?.error ?? 'Name saved, but the cover couldn’t be uploaded.')
+            return
+          }
+        }
+
+        if (coverPreview?.startsWith('blob:')) URL.revokeObjectURL(coverPreview)
         router.refresh()
         onClose()
       } catch {
@@ -72,35 +125,8 @@ export function PlaylistEditModal({
     })
   }
 
-  async function handleCoverChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setCoverHata(null)
-    setCoverYukleniyor(true)
-    try {
-      const formData = new FormData()
-      formData.append('cover', file)
-      const res = await fetch(`/api/playlists/${playlistId}/cover`, {
-        method: 'PUT',
-        body: formData,
-      })
-      if (!res.ok) {
-        const data = await res.json().catch(() => null)
-        setCoverHata(data?.error ?? 'Cover couldn’t be uploaded.')
-        return
-      }
-      router.refresh()
-    } catch {
-      setCoverHata('Connection error — try again.')
-    } finally {
-      setCoverYukleniyor(false)
-      // Aynı dosyayı arka arkaya seçebilmek için input'u sıfırla.
-      e.target.value = ''
-    }
-  }
-
   return (
-    <Modal open={open} onClose={onClose} title="Edit playlist">
+    <Modal open={open} onClose={handleClose} title="Edit playlist">
       <div className={styles.editForm}>
         <div className={styles.editLayout}>
           <div className={styles.editCoverCol}>
@@ -108,18 +134,17 @@ export function PlaylistEditModal({
               type="button"
               className={styles.editCoverTrigger}
               onClick={() => fileInputRef.current?.click()}
-              disabled={coverYukleniyor}
               aria-label="Change cover image"
             >
-              {coverUrl ? (
+              {coverPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={coverUrl} alt="" className={styles.editCoverImg} />
+                <img src={coverPreview} alt="" className={styles.editCoverImg} />
               ) : (
                 <span className={styles.editCoverEmpty} aria-hidden />
               )}
-              <span className={styles.editCoverOverlay} data-busy={coverYukleniyor ? '1' : undefined}>
+              <span className={styles.editCoverOverlay}>
                 <Pencil size={36} strokeWidth={1.5} aria-hidden />
-                <span>{coverYukleniyor ? 'Uploading…' : 'Choose photo'}</span>
+                <span>Choose photo</span>
               </span>
             </button>
             <input name="playlistCover"
@@ -128,12 +153,11 @@ export function PlaylistEditModal({
               accept="image/*"
               className={styles.editCoverInput}
               onChange={handleCoverChange}
-              disabled={coverYukleniyor}
             />
-            {coverHata && (
-              <p className={styles.editFieldError} role="alert">
-                {coverHata}
-              </p>
+            {/* Yeni bir kapak seçildiğini "Save"e basmadan da söyler — sessiz
+                bekleyen bir değişiklik bırakmamak için (§Predictability). */}
+            {coverFile && (
+              <p className={styles.editCoverPending}>New cover selected — saved with “Save”.</p>
             )}
           </div>
 
@@ -180,7 +204,7 @@ export function PlaylistEditModal({
         )}
 
         <div className={styles.editActions}>
-          <Button variant="ghost" onClick={onClose} disabled={saving}>
+          <Button variant="ghost" onClick={handleClose} disabled={saving}>
             Cancel
           </Button>
           <Button onClick={handleSave} loading={saving} disabled={nameInvalid || descriptionInvalid}>

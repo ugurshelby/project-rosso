@@ -6,58 +6,23 @@ import { DataExportButton } from '@/components/settings/data-export-button'
 import { resolveAvatarUrl } from '@/components/user-avatar'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import { LanguageSwitch } from '@/components/settings/language-switch'
-import {
-  SettingsPlatformConnections,
-  type SettingsPlatformStatus,
-} from '@/components/settings/settings-platform-connections'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { getLocale, getT } from '@/lib/i18n/server'
 import { HelpCircle } from 'lucide-react'
 import styles from './settings.module.css'
 
-/**
- * Platform durumları — aktif bağlantılar + bozuk Apple (is_active=false,
- * apple_reauth_required=true). Bozuk tanımı şimdilik yalnızca Apple reAuth.
- */
-async function getSettingsPlatformStatuses(
-  userId: string,
-): Promise<SettingsPlatformStatus[]> {
-  const supabase = await createClient()
-  const { data: connections } = await supabase
-    .from('platform_connections')
-    .select('platform, is_active, last_synced_at, apple_reauth_required, subscription_active')
-    .eq('user_id', userId)
-
-  const byPlatform = Object.fromEntries(
-    (connections ?? []).map((c) => [c.platform, c]),
-  )
-
-  // 2026-07-28 (plan 07): Rosso saf Spotify.
-  const spotify = byPlatform['spotify']
-
-  return [
-    {
-      platform: 'spotify' as const,
-      displayName: 'Spotify',
-      connected: Boolean(spotify?.is_active),
-      lastSyncedAt: spotify?.last_synced_at ?? null,
-    },
-  ]
-}
-
 export default async function SettingsPage() {
   const user = await requireAuth()
   const supabase = await createClient()
   const { t } = await getT()
 
-  const [prefsResp, platforms, locale] = await Promise.all([
+  const [prefsResp, locale] = await Promise.all([
     supabase
       .from('user_preferences')
       .select('include_incognito, collaborative_sync')
       .eq('user_id', user.id)
       .single(),
-    getSettingsPlatformStatuses(user.id),
     getLocale(),
   ])
 
@@ -78,8 +43,9 @@ export default async function SettingsPage() {
       <PageHeader title={t('settings.page.title')} subtitle={t('settings.page.subtitle')} />
 
       {/* Asimetrik bento (V2): Hesap sol tarafta iki satır boyunca uzun;
-          sağda Tercihler geniş, altında Veri ve Yardım iki küçük kart.
-          Platform bağlantıları tam genişlik. */}
+          sağda Tercihler + Dil (iki yarım kart, üst üste); altında Veri ve
+          Yardım eşit yarım genişlikte bir satır. Platform bağlantıları
+          kaldırıldı (2026-09-28) — zaten /data sayfasında, burada tekrardı. */}
       <div className={styles.bentoGrid}>
 
         {/* ── Hesap — sol, uzun: görünen ad · şifre · çıkış ── */}
@@ -116,8 +82,8 @@ export default async function SettingsPage() {
           </div>
         </div>
 
-        {/* ── Veri & Bağlantılar → link kart ── */}
-        <Link href="/data" className={styles.bentoCardLink}>
+        {/* ── Veri & Bağlantılar → link kart (yarım genişlik) ── */}
+        <Link href="/data" className={styles.bentoCardLink + ' ' + styles.bentoCardLinkWide}>
           <p className={styles.bentoEyebrow}>{t('settings.bento.data.eyebrow')}</p>
           <h2 className={styles.bentoTitle}>{t('settings.bento.data.title')}</h2>
           <p className={styles.bentoDesc}>
@@ -130,8 +96,8 @@ export default async function SettingsPage() {
           </div>
         </Link>
 
-        {/* ── Yardım → link kart ── */}
-        <Link href="/help" className={styles.bentoCardLink}>
+        {/* ── Yardım → link kart (yarım genişlik) ── */}
+        <Link href="/help" className={styles.bentoCardLink + ' ' + styles.bentoCardLinkWide}>
           <p className={styles.bentoEyebrow}>{t('settings.bento.help.eyebrow')}</p>
           <h2 className={styles.bentoTitle}>{t('settings.bento.help.title')}</h2>
           <p className={styles.bentoDesc}>
@@ -141,18 +107,6 @@ export default async function SettingsPage() {
             <HelpCircle size={20} strokeWidth={1.5} />
           </div>
         </Link>
-
-        {/* ── Platform bağlantıları (bozuk Apple kaldırma burada) ── */}
-        <div className={styles.bentoCard + ' ' + styles.bentoCardFull}>
-          <p className={styles.bentoEyebrow}>{t('settings.bento.connections.eyebrow')}</p>
-          <h2 className={styles.bentoTitle}>{t('settings.bento.connections.title')}</h2>
-          <p className={styles.bentoDesc}>
-            {t('settings.bento.connections.desc')}
-          </p>
-          <div className={styles.bentoContent}>
-            <SettingsPlatformConnections platforms={platforms} />
-          </div>
-        </div>
 
       </div>
 

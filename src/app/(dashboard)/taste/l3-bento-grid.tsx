@@ -75,11 +75,11 @@ export async function L3BentoGrid({
           </header>
 
           <div className={styles.aynaStage}>
-            {/* Left: Spotify Algorithmic Box */}
-            <div className={styles.aynaSpotifyCard}>
-              <div className={styles.aynaCardHeader}>
+            {/* Left: Spotify Algorithmic Perspective */}
+            <div className={styles.aynaColumn}>
+              <div className={styles.aynaColumnHeader}>
                 <div className={styles.aynaIconWrapSpotify}>
-                  <Cpu size={15} aria-hidden />
+                  <Cpu size={14} aria-hidden />
                 </div>
                 <div>
                   <h4 className={styles.aynaColHeading}>{t('taste.l3Bento.mirror.spotifyHeading')}</h4>
@@ -96,7 +96,7 @@ export async function L3BentoGrid({
               </ul>
             </div>
 
-            {/* Bridge: VS Pill */}
+            {/* Center Bridge: VS Pill */}
             <div className={styles.aynaBridge} aria-hidden>
               <div className={styles.aynaBridgeLine} />
               <span className={styles.aynaBridgePill}>VS</span>
@@ -104,10 +104,10 @@ export async function L3BentoGrid({
             </div>
 
             {/* Right: Rosso Genuine DNA */}
-            <div className={styles.aynaRossoCard}>
-              <div className={styles.aynaCardHeader}>
+            <div className={styles.aynaColumn}>
+              <div className={styles.aynaColumnHeader}>
                 <div className={styles.aynaIconWrapRosso}>
-                  <Fingerprint size={15} aria-hidden />
+                  <Fingerprint size={14} aria-hidden />
                 </div>
                 <div>
                   <h4 className={styles.aynaColHeadingRosso}>{t('taste.l3Bento.mirror.rossoHeading')}</h4>
@@ -157,15 +157,19 @@ export async function L3BentoGrid({
             </div>
           </div>
 
-          {/* Metric Presentation */}
+          {/* Metric Presentation: Apple Health / Activity Style */}
           <div className={styles.curatorMetricBlock}>
             <div className={styles.curatorStatRow}>
-              <span className={styles.curatorPercent}>
-                %{curator.curationStrictnessPct}
-              </span>
-              <div className={styles.curatorLabelCol}>
-                <span className={styles.curatorLabel}>{t('taste.l3Bento.curator.curationRate')}</span>
-                <span className={styles.curatorLabelSub}>
+              <div className={styles.curatorPercentCluster}>
+                <span className={styles.curatorPercentValue}>
+                  %{curator.curationStrictnessPct}
+                </span>
+                <span className={styles.curatorPercentLabel}>
+                  {t('taste.l3Bento.curator.curationRate')}
+                </span>
+              </div>
+              <div className={styles.curatorStatMeta}>
+                <span className={styles.curatorStatMetaBadge}>
                   {t('taste.l3Bento.curator.preservation', { pct: curator.archetype.preservationRatePct })}
                 </span>
               </div>

@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { springFor } from '@/lib/motion/apple-spring'
 import { Music } from 'lucide-react'
+import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import { RecapImage } from './recap-image'
 import styles from './discovery-card.module.css'
 
@@ -34,6 +35,7 @@ export function DiscoveryCard({
 }) {
   const reduced = useReducedMotion()
   const ay = monthLabel(data.month_start)
+  const topTrackTitle = data.top_track ? cleanTrackTitle(data.top_track.title) : null
 
   const spring = springFor(!!reduced)
   const isYearly = periodLabel ? /^\d{4}$/.test(periodLabel.trim()) : false
@@ -83,7 +85,7 @@ export function DiscoveryCard({
                   <RecapImage
                     src={data.top_track.image_url}
                     className={styles.img}
-                    alt={data.top_track.title}
+                    alt={topTrackTitle ?? ''}
                     fallback={
                       <span className={styles.imgFallback}>
                         <Music size={18} aria-hidden />
@@ -93,7 +95,7 @@ export function DiscoveryCard({
                 </span>
                 <figcaption className={styles.sampleCaption}>
                   <span className={styles.sampleLabel}>a track you discovered</span>
-                  <span className={styles.sampleName}>{data.top_track.title}</span>
+                  <span className={styles.sampleName}>{topTrackTitle}</span>
                 </figcaption>
               </figure>
             ) : null}

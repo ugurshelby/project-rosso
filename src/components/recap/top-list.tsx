@@ -7,6 +7,7 @@ import { motion } from 'motion/react'
 import { CoverArt } from '@/components/media/cover-art'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useT } from '@/lib/i18n/provider'
+import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
 interface TrackItem {
@@ -73,7 +74,9 @@ export function TopList({ tracks, artists }: TopListProps) {
           transition={{ duration: 0.2 }}
         >
           <ol className={styles.trackList}>
-            {tracks.map((track, i) => (
+            {tracks.map((track, i) => {
+              const trackName = track.raw_track_name ? cleanTrackTitle(track.raw_track_name) : track.raw_track_name
+              return (
               <li
                 key={track.track_id ?? `${track.raw_track_name}-${i}`}
                 className={styles.trackRow}
@@ -87,9 +90,9 @@ export function TopList({ tracks, artists }: TopListProps) {
                     id={track.track_id}
                     size={40}
                     className={styles.trackCoverFrame}
-                    alt={track.raw_track_name ?? t('recap.topList.trackCoverAlt')}
+                    alt={trackName ?? t('recap.topList.trackCoverAlt')}
                     src={track.image_url ?? null}
-                    fallbackTitle={track.raw_track_name ?? undefined}
+                    fallbackTitle={trackName ?? undefined}
                     fallbackSubtitle={track.raw_artist_name ?? undefined}
                     fallback={<Disc3 size={16} strokeWidth={1.5} />}
                   />
@@ -99,10 +102,10 @@ export function TopList({ tracks, artists }: TopListProps) {
                 <div className={styles.trackInfo}>
                   {track.track_id ? (
                     <Link href={`/track/${track.track_id}`} prefetch={false} className={`${styles.trackName} entity-link`}>
-                      {track.raw_track_name ?? '---'}
+                      {trackName ?? '---'}
                     </Link>
                   ) : (
-                    <span className={styles.trackName}>{track.raw_track_name ?? '---'}</span>
+                    <span className={styles.trackName}>{trackName ?? '---'}</span>
                   )}
                   {track.raw_artist_name ? (
                     <Link
@@ -120,7 +123,8 @@ export function TopList({ tracks, artists }: TopListProps) {
                   {tp('recap.topList.playsCount', track.play_count)}
                 </span>
               </li>
-            ))}
+              )
+            })}
           </ol>
         </motion.div>
       ) : (

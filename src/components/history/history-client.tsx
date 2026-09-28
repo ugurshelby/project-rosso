@@ -20,6 +20,7 @@ import {
 import { HistoryCard } from './history-card'
 import { HistoryPlaylistDialog } from './history-playlist-dialog'
 import { useT } from '@/lib/i18n/provider'
+import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import styles from './history.module.css'
 
 export type HistoryTab = 'tracks' | 'artists' | 'albums'
@@ -247,7 +248,7 @@ export function HistoryClient({
                 <HistoryCard
                   key={t.track_id ?? `${t.title}-${i}`}
                   rank={i + 1}
-                  title={t.title}
+                  title={cleanTrackTitle(t.title)}
                   subtitle={t.artist_name}
                   imageUrl={t.image_url}
                   shape="square"

@@ -6,7 +6,7 @@
 .page {
   max-width: 720px;
   margin: 0 auto;
-  padding: var(--space-8) var(--space-6) var(--space-20);
+  padding: var(--space-8) var(--space-6) max(140px, env(safe-area-inset-bottom, 24px) + 90px);
 }
 
 /* Oluşturucu: solda kimlik + sağda filtreler için geniş sayfa. */

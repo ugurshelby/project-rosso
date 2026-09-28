@@ -145,6 +145,36 @@
   gap: var(--space-4);
 }
 
+.headerDismissOnly {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.closeBtn {
+  border-radius: 980px !important;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.closeBtn:active {
+  transform: scale(0.95);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
 .title {
   font-size: var(--text-lg);
   font-weight: var(--font-semibold);

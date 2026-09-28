@@ -7,6 +7,7 @@ import { Lock, Unlock, Sparkles, ArrowRight } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { animasyonGorulduIsaretle } from '@/lib/quick-start/actions'
 import type { AcanAdim, KilitOzelligi, ZipTuru } from '@/lib/quick-start/kilit-katalogu'
+import { useT } from '@/lib/i18n/provider'
 import styles from './locked-shell.module.css'
 
 interface LockedShellProps {
@@ -28,6 +29,8 @@ interface LockedShellProps {
   className?: string
   /** Mühür arkasında yer tutacak gerçek / demo iskelet bileşeni */
   children: ReactNode
+  /** Demo persona önizlemesi mi? */
+  demo?: boolean
 }
 
 const DEFAULT_DESCRIPTIONS: Record<string, { title: string; desc: string; cta: string; href: string }> = {
@@ -61,11 +64,13 @@ export function LockedShell({
   description,
   className,
   children,
+  demo = false,
 }: LockedShellProps) {
   const router = useRouter()
   const [, startTransition] = useTransition()
   const [unlockedAnimationDone, setUnlockedAnimationDone] = useState(false)
   const [isCelebrating, setIsCelebrating] = useState(false)
+  const { t } = useT()
   // Kıvılcım mesafeleri bir kez üretilir; render sırasında Math.random çağrılmaz (saflık kuralı).
   const [sparkleDistances] = useState(() => Array.from({ length: 12 }, () => 70 + Math.random() * 50))
 
@@ -163,6 +168,14 @@ export function LockedShell({
                 <Lock size={22} aria-hidden />
               )}
             </div>
+
+            {demo && (
+              <div className={styles.demoBadge}>
+                <Sparkles size={11} aria-hidden="true" />
+                <span>{t('lock.samplePreview')}</span>
+                <span className="sr-only"> — {t('lock.samplePreviewAria')}</span>
+              </div>
+            )}
 
             <p className={styles.eyebrow}>
               {animationPending ? 'Ready to Unlock' : 'Locked Feature'}

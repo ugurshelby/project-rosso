@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { AtSign, Eye, EyeOff, Lock, User } from 'lucide-react'
+import { useT } from '@/lib/i18n/provider'
 import styles from '@/app/(auth)/auth.module.css'
 
 /**
@@ -122,6 +123,7 @@ export function AuthPasswordField({
   disabled,
 }: AuthPasswordFieldProps) {
   const [visible, setVisible] = useState(false)
+  const { t } = useT()
 
   return (
     <div className={styles.field}>
@@ -148,7 +150,7 @@ export function AuthPasswordField({
           type="button"
           className={styles.inputAction}
           aria-pressed={visible}
-          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-label={visible ? t('auth.fields.hidePassword') : t('auth.fields.showPassword')}
           onClick={() => setVisible((v) => !v)}
         >
           {visible ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
@@ -175,11 +177,16 @@ export function RememberRow({
   checked,
   onChange,
   forgotHref,
+  rememberLabel,
+  forgotLabel,
 }: {
   checked: boolean
   onChange: (v: boolean) => void
   forgotHref: string
+  rememberLabel?: string
+  forgotLabel?: string
 }) {
+  const { t } = useT()
   return (
     <div className={styles.rememberRow}>
       <label className={styles.remember} htmlFor="remember-me">
@@ -190,10 +197,10 @@ export function RememberRow({
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
         />
-        <span>Remember me</span>
+        <span>{rememberLabel ?? t('auth.login.rememberMe')}</span>
       </label>
       <a className={styles.link} href={forgotHref}>
-        Forgot password
+        {forgotLabel ?? t('auth.login.forgotPassword')}
       </a>
     </div>
   )

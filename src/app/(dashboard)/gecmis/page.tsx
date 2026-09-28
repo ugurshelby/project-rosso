@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { requireAuth } from '@/lib/auth'
-import { phaseGuard } from '@/lib/phase/guard'
+import { gosterimKaynagi } from '@/lib/demo/read'
+import { LockedShell } from '@/components/phase/locked-shell'
 import type { Period } from '@/lib/analytics/engine'
 import {
   getHistoryTopTracks,
@@ -46,11 +47,11 @@ function parseCustomRange(from?: string, to?: string): HistoryRange | null {
 
 export default async function HistoryPage({ searchParams }: PageProps) {
   const user = await requireAuth()
-
-  // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
-  const locked = await phaseGuard(user.id, 'canSeeHistory', 'Listening history', 3)
-  if (locked) return locked
-  const params = await searchParams
+  const [{ veriKullanicisi, demoMu, kilitAcik }, params, { t }] = await Promise.all([
+    gosterimKaynagi(user.id, 'gecmis'),
+    searchParams,
+    getT(),
+  ])
 
   const tab: HistoryTab = VALID_TABS.includes(params.tab as HistoryTab)
     ? (params.tab as HistoryTab)
@@ -67,13 +68,14 @@ export default async function HistoryPage({ searchParams }: PageProps) {
 
   // Yalnız aktif sekmenin verisini çek — üç sekmeyi birden çekmek gereksiz
   // sorgu. Sekme değişince URL değişir, sunucu yeni sekmeyi getirir.
+  // Kilitliyken demo persona verisi okunur.
   const [tracks, artists, albums] = await Promise.all([
-    tab === 'tracks' ? getHistoryTopTracks(user.id, range, sort) : Promise.resolve([]),
-    tab === 'artists' ? getHistoryTopArtists(user.id, range, sort) : Promise.resolve([]),
-    tab === 'albums' ? getHistoryTopAlbums(user.id, range, sort) : Promise.resolve([]),
+    tab === 'tracks' ? getHistoryTopTracks(veriKullanicisi, range, sort) : Promise.resolve([]),
+    tab === 'artists' ? getHistoryTopArtists(veriKullanicisi, range, sort) : Promise.resolve([]),
+    tab === 'albums' ? getHistoryTopAlbums(veriKullanicisi, range, sort) : Promise.resolve([]),
   ])
 
-  return (
+  const content = (
     <HistoryClient
       tab={tab}
       period={period}
@@ -84,4 +86,21 @@ export default async function HistoryPage({ searchParams }: PageProps) {
       albums={albums}
     />
   )
+
+  if (!kilitAcik) {
+    return (
+      <LockedShell
+        featureKey="gecmis"
+        isLocked={true}
+        demo={demoMu}
+        actionAdim="zip"
+        missingZips={['streaming']}
+        title={t('history.meta.title')}
+      >
+        {content}
+      </LockedShell>
+    )
+  }
+
+  return content
 }

@@ -2,18 +2,21 @@ import type { Metadata } from 'next'
 import { RegisterForm } from './register-form'
 import { AuthShell } from '../auth-shell'
 import { ProviderButtons } from '@/components/auth/provider-buttons'
+import { getT } from '@/lib/i18n/server'
 
 export const metadata: Metadata = {
   title: 'Sign up',
 }
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  const { t } = await getT()
+
   return (
     <AuthShell
-      eyebrow="Rosso Vault"
-      title="Build Your Music Vault"
-      feature="Connect your Spotify account to start archiving your lifetime listening journey."
-      footer="Free · Instant Spotify Sync"
+      eyebrow={t('auth.register.showcase.eyebrow')}
+      title={t('auth.register.showcase.title')}
+      feature={t('auth.register.showcase.feature')}
+      footer={t('auth.register.showcase.footer')}
       coverSrc="/vibe-cards/synthwave-romantic.webp"
     >
       <RegisterForm />

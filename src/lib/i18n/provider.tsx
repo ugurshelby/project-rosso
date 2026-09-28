@@ -27,9 +27,11 @@ export function I18nProvider({
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }
 
+const DEFAULT_FALLBACK_TRANSLATOR: Translator = createTranslatorFrom('en', {})
+
 /** İstemci bileşenlerinde: `const { t, tp, locale } = useT()`. */
 export function useT(): Translator {
   const ctx = useContext(I18nContext)
-  if (!ctx) throw new Error('useT() bir <I18nProvider> içinde kullanılmalı (bkz. lib/i18n/README.md).')
+  if (!ctx) return DEFAULT_FALLBACK_TRANSLATOR
   return ctx.translator
 }

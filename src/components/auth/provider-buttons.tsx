@@ -1,4 +1,5 @@
 import { resolveAuthProviders, type AuthProviderId } from '@/lib/auth/providers'
+import { getT } from '@/lib/i18n/server'
 import styles from '@/app/(auth)/auth.module.css'
 
 /**
@@ -27,13 +28,16 @@ import styles from '@/app/(auth)/auth.module.css'
  * pasif göstermek "bu yol var, henüz açılmadı" der — §16.2 (Agency:
  * kullanıcı neyin mümkün olduğunu görür) ve §16.1 (Purpose).
  */
-export function ProviderButtons({ next }: { next?: string }) {
-  const providers = resolveAuthProviders({
-    master: process.env.NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED,
-    google: process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED,
-    spotify: process.env.NEXT_PUBLIC_AUTH_SPOTIFY_ENABLED,
-    apple: process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED,
-  })
+export async function ProviderButtons({ next }: { next?: string }) {
+  const [{ t }, providers] = await Promise.all([
+    getT(),
+    resolveAuthProviders({
+      master: process.env.NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED,
+      google: process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED,
+      spotify: process.env.NEXT_PUBLIC_AUTH_SPOTIFY_ENABLED,
+      apple: process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED,
+    }),
+  ])
 
   // Hiçbiri açık değilse ayraç + boş öbek göstermenin anlamı yok.
   if (providers.length === 0) return null
@@ -49,10 +53,10 @@ export function ProviderButtons({ next }: { next?: string }) {
         değil — bu yüzden liste `aria-label` ile de adlandırılıyor.
       */}
       <div className={styles.providerDivider}>
-        <span>Veya</span>
+        <span>{t('auth.providers.dividerOr')}</span>
       </div>
 
-      <div className={styles.providerList} role="group" aria-label="Other sign-in methods">
+      <div className={styles.providerList} role="group" aria-label={t('auth.providers.otherMethodsAria')}>
         {providers.map((p) =>
           p.ready ? (
             <a
@@ -67,7 +71,7 @@ export function ProviderButtons({ next }: { next?: string }) {
               rel="nofollow"
             >
               <ProviderIcon id={p.id} />
-              <span>{p.label} ile devam et</span>
+              <span>{t('auth.providers.continueWith', { provider: p.label })}</span>
             </a>
           ) : (
             /*
@@ -82,11 +86,11 @@ export function ProviderButtons({ next }: { next?: string }) {
               type="button"
               className={`${styles.providerButton} ${PROVIDER_CLASS[p.id]}`}
               disabled
-              title={`${p.label} ile giriş yakında`}
+              title={t('auth.providers.comingSoonTitle', { provider: p.label })}
             >
               <ProviderIcon id={p.id} />
-              <span>{p.label} ile devam et</span>
-              <span className={styles.providerSoon}>soon</span>
+              <span>{t('auth.providers.continueWith', { provider: p.label })}</span>
+              <span className={styles.providerSoon}>{t('auth.providers.soonBadge')}</span>
             </button>
           )
         )}

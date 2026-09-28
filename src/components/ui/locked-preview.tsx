@@ -3,6 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import { Lock, Sparkles, ArrowRight } from 'lucide-react'
+import { useT } from '@/lib/i18n/provider'
 import styles from './locked-preview.module.css'
 
 export interface LockedPreviewProps {
@@ -25,6 +26,8 @@ export interface LockedPreviewProps {
   /** Görünüm çeşidi: 'card' (standart bento kartı), 'fullscreen' (tam sayfa vitrini), 'inline' (kompakt) */
   variant?: 'card' | 'fullscreen' | 'inline'
   className?: string
+  /** Demo persona önizlemesi mi? */
+  demo?: boolean
 }
 
 /**
@@ -47,7 +50,10 @@ export function LockedPreview({
   isLocked = true,
   variant = 'card',
   className,
+  demo = false,
 }: LockedPreviewProps) {
+  const { t } = useT()
+
   if (!isLocked) {
     return <>{children}</>
   }
@@ -78,6 +84,12 @@ export function LockedPreview({
               <Sparkles size={11} className={styles.badgeIcon} aria-hidden="true" />
               <span>{badgeLabel}</span>
             </span>
+            {demo && (
+              <span className={styles.demoBadge}>
+                <span>{t('lock.samplePreview')}</span>
+                <span className="sr-only"> — {t('lock.samplePreviewAria')}</span>
+              </span>
+            )}
           </div>
 
           <div className={styles.lockIconWrap}>

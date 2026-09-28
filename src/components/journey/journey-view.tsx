@@ -1,40 +1,32 @@
 'use client'
 
-import { useCallback, useMemo, useState, useEffect, useRef, type CSSProperties } from 'react'
+import { useCallback, useMemo } from 'react'
 import Link from 'next/link'
-import { Music } from 'lucide-react'
-import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import {
   getJourneyYearColors,
-  eraLabelFromYear,
   applyYearCharacter,
-  characterAngle,
-  characterFocusX,
 } from '@/lib/journey/palette'
 import {
   yilSahnesi,
   yolculukUclari,
-  mansetOlcegi,
-  etiketSahneyleCelisiyorMu,
 } from '@/lib/journey/yil-sahnesi'
-import { buildMicroMilestones, computeJourneyPeaks } from '@/lib/journey/covers'
 import { displayTrackTitle } from '@/lib/journey/display-title'
 import {
-  getYearLatent,
   getYearPalette,
   type JourneyArc,
   type JourneyCover,
   type JourneyYear,
+  type YearPalette,
 } from '@/lib/journey/types'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
 import type { JourneyKapanisi, JourneyYilHikayesi } from '@/lib/analytics/editorial-read'
-import { journeyAudio } from '@/lib/journey/journey-audio'
 import { useT } from '@/lib/i18n/provider'
-import { CoverConstellation } from './cover-constellation'
 import { TectonicSplit } from './tectonic-split'
 import { JourneyHero } from './journey-hero'
 import { JourneyOrigin } from './journey-origin'
-import { JourneyChapterRail } from './journey-chapter-rail'
+import { YearRail } from './year-rail'
+import { JourneyArtwork } from './journey-artwork'
+import { YearScene } from './scenes/year-scene'
 import { JourneyFinale } from './journey-finale'
 import styles from './journey-view.module.css'
 
@@ -55,20 +47,17 @@ interface JourneyViewProps {
 function formatPlayedAt(iso: string): string {
   if (!iso) return ''
   try {
-    return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })
+    return new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
   } catch {
     return ''
   }
 }
 
-function formatEraChapter(label: string): string {
-  return label
-    .toLocaleLowerCase('en-US')
-    .split(' ')
-    .map((word) => word.charAt(0).toLocaleUpperCase('en-US') + word.slice(1))
-    .join(' ')
-}
-
+/**
+ * JourneyView — Bağımsız Sinematik Ritüel (recap-journey-design.md §0)
+ * Dikey zaman nehrinde her yıl veriye dayalı 5 kompozisyondan biriyle açılır.
+ * Scroll hijacking ve kesintisiz döngü animasyonları yasaktır.
+ */
 export function JourneyView({
   arc,
   years,
@@ -77,46 +66,10 @@ export function JourneyView({
   userId,
   hasL3: _hasL3,
   carSessionsNode,
-  yearNotes,
+  yearNotes: _yearNotes,
   closing,
 }: JourneyViewProps) {
   const { t } = useT()
-  const [audioActive, setAudioActive] = useState(false)
-
-  // Track active chapter for the floating compass and background color interpolation
-  const [activeChapterId, setActiveChapterId] = useState<string>('origin')
-
-  const containerRef = useRef<HTMLDivElement>(null)
-
-  // Set up Intersection Observers for each section to update activeChapterId
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const newId = entry.target.id
-            setActiveChapterId((prev) => {
-              if (prev !== newId) {
-                journeyAudio.pulseBoundary()
-                return newId
-              }
-              return prev
-            })
-          }
-        })
-      },
-      {
-        root: null, // viewport
-        rootMargin: '-40% 0px -40% 0px', // Trigger when section is roughly in the middle
-        threshold: 0,
-      }
-    )
-
-    const sections = document.querySelectorAll('[data-journey-section]')
-    sections.forEach((sec) => observer.observe(sec))
-
-    return () => observer.disconnect()
-  }, [years])
 
   const uclar = useMemo(() => yolculukUclari(years), [years])
 
@@ -133,21 +86,14 @@ export function JourneyView({
       m.set(
         y.year,
         applyYearCharacter(temel, {
-          intensity: y.playCount / uclar.enYuksekCalma,
+          intensity: uclar.enYuksekCalma > 0 ? y.playCount / uclar.enYuksekCalma : 0.5,
           discovery: y.discoveryRate,
-          spread: y.genreVariety / uclar.enYuksekCesitlilik,
+          spread: uclar.enYuksekCesitlilik > 0 ? y.genreVariety / uclar.enYuksekCesitlilik : 0.5,
         }),
       )
     })
     return m
   }, [years, uclar])
-
-  const extractedPalettes = useMemo(
-    () => years.map((y) => getYearPalette(y)),
-    [years],
-  )
-
-  const peaks = useMemo(() => computeJourneyPeaks(years), [years])
 
   const totalPlays = years.reduce((s, y) => s + y.playCount, 0)
   const parsedFirstListenYear = new Date(arc.firstTrack.playedAt).getFullYear()
@@ -179,91 +125,28 @@ export function JourneyView({
     }
   }, [arc, covers])
 
-  // Active palette based on scroll spy
-  const activePalette = useMemo(() => {
-    if (activeChapterId === 'hero' || activeChapterId === 'origin') {
-      const firstY = years[0]
-      return firstY ? getYearPalette(firstY) : { primary: '#1e1b4b', glow: '#6366f1', accent: '#ec4899', deep: '#050508' }
-    }
-    if (activeChapterId === 'today') {
-      const lastY = years[years.length - 1]
-      return lastY ? getYearPalette(lastY) : { primary: '#1e1b4b', glow: '#6366f1', accent: '#ec4899', deep: '#050508' }
-    }
-    const yearId = activeChapterId.replace('year-', '')
-    const yearData = years.find((y) => y.year.toString() === yearId)
-    return yearData ? getYearPalette(yearData) : (extractedPalettes[0] ?? { primary: '#1e1b4b', glow: '#6366f1', accent: '#ec4899', deep: '#050508' })
-  }, [activeChapterId, years, extractedPalettes])
-
-  const activeColors = useMemo(() => {
-    if (activeChapterId === 'hero' || activeChapterId === 'origin') {
-      return getJourneyYearColors(0, years.length)
-    }
-    if (activeChapterId === 'today') {
-      return getJourneyYearColors(years.length - 1, years.length)
-    }
-    const yearId = activeChapterId.replace('year-', '')
-    const idx = years.findIndex((y) => y.year.toString() === yearId)
-    const yearData = years[idx]
-    if (!yearData) return getJourneyYearColors(0, years.length)
-    return palette.get(yearData.year) ?? getJourneyYearColors(idx >= 0 ? idx : 0, years.length)
-  }, [activeChapterId, years, palette])
-
-  const handleCompassSelect = useCallback((id: string) => {
+  const handleScrollToId = useCallback((id: string) => {
     const el = document.getElementById(id)
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' })
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
-  }, [])
-
-  const handleToggleAudio = useCallback(async () => {
-    const active = await journeyAudio.toggle()
-    setAudioActive(active)
   }, [])
 
   return (
-    <div
-      className={styles.odysseyRoot}
-      ref={containerRef}
-      style={
-        {
-          '--j-from': activeColors.from,
-          '--j-to': activeColors.to,
-          '--j-accent': activePalette.accent,
-          '--j-accent-fg': activeColors.accentFg,
-          '--j-glow': activePalette.glow,
-          '--j-primary': activePalette.primary,
-          '--j-deep': activePalette.deep,
-          '--j-active-glow': activePalette.glow,
-          '--j-active-primary': activePalette.primary,
-          '--j-active-accent': activePalette.accent,
-          '--j-active-deep': activePalette.deep,
-        } as CSSProperties
-      }
-    >
-      <div className={styles.deepPlane} aria-hidden>
-        <div className={styles.vinylSilhouette} />
-      </div>
-      <div className={styles.unifiedScrim} aria-hidden />
-      <div className={styles.luminousSpine} aria-hidden />
-
-      {/* Floating Compass HUD */}
-      <div className={styles.floatingCompassWrap}>
-        <JourneyChapterRail
-          years={years}
-          activeChapterId={activeChapterId}
-          onChapterSelect={handleCompassSelect}
-          audioActive={audioActive}
-          onToggleAudio={handleToggleAudio}
-        />
+    <div className={styles.odysseyRoot}>
+      {/* Sabit Minimal Çıkış Butonu */}
+      <div className={styles.deckExitFixed}>
         <Link href="/recap" className={styles.deckExit} aria-label={t('journey.view.exitAriaLabel')}>
           <span className={styles.deckExitArrow} aria-hidden>←</span>
           <span className={styles.deckExitLabel}>Recap</span>
         </Link>
       </div>
 
+      {/* Sessiz Yıl Göstergesi (Re-render korumalı bağımsız gözlemci) */}
+      <YearRail years={years} />
+
       <main className={styles.odysseyStream}>
-        
-        {/* ══ Chapter 0: Overture (Hero Identity) ════════════════════ */}
+        {/* ══ Bölüm 0: Başlangıç (Hero) ══════════════════════════ */}
         <section id="hero" data-journey-section className={styles.heroSection}>
           <JourneyHero
             vibeCardId={vibeCardId}
@@ -273,7 +156,7 @@ export function JourneyView({
           />
         </section>
 
-        {/* ══ Genesis: The First Listen (Origin) ══════════════════════ */}
+        {/* ══ İlk Dinlenen Şarkı (Origin) ════════════════════════ */}
         <section id="origin" data-journey-section className={styles.originSection}>
           <div className={styles.originContainer}>
             <JourneyOrigin
@@ -286,7 +169,7 @@ export function JourneyView({
               <button
                 type="button"
                 className={styles.startJourneyCta}
-                onClick={() => handleCompassSelect(`year-${years[0]?.year}`)}
+                onClick={() => handleScrollToId(`year-${years[0]?.year}`)}
                 aria-label={t('journey.view.beginJourney')}
               >
                 <span className={styles.startJourneyText}>{t('journey.view.beginJourney')}</span>
@@ -296,21 +179,30 @@ export function JourneyView({
           </div>
         </section>
 
-        {/* ══ Annual Chapters (1..N) ════════════════════════════════ */}
+        {/* ══ Yıllar Arşivi (Veri-güdümlü 5 Kompozisyon) ═════════ */}
         {years.map((y, yearIdx) => {
           const sahne = sahneler.get(y.year)!
-          const yearPalette = getYearPalette(y)
           const yearCovers = covers[y.year] ?? []
-          const microMilestones = buildMicroMilestones(y, peaks)
-          const latent = getYearLatent(y)
-          const hamEtiket = eraLabelFromYear(y, peaks.plays)
-          const eraLabel = etiketSahneyleCelisiyorMu(hamEtiket, sahne.tur) ? '' : hamEtiket
           const isBreak = y.isBreakpoint
           const prevYearObj = isBreak && yearIdx > 0 ? years[yearIdx - 1] ?? null : null
 
+          // Karakter-güdümlü zengin renk türetimi
+          const charColor = palette.get(y.year)
+          const basePal = getYearPalette(y)
+          const yearPalette: YearPalette = (basePal.primary && basePal.primary !== '#1e1b4b')
+            ? basePal
+            : charColor
+            ? {
+                primary: charColor.from,
+                deep: charColor.to,
+                accent: charColor.accent,
+                glow: charColor.accent,
+              }
+            : basePal
+
           return (
             <div key={`wrap-${y.year}`} className={styles.yearWrapper}>
-              {/* Tectonic Rift between years if it's a break year */}
+              {/* Kırılma yılıysa Tektonik Kanyon köprüsü */}
               {isBreak && prevYearObj && (
                 <div className={styles.tectonicRift}>
                   <TectonicSplit
@@ -322,102 +214,31 @@ export function JourneyView({
                 </div>
               )}
 
-              <section
-                id={`year-${y.year}`}
-                data-journey-section
-                className={styles.odysseySection}
-                style={
-                  {
-                    '--y-accent': yearPalette.accent,
-                    '--y-from': yearPalette.primary,
-                    '--y-to': yearPalette.deep,
-                    '--y-glow': yearPalette.glow,
-                    '--y-angle': `${characterAngle(y.genreVariety / uclar.enYuksekCesitlilik)}deg`,
-                    '--y-focus-x': `${characterFocusX(y.discoveryRate)}%`,
-                    '--y-manset': `${mansetOlcegi(sahne.agirlik)}rem`,
-                  } as CSSProperties
-                }
-              >
-                <div className={styles.yearSpread} data-sahne={sahne.tur}>
-                  {/* Left Column: Identity & Typography */}
-                  <div className={styles.yearInfoCol}>
-                    <header className={styles.yearHead}>
-                      <div className={styles.yearNumRow}>
-                        <h2 className={styles.yearNum}>{y.year}</h2>
-                        {isBreak ? (
-                          <span className={styles.breakBadge} title={t('journey.view.breakYearTitle')}>
-                            <span aria-hidden>🔥</span> {t('journey.view.breakYearBadge')}
-                          </span>
-                        ) : null}
-                      </div>
-                      {eraLabel ? (
-                        <p className={styles.yearChapter}>{formatEraChapter(eraLabel)}</p>
-                      ) : null}
-                    </header>
-
-                    <div className={styles.mansetBox}>
-                      <p className={styles.manset}>
-                        <span className={styles.mansetDeger}>
-                          {sahne.mansetDeger.startsWith('%') ? (
-                            <>
-                              <span className={styles.mansetIsaret}>%</span>
-                              {sahne.mansetDeger.slice(1)}
-                            </>
-                          ) : (
-                            sahne.mansetDeger
-                          )}
-                        </span>
-                        <span className={styles.mansetEtiket}>{sahne.mansetEtiket}</span>
-                      </p>
-                    </div>
-
-                    {yearNotes?.[y.year]?.note ? (
-                      <p className={styles.yearNote}>{yearNotes[y.year]!.note}</p>
-                    ) : null}
-
-                    {microMilestones.length > 0 && (
-                      <ul className={styles.microMilestones}>
-                        {microMilestones.map((m) => (
-                          <li key={m} className={styles.microMilestone}>{m}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  {/* Right Column: Unified Bento Constellation & Latent Indicators */}
-                  <div className={styles.yearCanvasCol}>
-                    <CoverConstellation
-                      year={y.year}
-                      covers={yearCovers}
-                      palette={yearPalette}
-                      latent={latent}
-                      realLatent={Boolean(y.latent)}
-                      stories={yearNotes?.[y.year]}
-                      isFirstYear={yearIdx === 0}
-                    />
-                  </div>
-                </div>
-              </section>
+              {/* 5 Farklı Veri Kompozisyonundan Biri */}
+              <YearScene
+                year={y}
+                sahne={sahne}
+                covers={yearCovers}
+                palette={yearPalette}
+                isBreak={isBreak}
+                isFirstYear={yearIdx === 0}
+              />
             </div>
           )
         })}
 
-        {/* ══ Final Chapter: Today & Epilogue ════════════════════════ */}
+        {/* ══ Kapanış: Bugün & Yolculuk Devam Ediyor ══════════════ */}
         <section id="today" data-journey-section className={styles.odysseySection}>
           <div className={styles.todayStage}>
             <div className={styles.todayTopRow}>
               {arc.lastTrack.trackId ? (
                 <div className={styles.todayCoverFrame}>
-                  <CoverArt
-                    kind="track"
+                  <JourneyArtwork
                     id={arc.lastTrack.trackId}
-                    src={arc.lastTrack.imageUrl ? sizedUrl(arc.lastTrack.imageUrl, 160) : null}
+                    src={arc.lastTrack.imageUrl}
                     size={160}
-                    responsive
                     priority={false}
                     alt={`${arc.lastTrack.artist} — ${arc.lastTrack.title}`}
-                    className={styles.todayCover}
-                    fallback={<Music size={32} aria-hidden />}
                   />
                   <span className={styles.todayCoverGlow} aria-hidden />
                 </div>
@@ -435,21 +256,21 @@ export function JourneyView({
               </div>
             </div>
 
-            <div className={styles.carBentoContainer}>
-              {carSessionsNode}
-            </div>
+            {carSessionsNode && (
+              <div className={styles.carBentoContainer}>
+                {carSessionsNode}
+              </div>
+            )}
 
             <JourneyFinale
               closing={closing}
               startYear={journeyStartYear}
               endYear={journeyEndYear}
-              onRestart={() => handleCompassSelect('hero')}
+              onRestart={() => handleScrollToId('hero')}
             />
           </div>
         </section>
-
       </main>
     </div>
   )
 }
-

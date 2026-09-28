@@ -2,7 +2,8 @@
 
 import { memo, useRef } from 'react'
 import { Music } from 'lucide-react'
-import { CoverArt, sizedUrl } from '@/components/media/cover-art'
+import { JourneyArtwork } from './journey-artwork'
+import { sizedUrl } from '@/lib/images/sized-url'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { useSectionScrollProgress } from '@/lib/journey/use-section-scroll-progress'
 import type { JourneyArc } from '@/lib/journey/types'
@@ -105,15 +106,13 @@ export const JourneyOrigin = memo(function JourneyOrigin({
         <figure className={styles.artCol} aria-hidden={!artSrc && !coverTrackId}>
           <div className={styles.artFrame}>
             {artSrc ?? coverTrackId ? (
-              <CoverArt
-                kind="track"
+              <JourneyArtwork
                 id={coverTrackId ?? 'journey-origin'}
                 src={artSrc}
                 size={640}
                 priority={true}
                 alt=""
                 className={styles.artCover}
-                fallback={<Music size={40} aria-hidden />}
               />
             ) : (
               <div className={styles.artFallback}>

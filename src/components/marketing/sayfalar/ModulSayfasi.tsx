@@ -8,7 +8,7 @@ import {
   PlaylistsMockup,
   RecapMockup,
   TasteMockup,
-} from '@/components/marketing/showcase-mockups'
+} from '@/components/marketing/living-mockups'
 import { KirintiYolu, ModulYapisalVeri, SssYapisalVeri } from '@/components/seo/structured-data'
 import { yerelYol, type Dil } from '@/lib/marketing/dil'
 import { marketingMetadata } from '@/lib/marketing/metadata'
@@ -26,19 +26,20 @@ import styles from './modul-sayfasi.module.css'
  * ═══════════════════════════════════════════════════════════════════════════
  * MODÜL TANITIM SAYFALARI (ModulSayfasi & ModulMerkezi)
  * 
- * Sinematik Gece & Apple Design Arayüz Standartları:
- * - Tek H1, net H2 bölüm hiyerarşisi, yapısal veri ile birebir uyumlu SSS.
- * - Her modüle özel vitrin mockup'ı (Taste, Recap, Journey, Playlists).
- * - Apple fiziksel yay/dokunma geri bildirimi, yarı saydam cam derinliği.
- * - İki dilli tam paralellik (TR / EN).
+ * Çift Otoriteli Hibrit Tasarım Dili (Apple + Spotify Füzyonu):
+ * - Apple restraint, malzeme derinliği, specular rim-light, optical sizing.
+ * - Spotify müzikal ergonomisi, conversational metadata rhythm, cerrahi yeşil aksan.
+ * - Box-in-box yığınından arındırılmış saf canvas mimarisi.
+ * - Vitrin & reklam kalitesinde Living Mockup bileşenleri.
+ * - Z-index & floating nav çakışmasız tam responsive izolasyon.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
 const MODUL_ACCENTS: Record<ModulAnahtari, string> = {
-  taste: '#9a94b8',
+  taste: '#9333ea',
   recap: '#c084fc',
-  journey: '#b8a4a8',
-  playlists: '#a855f7',
+  journey: '#a855f7',
+  playlists: '#7c3aed',
 }
 
 const MODUL_METAS: Record<ModulAnahtari, { step: string; badge: string }> = {
@@ -124,17 +125,23 @@ export function ModulSayfasi({ dil, slug }: { dil: Dil; slug: string }) {
       />
       <SssYapisalVeri sorular={c.sss} />
 
-      {/* ── 1. Hero Bölümü ── */}
+      {/* ── 1. Hero Bölümü (Desktop 56px Display & Living Mockup Vitrini) ── */}
       <header data-bolum="hero" className={styles.hero}>
         <div className={styles.heroContent}>
           <div className="mkt-eyebrow">{c.ustYazi}</div>
           <h1 className={styles.heroTitle}>{c.baslik}</h1>
           <p className={styles.heroLead}>{c.giris}</p>
           <div className={styles.heroActionGroup}>
-            <Link href="/register" className={`mkt-btn-primary ${styles.heroCta}`}>
-              <span>{c.cta}</span>
-              <ArrowRight size={16} aria-hidden />
-            </Link>
+            <div className={styles.heroButtonLockup}>
+              <Link href="/register" className={styles.heroCtaPrimary}>
+                <span>{c.cta}</span>
+                <ArrowRight size={16} aria-hidden />
+              </Link>
+              <a href="#ozellikler" className={styles.heroCtaSecondary}>
+                <span>{dil === 'tr' ? 'Özellikleri İncele' : 'See Highlights'}</span>
+                <ChevronRight size={15} aria-hidden />
+              </a>
+            </div>
             <span className={styles.heroTrustText}>
               {dil === 'tr'
                 ? 'Kredi kartı gerekmez · Ücretsiz başla · Saf Spotify'
@@ -149,8 +156,13 @@ export function ModulSayfasi({ dil, slug }: { dil: Dil; slug: string }) {
         </div>
       </header>
 
-      {/* ── 2. Özellikler Bento Bölümü ── */}
-      <section data-bolum="ozellikler" aria-label={c.ad} className={styles.featuresSection}>
+      {/* ── 2. Özellikler Bölümü (Box-in-Box Temizliği: Saf Canvas & Tipografi) ── */}
+      <section
+        id="ozellikler"
+        data-bolum="ozellikler"
+        aria-label={c.ad}
+        className={styles.featuresSection}
+      >
         <div className={styles.sectionHeader}>
           <span className={styles.sectionEyebrow}>
             {dil === 'tr' ? 'Yetenekler' : 'Capabilities'}
@@ -161,9 +173,9 @@ export function ModulSayfasi({ dil, slug }: { dil: Dil; slug: string }) {
         </div>
         <ul className={styles.featuresGrid}>
           {c.ozellikler.map((o) => (
-            <li key={o} className={styles.featureCard}>
+            <li key={o} className={styles.featureItem}>
               <div className={styles.featureBulletWrap} aria-hidden>
-                <Check size={15} />
+                <Check size={14} strokeWidth={2.5} />
               </div>
               <p className={styles.featureText}>{o}</p>
             </li>
@@ -183,7 +195,7 @@ export function ModulSayfasi({ dil, slug }: { dil: Dil; slug: string }) {
         </section>
       ))}
 
-      {/* ── 4. Nasıl Çalışır / Adımlar Bölümü ── */}
+      {/* ── 4. Nasıl Çalışır / Adımlar Bölümü (Grid Normalizasyonu: 3'lü vs 4'lü) ── */}
       <section data-bolum="adimlar" className={styles.stepsSection}>
         <div className={styles.sectionHeader}>
           <span className={styles.sectionEyebrow}>{dil === 'tr' ? 'Akış' : 'Workflow'}</span>
@@ -191,7 +203,7 @@ export function ModulSayfasi({ dil, slug }: { dil: Dil; slug: string }) {
             {dil === 'tr' ? 'Nasıl Çalışır?' : 'How It Works'}
           </h2>
         </div>
-        <ol className={styles.stepsList}>
+        <ol className={styles.stepsList} data-step-count={c.adimlar.length}>
           {c.adimlar.map((a, idx) => (
             <li key={a} className={styles.stepCard}>
               <span className={styles.stepNumber}>

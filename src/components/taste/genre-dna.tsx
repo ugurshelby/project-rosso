@@ -130,9 +130,6 @@ export function GenreDNA({ data, coveragePct, isMature }: GenreDNAProps) {
                   style={{ width: `${Math.min(100, percentage * 2)}%` }}
                   aria-hidden="true"
                 />
-                <span className={styles.tapHint} aria-hidden>
-                  {isOpen ? t('taste.genreDna.close') : t('taste.genreDna.detail')}
-                </span>
               </button>
               {isOpen && (
                 <div

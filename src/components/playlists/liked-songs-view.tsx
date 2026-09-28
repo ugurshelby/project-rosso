@@ -164,39 +164,47 @@ export async function LikedSongsView({
             </p>
 
             <ol className={styles.list} start={page * pageSize + 1}>
-              {items.map((item) => (
-                <li key={item.trackId} className={styles.row}>
-                  <span className={styles.cover}>
-                    <CoverArt
-                      kind="track"
-                      id={item.trackId}
-                      size={40}
-                      alt=""
-                      fallbackTitle={item.title}
-                      fallbackSubtitle={item.artistName}
-                      fallback={<Disc3 size={16} strokeWidth={1.5} />}
-                    />
-                  </span>
-                  <span className={styles.info}>
-                    <IntentLink href={`/track/${item.trackId}`} className={`${styles.title} entity-link`}>
-                      {item.title}
-                    </IntentLink>
-                    <span className={styles.artist}>{item.artistName}</span>
-                  </span>
-                  <span className={styles.plays}>{playLabel(item, t, locale)}</span>
-                  {/* Tozlu Raflar'da kalp YOK — orada tek işlevi "beğeniden çıkar"
-                      olurdu; bu görünümün amacı hatırlatmak. */}
-                  {activeView === 'nostalgia' ? (
-                    <span aria-hidden />
-                  ) : (
-                    <LikeButton
-                      spotifyTrackId={item.spotifyId}
-                      initialLiked={activeView === 'liked'}
-                      title={item.title}
-                    />
-                  )}
-                </li>
-              ))}
+              {items.map((item, idx) => {
+                const itemIndex = page * pageSize + idx + 1
+                return (
+                  <li key={item.trackId} className={styles.row}>
+                    <div className={styles.rowLead}>
+                      <span className={styles.trackIndex}>{itemIndex}</span>
+                      <span className={styles.cover}>
+                        <CoverArt
+                          kind="track"
+                          id={item.trackId}
+                          size={40}
+                          alt=""
+                          fallbackTitle={item.title}
+                          fallbackSubtitle={item.artistName}
+                          fallback={<Disc3 size={16} strokeWidth={1.5} />}
+                        />
+                      </span>
+                    </div>
+                    <div className={styles.info}>
+                      <IntentLink href={`/track/${item.trackId}`} className={`${styles.title} entity-link`}>
+                        {item.title}
+                      </IntentLink>
+                      <span className={styles.artist}>{item.artistName}</span>
+                    </div>
+                    <div className={styles.rowMeta}>
+                      <span className={styles.plays}>{playLabel(item, t, locale)}</span>
+                      <div className={styles.actions}>
+                        {activeView === 'nostalgia' ? (
+                          <span aria-hidden className={styles.actionPlaceholder} />
+                        ) : (
+                          <LikeButton
+                            spotifyTrackId={item.spotifyId}
+                            initialLiked={activeView === 'liked'}
+                            title={item.title}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
             </ol>
 
             {lastPage > 0 && (

@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { springFor } from '@/lib/motion/apple-spring'
 import { Disc3 } from 'lucide-react'
+import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import { RecapImage } from './recap-image'
 import styles from './obsession-card.module.css'
 
@@ -32,6 +33,7 @@ function monthLabel(iso: string | null): string | null {
 export function ObsessionCard({ data }: { data: ObsessionData }) {
   const reduced = useReducedMotion()
   const donem = monthLabel(data.peakWindowStart)
+  const title = cleanTrackTitle(data.title)
 
   const spring = springFor(!!reduced)
 
@@ -58,7 +60,7 @@ export function ObsessionCard({ data }: { data: ObsessionData }) {
           <div className={styles.coverWrap}>
             <RecapImage size={256}
               src={data.imageUrl}
-              alt={`${data.title} cover`}
+              alt={`${title} cover`}
               className={styles.cover}
               fallback={
                 <span className={styles.coverFallback}>
@@ -69,7 +71,7 @@ export function ObsessionCard({ data }: { data: ObsessionData }) {
           </div>
 
           <div className={styles.identity}>
-            <h2 className={styles.title}>{data.title}</h2>
+            <h2 className={styles.title}>{title}</h2>
             <p className={styles.artist}>{data.artist}</p>
           </div>
         </motion.div>

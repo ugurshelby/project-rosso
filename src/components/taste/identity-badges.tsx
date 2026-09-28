@@ -124,11 +124,6 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }
                   <span className={styles.badgeWord}>{displayIdentityWord(word)}</span>
                   <p className={styles.badgeEssence}>{essence}</p>
                 </div>
-
-                <div className={styles.badgeFooter}>
-                  <span className={styles.badgeExploreText}>{t('taste.identityBadges.exploreDetail')}</span>
-                  <span className={styles.badgeExploreDot} aria-hidden />
-                </div>
               </button>
             </li>
           )
@@ -142,7 +137,7 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }
         </p>
       )}
 
-      <Modal open={openWord !== null} onClose={() => setOpenWord(null)} title={openWord ?? ''}>
+      <Modal open={openWord !== null} onClose={() => setOpenWord(null)} title={openWord ?? ''} hideTitleText>
         {openWord && (() => {
           const meaning = getIdentityWordMeaning(openWord)
           return (

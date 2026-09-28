@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { springFor } from '@/lib/motion/apple-spring'
 import { Music, User } from 'lucide-react'
+import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import { RecapImage } from './recap-image'
 import styles from './number-one-card.module.css'
 
@@ -24,6 +25,7 @@ export function NumberOneCard({ data }: { data: NumberOneData }) {
     data.artistName && data.artistHours !== null && data.artistHours > 0
   const showTrack =
     data.trackTitle && data.trackHours !== null && data.trackHours > 0
+  const trackTitle = data.trackTitle ? cleanTrackTitle(data.trackTitle) : data.trackTitle
 
   const spring = springFor(!!reduced)
 
@@ -67,7 +69,7 @@ export function NumberOneCard({ data }: { data: NumberOneData }) {
                   <RecapImage
                     src={data.trackImageUrl}
                     className={styles.avatarImg}
-                    alt={data.trackTitle ?? ''}
+                    alt={trackTitle ?? ''}
                     fallback={
                       <span className={styles.avatarFallback}>
                         <Music size={showArtist ? 18 : 22} strokeWidth={1.5} aria-hidden />
@@ -79,7 +81,7 @@ export function NumberOneCard({ data }: { data: NumberOneData }) {
                   {nf.format(data.trackHours!)}
                 </p>
                 <span className={styles.unit}>hours · track</span>
-                <p className={styles.name}>{data.trackTitle}</p>
+                <p className={styles.name}>{trackTitle}</p>
                 {data.trackArtist ? (
                   <p className={styles.subname}>{data.trackArtist}</p>
                 ) : null}

@@ -126,7 +126,7 @@ export function PlaylistOlusturucu({
 
   return (
     <div className={styles.wrap}>
-      {/* ── Kimlik: Spotify "Create playlist" gibi solda büyük kapak + ad + açıklama ── */}
+      {/* ── Kimlik & Canlı Playlist Önizleme Vitrini ── */}
       <section className={styles.identity} aria-label={t('playlists.creator.identityAriaLabel')}>
         <label className={styles.coverPicker}>
           {kapak ? (
@@ -135,11 +135,11 @@ export function PlaylistOlusturucu({
             <img src={kapak} alt="" className={styles.coverPreview} />
           ) : (
             <span className={styles.coverPlaceholder} aria-hidden>
-              <ImageIcon size={56} strokeWidth={1.25} />
+              <ImageIcon size={48} strokeWidth={1.25} />
             </span>
           )}
           <span className={styles.coverOverlay}>
-            <ImageIcon size={32} strokeWidth={1.5} aria-hidden />
+            <ImageIcon size={28} strokeWidth={1.5} aria-hidden />
             <span>
               {kapakIsleniyor
                 ? t('playlists.creator.coverProcessing')
@@ -182,6 +182,51 @@ export function PlaylistOlusturucu({
           placeholder={t('playlists.creator.descriptionPlaceholder')}
           className={styles.textArea}
         />
+
+        {/* Canlı Önizleme Bento Kartı */}
+        <div className={styles.previewCard} aria-hidden="true">
+          <div className={styles.previewCardHeader}>
+            <span className={styles.previewBadge}>Canlı Önizleme</span>
+            <span className={styles.previewDuration}>
+              ~{Math.round((sayi * 3.4))} dk
+            </span>
+          </div>
+          <div className={styles.previewStats}>
+            <div className={styles.previewStatItem}>
+              <span className={styles.previewStatVal}>{sayi}</span>
+              <span className={styles.previewStatLabel}>Şarkı</span>
+            </div>
+            <div className={styles.previewStatDivider} />
+            <div className={styles.previewStatItem}>
+              <span className={styles.previewStatVal}>{sureyeGore ? 'Süre' : 'Çalma'}</span>
+              <span className={styles.previewStatLabel}>Sıralama</span>
+            </div>
+            <div className={styles.previewStatDivider} />
+            <div className={styles.previewStatItem}>
+              <span className={styles.previewStatVal}>{secilenTurler.length + secilenSanatcilar.length}</span>
+              <span className={styles.previewStatLabel}>Filtre</span>
+            </div>
+          </div>
+          {(secilenTurler.length > 0 || secilenSanatcilar.length > 0) && (
+            <div className={styles.previewTags}>
+              {secilenTurler.slice(0, 3).map((tur) => (
+                <span key={tur} className={styles.previewTagPill}>
+                  {tur}
+                </span>
+              ))}
+              {secilenSanatcilar.slice(0, 2).map((sanatci) => (
+                <span key={sanatci} className={styles.previewTagPill}>
+                  {sanatci}
+                </span>
+              ))}
+              {secilenTurler.length + secilenSanatcilar.length > 5 && (
+                <span className={styles.previewTagMore}>
+                  +{secilenTurler.length + secilenSanatcilar.length - 5}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
       <div className={styles.filterCol}>

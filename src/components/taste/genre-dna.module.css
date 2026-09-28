@@ -44,42 +44,38 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-3);
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3, 12px);
 }
 
-.grid > :first-child {
+.grid > :nth-child(1),
+.grid > :nth-child(2) {
   grid-column: span 2;
 }
 
-/* ── C-FAZ 1 (2026-08-02) — GD1/GD2: sinematik yenileme ──
-   Önceki hâl düz tek katman `color-mix` tint'ti: renk vardı ama derinlik yoktu.
-   Genre DNA `dashboard-design.md`ye göre YÜKSELEN yüzeydir → cam + neon uygun.
+.grid > :nth-child(n+3) {
+  grid-column: span 1;
+}
 
-   Katmanlar (üstten alta):
-     1. sol üstten güçlü radial (ışık kaynağı — §3.2 tek yönlü aydınlatma)
-     2. sağ alttan zayıf radial (dolgu, düz kalmasın)
-     3. taban tint (kimlik rengi)
-   Üst kenardaki 2px neon çizgi kartın "imzası"; glow ondan yayılır. */
+/* ── Apple Design Cam Yüzey & Subtle Specular Glow ── */
 .tile {
   position: relative;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--genre-color, var(--color-accent)) 24%, var(--color-border));
-  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
   background:
     radial-gradient(
-      ellipse 80% 60% at 20% 0%,
-      color-mix(in srgb, var(--genre-color, var(--color-accent)) 28%, transparent),
-      transparent 55%
+      ellipse 80% 60% at 50% 100%,
+      color-mix(in srgb, var(--genre-color, var(--color-accent)) 16%, transparent),
+      transparent 70%
     ),
-    radial-gradient(
-      ellipse 60% 50% at 100% 100%,
-      color-mix(in srgb, var(--genre-color, var(--color-accent)) 12%, transparent),
-      transparent 50%
-    ),
-    color-mix(in srgb, var(--genre-color, var(--color-accent)) 8%, var(--color-bg-elevated));
-  backdrop-filter: blur(12px);
-  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1),
+    rgba(255, 255, 255, 0.03);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 24px -4px rgba(0, 0, 0, 0.4);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 200ms ease,
               border-color 200ms ease;
   min-height: 88px;
@@ -88,51 +84,54 @@
 }
 
 .tileActive {
-  border-color: var(--genre-color, var(--color-accent));
-  box-shadow: 0 0 0 1px var(--genre-color, var(--color-accent)),
-              0 4px 16px color-mix(in srgb, var(--genre-color, var(--color-accent)) 20%, transparent);
+  border-color: color-mix(in srgb, var(--genre-color, var(--color-accent)) 70%, rgba(255, 255, 255, 0.2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 12px 32px -4px color-mix(in srgb, var(--genre-color, var(--color-accent)) 25%, rgba(0, 0, 0, 0.6));
 }
 
 @media (hover: hover) and (pointer: fine) {
   .tile:hover {
     transform: translateY(-2px);
-    border-color: var(--genre-color, var(--color-accent));
+    border-color: rgba(255, 255, 255, 0.16);
     box-shadow:
-      0 8px 24px rgba(0, 0, 0, 0.2),
-      0 0 24px color-mix(in srgb, var(--genre-color, var(--color-accent)) 22%, transparent);
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 12px 28px -4px color-mix(in srgb, var(--genre-color, var(--color-accent)) 20%, rgba(0, 0, 0, 0.5));
   }
 }
 
+.tile:active {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .tile:hover {
+  .tile:hover,
+  .tile:active {
     transform: none;
   }
 }
 
-/* Üst kenar neon çizgi + ondan yayılan glow. */
+/* Üst kenar ince specular rim-light */
 .tile::before {
   content: '';
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 2px;
-  background: var(--genre-color, var(--color-accent));
-  box-shadow: 0 0 20px color-mix(in srgb, var(--genre-color, var(--color-accent)) 35%, transparent);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--genre-color, var(--color-accent)) 60%, rgba(255, 255, 255, 0.4)), transparent);
   z-index: 2;
 }
 
-/* Kapalı kart yüzeyi — gerçek `<button>` (erişilebilirlik, C-FAZ 1).
-   `tileContent` boş-durum önizlemesinde (LockedPreview) hâlâ kullanılıyor;
-   ikisi aynı iç düzeni paylaşır. */
 .tileButton,
 .tileContent {
   position: relative;
   z-index: 1;
-  padding: var(--space-4);
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 12px;
   flex: 1;
   min-width: 0;
 }
@@ -149,8 +148,8 @@
 
 .tileButton:focus-visible {
   outline: 2px solid var(--genre-color, var(--color-accent));
-  outline-offset: -3px;
-  border-radius: var(--radius-md);
+  outline-offset: -2px;
+  border-radius: 8px;
 }
 
 .tileTop {
@@ -163,77 +162,69 @@
 .tileTopLeft {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 8px;
   min-width: 0;
 }
 
 .genreDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 980px;
   background: var(--genre-color, var(--color-accent));
   flex-shrink: 0;
 }
 
-/* GD4: 10px okunaksızdı — mono rakamda alt sınır 11px. */
 .genreRank {
   font-family: var(--font-geist-mono, monospace);
-  font-size: 11px;
-  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.45);
   flex-shrink: 0;
 }
 
 .genreName {
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
-  color: var(--color-text-primary);
-  letter-spacing: var(--tracking-tight);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-transform: capitalize;
 }
 
-.grid > :first-child .genreName {
-  font-size: var(--text-lg);
+.grid > :nth-child(1) .genreName,
+.grid > :nth-child(2) .genreName {
+  font-size: 1.0625rem;
 }
 
-/* GD3: yüzde kartın asıl verisi — xs çok küçüktü. Mobilde daha da büyür,
-   #1 kartta display ölçeğine çıkar (aşağıda). */
 .genrePercent {
-  font-family: var(--font-geist-mono, monospace);
-  font-size: var(--text-sm);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 1rem;
   color: var(--genre-color, var(--color-accent));
-  letter-spacing: 0.06em;
-  font-weight: var(--font-bold);
+  letter-spacing: -0.02em;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 
-.grid > :first-child .genrePercent {
-  font-size: clamp(1.25rem, 4vw, 1.75rem);
+.grid > :nth-child(1) .genrePercent,
+.grid > :nth-child(2) .genrePercent {
+  font-size: 1.35rem;
   line-height: 1.1;
 }
 
 .progressBar {
-  height: 2px;
-  border-radius: 2px;
+  height: 3px;
+  border-radius: 980px;
   background: var(--genre-color, var(--color-accent));
-  opacity: 0.5;
+  opacity: 0.4;
   transition: opacity 200ms ease;
 }
 
 .tileActive .progressBar {
-  opacity: 0.8;
-}
-
-/* GD4: 9px + 0.6 opaklık okunmuyordu — 12px taban, opaklık kalktı. */
-.tapHint {
-  font-family: var(--font-geist-mono, monospace);
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-  letter-spacing: 0.08em;
-  margin-top: auto;
+  opacity: 0.85;
 }
 
 /* GD3: açık panel cam katman — üstte neon ayraç, altta tür glow'u. */
@@ -288,21 +279,29 @@
   letter-spacing: 0.06em;
 }
 
-/* GD5 (2026-08-02): mobilde #1 kart iki sütuna yayılıyordu; accordion açılınca
-   üç satırlık detay o dar-ama-geniş kutuda sıkışıyordu. Artık tek sütun stack:
-   her kart tam genişlik, sıra korunur, açık panel rahat nefes alır.
-   3 sütunlu masaüstü düzeni ve #1'in span-2 vurgusu aynen kalır. */
+@media (max-width: 900px) and (min-width: 641px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .grid > :nth-child(1),
+  .grid > :nth-child(2),
+  .grid > :nth-child(n+3) {
+    grid-column: span 1;
+  }
+}
+
 @media (max-width: 640px) {
   .grid {
     grid-template-columns: 1fr;
   }
-  .grid > :first-child {
+  .grid > :nth-child(1),
+  .grid > :nth-child(2),
+  .grid > :nth-child(n+3) {
     grid-column: span 1;
   }
 
-  /* Tek sütunda yüzde daha da büyüyebilir — yatay yer bol. */
   .genrePercent {
-    font-size: var(--text-base);
+    font-size: 1.125rem;
   }
 }
 

@@ -51,7 +51,7 @@ export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
             checked={prefs.includeIncognito}
             onChange={() => toggle('includeIncognito')}
           />
-          <div className="w-11 h-6 bg-[var(--color-border)] rounded-full peer
+          <div className="relative w-11 h-6 bg-[var(--color-border)] rounded-full peer
             peer-checked:bg-[var(--color-accent)]
             after:content-[''] after:absolute after:top-0.5 after:left-0.5
             after:bg-white after:rounded-full after:h-5 after:w-5
@@ -78,7 +78,7 @@ export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
             checked={prefs.collaborativeSync}
             onChange={() => toggle('collaborativeSync')}
           />
-          <div className="w-11 h-6 bg-[var(--color-border)] rounded-full peer
+          <div className="relative w-11 h-6 bg-[var(--color-border)] rounded-full peer
             peer-checked:bg-[var(--color-accent)]
             after:content-[''] after:absolute after:top-0.5 after:left-0.5
             after:bg-white after:rounded-full after:h-5 after:w-5

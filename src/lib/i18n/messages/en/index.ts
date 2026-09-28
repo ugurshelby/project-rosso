@@ -15,6 +15,7 @@ import { shared } from './shared'
 import { history } from './history'
 import { journey } from './journey'
 import { recap } from './recap'
+import { auth } from './auth'
 
 /**
  * İngilizce sözlük — TEK DOĞRULUK KAYNAĞI. Yeni bir yüzey eklerken:
@@ -26,5 +27,5 @@ import { recap } from './recap'
 export const en = {
   common, nav, lock, quickStart, onboarding,
   dashboard, taste, playlists, settings, automations, data, mood,
-  catalog, shared, history, journey, recap,
+  catalog, shared, history, journey, recap, auth,
 } as const

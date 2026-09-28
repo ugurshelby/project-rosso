@@ -4,6 +4,7 @@ import Link from 'next/link'
 import '@/styles/marketing-surfaces.css'
 import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
 import { DEFAULT_AUTH_HERO_COVER } from '@/lib/marketing/auth-preview'
+import { getT } from '@/lib/i18n/server'
 import styles from './auth.module.css'
 
 /**
@@ -23,20 +24,23 @@ interface AuthShellProps {
   children: ReactNode
 }
 
-export function AuthShell({
+export async function AuthShell({
   eyebrow,
   title,
   feature,
-  footer = 'Private & encrypted · Spotify Web API',
+  footer,
   coverSrc = DEFAULT_AUTH_HERO_COVER,
   children,
 }: AuthShellProps) {
+  const { t } = await getT()
+  const resolvedFooter = footer ?? t('auth.login.showcase.footer')
+
   return (
     <div className={`${styles.wrapper} marketing-theme`}>
       <MarketingAtmosphere />
 
       {/* Sol vitrin paneli (lg+) — Ultra-minimalist, sakin ve lüks */}
-      <aside className={styles.leftPanel} aria-label="Rosso showcase">
+      <aside className={styles.leftPanel} aria-label={t('auth.shell.showcaseAria')}>
         <div className={styles.leftPanelAtmosphere} aria-hidden />
         <div className={styles.leftPanelSpot} aria-hidden />
 
@@ -77,13 +81,13 @@ export function AuthShell({
 
             <div className={styles.heroLiveBadge}>
               <span className={styles.heroLivePulse} />
-              <span className={styles.heroLiveText}>Spotify Archive · Continuous Sync</span>
+              <span className={styles.heroLiveText}>{t('auth.shell.heroBadge')}</span>
             </div>
           </div>
 
           <footer className={styles.showcaseFooter}>
             <span className={styles.footerAccentLine} aria-hidden />
-            <span className={styles.footerText}>{footer}</span>
+            <span className={styles.footerText}>{resolvedFooter}</span>
           </footer>
         </div>
       </aside>
@@ -93,7 +97,7 @@ export function AuthShell({
           ve hemen ardından doğrudan odaklanılan form gelir. */}
       <main className={styles.rightPanel}>
         <div className={styles.mobileBrandHeader}>
-          <Link href="/" className={styles.mobileBrandLink} aria-label="Rosso home">
+          <Link href="/" className={styles.mobileBrandLink} aria-label={t('auth.shell.homeAria')}>
             <span className={styles.mobileBrandMark} aria-hidden>
               <Image
                 src="/brand/rosso-mark.png"

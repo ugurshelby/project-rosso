@@ -118,6 +118,22 @@
   80% { transform: rotate(4deg) scale(1.04); }
 }
 
+.demoBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full, 999px);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--color-accent, #c084fc);
+  background: color-mix(in srgb, var(--color-accent, #9333ea) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent, #9333ea) 28%, transparent);
+  margin-bottom: var(--space-2, 8px);
+}
+
 .eyebrow {
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.6875rem;

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { requireAuth } from '@/lib/auth'
 import { getPhaseState } from '@/lib/phase/read'
-import { PhaseLocked } from '@/components/phase/phase-locked'
+import { gosterimKaynagi } from '@/lib/demo/read'
+import { LockedShell } from '@/components/phase/locked-shell'
 import { PageHeader } from '@/components/ui/page-header'
 import {
   getLikedSongsPage,
@@ -17,17 +18,8 @@ export const metadata: Metadata = {
 
 /**
  * "Beğenilen Şarkılar" sanal listesi (2026-08-04).
- *
- * Eskiden ayrı bir `/kitapligim` sayfasıydı. Efendim'in kararıyla playlist
- * ailesine katıldı: kullanıcı için bu da bir liste — ayrı bir sayfa olması
- * onu üründe olmadığı kadar özel gösteriyordu.
- *
- * ⚠ Rota `/playlists/liked` — `[id]`'nin ÖNÜNDE eşleşir (Next.js statik
- * segmenti dinamiğe tercih eder). `[id]` ayrıca `isUuid` kontrolü yaptığı
- * için "liked" oraya düşse bile 404 olurdu; çakışma yok.
- *
- * Faz 4 — `liked_songs_events` Account Data ZIP'inden gelir. Kilitliyken boş
- * liste değil açıklama gösterilir.
+ * Faz 4 — `liked_songs_events` Account Data ZIP'inden gelir.
+ * 2026-09-28: gosterimKaynagi ile kilitliyken demo persona verisi okunur.
  */
 
 const PAGE_SIZE = 50
@@ -42,28 +34,12 @@ function parseView(raw: string | undefined): LikedView {
 
 export default async function LikedSongsPage({ searchParams }: PageProps) {
   const user = await requireAuth()
-  const [phase, params, { t }] = await Promise.all([
+  const [{ veriKullanicisi, demoMu, kilitAcik }, phase, params, { t }] = await Promise.all([
+    gosterimKaynagi(user.id, 'begeniler'),
     getPhaseState(user.id),
     searchParams,
     getT(),
   ])
-
-  if (!phase.capabilities.canSeeLikedSongs) {
-    return (
-      <>
-        <PageHeader
-          title={t('playlists.likedView.title')}
-          subtitle={t('playlists.likedView.lockedSubtitle')}
-        />
-        <PhaseLocked
-          title={t('playlists.likedView.title')}
-          requiredPhase={4}
-          currentPhase={phase.phase}
-          partialPhase4={phase.partialPhase4}
-        />
-      </>
-    )
-  }
 
   const view = parseView(params.liste)
   // `?sayfa=` elle yazılabilir — negatif/NaN değerleri sıfıra çek.
@@ -71,20 +47,19 @@ export default async function LikedSongsPage({ searchParams }: PageProps) {
   const offset = page * PAGE_SIZE
 
   const [counts, data, likedHead] = await Promise.all([
-    getDiscoveryCounts(user.id),
+    getDiscoveryCounts(veriKullanicisi),
     view === 'liked'
-      ? getLikedSongsPage(user.id, { limit: PAGE_SIZE, offset })
-      : getDiscoveryBucket(user.id, view, { limit: PAGE_SIZE, offset }),
-    // Hero'daki toplam her görünümde "beğenilen" sayısını gösterir — başka
-    // sekmedeyken hero'nun sayısı değişseydi liste kimliğini yitirirdi.
+      ? getLikedSongsPage(veriKullanicisi, { limit: PAGE_SIZE, offset })
+      : getDiscoveryBucket(veriKullanicisi, view, { limit: PAGE_SIZE, offset }),
+    // Hero'daki toplam her görünümde "beğenilen" sayısını gösterir
     view === 'liked'
       ? Promise.resolve(null)
-      : getLikedSongsPage(user.id, { limit: 1, offset: 0 }),
+      : getLikedSongsPage(veriKullanicisi, { limit: 1, offset: 0 }),
   ])
 
   const likedTotal = view === 'liked' ? data.total : likedHead?.total ?? 0
 
-  return (
+  const content = (
     <LikedSongsView
       activeView={view}
       page={page}
@@ -95,4 +70,32 @@ export default async function LikedSongsPage({ searchParams }: PageProps) {
       likedTotal={likedTotal}
     />
   )
+
+  if (!kilitAcik) {
+    return (
+      <>
+        <PageHeader
+          title={t('playlists.likedView.title')}
+          subtitle={t('playlists.likedView.lockedSubtitle')}
+        />
+        <LockedShell
+          featureKey="begeniler"
+          isLocked={true}
+          demo={demoMu}
+          actionAdim="zip"
+          missingZips={['account', 'technical']}
+          title={t('playlists.likedView.title')}
+          description={
+            phase.partialPhase4
+              ? 'Almost there — upload your second export file to unlock deep lifetime analytics.'
+              : 'Upload Account Data and Technical Log ZIP files to unlock deep lifetime analytics.'
+          }
+        >
+          {content}
+        </LockedShell>
+      </>
+    )
+  }
+
+  return content
 }

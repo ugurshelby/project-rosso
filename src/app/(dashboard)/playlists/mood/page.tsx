@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { requireAuth } from '@/lib/auth'
-import { phaseGuard } from '@/lib/phase/guard'
+import { gosterimKaynagi } from '@/lib/demo/read'
+import { LockedShell } from '@/components/phase/locked-shell'
 import { ROSSO_PICKS, DAILY_PICKS } from '@/lib/analytics/mood'
 import { getYearSummaries } from '@/lib/analytics/year-pkg'
 import { PlaylistCard, type PlaylistCardData } from '@/components/playlists/playlist-card'
@@ -32,21 +33,19 @@ function toCardData(m: MoodDef): PlaylistCardData {
 
 /**
  * Katalog sayfası (2026-09-18 yeniden kurgu): Hero → Rosso's Picks (7) →
- * Your Years (dinamik) → Daily Picks (5). Eski tek-ızgara yapısı üç section'a
- * bölündü — mimari aynı (her kart hâlâ `PlaylistCard`), yalnız gruplama ve
- * hero değişti. Your Years ayrı bir kart tipi kullanıyor (`YearCard`) çünkü
- * kapak görseli zaten yıl sayısını içeriyor.
+ * Your Years (dinamik) → Daily Picks (5).
+ * 2026-09-28: gosterimKaynagi ile kilitliyken demo persona verisi okunur.
  */
 export default async function MoodPage() {
   const user = await requireAuth()
+  const [{ veriKullanicisi, demoMu, kilitAcik }, { t }] = await Promise.all([
+    gosterimKaynagi(user.id, 'mood'),
+    getT(),
+  ])
 
-  // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
-  const locked = await phaseGuard(user.id, 'canSeeMood', 'Anlar', 3)
-  if (locked) return locked
+  const years = await getYearSummaries(veriKullanicisi)
 
-  const [years, { t }] = await Promise.all([getYearSummaries(user.id), getT()])
-
-  return (
+  const content = (
     <div className={styles.page}>
       <CatalogHero />
 
@@ -95,4 +94,21 @@ export default async function MoodPage() {
       </section>
     </div>
   )
+
+  if (!kilitAcik) {
+    return (
+      <LockedShell
+        featureKey="mood"
+        isLocked={true}
+        demo={demoMu}
+        actionAdim="zip"
+        missingZips={['streaming']}
+        title="Anlar"
+      >
+        {content}
+      </LockedShell>
+    )
+  }
+
+  return content
 }

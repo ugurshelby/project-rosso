@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
 import { getT } from '@/lib/i18n/server'
 import type { MessageKey } from '@/lib/i18n'
-import { phaseGuard } from '@/lib/phase/guard'
+import { gosterimKaynagi } from '@/lib/demo/read'
+import { LockedShell } from '@/components/phase/locked-shell'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { getTastePackage, getListeningYearRange } from '@/lib/analytics/identity'
 import type {
@@ -25,7 +26,6 @@ import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { TwoStrips } from '@/components/taste/two-strips'
 import { L1TastePreview } from '@/components/taste/l1-taste-preview'
 import { L3LevelUpToast } from '@/components/taste/l3-level-up-toast'
-import { LockedPreview } from '@/components/ui/locked-preview'
 import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
 import { getLongTermTopTracks } from '@/lib/spotify/long-term-top'
 import { getGenreColor } from '@/lib/genre-colors'
@@ -115,91 +115,84 @@ function deriveMusicalIdentity(
 // ── Page ────────────────────────────────────────────────────────────────────
 export default async function TastePage() {
   const user = await requireAuth()
-  const { t } = await getT()
+  const [{ t }, { veriKullanicisi, demoMu, kilitAcik }] = await Promise.all([
+    getT(),
+    gosterimKaynagi(user.id, 'taste'),
+  ])
 
-  // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
-  const locked = await phaseGuard(user.id, 'canSeeTaste', 'Zevkin', 3)
-  if (locked) return locked
-
-  // FAZ 2: recently-played'i arka planda tazele (fire-and-forget, debounce worker'da).
-  void triggerUserRefresh(user.id, 'recently_played')
+  // FAZ 2: recently-played'i arka planda tazele (sadece gerçek kullanıcıda).
+  if (kilitAcik) {
+    void triggerUserRefresh(user.id, 'recently_played')
+  }
 
   // B2.4 (2026-07-19): en ağır sorgu (getLoyalArtists — tüm-geçmiş RPC) bu
   // Promise.all'dan çıkarıldı, LoyalArtistsSection içinde Suspense ile akıyor.
   // 2026-07-30 (Aşama 1, Bulgu 2.4-A): `getEraShift` → `getListeningYearRange`.
-  // Hero alt başlığı bu sorgudan YALNIZ ilk/son yılı okuyordu; eski RPC ise yıl
-  // başına şampiyon sanatçı + tür hesaplıyordu (1412 ms ort., max 3725 ms).
-  // Zengin çıktı `/api/analytics/taste`'te aynen duruyor — orası değişmedi.
   // 2026-07-31 (Aşama 3, paket #2): Tür DNA + Kronotip artık TEK sorguda
-  // `user_taste_pkg`'den geliyor (0,083 ms). Öncesi: iki ayrı RPC, 290 + 133 ms.
-  // Dinleme notu (Katman B, 2026-09-19): aynı Promise.all turunda — tek satırlık
-  // PK okuması, sayfaya ek bekleme eklemez. Yoksa null; bölüm çizilmez.
+  // `user_taste_pkg`'den geliyor (0,083 ms).
+  // Dinleme notu (Katman B, 2026-09-19): aynı Promise.all turunda.
+  // 2026-09-28: gosterimKaynagi ile kilitliyken demo persona verisi okunur.
   const [tastePkg, yearRange, tasteProfile, topStrips, dinlemeNotu] = await Promise.all([
-    getTastePackage(user.id),
-    getListeningYearRange(user.id),
-    getTasteProfile(user.id),
-    getTopStrips(user.id, 10),
-    getDinlemeNotu(user.id),
+    getTastePackage(veriKullanicisi),
+    getListeningYearRange(veriKullanicisi),
+    getTasteProfile(veriKullanicisi),
+    getTopStrips(veriKullanicisi, 10),
+    getDinlemeNotu(veriKullanicisi),
   ])
 
   // ⚠ PAKET YOKSA CANLI HESAP YAPILMAZ (§12.4-A bağlayıcı kuralı).
   if (!tastePkg) {
-    // §1.14-B: L1 (yalnız OAuth, hiç play_events yok — tastePkg/tasteProfile
-    // ikisi de bu yüzden hiç üretilmemiş oluyor) kullanıcısına "hazırlanıyor"
-    // yerine gerçek Spotify uzun-vade top listesi + "geçmişini yükle" daveti
-    // gösterilir. `!tasteProfile.hasL2` L2 verisi (play_events) yok demek —
-    // tastePkg yokluğuyla aynı kök nedene bağlı, ikisi birlikte L1 sinyali.
-    const longTermTop = !tasteProfile.hasL2
-      ? await getLongTermTopTracks(user.id)
-      : { ok: false as const, reason: 'failed' as const }
+    if (kilitAcik) {
+      const longTermTop = !tasteProfile.hasL2
+        ? await getLongTermTopTracks(user.id)
+        : { ok: false as const, reason: 'failed' as const }
 
+      return (
+        <div className={styles.emptyState}>
+          <h1 className={styles.emptyTitle}>{t('taste.empty.title')}</h1>
+          <p className={styles.emptyBody}>
+            {t('taste.empty.body')}
+          </p>
+          {longTermTop.ok && longTermTop.tracks.length > 0 && (
+            <L1TastePreview tracks={longTermTop.tracks} t={t} />
+          )}
+          <Link href="/dashboard" className={styles.emptyLink}>{t('taste.empty.backHome')}</Link>
+        </div>
+      )
+    }
+
+    // Kilitli ancak demo paketi tohumlanmamışsa
     return (
-      <div className={styles.emptyState}>
-        <h1 className={styles.emptyTitle}>{t('taste.empty.title')}</h1>
-        <p className={styles.emptyBody}>
-          {t('taste.empty.body')}
-        </p>
-        {longTermTop.ok && longTermTop.tracks.length > 0 && (
-          <L1TastePreview tracks={longTermTop.tracks} t={t} />
-        )}
-        <Link href="/dashboard" className={styles.emptyLink}>{t('taste.empty.backHome')}</Link>
-      </div>
+      <LockedShell
+        featureKey="taste"
+        isLocked={true}
+        actionAdim="zip"
+        missingZips={['streaming']}
+        title={t('taste.empty.title')}
+        description={t('taste.empty.body')}
+      >
+        <div className={styles.emptyState}>
+          <h1 className={styles.emptyTitle}>{t('taste.empty.title')}</h1>
+          <p className={styles.emptyBody}>{t('taste.empty.body')}</p>
+        </div>
+      </LockedShell>
     )
   }
 
   const { genre, chronotype } = tastePkg
   const identity = deriveMusicalIdentity(chronotype, genre, yearRange, t)
   const dominantGenreColor = getDominantGenreColor(genre)
-  const vibeCardId = matchVibeCard(tasteProfile, user.id)
+  const vibeCardId = matchVibeCard(tasteProfile, veriKullanicisi)
   // Kişiye özel kimlik/vibe yorumları (Katman D, AI) — yoksa null, elle küratlı metinler çizilir.
-  const tasteYorumlari = await getTasteYorumlari(user.id, vibeCardId)
+  const tasteYorumlari = await getTasteYorumlari(veriKullanicisi, vibeCardId)
 
-  return (
+  const mainContent = (
     <>
-      {/* §1.14-F: L3 az önce işlendiyse bir kez "kimliğin derinleşti" toast'ı.
-          Görsel çıktısı yok — yalnız efekt, IdentityHero'yu client'a çekmez. */}
-      <L3LevelUpToast hasL3={tasteProfile.hasL3} />
-
-      {/* HERO REVİZYONU (2026-07-30, Efendim: "başlık ve kimlik kartı masaüstünde
-          iki kopuk kutu gibi duruyor"). Başlık (IdentityHero) + kimlik kartı
-          (VibeCardHero) artık TEK sahne: ortak çerçeve, ortak atmosfer (tür rengi
-          + vibe kartı sanatının bulanık sızıntısı — teknik: docs/design/teknik/
-          progressive-blur-card-design.md, TEK katman backdrop-blur+gradient+mask,
-          burada tüm sahnenin arka planına uygulandı). İki bileşen kendi
-          çerçeve/arka planlarını bıraktı, sahneye devretti (bkz. taste.module.css
-          → .identityPlate). "Your identity" rozetleri (IdentityBadges) bu sahnenin
-          parçası değil — kendi bağımsız bölümü olarak sahnenin altında kalır. */}
+      {/* HERO REVİZYONU: Başlık + kimlik kartı TEK sahne */}
       <div
         className={styles.identityPlate}
         style={{ '--identity-color': dominantGenreColor } as React.CSSProperties}
       >
-        {/* 🔴 LCP ELEMANI — ölçüldü (lighthouse/10-08-2026/taste.json).
-            Lighthouse'un `lcp-breakdown` düğümü tam olarak bu `img.plateArt`'ı
-            gösteriyor: 378×755 px, sayfanın en büyük görünür boyaması. Sahne
-            dekoru olması onu LCP olmaktan çıkarmıyor — tarayıcı "dekor" diye
-            bir kavram tanımıyor, en büyük pikseli sayıyor.
-            `priority` → lazy + düşük öncelik kalkar, görsel HTML ile birlikte
-            keşfedilir; ölçülen 3.331 ms'lik `resourceLoadDelay` hedefi budur. */}
         <VibeCardArt
           id={vibeCardId}
           className={styles.plateArt}
@@ -208,13 +201,13 @@ export default async function TastePage() {
         />
         <div className={styles.plateBlurLayer} aria-hidden="true" />
         <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} t={t} />
-        <VibeCardHero seed={user.id} vibeCardId={vibeCardId} narrativeOverride={tasteYorumlari?.vibe} t={t} />
+        <VibeCardHero seed={veriKullanicisi} vibeCardId={vibeCardId} narrativeOverride={tasteYorumlari?.vibe} t={t} />
       </div>
 
       <div className={styles.l3BentoGrid}>
         <Suspense fallback={<div className={styles.bentoSkeleton} />}>
           <L3BentoGrid 
-            userId={user.id} 
+            userId={veriKullanicisi} 
             hasL3={tasteProfile.hasL3} 
             identityWords={tasteProfile.identityWords} 
           />
@@ -235,11 +228,6 @@ export default async function TastePage() {
       {/* Dinleme notu — kimlik bölümünün devamı; AI yoksa hiç çizilmez. */}
       <ListeningNote note={dinlemeNotu} t={t} />
 
-      {/* 2026-07-28 (Efendim onayı): FAZ A'da Tür DNA / Kronotip / Vibe küçük
-          şeritli Triptych'e çevrilmişti — Efendim "eski tam-bölüm halleri iyiydi,
-          geri döndür" dedi. Bug raporu bunları "3 dev kutu" sanıp küçültmüştü ama
-          asıl devasa olan üstteki IdentityBadges'ti (o ayrıca kompaktlaştırıldı).
-          Kronotip → Tür DNA tam-genişlik ayrı bölümler (1003d66 öncesi). */}
       <TwoStrips strips={topStrips} t={t} />
       <HeatmapChrono data={chronotype} />
       <GenreDNA
@@ -249,22 +237,37 @@ export default async function TastePage() {
       />
       {/* Top 5 · seri · keşif skoru — eski profil sayfasından taşındı (V2). */}
       <Suspense fallback={<div className={styles.bentoSkeleton} />}>
-        <TasteExtras userId={user.id} />
+        <TasteExtras userId={veriKullanicisi} />
       </Suspense>
 
-      {/* Dönemsel Evrim bölümü kaldırıldı (2026-07-18, Efendim revizyonu:
-          "yeterince anlamlı bir değer üretmiyor, Yıldız Sanatçılar ile
-          yeterince ayrışmıyor"). Akış artık: kimlik özeti → Yıldız Sanatçılar.
-          B2.4: bu bölüm en ağır sorguyu taşıdığı için Suspense ile ayrıca akar;
-          fallback boş — LoyalArtists kendisi de veri azsa şerit göstermiyor,
-          sayfa sonunda iskelet titremesi yaratmaya değmez. */}
       <Suspense fallback={null}>
-        <LoyalArtistsSection userId={user.id} />
+        <LoyalArtistsSection userId={veriKullanicisi} />
       </Suspense>
+    </>
+  )
 
-      {/* Efendim 2026-07-17: "verimi zaten yükledim, bu CTA'yı görmemeliyim."
-          genre.available = en az 10 çalma + tür verisi işlendi — yeterli veri
-          sinyali. Yalnız veri gerçekten YOKSA (yeni kullanıcı) bu bant görünür. */}
+  if (!kilitAcik) {
+    return (
+      <LockedShell
+        featureKey="taste"
+        isLocked={true}
+        demo={demoMu}
+        actionAdim="zip"
+        missingZips={['streaming']}
+        title={t('taste.empty.title')}
+        description={t('taste.empty.body')}
+      >
+        {mainContent}
+      </LockedShell>
+    )
+  }
+
+  return (
+    <>
+      {/* §1.14-F: L3 az önce işlendiyse bir kez "kimliğin derinleşti" toast'ı. */}
+      <L3LevelUpToast hasL3={tasteProfile.hasL3} />
+      {mainContent}
+
       {!genre.available && (
         <div className={styles.ctaBand}>
           <div className={styles.ctaBandLeft}>

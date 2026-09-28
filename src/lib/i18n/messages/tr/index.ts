@@ -16,10 +16,11 @@ import { shared } from './shared'
 import { history } from './history'
 import { journey } from './journey'
 import { recap } from './recap'
+import { auth } from './auth'
 
 /** Türkçe sözlük. `Catalog` tipi İngilizce yapıyla birebir eşleşmeyi derlemede zorlar. */
 export const tr: Catalog = {
   common, nav, lock, quickStart, onboarding,
   dashboard, taste, playlists, settings, automations, data, mood,
-  catalog, shared, history, journey, recap,
+  catalog, shared, history, journey, recap, auth,
 }

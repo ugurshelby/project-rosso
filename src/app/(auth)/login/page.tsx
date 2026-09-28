@@ -3,18 +3,21 @@ import type { Metadata } from 'next'
 import { LoginForm } from './login-form'
 import { AuthShell } from '../auth-shell'
 import { ProviderButtons } from '@/components/auth/provider-buttons'
+import { getT } from '@/lib/i18n/server'
 
 export const metadata: Metadata = {
   title: 'Sign in',
 }
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const { t } = await getT()
+
   return (
     <AuthShell
-      eyebrow="Rosso Archive"
-      title="Your Music Universe"
-      feature="Every track, milestone, and era from your Spotify history — preserved forever."
-      footer="Private & encrypted · Spotify Web API"
+      eyebrow={t('auth.login.showcase.eyebrow')}
+      title={t('auth.login.showcase.title')}
+      feature={t('auth.login.showcase.feature')}
+      footer={t('auth.login.showcase.footer')}
       coverSrc="/vibe-cards/statue-rainbow-prism.webp"
     >
       <Suspense>

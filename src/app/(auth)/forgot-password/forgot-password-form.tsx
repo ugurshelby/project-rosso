@@ -4,14 +4,16 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { emailSchema } from '@/lib/auth/validation'
+import { useT } from '@/lib/i18n/provider'
 import { AuthField } from '@/components/auth/auth-field'
 import styles from '../auth.module.css'
 
 export function ForgotPasswordForm({ linkInvalid = false }: { linkInvalid?: boolean }) {
+  const { t } = useT()
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(
     linkInvalid
-      ? 'That reset link didn’t work — it may have expired, been opened already, or been opened in a different browser. Request a new one and open it in the same browser.'
+      ? t('auth.forgotPassword.errors.linkInvalid')
       : null,
   )
   const [loading, setLoading] = useState(false)
@@ -23,7 +25,7 @@ export function ForgotPasswordForm({ linkInvalid = false }: { linkInvalid?: bool
 
     const parsed = emailSchema.safeParse(email)
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Enter a valid email.')
+      setError(parsed.error.issues[0]?.message ?? t('auth.forgotPassword.errors.invalidEmail'))
       return
     }
 
@@ -36,7 +38,7 @@ export function ForgotPasswordForm({ linkInvalid = false }: { linkInvalid?: bool
 
     // Güvenlik: e-posta kayıtlı olsun olmasın aynı onay gösterilir (enumeration önleme)
     if (resetError) {
-      setError('The request couldn’t be sent — try again in a bit.')
+      setError(t('auth.forgotPassword.errors.sendFailed'))
       setLoading(false)
       return
     }
@@ -49,29 +51,28 @@ export function ForgotPasswordForm({ linkInvalid = false }: { linkInvalid?: bool
     return (
       <div className={styles.form}>
         <div className={styles.brand}>
-          <span className={styles.title}>Check your email</span>
+          <span className={styles.title}>{t('auth.forgotPassword.checkEmailTitle')}</span>
         </div>
         <p className={styles.success}>
-          If <strong>{email}</strong> is tied to an account, we sent a password
-          reset link. Open it to choose a new password.
+          {t('auth.forgotPassword.checkEmailDesc', { email })}
         </p>
         <Link className={styles.linkAccent} href="/login">
-          Back to sign in
+          {t('auth.forgotPassword.backToSignIn')}
         </Link>
       </div>
     )
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form className={styles.form} onSubmit={handleSubmit} noValidate aria-label={t('auth.forgotPassword.title')}>
       <div className={styles.brand}>
-        <span className={styles.title}>Forgot your password?</span>
-        <span className={styles.subtitle}>We’ll send a reset link</span>
+        <span className={styles.title}>{t('auth.forgotPassword.title')}</span>
+        <span className={styles.subtitle}>{t('auth.forgotPassword.subtitle')}</span>
       </div>
 
       <AuthField
         id="email"
-        label="Email"
+        label={t('auth.forgotPassword.emailLabel')}
         icon="email"
         type="email"
         autoComplete="email"
@@ -88,13 +89,13 @@ export function ForgotPasswordForm({ linkInvalid = false }: { linkInvalid?: bool
       )}
 
       <button className={styles.submit} type="submit" disabled={loading}>
-        {loading ? 'Sending…' : 'Send reset link'}
+        {loading ? t('auth.forgotPassword.submitting') : t('auth.forgotPassword.submit')}
       </button>
 
       <p className={styles.switchLine}>
-        Remember your password?{' '}
+        {t('auth.forgotPassword.rememberPassword')}{' '}
         <Link className={styles.linkAccent} href="/login">
-          Sign in
+          {t('auth.forgotPassword.signIn')}
         </Link>
       </p>
     </form>

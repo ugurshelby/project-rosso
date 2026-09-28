@@ -4,10 +4,12 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { validateRegister } from '@/lib/auth/validation'
+import { useT } from '@/lib/i18n/provider'
 import { AuthField, AuthPasswordField } from '@/components/auth/auth-field'
 import styles from '../auth.module.css'
 
 export function RegisterForm() {
+  const { t } = useT()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -42,7 +44,7 @@ export function RegisterForm() {
     })
 
     if (signUpError) {
-      setError('Sign-up didn’t finish — check the details and try again.')
+      setError(t('auth.register.errors.signUpFailed'))
       setLoading(false)
       return
     }
@@ -55,40 +57,39 @@ export function RegisterForm() {
     return (
       <div className={styles.form}>
         <div className={styles.brand}>
-          <span className={styles.title}>Check your email</span>
+          <span className={styles.title}>{t('auth.register.checkEmailTitle')}</span>
         </div>
         <p className={styles.success}>
-          We sent a confirmation link to <strong>{email}</strong>.
-          Open it to activate your account, then sign in.
+          {t('auth.register.checkEmailDesc', { email })}
         </p>
         <Link className={styles.linkAccent} href="/login">
-          Back to sign in
+          {t('auth.register.backToSignIn')}
         </Link>
       </div>
     )
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form className={styles.form} onSubmit={handleSubmit} noValidate aria-label={t('auth.register.title')}>
       <div className={styles.brand}>
-        <span className={styles.title}>Sign up</span>
-        <span className={styles.subtitle}>Start building your music archive</span>
+        <span className={styles.title}>{t('auth.register.title')}</span>
+        <span className={styles.subtitle}>{t('auth.register.subtitle')}</span>
       </div>
 
       <AuthField
         id="displayName"
-        label="Display name"
+        label={t('auth.register.displayNameLabel')}
         icon="name"
         autoComplete="name"
         value={displayName}
         onChange={setDisplayName}
         disabled={loading}
-        placeholder="Your name"
+        placeholder={t('auth.register.displayNamePlaceholder')}
       />
 
       <AuthField
         id="email"
-        label="Email"
+        label={t('auth.register.emailLabel')}
         icon="email"
         type="email"
         autoComplete="email"
@@ -100,12 +101,12 @@ export function RegisterForm() {
 
       <AuthPasswordField
         id="password"
-        label="Password"
+        label={t('auth.register.passwordLabel')}
         value={password}
         onChange={setPassword}
         autoComplete="new-password"
         disabled={loading}
-        placeholder="At least 8 characters"
+        placeholder={t('auth.register.passwordPlaceholder')}
       />
 
       {error && (
@@ -115,21 +116,21 @@ export function RegisterForm() {
       )}
 
       <p className={styles.legalNote}>
-        By signing up you confirm you have read the{' '}
+        {t('auth.register.legalPrefix')}
         <Link className={styles.linkAccent} href="/privacy">
-          Privacy and data policy
-        </Link>{' '}
-        (KVKK). Your data is processed only to give you your own recaps and taste profile.
+          {t('auth.register.legalLink')}
+        </Link>
+        {t('auth.register.legalSuffix')}
       </p>
 
       <button className={styles.submit} type="submit" disabled={loading}>
-        {loading ? 'Creating account…' : 'Sign up'}
+        {loading ? t('auth.register.submitting') : t('auth.register.submit')}
       </button>
 
       <p className={styles.switchLine}>
-        Already have an account?{' '}
+        {t('auth.register.hasAccount')}{' '}
         <Link className={styles.linkAccent} href="/login">
-          Sign in
+          {t('auth.register.signIn')}
         </Link>
       </p>
     </form>

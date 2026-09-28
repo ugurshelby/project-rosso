@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient, makeAuthCookiesSessionOnly } from '@/lib/supabase/client'
 import { safeNextPath } from '@/lib/auth/validation'
+import { useT } from '@/lib/i18n/provider'
 import { ErrorCard } from '@/components/design/error-card'
 import { AuthField, AuthPasswordField, RememberRow } from '@/components/auth/auth-field'
 import styles from '../auth.module.css'
@@ -18,16 +19,17 @@ import styles from '../auth.module.css'
  * içerik enjekte etmeye çalışabilirdi (React kaçışlasa da, bilinmeyen
  * girdiyi hiç göstermemek daha temiz bir sınır).
  */
-const OAUTH_ERROR_MESSAGES: Record<string, string | undefined> = {
-  private: 'This app is personal — only the owner can sign in.',
-  provider_disabled: 'Provider sign-in is closed right now. You can continue with email.',
-  unknown_provider: 'This sign-in method isn’t recognized.',
-  oauth_start_failed: 'Couldn’t connect to the provider. Try again in a bit.',
-  auth_failed: 'Sign-in didn’t finish. Try again.',
-  missing_code: 'Sign-in didn’t finish — the link looks incomplete.',
+const OAUTH_ERROR_KEYS: Record<string, string> = {
+  private: 'auth.login.errors.redirect.private',
+  provider_disabled: 'auth.login.errors.redirect.providerDisabled',
+  unknown_provider: 'auth.login.errors.redirect.unknownProvider',
+  oauth_start_failed: 'auth.login.errors.redirect.oauthStartFailed',
+  auth_failed: 'auth.login.errors.redirect.authFailed',
+  missing_code: 'auth.login.errors.redirect.missingCode',
 }
 
 export function LoginForm() {
+  const { t } = useT()
   const router = useRouter()
   const searchParams = useSearchParams()
   const next = safeNextPath(searchParams.get('next'))
@@ -42,7 +44,9 @@ export function LoginForm() {
    * "tıkladım, hiçbir şey olmadı" hissi. Sessiz hata, yeni bir UI
    * yüzeyinde en sık tekrarlayan boşluklardan biri.
    */
-  const redirectError = OAUTH_ERROR_MESSAGES[searchParams.get('error') ?? '']
+  const redirectErrorCode = searchParams.get('error') ?? ''
+  const redirectErrorKey = OAUTH_ERROR_KEYS[redirectErrorCode]
+  const redirectError = redirectErrorKey ? t(redirectErrorKey as any) : undefined
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -73,7 +77,7 @@ export function LoginForm() {
     }).catch(() => null)
 
     if (guard?.status === 429) {
-      setError('Too many failed attempts. Try again in a few minutes.')
+      setError(t('auth.login.errors.rateLimited'))
       setLoading(false)
       return
     }
@@ -85,7 +89,7 @@ export function LoginForm() {
     })
 
     if (signInError) {
-      setError('Email or password is wrong — try again.')
+      setError(t('auth.login.errors.invalidCredentials'))
       setLoading(false)
       return
     }
@@ -109,27 +113,27 @@ export function LoginForm() {
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate aria-label="Sign-in form">
+    <form className={styles.form} onSubmit={handleSubmit} noValidate aria-label={t('auth.login.title')}>
       <div className={styles.brand}>
-        <span className={styles.title}>Welcome back</span>
-        <span className={styles.subtitle}>Pick up where you left off</span>
+        <span className={styles.title}>{t('auth.login.title')}</span>
+        <span className={styles.subtitle}>{t('auth.login.subtitle')}</span>
       </div>
 
       {justConfirmed && (
         <p className={styles.success} role="status">
-          Your email is confirmed. You can sign in now.
+          {t('auth.login.confirmedSuccess')}
         </p>
       )}
 
       {redirectError && !error && (
         <div role="alert">
-          <ErrorCard message="Sign-in didn’t finish" description={redirectError} />
+          <ErrorCard message={t('auth.login.errorTitle')} description={redirectError} />
         </div>
       )}
 
       <AuthField
         id="email"
-        label="Email"
+        label={t('auth.login.emailLabel')}
         icon="email"
         type="email"
         autoComplete="email"
@@ -141,7 +145,7 @@ export function LoginForm() {
 
       <AuthPasswordField
         id="password"
-        label="Password"
+        label={t('auth.login.passwordLabel')}
         value={password}
         onChange={setPassword}
         autoComplete="current-password"
@@ -154,7 +158,7 @@ export function LoginForm() {
       {error && (
         <div role="alert">
           <ErrorCard
-            message="Sign-in failed"
+            message={t('auth.login.errorFailedTitle')}
             description={error}
             onDismiss={() => setError(null)}
           />
@@ -162,7 +166,7 @@ export function LoginForm() {
       )}
 
       <button className={styles.submit} type="submit" disabled={loading}>
-        {loading ? 'Signing in…' : 'Sign in'}
+        {loading ? t('auth.login.submitting') : t('auth.login.submit')}
       </button>
 
       {/*
@@ -173,9 +177,9 @@ export function LoginForm() {
         kontrol etkilediği şeyin yanında durur).
       */}
       <p className={styles.switchLine}>
-        Don’t have an account?{' '}
+        {t('auth.login.noAccount')}{' '}
         <Link className={styles.linkAccent} href="/register">
-          Sign up
+          {t('auth.login.signUp')}
         </Link>
       </p>
     </form>

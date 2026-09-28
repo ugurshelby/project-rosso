@@ -1,8 +1,7 @@
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
-import { getPhaseState } from '@/lib/phase/read'
+import { gosterimKaynagi } from '@/lib/demo/read'
 import { LockedPreview } from '@/components/ui/locked-preview'
-import { ArchivePreviewBackdrop } from '@/components/recap/archive-preview-backdrop'
 import { StaggerReveal, StaggerItem } from '@/components/recap/StaggerReveal'
 import { ArchiveByYear } from '@/components/recap/archive-by-year'
 import { JourneyCard } from '@/components/journey/journey-card'
@@ -14,21 +13,21 @@ import styles from './recap.module.css'
 
 // Recap sayfası: tamamlanmış aylık/yıllık recaplar + arşiv bento grid.
 // Katman 1 kullanıcısı son dönemi görebilir, geçmiş arşiv ise Katman 2 (Streaming History ZIP) ile açılır.
+// 2026-09-28: kilitliyken demo persona arşivi LockedPreview arkasında gerçek bileşenle gösterilir.
 
 export default async function RecapPage() {
   const user = await requireAuth('/recap')
-  const { t } = await getT()
-
-  // Katman kontrolü: L1 kullanıcısına sayfa kapatılmaz; son dönem açık, geçmiş arşiv kilitli önizleme olur.
-  const phaseState = await getPhaseState(user.id)
-  const canSeeArchive = phaseState.capabilities.canSeeRecap
+  const [{ veriKullanicisi, demoMu, kilitAcik }, { t }] = await Promise.all([
+    gosterimKaynagi(user.id, 'recap'),
+    getT(),
+  ])
 
   const [lastMonthlyRecap, lastYearlyRecap, archivedMonthly, archivedYearly] =
     await Promise.all([
       getLatestMonthlyRecap(user.id),
       getLatestYearlyRecap(user.id),
-      listRecaps(user.id, 'month'),
-      listRecaps(user.id, 'year'),
+      listRecaps(veriKullanicisi, 'month'),
+      listRecaps(veriKullanicisi, 'year'),
     ])
 
   /**
@@ -126,7 +125,7 @@ export default async function RecapPage() {
 
         {/* ── Arşiv — yıl bölümleri (Katman 2 ile açılır) ── */}
         <StaggerItem>
-          {canSeeArchive ? (
+          {kilitAcik ? (
             <ArchiveByYear monthly={archivedMonthly} yearly={archivedYearly} userId={user.id} />
           ) : (
             <LockedPreview
@@ -135,8 +134,9 @@ export default async function RecapPage() {
               description={t('recap.archive.locked.description')}
               ctaText={t('recap.archive.locked.cta')}
               href="/data"
+              demo={demoMu}
             >
-              <ArchivePreviewBackdrop />
+              <ArchiveByYear monthly={archivedMonthly} yearly={archivedYearly} userId={veriKullanicisi} />
             </LockedPreview>
           )}
         </StaggerItem>

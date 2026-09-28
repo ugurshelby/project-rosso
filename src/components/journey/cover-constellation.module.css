@@ -216,7 +216,9 @@
   .apexCoverWrap {
     max-height: min(54svh, 460px);
   }
-  .runnerCoverWrap {
+}
+
+.runnerCoverWrap {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;

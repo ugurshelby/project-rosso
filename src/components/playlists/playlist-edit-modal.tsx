@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Modal } from '@/components/ui/modal'
@@ -60,15 +60,18 @@ export function PlaylistEditModal({
   const descriptionInvalid = description.length > DESCRIPTION_MAX
 
   // Modal her açılışta önceki turun state'ini değil, güncel props'u gösterir.
-  useEffect(() => {
-    if (!open) return
-    setName(initialName)
-    setDescription(initialDescription ?? '')
-    setCoverFile(null)
-    setCoverPreview(coverUrl)
-    setHata(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  // Effect yerine render sırasında sıfırlanır (React: "adjusting state on prop change").
+  const [oncekiOpen, setOncekiOpen] = useState(open)
+  if (open !== oncekiOpen) {
+    setOncekiOpen(open)
+    if (open) {
+      setName(initialName)
+      setDescription(initialDescription ?? '')
+      setCoverFile(null)
+      setCoverPreview(coverUrl)
+      setHata(null)
+    }
+  }
 
   function handleCoverChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]

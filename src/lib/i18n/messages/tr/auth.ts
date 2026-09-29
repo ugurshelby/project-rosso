@@ -78,7 +78,7 @@ export const auth: Catalog['auth'] = {
     checkEmailDesc: '{email} adresine bir onay bağlantısı gönderdik. Hesabını aktifleştirmek için bağlantıyı aç, ardından giriş yap.',
     backToSignIn: 'Giriş ekranına dön',
     errors: {
-      signUpFailed: 'Kayıt tamamlanamadı — bilgileri kontrol edip tekrar dene.',
+      signUpFailed: 'Kayıt tamamlanamadı — bilgileri kontrol et ya da bu e-postanın sahibi tarafından davet edilmesini iste (kayıt yalnız davetle).',
     },
   },
   forgotPassword: {

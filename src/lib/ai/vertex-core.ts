@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createHash } from 'node:crypto'
 import { ApiError, GoogleGenAI } from '@google/genai'
+import { aiKapanisAktif } from './ai-kapanis'
 import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
 import { systemLog } from '@/lib/observability/logger'
@@ -113,6 +114,8 @@ const VARSAYILAN_KONUM = 'global'
 export function vertexYapilandirmasi(
   env: Record<string, string | undefined> = process.env,
 ): VertexYapilandirmasi | null {
+  // Otomatik kapanış (ai-kapanis.ts): tarih geçtiyse anahtar hiç kullanılmaz.
+  if (aiKapanisAktif(new Date(), env)) return null
   const project = env.GCP_PROJECT_ID?.trim()
   if (!project) return null
   const location = env.GCP_LOCATION?.trim() || VARSAYILAN_KONUM

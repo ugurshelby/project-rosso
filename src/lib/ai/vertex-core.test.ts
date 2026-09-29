@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import { z } from 'zod'
 import { ApiError } from '@google/genai'
 
@@ -16,6 +16,13 @@ import { YENIDEN_DENEME, geminiJsonSemasi, hataKodu, vertexYapilandirmasi } from
 // hesabının TÜM alanları SDK'ya olduğu gibi gitmeli (token_uri vb. atılırsa
 // kimlik doğrulama canlıda patlar, testte değil).
 // ---------------------------------------------------------------------------
+
+// Kapanış tarihi (ai-kapanis.ts) yapılandırma sözleşmesini zamana bağımlı yapmasın.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-06-01T00:00:00Z'))
+})
+afterAll(() => vi.useRealTimers())
 
 const GECERLI_SA = {
   type: 'service_account',

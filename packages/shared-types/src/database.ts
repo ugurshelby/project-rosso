@@ -776,6 +776,27 @@ export type Database = {
         }
         Relationships: []
       }
+      izinli_eposta: {
+        Row: {
+          created_at: string
+          ekleyen: string | null
+          email: string
+          sahip: boolean
+        }
+        Insert: {
+          created_at?: string
+          ekleyen?: string | null
+          email: string
+          sahip?: boolean
+        }
+        Update: {
+          created_at?: string
+          ekleyen?: string | null
+          email?: string
+          sahip?: boolean
+        }
+        Relationships: []
+      }
       journey_arc: {
         Row: {
           generated_at: string

@@ -68,6 +68,8 @@ beforeEach(() => {
   process.env.GOOGLE_APPLICATION_CREDENTIALS = './yok.json'
   delete process.env.GCP_SERVICE_ACCOUNT_JSON
   delete process.env.GCP_LOCATION
+  // Kapanış tarihi (ai-kapanis.ts) bu sözleşme testlerini zamana bağımlı yapmasın.
+  process.env.AI_KAPANIS_TARIHI = 'yok'
 })
 
 afterEach(() => {

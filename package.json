@@ -12,6 +12,7 @@
     "start": "next start -p 3847",
     "lint": "eslint",
     "type-check": "tsc --noEmit",
+    "kur": "node scripts/kur.mjs",
     "db:types": "node scripts/db-types-safe.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

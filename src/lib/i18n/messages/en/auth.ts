@@ -76,7 +76,7 @@ export const auth = {
     checkEmailDesc: 'We sent a confirmation link to {email}. Open it to activate your account, then sign in.',
     backToSignIn: 'Back to sign in',
     errors: {
-      signUpFailed: 'Sign-up didn’t finish — check the details and try again.',
+      signUpFailed: 'Sign-up didn’t finish — check the details, or ask the owner to invite this email (sign-up is invite-only).',
     },
   },
   forgotPassword: {

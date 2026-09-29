@@ -2,8 +2,8 @@ import 'server-only'
 import { systemLog } from '@/lib/logging/system-logger'
 
 /**
- * GitHub `repository_dispatch` ile `ugurshelby/rosso-worker` workflow'unu
- * tetikler. Sıfır Maliyet Mimarisi'nde 7/24 worker yok — GitHub Actions
+ * GitHub `repository_dispatch` ile worker workflow'unu (`WORKER_GITHUB_REPO`,
+ * `sahip/repo` biçiminde) tetikler. Sıfır Maliyet Mimarisi'nde 7/24 worker yok — GitHub Actions
  * yalnız bu çağrıyla (veya nadiren elle `workflow_dispatch` ile) uyanır.
  *
  * `/api/export/queue`'daki orijinal `wakeWorker()`'dan çıkarıldı
@@ -14,6 +14,9 @@ import { systemLog } from '@/lib/logging/system-logger'
  * `systemLog`'a düşer, çağıran taraf state'ini korur (bir sonraki
  * otomatik/elle tetiklemede iş yine işlenir).
  */
+/** `WORKER_GITHUB_REPO` tanımsızsa kullanılan repo (yayın kopyasında boştur → dispatch atlanır). */
+const VARSAYILAN_WORKER_REPO = 'ugurshelby/rosso-worker'
+
 export async function dispatchWorkerEvent(
   eventType: string,
   clientPayload: Record<string, unknown>,
@@ -30,8 +33,19 @@ export async function dispatchWorkerEvent(
     })
     return
   }
+  const repo = (process.env.WORKER_GITHUB_REPO?.trim() || VARSAYILAN_WORKER_REPO).trim()
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) {
+    void systemLog({
+      operation,
+      severity: 'warn',
+      errorCode: 'WORKER_GITHUB_REPO_MISSING',
+      errorMessage: 'On-demand worker tetiklenemedi — WORKER_GITHUB_REPO (sahip/repo) tanımsız.',
+      metadata: { eventType, ...clientPayload },
+    })
+    return
+  }
   try {
-    const res = await fetch('https://api.github.com/repos/ugurshelby/rosso-worker/dispatches', {
+    const res = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${pat}`,

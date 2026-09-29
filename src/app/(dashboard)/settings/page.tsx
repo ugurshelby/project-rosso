@@ -6,7 +6,9 @@ import { DataExportButton } from '@/components/settings/data-export-button'
 import { resolveAvatarUrl } from '@/components/user-avatar'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import { LanguageSwitch } from '@/components/settings/language-switch'
+import { DavetListesi } from '@/components/settings/davet-listesi'
 import { requireAuth } from '@/lib/auth'
+import { davetleriListele, sahipMi } from '@/lib/auth/davet'
 import { createClient } from '@/lib/supabase/server'
 import { getLocale, getT } from '@/lib/i18n/server'
 import { HelpCircle } from 'lucide-react'
@@ -16,6 +18,9 @@ export default async function SettingsPage() {
   const user = await requireAuth()
   const supabase = await createClient()
   const { t } = await getT()
+
+  const sahip = await sahipMi(user.email)
+  const davetliler = sahip ? (await davetleriListele()).filter((s) => !s.sahip).map((s) => s.email) : []
 
   const [prefsResp, locale] = await Promise.all([
     supabase
@@ -81,6 +86,17 @@ export default async function SettingsPage() {
             <LanguageSwitch locale={locale} />
           </div>
         </div>
+
+        {/* ── Davet — yalnız sistem sahibi görür (kayıt kapısı: migration 0359) ── */}
+        {sahip && (
+          <div className={styles.bentoCard + ' ' + styles.bentoCardWide}>
+            <p className={styles.bentoEyebrow}>{t('settings.invite.eyebrow')}</p>
+            <h2 className={styles.bentoTitle}>{t('settings.invite.title')}</h2>
+            <div className={styles.bentoContent}>
+              <DavetListesi davetliler={davetliler} />
+            </div>
+          </div>
+        )}
 
         {/* ── Veri & Bağlantılar → link kart (yarım genişlik) ── */}
         <Link href="/data" className={styles.bentoCardLink + ' ' + styles.bentoCardLinkWide}>

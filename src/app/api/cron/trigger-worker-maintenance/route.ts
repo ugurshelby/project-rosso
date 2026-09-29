@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic'
  * bakımı — Deezer/Last.fm/MusicBrainz, olgun Python kodu) için kaldı. Bu
  * route pg_cron'dan (`pg_net` üzerinden, `/api/cron/sync-spotify` ile aynı
  * desen) çağrılır ve GitHub `repository_dispatch` ile
- * `ugurshelby/rosso-worker`'ı uyandırır.
+ * worker repo'sunu (`WORKER_GITHUB_REPO`) uyandırır.
  *
  * NEDEN GitHub Actions'ın kendi `schedule:` tetikleyicisi DEĞİL: GitHub, 60
  * gün boyunca repoda hiç commit/push olmazsa zamanlanmış workflow'ları

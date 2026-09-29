@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { passwordSchema } from '@/lib/auth/validation'
 import { useT } from '@/lib/i18n/provider'
+import type { MessageKey } from '@/lib/i18n/messages'
 import { AuthPasswordField } from '@/components/auth/auth-field'
 import styles from '../auth.module.css'
 
@@ -15,7 +16,7 @@ import styles from '../auth.module.css'
  */
 export function updatePasswordErrorMessage(
   err: { code?: string; message?: string; status?: number },
-  t?: (key: any) => string,
+  t?: (key: MessageKey) => string,
 ): string {
   const code = err.code ?? ''
   const msg = (err.message ?? '').toLowerCase()

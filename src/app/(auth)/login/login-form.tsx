@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { createClient, makeAuthCookiesSessionOnly } from '@/lib/supabase/client'
 import { safeNextPath } from '@/lib/auth/validation'
 import { useT } from '@/lib/i18n/provider'
+import type { MessageKey } from '@/lib/i18n/messages'
 import { ErrorCard } from '@/components/design/error-card'
 import { AuthField, AuthPasswordField, RememberRow } from '@/components/auth/auth-field'
 import styles from '../auth.module.css'
@@ -19,7 +20,7 @@ import styles from '../auth.module.css'
  * içerik enjekte etmeye çalışabilirdi (React kaçışlasa da, bilinmeyen
  * girdiyi hiç göstermemek daha temiz bir sınır).
  */
-const OAUTH_ERROR_KEYS: Record<string, string> = {
+const OAUTH_ERROR_KEYS: Record<string, MessageKey> = {
   private: 'auth.login.errors.redirect.private',
   provider_disabled: 'auth.login.errors.redirect.providerDisabled',
   unknown_provider: 'auth.login.errors.redirect.unknownProvider',
@@ -46,7 +47,7 @@ export function LoginForm() {
    */
   const redirectErrorCode = searchParams.get('error') ?? ''
   const redirectErrorKey = OAUTH_ERROR_KEYS[redirectErrorCode]
-  const redirectError = redirectErrorKey ? t(redirectErrorKey as any) : undefined
+  const redirectError = redirectErrorKey ? t(redirectErrorKey) : undefined
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

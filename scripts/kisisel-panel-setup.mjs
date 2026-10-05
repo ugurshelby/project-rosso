@@ -38,7 +38,7 @@ const fileEnv = loadEnvFile()
 const ownerEmail = (
   process.env.OWNER_EMAIL ||
   fileEnv.OWNER_EMAIL ||
-  'holocraftai@gmail.com'
+  'owner@example.com'
 ).trim()
 
 const vercelToken = process.env.VERCEL_TOKEN || fileEnv.VERCEL_TOKEN

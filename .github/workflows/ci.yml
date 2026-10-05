@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   dogrula:
-    name: type-check · lint · test
+    name: type-check · lint · test · build
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -75,3 +75,11 @@ jobs:
       - name: Test
         if: ${{ !cancelled() }}
         run: npm run test
+
+      # Production build testlerden SONRA koşar (2026-10-05): e2a4c7b9 gibi
+      # "push sonrası Vercel'de kırılan build" önce burada kırmızı görünsün.
+      # Aynı sahte env değerleri geçerli; build gerçek servise bağlanmaz.
+      # Zorlayıcı değil (branch protection yok) — yalnız görünür sinyal.
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build

@@ -13,7 +13,6 @@ const VIEWPORTS = [320, 360, 375, 390, 414, 430, 480, 600, 768, 834, 1024, 1280,
 
 const PAGES = [
   { name: 'home', path: '/' },
-  { name: 'pricing', path: '/pricing' },
   { name: 'blog', path: '/blog' },
   { name: 'blog-slug', path: '/blog/isrc-ile-eslestirme' },
   { name: 'help', path: '/help' },

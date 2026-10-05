@@ -83,32 +83,6 @@ describe('triggerSmartSyncIfNeeded', () => {
     expect(result?.outcome).toBe('no_token')
   })
 
-  it('returns no_token and skips sync if user is a synthetic test account', async () => {
-    const mockSupabase = {
-      auth: {
-        admin: {
-          getUserById: vi.fn().mockResolvedValue({
-            data: {
-              user: {
-                id: 'test-profile-1',
-                email: 'ayse@rosso-test.local',
-                user_metadata: { is_test: true },
-              },
-            },
-          }),
-        },
-      },
-      from: vi.fn(),
-    }
-
-    vi.mocked(createServiceClient).mockResolvedValue(mockSupabase as any)
-
-    const result = await triggerSmartSyncIfNeeded('test-profile-1')
-    expect(result?.outcome).toBe('no_token')
-    expect(ensureValidToken).not.toHaveBeenCalled()
-    expect(fetch).not.toHaveBeenCalled()
-  })
-
   it('triggers sync when last sync was more than 30 minutes ago', async () => {
     const staleSyncTime = new Date(Date.now() - 45 * 60 * 1000).toISOString() // 45 minutes ago
     const mockUpdate = vi.fn().mockReturnValue({

@@ -9,7 +9,6 @@ import {
 import { PhasePanelLazy } from '@/components/phase/phase-panel-lazy'
 import { refreshPlatformTokensIfNeeded } from '@/lib/services/token-refresh'
 import { triggerSmartSyncIfNeeded } from '@/lib/services/spotify-sync-recently-played'
-import { isTestUser } from '@/lib/auth/test-user'
 import { getDashboardAlerts } from '@/lib/platform/dashboard-alerts'
 import { Sidebar } from '@/components/nav/sidebar'
 import { resolveAvatarUrl } from '@/components/user-avatar'
@@ -47,19 +46,14 @@ export default async function DashboardLayout({
     (href) => !isRouteUnlocked(href, phaseState),
   )
 
-  // Organik / Test Profili Ayrımı:
-  // Test kullanıcıları play_events verilerini test-fixtures'tan alır.
-  // Spotify API ve token yenileme fonksiyonları test profilleri için HİÇ çağrılmaz.
-  if (!isTestUser(user)) {
-    void refreshPlatformTokensIfNeeded(user.id).catch((err) => {
-      console.warn('[dashboard-layout] Platform token refresh hatası:', err)
-    })
-    // Akıllı Arka Plan Sync (Faz 3): Sayfayı asla bloklamaz (0ms gecikme),
-    // 30 dk DB kota kalkanıyla son dinlenenleri sessizce taze tutar.
-    void triggerSmartSyncIfNeeded(user.id).catch((err) => {
-      console.warn('[dashboard-layout] Akıllı sync arka plan hatası:', err)
-    })
-  }
+  void refreshPlatformTokensIfNeeded(user.id).catch((err) => {
+    console.warn('[dashboard-layout] Platform token refresh hatası:', err)
+  })
+  // Akıllı Arka Plan Sync (Faz 3): Sayfayı asla bloklamaz (0ms gecikme),
+  // 30 dk DB kota kalkanıyla son dinlenenleri sessizce taze tutar.
+  void triggerSmartSyncIfNeeded(user.id).catch((err) => {
+    console.warn('[dashboard-layout] Akıllı sync arka plan hatası:', err)
+  })
 
   return (
     /* Dil altyapısı (2026-09-24, docs/plans/yeni-kullanici-deneyimi-quick-start.md §13):

@@ -1,4 +1,5 @@
 import type { Dil } from '@/lib/marketing/dil'
+import { SITE_IDENTITY } from '@/lib/site-identity'
 
 /**
  * Gizlilik / KVKK aydınlatma metni — iki dilin tek kaynağı (2026-09-22).
@@ -83,7 +84,6 @@ export interface GizlilikMetni {
     baslik: string
     epostaliOnce: string
     epostaliSonra: string
-    epostasiz: string
   }
 }
 
@@ -94,7 +94,7 @@ const tr: GizlilikMetni = {
     'KVKK (6698) ve GDPR uyumlu aydınlatma metni.',
   geri: 'Ana sayfa',
   baslik: 'Gizlilik ve veri politikası',
-  guncelleme: 'Son güncelleme: 25 Eylül 2026',
+  guncelleme: 'Son güncelleme: 12 Ekim 2026',
   giris:
     'Rosso müzik geçmişini tek yerde toplar. Yalnız ürünün çalışması için ' +
     'gerekeni işler, kontrolü sende bırakır. Aşağıda ne topladığımız, neden ' +
@@ -103,10 +103,10 @@ const tr: GizlilikMetni = {
   sorumlu: {
     baslik: 'Veri sorumlusu',
     govde:
-      'Rosso (Project Rosso) şu an alfa aşamasında, tek kişilik bir projedir; ' +
-      'veri sorumlusu proje sahibidir. Başvurularını aşağıdaki iletişim ' +
-      'bölümündeki kanaldan iletebilirsin. Verilerin reklam için kullanılmaz, ' +
-      'üçüncü taraflara satılmaz.',
+      'Rosso (Project Rosso) şu an alfa aşamasında, bağımsız olarak geliştirilen ' +
+      `tek kişilik bir projedir; veri sorumlusu proje sahibi ${SITE_IDENTITY.founder}’dır. ` +
+      'Başvurularını aşağıdaki iletişim bölümündeki kanaldan iletebilirsin. ' +
+      'Verilerin reklam için kullanılmaz, üçüncü taraflara satılmaz.',
   },
 
   kategoriler: {
@@ -256,13 +256,9 @@ const tr: GizlilikMetni = {
   iletisim: {
     baslik: 'İletişim',
     epostaliOnce: 'Veri talepleri ve sorular için: ',
-    epostaliSonra: '.',
-    epostasiz:
-      'Şu an yayınlanmış bir başvuru e-postası yok; uydurma bir adres ' +
-      'göstermek yerine işleyen yolu gösteriyoruz: verilerini Settings → ' +
-      '“Export personal data” ile indirebilir, hesabını yine Settings → ' +
-      '“Delete account” ile silebilirsin. İkisi de anında çalışır, kimsenin ' +
-      'onayını beklemez.',
+    epostaliSonra:
+      '. Verilerini indirmek ve hesabını silmek için başvuru gerekmez: ikisi de ' +
+      'Settings’ten anında çalışır.',
   },
 }
 
@@ -273,7 +269,7 @@ const en: GizlilikMetni = {
     'Aligned with Türkiye’s KVKK (6698) and the GDPR.',
   geri: 'Home',
   baslik: 'Privacy and data policy',
-  guncelleme: 'Last updated: 25 September 2026',
+  guncelleme: 'Last updated: 12 October 2026',
   giris:
     'Rosso brings your music history together. We only process what the product ' +
     'needs and leave control with you. Below: what we collect, why, and how you ' +
@@ -282,9 +278,10 @@ const en: GizlilikMetni = {
   sorumlu: {
     baslik: 'Data controller',
     govde:
-      'Rosso (Project Rosso) is an alpha-stage, one-person project; the project ' +
-      'owner is the data controller. You can send requests through the contact ' +
-      'section below. Your data is never used for advertising and never sold.',
+      'Rosso (Project Rosso) is an independently developed, alpha-stage, one-person ' +
+      `project; the project owner, ${SITE_IDENTITY.founder}, is the data controller. ` +
+      'You can send requests through the contact section below. Your data is ' +
+      'never used for advertising and never sold.',
   },
 
   kategoriler: {
@@ -429,12 +426,9 @@ const en: GizlilikMetni = {
   iletisim: {
     baslik: 'Contact',
     epostaliOnce: 'For data requests or questions: ',
-    epostaliSonra: '.',
-    epostasiz:
-      'There is no published request address yet; rather than show an invented ' +
-      'one, here is the path that works: download your data with the “Export ' +
-      'personal data” button in Settings, and delete your account from Settings ' +
-      'as well. Both are immediate and need nobody’s approval.',
+    epostaliSonra:
+      '. Downloading your data and deleting your account need no request: both ' +
+      'work instantly from Settings.',
   },
 }
 

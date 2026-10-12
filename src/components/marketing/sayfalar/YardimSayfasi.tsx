@@ -17,10 +17,9 @@ import styles from '@/app/(marketing)/help/help.module.css'
 export function YardimSayfasi({ dil }: { dil: Dil }) {
   const t = SOZLUK[dil].yardim
   /*
-   * ⚠ Sabit adres YAZILMAZ. Burada `destek@rosso.app` duruyordu ve
+   * ⚠ Adres elle YAZILMAZ. Burada `destek@rosso.app` duruyordu ve
    * `rosso.app` bize ait değil (bkz. `lib/iletisim.ts`) — kullanıcı
-   * yabancı bir şirkete yazıyordu. Adres tanımsızsa e-posta bloğu hiç
-   * gösterilmez; cevapsız kalacak bir adres, adres olmamasından kötüdür.
+   * yabancı bir şirkete yazıyordu. Adres `site-identity.ts`ten gelir.
    */
   const supportEmail = destekEpostasi()
 
@@ -56,27 +55,24 @@ export function YardimSayfasi({ dil }: { dil: Dil }) {
         <h2 id="contact-heading" className={styles.heading}>
           {t.iletisimBaslik}
         </h2>
-        {supportEmail ? (
-          <p className={styles.body}>
-            {t.iletisimEpostaOnce}
-            <a href={`mailto:${supportEmail}`} className={styles.link}>
-              {supportEmail}
-            </a>
-            .
-          </p>
-        ) : (
-          <p className={styles.body}>
-            {t.iletisimGirisOnce}
-            <Link href="/settings" className={styles.link}>
-              {t.iletisimAyarlar}
-            </Link>
-            {t.iletisimOrta}
-            <Link href="/settings/export" className={styles.link}>
-              {t.iletisimIndir}
-            </Link>
-            {t.iletisimSon}
-          </p>
-        )}
+        <p className={styles.body}>
+          {t.iletisimEpostaOnce}
+          <a href={`mailto:${supportEmail}`} className={styles.link}>
+            {supportEmail}
+          </a>
+          .
+        </p>
+        <p className={styles.body}>
+          {t.iletisimGirisOnce}
+          <Link href="/settings" className={styles.link}>
+            {t.iletisimAyarlar}
+          </Link>
+          {t.iletisimOrta}
+          <Link href="/settings/export" className={styles.link}>
+            {t.iletisimIndir}
+          </Link>
+          {t.iletisimSon}
+        </p>
       </section>
     </main>
   )

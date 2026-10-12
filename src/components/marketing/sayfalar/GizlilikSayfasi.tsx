@@ -121,19 +121,15 @@ export function GizlilikSayfasi({ dil }: { dil: Dil }) {
           ⚠ Sabit `privacy@rosso.app` YAZILMAZ — `rosso.app` bize ait değil
           (bkz. `lib/iletisim.ts`). KVKK başvurusunu yabancı bir şirkete
           yönlendirmek yalnız kırık değil, yasal olarak da yanlış. Adres
-          tanımsızsa kullanıcıyı ÇALIŞAN bir yola gönderiyoruz.
+          `site-identity.ts`ten gelir.
         */}
-        {gizlilikAdresi ? (
-          <p className={styles.body}>
-            {t.iletisim.epostaliOnce}
-            <a href={`mailto:${gizlilikAdresi}`} className={styles.link}>
-              {gizlilikAdresi}
-            </a>
-            {t.iletisim.epostaliSonra}
-          </p>
-        ) : (
-          <p className={styles.body}>{t.iletisim.epostasiz}</p>
-        )}
+        <p className={styles.body}>
+          {t.iletisim.epostaliOnce}
+          <a href={`mailto:${gizlilikAdresi}`} className={styles.link}>
+            {gizlilikAdresi}
+          </a>
+          {t.iletisim.epostaliSonra}
+        </p>
       </section>
     </main>
   )

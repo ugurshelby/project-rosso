@@ -1,0 +1,229 @@
+/*
+  Hakkında sayfası — Sinematik Gece.
+  Renkler yalnız `marketing-theme.css` token'larından gelir (hardcoded hex yok);
+  yerleşim iskeleti gizlilik/yardım sayfalarıyla aynı, böylece üç sayfa tek aile.
+*/
+.wrapper {
+  position: relative;
+  z-index: 1;
+  max-width: var(--container-md);
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(7rem, 10vw, 8rem) var(--space-6) var(--space-16);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  margin-bottom: var(--space-6);
+  transition: color 200ms ease;
+}
+
+.backLink:hover {
+  color: var(--color-text-primary);
+}
+
+.title {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  margin-bottom: var(--space-4);
+}
+
+/* Konumlandırma cümlesi sayfanın en büyük yazısı; başlık yalnız bir etiket. */
+.slogan {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.9rem, 5.2vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-6);
+  max-width: 20ch;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  text-shadow: 0 0 48px color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+}
+
+.lead {
+  font-size: var(--text-lg);
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, var(--color-text-primary));
+  line-height: var(--leading-relaxed);
+  margin-bottom: var(--space-12);
+  font-weight: 300;
+  max-width: 62ch;
+}
+
+.section {
+  margin-bottom: var(--space-12);
+}
+
+.heading {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: var(--text-xl);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--landing-glow-rose) 22%, var(--color-text-primary));
+  margin-bottom: var(--space-4);
+}
+
+.body {
+  font-size: var(--text-base);
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, var(--color-text-primary));
+  line-height: 1.7;
+  font-weight: 300;
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  font-weight: 300;
+  color: var(--color-text-tertiary);
+  max-width: 68ch;
+}
+
+.liste {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-4) 0;
+  max-width: 68ch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.liste li {
+  position: relative;
+  padding-left: var(--space-5);
+  font-size: var(--text-base);
+  line-height: 1.7;
+  font-weight: 300;
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, var(--color-text-primary));
+}
+
+.liste li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--landing-glow-violet) 70%, transparent);
+}
+
+.link {
+  color: color-mix(in srgb, var(--landing-glow-violet) 72%, var(--color-text-secondary));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 200ms ease;
+  overflow-wrap: anywhere;
+}
+
+.link:hover {
+  color: var(--color-text-primary);
+}
+
+.address {
+  font-style: normal;
+}
+
+/* ─── Kurucu kartı ─────────────────────────────────────────────────────── */
+
+.founderCard {
+  padding: var(--space-6);
+  max-width: 68ch;
+  border-radius: var(--radius-lg, 16px);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 62%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+
+.founderName {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: var(--text-2xl, 1.5rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--color-text-primary);
+  overflow-wrap: break-word;
+}
+
+.founderRole {
+  margin: var(--space-2) 0 var(--space-4);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+/* Profil / iç bağlantı hapları — 44px dokunma hedefi (mobil-design.md). */
+.profileLinks {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-5) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.profileLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  text-decoration: none;
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  transition:
+    background 200ms ease,
+    border-color 200ms ease;
+}
+
+.profileLink:hover {
+  background: color-mix(in srgb, var(--color-surface-hover) 90%, transparent);
+  border-color: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
+}
+
+/* Breakpoint: `marketing-theme.css` altı token'ından `md` (768px). */
+@media (max-width: 768px) {
+  .wrapper {
+    padding: clamp(5.5rem, 18vw, 7rem) var(--space-4)
+      calc(var(--space-12) + var(--marketing-bottom-nav-offset, 0px));
+  }
+
+  .lead {
+    font-size: var(--text-base);
+    margin-bottom: var(--space-8);
+  }
+
+  .section {
+    margin-bottom: var(--space-8);
+  }
+
+  .heading {
+    font-size: var(--text-lg);
+  }
+
+  .founderCard {
+    padding: var(--space-5);
+  }
+}

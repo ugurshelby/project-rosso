@@ -21,11 +21,15 @@ import { MODUL_ANAHTARLARI, modulYolu } from '@/lib/marketing/moduller'
  *
  * Gizlilik (`/privacy`) 2026-09-22 KVKK denetiminde iki dilli yazıldı ve
  * artık o da diğerleri gibi `ikiDilde()` üzerinden giriyor — tek istisna
- * kalmadı.
+ * kalmadı. Hakkında (`/about`) ve Kullanım Şartları (`/terms`) 2026-10-12'de
+ * aynı yoldan eklendi.
  *
  * ⚠ Preview/localhost'ta BOŞ döner: preview adresi indekslenirse aynı
  * içerik iki yerde görünür (duplicate content) ve kanonik sayfa zayıflar.
  */
+
+/** Hakkında / Gizlilik / Şartlar metinlerinin son gerçek güncelleme günü. */
+const YASAL_SAYFA_TARIHI = '2026-10-12'
 
 type Girdi = {
   yol: string
@@ -68,10 +72,26 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     { yol: '/help', lastModified: bugun, changeFrequency: 'monthly', priority: 0.6 },
     {
+      // Kurucuyu ve ürünü tanıtan sayfa (2026-10-12): doğrulama ve güven
+      // sinyali. `lastModified` gerçek değişiklik tarihi — `bugun` her
+      // taramada "değişti" sinyali üretirdi.
+      yol: '/about',
+      lastModified: new Date(YASAL_SAYFA_TARIHI),
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+    {
       // Gizlilik metni nadiren değişir ama ARAMA SONUCUNDA görünmesi bir
       // güven sinyalidir — düşük öncelikle dahil.
       yol: '/privacy',
-      lastModified: bugun,
+      lastModified: new Date(YASAL_SAYFA_TARIHI),
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
+    {
+      // Kullanım şartları (2026-10-12): gizlilikle aynı mantık.
+      yol: '/terms',
+      lastModified: new Date(YASAL_SAYFA_TARIHI),
       changeFrequency: 'yearly',
       priority: 0.3,
     },

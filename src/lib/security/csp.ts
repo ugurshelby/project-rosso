@@ -69,6 +69,7 @@ export const CSP_NONCE_HEADER = 'x-rosso-csp-nonce'
  */
 export const STATIC_PRERENDERED_PATHS = [
   '/',
+  '/about',
   '/blog',
   '/forgot-password',
   '/help',
@@ -80,6 +81,7 @@ export const STATIC_PRERENDERED_PATHS = [
   '/pricing',
   '/privacy',
   '/register',
+  '/terms',
   '/update-password',
 ] as const
 

@@ -1,4 +1,5 @@
 import type { Dil } from './dil'
+import { telifSatiri } from '../site-identity'
 
 /**
  * Marketing arayüz metinleri — iki dilin tek kaynağı.
@@ -21,11 +22,18 @@ const tr = {
     menuEtiketi: 'Site menüsü',
     yardim: 'Yardım',
     gizlilik: 'Gizlilik',
+    hakkinda: 'Hakkında',
+    kullanimSartlari: 'Kullanım Şartları',
+    iletisim: 'İletişim',
+    linkedin: 'LinkedIn',
+    github: 'GitHub',
+    yeniSekme: 'yeni sekmede açılır',
     blog: 'Blog',
     moduller: 'Modüller',
     planlar: 'Planlar',
     girisYap: 'Giriş yap',
-    footerNotu: '© 2026 Project Rosso — müzik geçmişin, tek yerde',
+    /** Telif satırı iki dilde aynı: ad ve kurucu çevrilmez (`lib/site-identity.ts`). */
+    footerNotu: telifSatiri(),
     footerMenuEtiketi: 'Alt menü',
     /** Dil değiştiricide gösterilen, KARŞI dilin kısaltması. */
     karsiDilKisa: 'EN',
@@ -197,11 +205,17 @@ const en: MarketingSozluk = {
     menuEtiketi: 'Site menu',
     yardim: 'Help',
     gizlilik: 'Privacy',
+    hakkinda: 'About',
+    kullanimSartlari: 'Terms',
+    iletisim: 'Contact',
+    linkedin: 'LinkedIn',
+    github: 'GitHub',
+    yeniSekme: 'opens in a new tab',
     blog: 'Blog',
     moduller: 'Modules',
     planlar: 'Plans',
     girisYap: 'Sign in',
-    footerNotu: '© 2026 Project Rosso — your music history, in one place',
+    footerNotu: telifSatiri(),
     footerMenuEtiketi: 'Footer menu',
     karsiDilKisa: 'TR',
     karsiDilEtiketi: 'Türkçeye geç',

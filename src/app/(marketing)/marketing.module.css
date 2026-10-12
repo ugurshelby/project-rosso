@@ -1913,8 +1913,15 @@
   }
 
   .footerLinks {
-    gap: var(--space-3) var(--space-4);
+    gap: 0 var(--space-4);
     flex-wrap: wrap;
+  }
+
+  /* Bağlantılar birden çok satıra kırılır: 44px'lik görünmez `::after` alanları
+     satırlar arası ~27px'te üst üste biniyordu. Gerçek kutu 44px olunca
+     alanlar çakışmaz (görsel yazı boyutu aynı, yalnız satır aralığı açılır). */
+  .footerLink {
+    min-height: 44px;
   }
 }
 
@@ -2492,11 +2499,18 @@
 
 .footerLinks {
   display: flex;
-  gap: var(--space-6);
+  flex-wrap: wrap;
+  align-items: center;
+  /* 2026-10-12: bağlantı sayısı 7 → 12; tek satıra sığmayınca taşmasın,
+     satır kırılsın (iki eksende ayrı boşluk: satır arası dar, sütun arası geniş). */
+  gap: var(--space-3) var(--space-6);
 }
 
 .footerLink {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
   font-weight: 500;
@@ -2531,6 +2545,12 @@
 
 
 .footerLink:hover { color: var(--color-text-primary); }
+
+/* Dış bağlantı (LinkedIn/GitHub) işareti — görsel ipucu, ekran okuyucuya gizli. */
+.footerLinkIcon {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
 
 .footerNote {
   font-family: var(--font-geist-mono), monospace;

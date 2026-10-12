@@ -29,6 +29,12 @@ export function MarketingNav() {
         ROSSO
       </Link>
       <div className={styles.navLinks}>
+        <Link
+          href={yerelYol(dil, '/about')}
+          className={cn(styles.navLink, styles.navLinkHideMobile)}
+        >
+          {t.hakkinda}
+        </Link>
         <Link href={yerelYol(dil, '/help')} className={cn(styles.navLink, styles.navLinkHideMobile)}>
           {t.yardim}
         </Link>

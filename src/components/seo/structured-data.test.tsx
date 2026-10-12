@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { YaziYapisalVeri, SssYapisalVeri } from './structured-data'
+import { YaziYapisalVeri, SssYapisalVeri, KimlikYapisalVeri, AnaSayfaYapisalVeri } from './structured-data'
+import { SITE_IDENTITY } from '@/lib/site-identity'
 
 /**
  * Bu testlerin varlık sebebi ölçülmüş bir hatadır (2026-08-21):
@@ -83,5 +84,81 @@ describe('JSON-LD script kaçışı', () => {
     expect(veri['@type']).toBe('BlogPosting')
     expect(veri.headline).toBe('Normal başlık')
     expect(veri.url).toContain('/blog/isrc')
+  })
+})
+
+/** Çıktıdaki TÜM `application/ld+json` bloklarını ayrıştırır. */
+function bloklar(html: string): Array<Record<string, unknown>> {
+  return [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(
+    (m) => JSON.parse(m[1]) as Record<string, unknown>,
+  )
+}
+
+/**
+ * Kimlik JSON-LD'si doğrulama sürecinde incelenir: yalnız doğrulanabilir
+ * alanlar olmalı, uydurma kurumsal bilgi (adres, telefon, çalışan, ödül…) YOK.
+ */
+describe('KimlikYapisalVeri (kök layout)', () => {
+  const blok = bloklar(ciktisi(<KimlikYapisalVeri />))
+  const org = blok.find((b) => b['@type'] === 'Organization') as Record<string, unknown>
+  const kisi = blok.find((b) => b['@type'] === 'Person') as Record<string, unknown>
+
+  it('bir Organization ve bir Person bloğu üretir', () => {
+    expect(blok).toHaveLength(2)
+    expect(org).toBeDefined()
+    expect(kisi).toBeDefined()
+  })
+
+  it('Organization: ad, adres, e-posta, kurucu ve sameAs kimlik sabitinden gelir', () => {
+    expect(org.name).toBe(SITE_IDENTITY.productName)
+    expect(org.alternateName).toBe(SITE_IDENTITY.projectName)
+    expect(org.url).toBe(SITE_IDENTITY.url)
+    expect(org.email).toBe(SITE_IDENTITY.email)
+    expect(org.sameAs).toEqual([SITE_IDENTITY.linkedin, SITE_IDENTITY.github])
+    expect((org.founder as { name: string }).name).toBe(SITE_IDENTITY.founder)
+  })
+
+  it('Person: kurucu adı, /about adresi ve sameAs', () => {
+    expect(kisi.name).toBe(SITE_IDENTITY.founder)
+    expect(kisi.url).toBe(`${SITE_IDENTITY.url}/about`)
+    expect(kisi.sameAs).toEqual([SITE_IDENTITY.linkedin, SITE_IDENTITY.github])
+  })
+
+  it('Organization.founder, Person ile aynı @id üzerinden bağlanır', () => {
+    expect((org.founder as { '@id': string })['@id']).toBe(kisi['@id'])
+  })
+
+  it('🔴 doğrulanamayan kurumsal alan YOK (adres, telefon, çalışan, ödül, yatırım…)', () => {
+    const yasak = [
+      'address',
+      'telephone',
+      'faxNumber',
+      'vatID',
+      'taxID',
+      'legalName',
+      'numberOfEmployees',
+      'award',
+      'funder',
+      'aggregateRating',
+      'review',
+      'interactionStatistic',
+    ]
+    for (const alan of yasak) {
+      expect(org).not.toHaveProperty(alan)
+      expect(kisi).not.toHaveProperty(alan)
+    }
+  })
+
+  it('🔴 Anthropic/Claude ifadesi içermez', () => {
+    expect(JSON.stringify(blok)).not.toMatch(/claude|anthropic/i)
+  })
+})
+
+describe('AnaSayfaYapisalVeri', () => {
+  it('Organization burada TEKRARLANMAZ — kök layout\'taki tek kayıt', () => {
+    const tipler = bloklar(ciktisi(<AnaSayfaYapisalVeri dil="tr" />)).map((b) => b['@type'])
+    expect(tipler).toContain('WebSite')
+    expect(tipler).toContain('SoftwareApplication')
+    expect(tipler).not.toContain('Organization')
   })
 })

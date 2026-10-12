@@ -1,6 +1,7 @@
 import { siteUrl, mutlakUrl } from '@/lib/seo/site-url'
 import { DIL_ETIKETI, yerelYol, type Dil } from '@/lib/marketing/dil'
 import { SOZLUK } from '@/lib/marketing/sozluk'
+import { SITE_IDENTITY } from '@/lib/site-identity'
 
 /**
  * JSON-LD yapısal veri — arama motorunun sayfayı "anlaması" için.
@@ -53,7 +54,67 @@ function JsonLd({ veri }: { veri: Record<string, unknown> }) {
 }
 
 /**
- * Ana sayfa: kuruluş + yazılım uygulaması.
+ * Site kimliği: `Organization` + kurucu `Person` — KÖK LAYOUT'ta, her sayfada.
+ *
+ * Arama motoruna ve inceleyene "bu ürünü kim yapıyor, nasıl ulaşılır" sorusunu
+ * makine okunur cevaplar. Alanlar `lib/site-identity.ts`ten gelir ve YALNIZ
+ * doğrulanabilir olanlardır: ad, adres, kurucu, e-posta, profil bağlantıları
+ * (+ kendi logomuz). Tescilli şirket, adres, telefon, çalışan sayısı, ödül gibi
+ * hiçbir alan YOKTUR ve eklenmez.
+ *
+ * Ana sayfadaki eski `Organization` bloğu buraya taşındı: iki ayrı tanım
+ * (biri kökte, biri ana sayfada) çakışan çift kayıt üretirdi.
+ *
+ * `url` env'den (`siteUrl()`) DEĞİL sabitten okunur: preview deploy'u da
+ * "bu ürünün adresi project-rosso.site" demeli, kendi geçici adresini değil.
+ */
+export function KimlikYapisalVeri() {
+  const k = SITE_IDENTITY
+  const kurulusId = `${k.url}/#organization`
+  const kisiId = `${k.url}/#founder`
+  const profiller = [k.linkedin, k.github]
+  const hakkinda = `${k.url}/about`
+
+  return (
+    <>
+      <JsonLd
+        veri={{
+          '@context': 'https://schema.org',
+          '@type': 'Organization',
+          '@id': kurulusId,
+          name: k.productName,
+          alternateName: k.projectName,
+          url: k.url,
+          // Kare, 512px, şeffaf zeminli marka işareti — Google logo için
+          // en az 112×112 ve taranabilir bir URL istiyor.
+          logo: `${k.url}/icon.png`,
+          email: k.email,
+          founder: {
+            '@type': 'Person',
+            '@id': kisiId,
+            name: k.founder,
+            url: hakkinda,
+            sameAs: profiller,
+          },
+          sameAs: profiller,
+        }}
+      />
+      <JsonLd
+        veri={{
+          '@context': 'https://schema.org',
+          '@type': 'Person',
+          '@id': kisiId,
+          name: k.founder,
+          url: hakkinda,
+          sameAs: profiller,
+        }}
+      />
+    </>
+  )
+}
+
+/**
+ * Ana sayfa: web sitesi + yazılım uygulaması (`Organization` kökte — bkz. yukarısı).
  *
  * `SoftwareApplication` seçildi (`Product` değil): Rosso kullanılan bir
  * uygulama, satılan bir nesne değil. Google bu tipte kategori ve platform
@@ -81,22 +142,6 @@ export function AnaSayfaYapisalVeri({ dil = 'tr' }: { dil?: Dil }) {
           alternateName: ['Project Rosso', 'project-rosso.site'],
           url: `${kok}/`,
           inLanguage: [DIL_ETIKETI.tr, DIL_ETIKETI.en],
-        }}
-      />
-      <JsonLd
-        veri={{
-          '@context': 'https://schema.org',
-          '@type': 'Organization',
-          name: 'Rosso',
-          alternateName: 'Project Rosso',
-          url: kok,
-          // Kare, 512px, şeffaf zeminli marka işareti — Google logo için
-          // en az 112×112 ve taranabilir bir URL istiyor.
-          logo: mutlakUrl('/icon.png'),
-          description:
-            dil === 'tr'
-              ? 'Dinleme geçmişini kişisel bir müzik kimliği hikâyesine dönüştüren uygulama.'
-              : 'An app that turns listening history into a personal identity story.',
         }}
       />
       <JsonLd

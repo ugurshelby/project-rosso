@@ -11,6 +11,7 @@ import { Suspense } from 'react'
 import { OlcumRizasi } from '@/components/privacy/olcum-rizasi'
 import { NavigationProgress } from '@/components/ui/navigation-progress'
 import { ScrollToTop } from '@/components/ui/scroll-to-top'
+import { KimlikYapisalVeri } from '@/components/seo/structured-data'
 import './globals.css'
 import { siteUrl, indekslenebilir } from '@/lib/seo/site-url'
 
@@ -225,6 +226,9 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://image-cdn-ak.spotifycdn.com" />
       </head>
       <body className="min-h-full flex flex-col">
+        {/* Site kimliği (Organization + kurucu Person) her sayfada, makine
+            okunur: kim yapıyor, nasıl ulaşılır. Alanlar `lib/site-identity.ts`ten. */}
+        <KimlikYapisalVeri />
         {/* Gezinme çubuğu: useSearchParams gerektirdiği için Suspense şart */}
         <Suspense fallback={null}>
           <NavigationProgress />

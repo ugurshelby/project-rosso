@@ -86,7 +86,7 @@ const tr: HakkindaMetni = {
     baslik: 'Şu an: davetli alfa',
     govde:
       'Rosso şu an davetli alfa aşamasında. Kayıt davet listesiyle sınırlı, ' +
-      'özellikler hâlâ şekilleniyor ve alfa boyunca kullanım ücretsiz. ' +
+      'özellikler hâlâ şekilleniyor ve kullanım ücretsiz. ' +
       'Erken kullanıcıların geri bildirimi ürünün yönünü doğrudan belirliyor.',
   },
 
@@ -151,7 +151,7 @@ const en: HakkindaMetni = {
     baslik: 'Right now: invite-only alpha',
     govde:
       'Rosso is currently in an invite-only alpha. Sign-up is limited to an invite list, ' +
-      'features are still taking shape, and it is free during the alpha. Feedback from ' +
+      'features are still taking shape, and it is free. Feedback from ' +
       'early users directly shapes where the product goes.',
   },
 

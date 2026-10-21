@@ -65,8 +65,7 @@ const tr: KullanimSartlariMetni = {
         'Rosso şu an davetli alfa aşamasındadır. Kayıt davet listesiyle sınırlıdır; ' +
           'özellikler değişebilir, eklenip kaldırılabilir ve hizmet zaman zaman kesintiye ' +
           'uğrayabilir.',
-        'Alfa boyunca kullanım ücretsizdir. Kalıcı fiyatlar yayından önce duyurulur; o ' +
-          'güne kadar ödeme yoktur.',
+        'Kullanım ücretsizdir. Ücretli bir plan yoktur ve senden ödeme istenmez.',
       ],
     },
     {
@@ -175,8 +174,7 @@ const en: KullanimSartlariMetni = {
         'Rosso is currently in an invite-only alpha. Sign-up is limited to an invite list; ' +
           'features may change, be added or removed, and the service may be interrupted ' +
           'from time to time.',
-        'Rosso is free during the alpha. Permanent pricing will be announced before launch; ' +
-          'until then there is nothing to pay.',
+        'Rosso is free. There is no paid plan and you are not asked to pay.',
       ],
     },
     {

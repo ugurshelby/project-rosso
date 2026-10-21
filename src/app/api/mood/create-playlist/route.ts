@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
    *
    * ESKİSİ: bu uç her zaman `getMoodPlaylist` (canlı `mood_playlist` RPC'si)
    * çağırıyordu. Gerekçe belgede duruyordu — *"Spotify'a bayat liste
-   * yazmayalım"*. Ama sonucu şuydu: SAYFA `mood_pkg`'yi (AI kürasyonu)
+   * yazmayalım"*. Ama sonucu şuydu: SAYFA `mood_pkg`'yi (günlük üretilen paket)
    * gösteriyor, EXPORT ise başka bir liste (deterministik ham skor sırası)
    * yazıyordu. Kullanıcı ekranda gözden geçirip temizlediği listeyi Spotify'a
    * gönderdiğini sanıyor, oysa hiç görmediği parçalar gidiyordu. AI kürasyonu

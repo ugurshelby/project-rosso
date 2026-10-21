@@ -17,7 +17,6 @@ import {
   type YearPalette,
 } from '@/lib/journey/types'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
-import type { JourneyKapanisi, JourneyYilHikayesi } from '@/lib/analytics/editorial-read'
 import { useT } from '@/lib/i18n/provider'
 import { TectonicSplit } from './tectonic-split'
 import { JourneyHero } from './journey-hero'
@@ -35,10 +34,6 @@ interface JourneyViewProps {
   vibeCardId: VibeCardId
   userId: string
   carSessionsNode?: React.ReactNode
-  /** Seçili dildeki AI yıl notları. Boş = AI üretmedi; bölüm notsuz da tamdır. */
-  yearNotes?: Record<number, JourneyYilHikayesi>
-  /** AI kapanış metni (iki dil). Yoksa sade kapanış. */
-  closing?: JourneyKapanisi | null
 }
 
 /** Paket yoksa yılın eşlikçilerini kapaklardan kur (ay akışı olmadan). */
@@ -78,8 +73,6 @@ export function JourneyView({
   vibeCardId,
   userId,
   carSessionsNode,
-  yearNotes,
-  closing,
 }: JourneyViewProps) {
   const { t } = useT()
 
@@ -173,7 +166,6 @@ export function JourneyView({
                 eslikci={e}
                 sahne={sahne}
                 palette={palette}
-                hikaye={yearNotes?.[y.year]}
                 isBreak={y.isBreakpoint}
                 isFirst={i === 0}
               />
@@ -185,7 +177,6 @@ export function JourneyView({
           <div className={styles.todayStage}>
             {carSessionsNode ? <div className={styles.carBentoContainer}>{carSessionsNode}</div> : null}
             <JourneyFinale
-              closing={closing}
               startYear={ilkYil ?? undefined}
               endYear={sonYil ?? undefined}
               onRestart={() => handleScrollToId('hero')}

@@ -152,37 +152,6 @@
   padding-left: 0.24em;
 }
 
-/* Dönem etiketleri (Katman D): sessiz künye çipleri — accent yok, yalnız metin tonları.
-   Cam zemin zaten .text'te; çipler onun üstünde ince kenarlıkla ayrışır. */
-.tags {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  padding: 0;
-}
-
-.tag {
-  padding: 4px 10px;
-  border-radius: var(--radius-full, 999px);
-  border: 1px solid rgb(255 255 255 / 18%);
-  background: rgb(255 255 255 / 6%);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgb(255 255 255 / 78%);
-  white-space: nowrap;
-}
-
-@media (prefers-contrast: more) {
-  .tag {
-    border-color: rgb(255 255 255 / 55%);
-    color: #fff;
-  }
-}
 
 /* ── TABLET (720–1099px): görsel 45vw, tipografi SOLUNDA yan yana ──
    Efendim: "Yazıyı görselin altına değil, soluna asimetrik yerleştir." */

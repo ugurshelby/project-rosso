@@ -6,23 +6,8 @@ import { recordPipelineRun } from '@/lib/observability/pipeline-run'
 export const dynamic = 'force-dynamic'
 
 /**
- * 🔴 60 → 300 (2026-09-20 kalite denetimi, ÖLÇÜMLE).
- *
- * 60 sn'lik pencere kürasyon KALİTESİNİ kesiyordu, performansı değil:
- * `mood-v4-semantik` prompt'u (mood/vibe etiketleri + semantik playlist
- * tanımı + pozitif/negatif örnekler) çağrı gecikmesini 2,5 sn'den 5,0 sn'ye
- * çıkardı. Canlı koşumda 12 mood'un yalnız 6'sı AI penceresine sığdı, kalan
- * 6'sı SQL'e düştü — yani listelerin yarısı kürasyonsuz kaldı ve bu HİÇBİR
- * hata üretmedi (tasarım gereği sessiz fallback). `aiCurated: 6` olmasa
- * fark edilmezdi.
- *
- * Maliyet açısından güvenli: günde BİR kez çalışan bir serverless fonksiyon,
- * 7/24 açık konteyner değil (Sıfır Maliyet Disiplini korunuyor). Gerçek turda
- * ölçülen süre ~41 sn; 300 bir TAVAN, hedef değil.
- *
- * ⚠ `invoke_mood_pkg_cron`'un `timeout_milliseconds` değeri de bununla
- * birlikte 300000'e çıkarıldı (migration 0330) — yoksa pg_net 60 sn'de
- * bağlantıyı kesip turu "timeout" diye kaydederdi.
+ * Tavan 300 sn (`invoke_mood_pkg_cron` pg_net zaman aşımı da 300000, migration 0330).
+ * Tur SQL ile çalışır; kullanıcı alma bütçesi `runMoodTuru` içinde 120 sn.
  */
 export const maxDuration = 300
 
@@ -62,12 +47,9 @@ export async function POST(req: NextRequest) {
   try {
     /*
      * Kayan sıra (0342, 2026-09-23): tur artık TÜM kullanıcıları değil,
-     * sıradan vadesi gelmiş olanları işler; pg_cron 10 dakikada bir çağırır
-     * (0343). 1000 kullanıcıda da hiçbir kullanıcı kalıcı olarak AI'sız
-     * kalmaz — bkz. `runMoodTuru` kapasite notu.
+     * sıradan vadesi gelmiş olanları işler; pg_cron saatte bir çağırır (0363).
      */
-    const { moodPkg, weeklySync, yearPkg, userIntelligence, catalogEnrichment, editorial, budgetExhausted } =
-      await runMoodTuru(force)
+    const { moodPkg, weeklySync, yearPkg, budgetExhausted } = await runMoodTuru(force)
 
     /*
      * 🔴 `pipeline_runs` kaydı (2026-09-23) — bkz. lib/observability/pipeline-run.ts
@@ -83,9 +65,6 @@ export async function POST(req: NextRequest) {
         moodPkg,
         weeklySync,
         yearPkg,
-        userIntelligence,
-        catalogEnrichment,
-        editorial,
         budgetExhausted,
         durationMs: Date.now() - startTime,
       },
@@ -96,9 +75,6 @@ export async function POST(req: NextRequest) {
       moodPkg,
       weeklySync,
       yearPkg,
-      userIntelligence,
-      catalogEnrichment,
-      editorial,
       budgetExhausted,
       durationMs: Date.now() - startTime,
     })

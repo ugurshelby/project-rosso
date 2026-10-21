@@ -107,7 +107,7 @@ describe('POST /api/mood/create-playlist', () => {
   /*
    * 🔴 2026-09-20 kalite denetimi: SAYFA ile EXPORT aynı listeyi kullanmalı.
    *
-   * Sayfa `mood_pkg`'yi (AI kürasyonu) gösteriyor; bu uç eskiden HER ZAMAN
+   * Sayfa `mood_pkg`'yi (günlük üretilen paket) gösteriyor; bu uç eskiden HER ZAMAN
    * canlı `mood_playlist` RPC'sini çağırıyordu. Kullanıcı ekranda gözden
    * geçirdiği listeyi gönderdiğini sanıyor, Spotify'a hiç görmediği parçalar
    * gidiyordu. Bu iki test o eşleşmeyi kilitler.

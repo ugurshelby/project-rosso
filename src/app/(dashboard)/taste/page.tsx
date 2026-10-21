@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
-import { getLocale, getT } from '@/lib/i18n/server'
+import { getT } from '@/lib/i18n/server'
 import type { MessageKey } from '@/lib/i18n'
 import { gosterimKaynagi } from '@/lib/demo/read'
 import { LockedShell } from '@/components/phase/locked-shell'
@@ -15,9 +15,6 @@ import type {
 import { IdentityHero } from '@/components/taste/identity-hero'
 import type { MusicalIdentity } from '@/components/taste/identity-hero'
 import { IdentityBadges } from '@/components/taste/identity-badges'
-import { ListeningNote } from '@/components/taste/listening-note'
-import { getDinlemeNotu } from '@/lib/analytics/music-intelligence'
-import { getTasteYorumlari } from '@/lib/analytics/editorial-read'
 import { HeatmapChrono } from '@/components/taste/heatmap-chrono'
 import { GenreDNA } from '@/components/taste/genre-dna'
 import { VibeCardHero } from '@/components/taste/vibe-card-hero'
@@ -130,14 +127,12 @@ export default async function TastePage() {
   // 2026-07-30 (Aşama 1, Bulgu 2.4-A): `getEraShift` → `getListeningYearRange`.
   // 2026-07-31 (Aşama 3, paket #2): Tür DNA + Kronotip artık TEK sorguda
   // `user_taste_pkg`'den geliyor (0,083 ms).
-  // Dinleme notu (Katman B, 2026-09-19): aynı Promise.all turunda.
   // 2026-09-28: gosterimKaynagi ile kilitliyken demo persona verisi okunur.
-  const [tastePkg, yearRange, tasteProfile, topStrips, dinlemeNotu] = await Promise.all([
+  const [tastePkg, yearRange, tasteProfile, topStrips] = await Promise.all([
     getTastePackage(veriKullanicisi),
     getListeningYearRange(veriKullanicisi),
     getTasteProfile(veriKullanicisi),
     getTopStrips(veriKullanicisi, 10),
-    getDinlemeNotu(veriKullanicisi),
   ])
 
   // ⚠ PAKET YOKSA CANLI HESAP YAPILMAZ (§12.4-A bağlayıcı kuralı).
@@ -183,8 +178,6 @@ export default async function TastePage() {
   const identity = deriveMusicalIdentity(chronotype, genre, yearRange, t)
   const dominantGenreColor = getDominantGenreColor(genre)
   const vibeCardId = matchVibeCard(tasteProfile, veriKullanicisi)
-  // Kişiye özel kimlik/vibe yorumları (Katman D, AI) — yoksa null, elle küratlı metinler çizilir.
-  const tasteYorumlari = await getTasteYorumlari(veriKullanicisi, vibeCardId, (await getLocale()) === 'en' ? 'en' : 'tr')
 
   const mainContent = (
     <>
@@ -201,7 +194,7 @@ export default async function TastePage() {
         />
         <div className={styles.plateBlurLayer} aria-hidden="true" />
         <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} t={t} />
-        <VibeCardHero seed={veriKullanicisi} vibeCardId={vibeCardId} narrativeOverride={tasteYorumlari?.vibe} t={t} />
+        <VibeCardHero seed={veriKullanicisi} vibeCardId={vibeCardId} t={t} />
       </div>
 
       <div className={styles.l3BentoGrid}>
@@ -221,12 +214,8 @@ export default async function TastePage() {
           blurb={tasteProfile.identityBlurb}
           coveragePct={tasteProfile.genreCoveragePct}
           isMature={tasteProfile.isMature}
-          comments={tasteYorumlari?.axes}
         />
       )}
-
-      {/* Dinleme notu — kimlik bölümünün devamı; AI yoksa hiç çizilmez. */}
-      <ListeningNote note={dinlemeNotu} t={t} />
 
       <TwoStrips strips={topStrips} t={t} />
       <HeatmapChrono data={chronotype} />

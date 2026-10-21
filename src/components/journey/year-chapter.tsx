@@ -6,7 +6,6 @@ import type { YilSahnesi } from '@/lib/journey/yil-sahnesi'
 import { ayAdi, donemEtiketi, donemler, type EslikciYil } from '@/lib/journey/eslikciler'
 import { displayTrackTitle } from '@/lib/journey/display-title'
 import { formatNumber } from '@/lib/i18n/format'
-import type { JourneyYilHikayesi } from '@/lib/analytics/editorial-read'
 import { useT } from '@/lib/i18n/provider'
 import { JourneyArtwork } from './journey-artwork'
 import styles from './year-chapter.module.css'
@@ -17,7 +16,6 @@ export interface YearChapterProps {
   eslikci: EslikciYil
   sahne: YilSahnesi
   palette: YearPalette
-  hikaye?: JourneyYilHikayesi
   isBreak?: boolean
   isFirst?: boolean
 }
@@ -33,7 +31,7 @@ const METRIK: Record<string, 'plays' | 'discovery' | 'genres' | 'repeats'> = {
  * Yıl bölümü — her yıl KENDİ eşlikçileriyle anlatılır (2026-10-04, Efendim:
  * "her yılın dolu olması şart; o yılı o yılla anlatmalı; açılır kapanır yok").
  *
- * Bir bölüm: yıl + (varsa) AI notu → üçlü (yılın şarkısı · sanatçısı · albümü) →
+ * Bir bölüm: yıl → üçlü (yılın şarkısı · sanatçısı · albümü) →
  * yılın akışı (ardışık aylarda aynı sanatçı tek dönem) → en yoğun ay olgusu.
  * Kompozisyon `sahne.tur`'dan gelir (hangi eşlikçi kahraman olur), içerik her yıl dolu.
  * Hareket yalnız kaydırmaya bağlı (`animation-timeline: view()`), kesilebilir ve
@@ -45,7 +43,6 @@ export const YearChapter = memo(function YearChapter({
   eslikci,
   sahne,
   palette,
-  hikaye,
   isBreak = false,
   isFirst = false,
 }: YearChapterProps) {
@@ -104,7 +101,6 @@ export const YearChapter = memo(function YearChapter({
             <span className={styles.mansetEtiket}>{t(`journey.chapter.metric.${metrikAnahtari}`)}</span>
             <span className={styles.mansetYan}>{tp('journey.chapter.hours', saat, { count: formatNumber(saat, locale) })}</span>
           </p>
-          {hikaye?.note ? <p className={styles.note}>{hikaye.note}</p> : null}
         </header>
 
         <div className={styles.trio}>
@@ -168,8 +164,6 @@ export const YearChapter = memo(function YearChapter({
             </figure>
           ) : null}
         </div>
-
-        {hikaye?.story ? <p className={styles.story}>{hikaye.story}</p> : null}
 
         {donem.length > 0 ? (
           <div className={styles.seasons}>

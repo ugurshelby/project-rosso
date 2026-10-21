@@ -269,7 +269,6 @@ const TR: Record<ModulAnahtari, ModulIcerigi> = {
         baslik: 'Listeler statik kalmasın',
         govde: [
           'Bir kez oluşturulan çalma listesi zamanla eskir. Rosso, dinleme geçmişindeki örüntülere bakarak sana uyan listeler üretir; ruh haline göre bir liste istediğinde geçmişinde o havaya en yakın şarkıları getirir.',
-          'Yapay zekâ katmanı yalnızca bir küratör yardımcısıdır; kapansa bile listeler çalışmaya devam eder.',
         ],
       },
       {
@@ -493,7 +492,6 @@ const EN: Record<ModulAnahtari, ModulIcerigi> = {
         baslik: 'Playlists should not go stale',
         govde: [
           'A playlist you build once ages over time. Rosso looks at the patterns in your listening history and creates lists that fit you; when you ask for a mood, it brings the songs in your history closest to that feeling.',
-          'The AI layer is only a curator’s helper; if it is off, your lists still work.',
         ],
       },
       {

@@ -22,11 +22,6 @@ export interface PlacardData {
   tracks: number
   artists: number
   coverArtId: RecapCoverArtId
-  /**
-   * Editoryal karakter (Katman D, §6.1) — "Night Owl · Monolithic · Dystopian" + tek
-   * beklenmedik gözlem. AI üretemediyse YOK; kart aynen eskisi gibi çizilir.
-   */
-  character?: { words: string[]; stat: string | null } | null
 }
 
 const nf = new Intl.NumberFormat('en-US')
@@ -75,12 +70,6 @@ export function PlacardCard({ data }: { data: PlacardData }) {
         <div className={styles.finale}>
           <span className={styles.eyebrow}>ROSSO {data.issueLabel} · {data.volumeLabel}</span>
           <h2 className={styles.theEnd}>ON THE RECORD</h2>
-          {data.character ? (
-            <div className={styles.character}>
-              <p className={styles.characterWords}>{data.character.words.join(' · ')}</p>
-              {data.character.stat ? <p className={styles.characterStat}>{data.character.stat}</p> : null}
-            </div>
-          ) : null}
         </div>
 
         <div className={styles.meta}>

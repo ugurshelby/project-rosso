@@ -1,17 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { havuzlaCalistir } from './concurrency'
+import { havuzlaCalistir } from './havuz'
 
 // ---------------------------------------------------------------------------
-// concurrency.ts — AI çağrılarının eşzamanlılık sınırı.
-//
-// Bu bir stil tercihi değil, MALİYET ve KOTA emniyetidir: 2026-09-19'da 12
-// mood kürasyonu aynı anda gönderildiğinde Vertex bir çağrıyı 429
-// RESOURCE_EXHAUSTED ile reddetti (`ai_generation_logs`'ta kayıtlı). Her 429
-// günlük devre kesici sayacını yiyor; yeterince birikirse AI kendini
-// gereksiz yere kapatır.
-//
-// Sınır sessizce bozulursa hiçbir test kırılmazdı — o yüzden asıl test
-// "aynı anda kaç iş koştu" invariant'ını ÖLÇÜYOR, sonucu değil.
+// havuz.ts — eşzamanlılık sınırı. Sınır sessizce bozulursa hiçbir test
+// kırılmazdı — o yüzden asıl test "aynı anda kaç iş koştu" invariant'ını
+// ÖLÇÜYOR, sonucu değil.
 // ---------------------------------------------------------------------------
 
 /** Verilen gecikmeyle çözülen, eşzamanlı çalışan sayısını kaydeden iş üretir. */

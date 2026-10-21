@@ -13,11 +13,6 @@ interface IdentityBadgesProps {
   blurb?: string | null
   coveragePct?: number
   isMature?: boolean
-  /**
-   * Kişiye özel yorumlar (Katman D, AI): kimlik kelimesi → kullanıcının kendi sinyallerine
-   * dayanan 1-2 cümle. Kelime için yorum yoksa elle küratlı `SHORT_ESSENCE` yedeği çizilir.
-   */
-  comments?: Record<string, string> | null
 }
 
 // Görünen özet metinler `messages/{en,tr}/taste.ts` → `identityBadges.essence`'te.
@@ -71,7 +66,7 @@ function getAxisLabel(axis: string | undefined, t: Translator['t']) {
   }
 }
 
-export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }: IdentityBadgesProps) {
+export function IdentityBadges({ words, blurb, coveragePct, isMature }: IdentityBadgesProps) {
   const { t } = useT()
   const [openWord, setOpenWord] = useState<string | null>(null)
 
@@ -96,7 +91,7 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }
         {words.map((word) => {
           const meaning = getIdentityWordMeaning(word)
           const essence =
-            comments?.[word] ?? getShortEssence(word, t) ?? meaning?.meaning ?? t('taste.identityBadges.defaultEssence')
+            getShortEssence(word, t) ?? meaning?.meaning ?? t('taste.identityBadges.defaultEssence')
 
           return (
             <li key={word} className={styles.badgeItem}>
@@ -147,7 +142,6 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature, comments }
                 <span className={styles.modalAxisText}>{getAxisLabel(meaning?.axis, t)}</span>
               </div>
               <h4 className={styles.modalWordTitle}>{displayIdentityWord(openWord)}</h4>
-              {comments?.[openWord] ? <p className={styles.wordPersonal}>{comments[openWord]}</p> : null}
               <p className={styles.wordMeaning}>
                 {meaning?.meaning ?? t('taste.identityBadges.defaultMeaning')}
               </p>

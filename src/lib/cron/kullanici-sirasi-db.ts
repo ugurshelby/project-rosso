@@ -18,7 +18,7 @@ export const CRON_ISLERI = {
   spotify_sync: { aralik: '50 minutes', kilit: '10 minutes' },
   /** Günde iki kez playlist tazeleme. */
   playlist_refresh: { aralik: '11 hours', kilit: '10 minutes' },
-  /** Günlük mood paketi (+ o kullanıcının haftalık senkronu, yıllık, editoryal). */
+  /** Günlük mood paketi (+ o kullanıcının haftalık senkronu, yıllık). */
   mood_pkg: { aralik: '20 hours', kilit: '15 minutes' },
   /** Günlük recap üretimi. */
   recap: { aralik: '20 hours', kilit: '10 minutes' },

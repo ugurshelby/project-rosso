@@ -5,7 +5,7 @@
  * (cover-constellation, tectonic-split, daylight-horizon, gravitational-orbit,
  * obsession-topology-widget, journey-vibe-tile içindeki "SONG OF THE YEAR",
  * "Tectonic Shift", "Circadian rhythm", "Gravitational Pull", "Comets/Pillars"
- * vb.) ve journey-finale'deki AI kapanış metni + "Yolculuk devam ediyor"
+ * vb.) ve journey-finale'deki "Yolculuk devam ediyor"
  * eyebrow'u + şiirsel fallback satırı BİLİNÇLİ OLARAK bu sözlüğe alınmadı —
  * recap-journey-design.md'nin sinematik ritüeline ait, davet edilen bir
  * "hikaye" dili, standart UI kabuğu değil. Yalnız gezinme/kapatma/CTA kabuğu

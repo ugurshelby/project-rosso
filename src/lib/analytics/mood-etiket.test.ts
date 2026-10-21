@@ -2,11 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   MOOD_ETIKETLERI,
   MOOD_ETIKET_BILGISI,
-  aiNegatifOrnekleri,
-  aiPozitifOrnekSirasi,
   gecerliMoodEtiketi,
   listedenCikarirMi,
-  type MoodEtiketi,
 } from './mood-etiket'
 
 describe('mood etiket sözlüğü', () => {
@@ -35,22 +32,5 @@ describe('mood etiket sözlüğü', () => {
     expect(gecerliMoodEtiketi('uygun')).toBe(true)
     expect(gecerliMoodEtiketi('begendim')).toBe(false)
     expect(gecerliMoodEtiketi(null)).toBe(false)
-  })
-})
-
-describe('AI örnek ayrımı', () => {
-  const etiketler = new Map<string, MoodEtiketi>([
-    ['a', 'alakasiz'],
-    ['s', 'alakali_sevmedim'],
-    ['u', 'uygun'],
-    ['c', 'cok_sevdim'],
-  ])
-
-  it('🔴 "uygun, sevmedim" AI negatif örneğine GİTMEZ', () => {
-    expect(aiNegatifOrnekleri(['a', 's', 'x'], etiketler)).toEqual(['a', 'x'])
-  })
-
-  it('pozitif örneklerde açık etiketler öne alınır', () => {
-    expect(aiPozitifOrnekSirasi(['x', 'u', 'c'], etiketler)).toEqual(['c', 'u', 'x'])
   })
 })

@@ -251,7 +251,7 @@ export interface MoodWorkspace {
   /**
    * Kullanıcının bir temizlik turunda listede BIRAKTIĞI şarkılar
    * (migration 0326). `hiddenTrackIds`'in pozitif ikizi: skorda ödüllendirilir
-   * ve AI prompt'una pozitif örnek olarak gider.
+   * (SQL tarafında).
    */
   approvedTrackIds: string[]
   /** Spotify'a en son aktarım zamanı — `null` ise hiç aktarılmadı. */

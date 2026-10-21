@@ -16,8 +16,7 @@ import { SITE_IDENTITY } from '@/lib/site-identity'
  *     Eksik sayım, yanlış sayımla aynı kapıya çıkar.
  *
  * ⚠ Bu metin KODDAN DOĞRULANARAK yazıldı, varsayımla değil: veri kategorileri
- * `lib/account/data-export.ts` ve canlı şemadan, AI'a gidenler
- * `lib/ai/gemini-client.ts` `buildPrompt`'tan, saklama süreleri
+ * `lib/account/data-export.ts` ve canlı şemadan, saklama süreleri
  * `lib/services/account-purge.ts` (30 gün) ve `cleanup_old_logs` (30 gün)
  * fonksiyonlarından. Bir davranış değişirse METİN DE değişmeli.
  */
@@ -94,7 +93,7 @@ const tr: GizlilikMetni = {
     'KVKK (6698) ve GDPR uyumlu aydınlatma metni.',
   geri: 'Ana sayfa',
   baslik: 'Gizlilik ve veri politikası',
-  guncelleme: 'Son güncelleme: 12 Ekim 2026',
+  guncelleme: 'Son güncelleme: 21 Ekim 2026',
   giris:
     'Rosso müzik geçmişini tek yerde toplar. Yalnız ürünün çalışması için ' +
     'gerekeni işler, kontrolü sende bırakır. Aşağıda ne topladığımız, neden ' +
@@ -210,19 +209,11 @@ const tr: GizlilikMetni = {
         amac: 'Bağladığın hesabın kitaplığını ve dinlemelerini okumak.',
         yer: 'ABD / küresel',
       },
-      {
-        taraf: 'Google Vertex AI (Gemini)',
-        amac: 'Mood listelerinin küratör katmanı.',
-        yer: 'ABD',
-      },
     ],
     yurtDisiNotu:
-      'Yurt dışına aktarım (KVKK m.9): Google Vertex AI’a gönderilen istek ' +
-      'KİMLİĞİNİ İÇERMEZ — e-postan, adın ya da kullanıcı kimliğin gitmez. ' +
-      'Yalnız parça/sanatçı adları ve bir zevk özeti gider. Spotify ise zaten ' +
-      'senin kendi hesabın olduğu için bağlantıyı sen kurar, istediğin an ' +
-      'Ayarlar’dan kaldırabilirsin. Yapay zekâ katmanı kapansa bile listeler ' +
-      'çalışmaya devam eder; vazgeçilmez değildir.',
+      'Yurt dışına aktarım (KVKK m.9): Rosso verini bir yapay zekâ hizmetine ' +
+      'göndermez. Spotify senin kendi hesabın olduğu için bağlantıyı sen kurar, ' +
+      'istediğin an Ayarlar’dan kaldırabilirsin.',
   },
 
   haklar: {
@@ -269,7 +260,7 @@ const en: GizlilikMetni = {
     'Aligned with Türkiye’s KVKK (6698) and the GDPR.',
   geri: 'Home',
   baslik: 'Privacy and data policy',
-  guncelleme: 'Last updated: 12 October 2026',
+  guncelleme: 'Last updated: 21 October 2026',
   giris:
     'Rosso brings your music history together. We only process what the product ' +
     'needs and leave control with you. Below: what we collect, why, and how you ' +
@@ -385,19 +376,11 @@ const en: GizlilikMetni = {
         amac: 'Reading the library and listens of the account you connect.',
         yer: 'US / global',
       },
-      {
-        taraf: 'Google Vertex AI (Gemini)',
-        amac: 'The curator layer for mood playlists.',
-        yer: 'US',
-      },
     ],
     yurtDisiNotu:
-      'Transfers abroad (KVKK art. 9): the request sent to Google Vertex AI ' +
-      'CONTAINS NO IDENTITY — not your email, not your name, not your user id. ' +
-      'Only track and artist names plus a taste summary are sent. Spotify is your ' +
-      'own account: you create the connection and can remove it from Settings at ' +
-      'any time. Even with the AI layer switched off, playlists keep working — it ' +
-      'is never indispensable.',
+      'Transfers abroad (KVKK art. 9): Rosso does not send your data to any AI ' +
+      'service. Spotify is your own account: you create the connection and can ' +
+      'remove it from Settings at any time.',
   },
 
   haklar: {

@@ -5,11 +5,10 @@ import { getPhaseState } from '@/lib/phase/read'
 import { LockedPreview } from '@/components/ui/locked-preview'
 import { JourneyPreviewBackdrop } from '@/components/journey/journey-preview-backdrop'
 import { getJourneyEslikcileri, getJourneyYearsPackage } from '@/lib/journey/read'
-import { getJourneyKapanisi, getJourneyYilNotlari } from '@/lib/analytics/editorial-read'
 import { getTasteProfile } from '@/lib/analytics/taste-profile'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { CarSessionsBento } from './car-sessions-bento'
-import { getLocale, getT } from '@/lib/i18n/server'
+import { getT } from '@/lib/i18n/server'
 import { Suspense } from 'react'
 import styles from './journey.module.css'
 
@@ -25,19 +24,15 @@ const COVERS_PER_YEAR = 12
 
 export default async function JourneyPage() {
   const user = await requireAuth('/journey')
-  const [{ t }, locale] = await Promise.all([getT(), getLocale()])
+  const { t } = await getT()
 
   // Tüm veritabanı ve durum sorgularını tek bir paralel turda çek (TTFB optimizasyonu)
-  const [phaseState, pkg, eslikci, tasteProfile, yearNotes, closing] = await Promise.all([
+  const [phaseState, pkg, eslikci, tasteProfile] = await Promise.all([
     getPhaseState(user.id),
     getJourneyYearsPackage(user.id, COVERS_PER_YEAR),
     // Eşlikçiler paketi (0362): yılı o yılın sanatçı/albüm/şarkılarıyla anlatır.
     getJourneyEslikcileri(user.id),
     getTasteProfile(user.id),
-    // AI editoryal yıl notları seçili dilde — opsiyonel; okuma hatası boş harita döner.
-    getJourneyYilNotlari(user.id, locale === 'en' ? 'en' : 'tr'),
-    // Kapanış metni (AI, opsiyonel): yoksa null → eski iki satırlık kapanış.
-    getJourneyKapanisi(user.id),
   ])
 
   // Katman 2 (L2 — Streaming History) kilit kontrolü:
@@ -86,8 +81,6 @@ export default async function JourneyPage() {
       eslikci={eslikci}
       vibeCardId={matchVibeCard(tasteProfile, user.id)}
       userId={user.id}
-      yearNotes={yearNotes}
-      closing={closing}
       carSessionsNode={
         <Suspense fallback={null}>
           <CarSessionsBento userId={user.id} hasL3={tasteProfile.hasL3} />

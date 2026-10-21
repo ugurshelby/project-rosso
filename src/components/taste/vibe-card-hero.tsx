@@ -9,8 +9,6 @@ interface VibeCardHeroProps {
   seed: string
   /** Gerçek sinyal eşleştirmesiyle seçilmiş kart (matchVibeCard). Verilirse seed yerine bu. */
   vibeCardId?: VibeCardId
-  /** Kişiye özel açıklama (Katman D, AI). Yoksa elle küratlı sabit metin çizilir. */
-  narrativeOverride?: string | null
   t: Translator['t']
 }
 
@@ -29,10 +27,10 @@ interface VibeCardHeroProps {
  * kez gösteriliyordu, kafa karıştırıyordu. Görsel artık yalnız "Kalıcı
  * Kimlik" etiketini taşıyor, gerçek ad tek yerde (alttaki metin sütunu).
  */
-export function VibeCardHero({ seed, vibeCardId: matched, narrativeOverride, t }: VibeCardHeroProps) {
+export function VibeCardHero({ seed, vibeCardId: matched, t }: VibeCardHeroProps) {
   const vibeCardId = matched ?? pickVibeCardId(seed)
   const vibeCard = VIBE_CARDS[vibeCardId]
-  const narrative = narrativeOverride ?? getVibeCardNarrative(vibeCardId)
+  const narrative = getVibeCardNarrative(vibeCardId)
 
   return (
     <section className={styles.card} aria-label={t('taste.vibeCardHero.ariaLabel')}>

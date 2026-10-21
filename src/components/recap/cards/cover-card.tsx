@@ -23,19 +23,12 @@ export function CoverCard({
   title,
   coverArtId,
   issueLabel,
-  tags,
 }: {
   /** Yıllıkta "2025", aylıkta "Aralık 2026". */
   title: string
   coverArtId: RecapCoverArtId
   /** "ANNUAL ARCHIVE" | "MONTHLY ISSUE" — donmuş payload'dan gelir. */
   issueLabel: string
-  /**
-   * Bu recap'e özel etiketler (Katman D): ortak, önceden hazırlanmış TR+EN havuzdan AI'ın
-   * SEÇTİĞİ tür / mood / tempo / karakter / dönem etiketleri. Yoksa satır hiç çizilmez.
-   * Recap ekranları İngilizce olduğu için `en` gösterilir; `tr` dil seçeneği için hazır.
-   */
-  tags?: Array<{ slug: string; en: string; tr: string }>
 }) {
   const reduced = useReducedMotion()
 
@@ -92,23 +85,6 @@ export function CoverCard({
             {issueLabel}
           </motion.p>
 
-          {tags && tags.length > 0 ? (
-            <ul className={styles.tags} aria-label="Period tags">
-              {tags.map((t, i) => (
-                <motion.li
-                  key={t.slug}
-                  className={styles.tag}
-                  initial={reduced ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={
-                    reduced ? { duration: 0 } : { duration: 0.4, delay: 0.5 + i * 0.07, ease: [0.16, 1, 0.3, 1] }
-                  }
-                >
-                  {t.en}
-                </motion.li>
-              ))}
-            </ul>
-          ) : null}
         </div>
       </div>
     </div>

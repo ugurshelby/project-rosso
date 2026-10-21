@@ -668,14 +668,3 @@
   cursor: not-allowed;
 }
 
-/* Liner Notes — kapak altındaki tek satırlık küratör fısıltısı (Katman D).
-   Sessiz: accent yok, kart yok; yalnız italik ikincil metin. */
-.kuratorNotu {
-  margin: var(--space-4) 0 0;
-  max-width: 48ch;
-  font-size: 0.9375rem;
-  font-style: italic;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
-}

@@ -4,10 +4,9 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { moodByKey, getMoodPackage, getMoodWorkspace, getMoodEtiketleri } from '@/lib/analytics/mood'
-import { getKuratorNotu } from '@/lib/analytics/editorial-read'
 import { MoodWorkspace } from '@/components/mood/mood-workspace'
 import { MoodHero } from '@/components/mood/mood-hero'
-import { getLocale, getT } from '@/lib/i18n/server'
+import { getT } from '@/lib/i18n/server'
 import playlistDetailStyles from '@/components/playlists/playlist-detail.module.css'
 import styles from '@/components/mood/mood.module.css'
 
@@ -44,11 +43,9 @@ export default async function MoodDetailPage({ params }: PageProps) {
   // Spotify'a bayat liste yazmamak için.
   // Paket (cron üretimi) ve çalışma alanı (kullanıcı niyeti) PARALEL okunur —
   // ikisi ayrı tablo (migration 0255), biri diğerini beklemez.
-  const [pkg, calismaAlani, kuratorNotu, etiketler, { t }] = await Promise.all([
+  const [pkg, calismaAlani, etiketler, { t }] = await Promise.all([
     getMoodPackage(user.id, mood.key),
     getMoodWorkspace(mood.key),
-    // Liner Notes (AI, opsiyonel): yoksa null → sayfa notsuz, eksiksiz.
-    getLocale().then((l) => getKuratorNotu(user.id, mood.key, l === 'en' ? 'en' : 'tr')),
     // Uygunluk etiketleri (migration 0338): yoksa boş → etiketsiz liste.
     getMoodEtiketleri(mood.key),
     getT(),
@@ -114,7 +111,6 @@ export default async function MoodDetailPage({ params }: PageProps) {
         weeklySyncEnabled={calismaAlani.weeklySyncEnabled}
       />
 
-      {kuratorNotu && !preparing ? <p className={styles.kuratorNotu}>{kuratorNotu}</p> : null}
 
       <section
         className={playlistDetailStyles.trackSection}

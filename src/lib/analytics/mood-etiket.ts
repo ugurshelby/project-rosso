@@ -70,33 +70,3 @@ export function listedenCikarirMi(etiket: MoodEtiketi | null | undefined): boole
   return etiket ? moodEtiketBilgisi(etiket).listedenCikarir : false
 }
 
-/**
- * AI'a NEGATİF ÖRNEK olarak gösterilebilecek gizlenenleri ayıklar.
- *
- * "Uygun, sevmedim" etiketli parça listeden çıkar AMA modele "bu türden
- * parça seçme" diye gösterilmez — parça listeye AİT; yalnız kullanıcının
- * zevkine uymuyor. Onu negatif örnek yapmak, etiketin var olma sebebini
- * (katalog uygunluğu ile kişisel zevki ayırmak) boşa çıkarırdı.
- */
-export function aiNegatifOrnekleri(
-  gizliKimlikler: readonly string[],
-  etiketler: ReadonlyMap<string, MoodEtiketi>,
-): string[] {
-  return gizliKimlikler.filter((id) => etiketler.get(id) !== 'alakali_sevmedim')
-}
-
-/**
- * AI'a POZİTİF örnek sırası: açık etiketler (çok sevdim → uygun) önce, örtük
- * onaylar sonra. `buildOrnekler` listeyi kırptığı için sıra, hangi örneğin
- * modele ulaşacağını belirler.
- */
-export function aiPozitifOrnekSirasi(
-  onayliKimlikler: readonly string[],
-  etiketler: ReadonlyMap<string, MoodEtiketi>,
-): string[] {
-  const agirlik = (id: string) => {
-    const e = etiketler.get(id)
-    return e === 'cok_sevdim' ? 0 : e === 'uygun' ? 1 : 2
-  }
-  return [...onayliKimlikler].sort((a, b) => agirlik(a) - agirlik(b))
-}

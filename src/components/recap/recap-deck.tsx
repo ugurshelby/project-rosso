@@ -45,8 +45,6 @@ export interface RecapDeckData {
   numberOne: NumberOneData | null
   /** Kapanış plaketi. */
   placard: PlacardData | null
-  /** Kapak etiketleri (Katman D, AI havuzdan seçer). Yoksa kapak etiketsiz. */
-  coverTags?: Array<{ slug: string; en: string; tr: string }>
 }
 
 export function RecapDeck({ data }: { data: RecapDeckData }) {
@@ -62,7 +60,6 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
           title={data.title}
           coverArtId={data.coverArtId}
           issueLabel={data.issueLabel}
-          tags={data.coverTags}
         />
       ),
     },

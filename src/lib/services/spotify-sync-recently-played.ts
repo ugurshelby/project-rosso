@@ -78,25 +78,9 @@ export async function syncRecentlyPlayed(
   _lastSyncMap.set(userId, now)
 
   try {
-    // 0. Test hesabı / sentetik profil savunma hattı (guard)
-    // Test profilleri test-fixtures'tan beslenir, Spotify hesabı yoktur.
     const supabase = await createServiceClient()
-    if (supabase.auth?.admin?.getUserById) {
-      try {
-        const { data: authUser } = await supabase.auth.admin.getUserById(userId)
-        const u = authUser?.user
-        if (
-          u?.user_metadata?.is_test === true ||
-          u?.email?.toLowerCase().endsWith('@rosso-test.local')
-        ) {
-          return { outcome: 'no_token', eventsWritten: 0, latestPlayedAt: null }
-        }
-      } catch {
-        // Sessiz devam et
-      }
-    }
 
-    // 0b. Spotify Dev Mode allowlist kalkanı (user-system.md ADIM 4).
+    // 0. Spotify Dev Mode allowlist kalkanı (user-system.md ADIM 4).
     // `pending`/`rejected` kullanıcı için Spotify API'ye hiç gidilmez — hem
     // gereksiz istek hem de 429/kota riskini büyütür. `approved`/`active`
     // dışındaki her durum (kayıt yoksa dahil, henüz ilk bağlantı denenmemiş
@@ -283,22 +267,6 @@ export async function triggerSmartSyncIfNeeded(
 
   try {
     const supabase = await createServiceClient()
-
-    // 0. Test hesabı / sentetik profil savunma hattı (guard)
-    if (supabase.auth?.admin?.getUserById) {
-      try {
-        const { data: authUser } = await supabase.auth.admin.getUserById(userId)
-        const u = authUser?.user
-        if (
-          u?.user_metadata?.is_test === true ||
-          u?.email?.toLowerCase().endsWith('@rosso-test.local')
-        ) {
-          return { outcome: 'no_token', eventsWritten: 0, latestPlayedAt: null }
-        }
-      } catch {
-        // Sessiz devam et
-      }
-    }
 
     const { data: conn, error } = await supabase
       .from('platform_connections')

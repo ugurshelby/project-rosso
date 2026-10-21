@@ -10,7 +10,6 @@ const ALL_VP = [320, 360, 375, 390, 414, 430, 480, 600, 768, 834, 1024, 1280, 14
 const SHOT_VP = [320, 390, 768, 1024, 1440, 2560]
 const PAGES = [
   ['home', '/'],
-  ['pricing', '/pricing'],
   ['blog', '/blog'],
   ['blog-slug', '/blog/isrc-ile-eslestirme'],
   ['help', '/help'],

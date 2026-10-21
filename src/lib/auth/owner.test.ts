@@ -20,8 +20,8 @@ function remember() {
 
 describe('ownerEmail', () => {
   it('boş ve boşlukları yutar, küçük harfe çevirir', () => {
-    expect(ownerEmail('  HolocraftAI@gmail.com  ')).toBe(
-      'holocraftai@gmail.com',
+    expect(ownerEmail('  owner@example.com  ')).toBe(
+      'owner@example.com',
     )
     expect(ownerEmail('')).toBe('')
     expect(ownerEmail('   ')).toBe('')

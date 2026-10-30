@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
+import { moodSpotifyDurumunuDogrula } from '@/lib/services/mood-spotify-dogrula'
 import { moodByKey, getMoodPackage, getMoodWorkspace, getMoodEtiketleri } from '@/lib/analytics/mood'
 import { MoodWorkspace } from '@/components/mood/mood-workspace'
 import { MoodHero } from '@/components/mood/mood-hero'
@@ -43,9 +44,15 @@ export default async function MoodDetailPage({ params }: PageProps) {
   // Spotify'a bayat liste yazmamak için.
   // Paket (cron üretimi) ve çalışma alanı (kullanıcı niyeti) PARALEL okunur —
   // ikisi ayrı tablo (migration 0255), biri diğerini beklemez.
+  //
+  // PLAN 1.3 (2026-10-30): "Spotify'a eklendi" durumu önce Spotify'la doğrulanır —
+  // liste orada silindiyse çalışma alanı temizlenir ve sayfa "ekle" durumuyla açılır.
+  // Doğrulama yalnız çalışma alanı okumasını bekletir; hata olursa sayfa eski hâliyle açılır.
   const [pkg, calismaAlani, etiketler, { t }] = await Promise.all([
     getMoodPackage(user.id, mood.key),
-    getMoodWorkspace(mood.key),
+    moodSpotifyDurumunuDogrula(user.id, mood.key)
+      .catch(() => null)
+      .then(() => getMoodWorkspace(mood.key)),
     // Uygunluk etiketleri (migration 0338): yoksa boş → etiketsiz liste.
     getMoodEtiketleri(mood.key),
     getT(),

@@ -5,6 +5,7 @@ import { ensureValidToken } from '@/lib/services/token-refresh'
 import { systemLog } from '@/lib/observability/logger'
 import { havuzlaCalistir } from '@/lib/utils/havuz'
 import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
+import { moodSpotifyDurumunuDogrula } from '@/lib/services/mood-spotify-dogrula'
 import type { MoodKey } from '@/lib/analytics/mood'
 
 /**
@@ -390,6 +391,19 @@ export async function runMoodTuru(force = false): Promise<{
       moodPkg.empty += m.empty
       moodPkg.errors += m.errors
       if (m.moodsWritten > 0) moodPkg.usersProcessed += 1
+
+      // PLAN 1.3: senkrondan ÖNCE Spotify'da silinmiş listeleri ayır — yoksa
+      // senkron görünmeyen (silinmiş) listeye şarkı yazmaya devam ederdi.
+      try {
+        await moodSpotifyDurumunuDogrula(uid)
+      } catch (err) {
+        void systemLog({
+          operation: 'mood_spotify_dogrula',
+          userId: uid,
+          severity: 'warn',
+          errorMessage: `doğrulama atlandı — senkron eski durumla sürüyor: ${hataMetni(err)}`,
+        })
+      }
 
       try {
         const w = await runMoodWeeklySync(uid)

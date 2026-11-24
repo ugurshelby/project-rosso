@@ -15,7 +15,9 @@ interface PlaylistHeroProps {
   platformCount?: number
   trackCount: number
   /** Aksiyon şeridi — yalnız bağlı platform varsa anlamlı. */
-  showActions?: boolean
+  showCreate?: boolean
+  showMood?: boolean
+  showLiked?: boolean
   /** Aylık otomatik playlist kuralı açık mı? (butonda nokta göstergesi) */
   autoPlaylistEnabled?: boolean
   /**
@@ -51,7 +53,9 @@ interface PlaylistHeroProps {
 export async function PlaylistHero({
   playlistCount,
   trackCount,
-  showActions = false,
+  showCreate = false,
+  showMood = false,
+  showLiked = false,
   autoPlaylistEnabled = false,
   coverUrls = [],
   vibeCardSrc = null,
@@ -119,53 +123,46 @@ export async function PlaylistHero({
         </div>
       </div>
 
-      {/* ── ÜÇ KART: Create · Mood · Liked ──
-          2026-09-17 (Apple Design + Glassmorphism turu, Efendim kararı):
-          "Liked" kartı 2026-08-13'te tam-genişlik `LikedSongsEntry` satırıyla
-          ikileştiği için kaldırılmıştı. Efendim üçünün YİNE yan yana, eşit
-          boyutlu üç kart olmasını istedi — o yüzden tekrar eklendi, ama
-          ikileşme geri gelmesin diye `page.tsx` artık `LikedSongsEntry`'yi
-          bu kartlar gösterildiğinde AYRICA render ETMİYOR (yalnız hero
-          kartları görünmediği — bağlantısız/boş kütüphane — durumda geri
-          düşüyor).
-
-          Üçünün YAPISI birebir aynı, `Mood` ORTADA ve yalnız RENK/efektte
-          ayrışır (§4.1 Von Restorff: aynı yapı, farklı renk → göz oraya
-          gider — DOM sırası da CSS'teki `order` ile eşleşiyor, bkz. .css). */}
-      {showActions && (
+      {(showCreate || showMood || showLiked) && (
         <div className={styles.heroCards}>
-          <Link href="/playlists/create" className={styles.heroCard}>
-            <span className={styles.heroCardIcon}>
-              <Plus size={18} strokeWidth={1.75} aria-hidden />
-            </span>
-            <span className={styles.heroCardTitle}>{t('playlists.hero.cards.create.title')}</span>
-            <span className={styles.heroCardDesc}>{t('playlists.hero.cards.create.desc')}</span>
-            {autoPlaylistEnabled && (
-              <span
-                className={styles.actionDot}
-                role="img"
-                aria-label="on"
-                title={t('playlists.hero.autoPlaylistOn')}
-              />
-            )}
-          </Link>
+          {showCreate && (
+            <Link href="/playlists/create" className={styles.heroCard}>
+              <span className={styles.heroCardIcon}>
+                <Plus size={18} strokeWidth={1.75} aria-hidden />
+              </span>
+              <span className={styles.heroCardTitle}>{t('playlists.hero.cards.create.title')}</span>
+              <span className={styles.heroCardDesc}>{t('playlists.hero.cards.create.desc')}</span>
+              {autoPlaylistEnabled && (
+                <span
+                  className={styles.actionDot}
+                  role="img"
+                  aria-label="on"
+                  title={t('playlists.hero.autoPlaylistOn')}
+                />
+              )}
+            </Link>
+          )}
 
           {/* "Mood" marka terimi — çevrilmez, dilden bağımsız aynı yazılır. */}
-          <Link href="/playlists/mood" className={`${styles.heroCard} ${styles.heroCardMood}`}>
-            <span className={styles.heroCardIcon}>
-              <Sparkle size={18} strokeWidth={1.75} aria-hidden />
-            </span>
-            <span className={styles.heroCardTitle}>Mood</span>
-            <span className={styles.heroCardDesc}>{t('playlists.hero.cards.mood.desc')}</span>
-          </Link>
+          {showMood && (
+            <Link href="/playlists/mood" className={`${styles.heroCard} ${styles.heroCardMood}`}>
+              <span className={styles.heroCardIcon}>
+                <Sparkle size={18} strokeWidth={1.75} aria-hidden />
+              </span>
+              <span className={styles.heroCardTitle}>Mood</span>
+              <span className={styles.heroCardDesc}>{t('playlists.hero.cards.mood.desc')}</span>
+            </Link>
+          )}
 
-          <Link href="/playlists/liked" className={styles.heroCard}>
-            <span className={styles.heroCardIcon}>
-              <Heart size={18} strokeWidth={1.75} aria-hidden />
-            </span>
-            <span className={styles.heroCardTitle}>{t('playlists.hero.cards.liked.title')}</span>
-            <span className={styles.heroCardDesc}>{t('playlists.hero.cards.liked.desc')}</span>
-          </Link>
+          {showLiked && (
+            <Link href="/playlists/liked" className={styles.heroCard}>
+              <span className={styles.heroCardIcon}>
+                <Heart size={18} strokeWidth={1.75} aria-hidden />
+              </span>
+              <span className={styles.heroCardTitle}>{t('playlists.hero.cards.liked.title')}</span>
+              <span className={styles.heroCardDesc}>{t('playlists.hero.cards.liked.desc')}</span>
+            </Link>
+          )}
         </div>
       )}
     </header>

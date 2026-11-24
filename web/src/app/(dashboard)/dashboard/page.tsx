@@ -1,8 +1,7 @@
 import { Suspense } from 'react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
-import Link from 'next/link'
-import { ArrowRight, Upload, Link2, Disc3 } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { getT } from '@/lib/i18n/server'
 import { formatRelative } from '@/lib/i18n'
@@ -28,7 +27,7 @@ import {
   type Period,
 } from '@/lib/analytics/engine'
 import { getLatestMonthlyRecap, getLatestYearlyRecap } from '@/lib/recap/read'
-import { handleCardGlow } from '@/lib/cursor-glow'
+import { DashboardCardLink } from './dashboard-card-link'
 import { InsightsRow } from './insights-row'
 import { RecentPlayedSection } from './recent-played-section'
 import styles from './dashboard.module.css'
@@ -69,10 +68,6 @@ import styles from './dashboard.module.css'
 const ListeningsContent = dynamic(() =>
   import('./listenings-content').then((m) => ({ default: m.ListeningsContent })),
 )
-const PeriodSelector = dynamic(() =>
-  import('@/components/recap/period-selector').then((m) => ({ default: m.PeriodSelector })),
-)
-
 /**
  * URL'den gelen dönemi doğrular.
  *
@@ -118,10 +113,12 @@ interface DashboardPageProps {
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
   const user = await requireAuth()
-  const { t, tp, locale } = await getT()
+  const { t, locale } = await getT()
 
   // Spotify kota kalkanı & akıllı sync (Faz 3): 30 dk DB korumalı, fire-and-forget.
-  void triggerSmartSyncIfNeeded(user.id).catch(() => {})
+  void triggerSmartSyncIfNeeded(user.id).catch((error: unknown) => {
+    console.error('[dashboard] Spotify refresh failed:', error)
+  })
 
   const resolvedParams = await searchParams
 
@@ -156,25 +153,19 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   // çıkarıldı — artık InsightsRow içinde <Suspense> ile ayrıca akıyor, sayfanın
   // üst bölümleri onları beklemiyor.
   const [
-    dashStats, recentPlays, lastMonthlyRecap, lastYearlyRecap, platformConnections, playlistCountResp,
-    tasteProfile,
+    dashStats, recentPlays, lastMonthlyRecap, lastYearlyRecap, platformConnections,
     ...periodDataResults
   ] =
     await Promise.all([
       getDashboardStats(user.id, source),
       getRecentActivity(user.id, 5, source),
-      getLatestMonthlyRecap(user.id),
-      getLatestYearlyRecap(user.id),
+      caps.canSeeRecap ? getLatestMonthlyRecap(user.id) : null,
+      caps.canSeeRecap ? getLatestYearlyRecap(user.id) : null,
       supabase
         .from('platform_connections')
         .select('last_recently_played_sync_at')
         .eq('user_id', user.id)
         .eq('is_active', true),
-      supabase
-        .from('playlists')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id),
-      getTasteProfile(user.id),
       ...allowedPeriods.map(async (p) => {
         const [summary, topTracks, topArtists] = await Promise.all([
           getTotalListeningTime(user.id, p, source),
@@ -190,8 +181,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     return acc
   }, {} as Record<Period, { summary: { total_ms: number; total_tracks: number; total_artists: number }, topTracks: { track_id?: string | null; raw_track_name: string | null; raw_artist_name: string | null; play_count: number; total_ms: number; album_image_url?: string | null; image_url?: string | null }[], topArtists: { artist_name: string; play_count: number; total_ms: number; image_url?: string | null }[] }>)
 
-
-  const playlistCount = playlistCountResp.count ?? 0
 
   const syncTimestamps = (platformConnections.data ?? [])
     .map((c) => c.last_recently_played_sync_at)
@@ -211,9 +200,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const yearlyCoverSrc = lastYearlyRecap
     ? recapCoverArtSrc(pickRecapCoverArt(`${user.id}:${lastYearlyRecap.period_label}`))
     : null
-
-  const vibeCardId = matchVibeCard(tasteProfile, user.id)
-  const tasteCoverSrc = `/vibe-cards/${vibeCardId}.webp`
 
   // Tür kutusu: yalnız toplam tür SAYISI, diğer 3 kutuyla aynı hiyerarşi
   // (2026-07-18, Efendim revizyonu: chip listesi kaldırıldı — "dört kart aynı
@@ -371,16 +357,15 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           2026-07-29 ikinci denetimi: "recapler hâlâ görülüyor"). Faz 3 altında
           kullanıcının recap kaydı DB'de dursa bile gösterilmez — kilitli
           /recap/[period] sayfasına götüren bağlantı sunmayız. */}
-      {phaseState.capabilities.canSeeRecap && (
+      {(lastMonthlyRecap || lastYearlyRecap) && (
       <section className={styles.recapsSection}>
         <h2 className={styles.sectionLabel}>{t('dashboard.recaps.title')}</h2>
         <div className={styles.recapCardGrid} style={{ marginTop: 'var(--space-4)' }}>
-          {lastMonthlyRecap ? (
-            <Link
+          {lastMonthlyRecap && (
+            <DashboardCardLink
               href={`/recap/${lastMonthlyRecap.period_label}`}
               prefetch={false}
               className={styles.recapQuickCard}
-              onMouseMove={handleCardGlow}
             >
               {monthlyCoverSrc && (
                 <div className={styles.cardArtworkBackdrop} aria-hidden="true">
@@ -400,20 +385,13 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               <span className={styles.recapQuickTitle}>{donemEtiketiTr(lastMonthlyRecap.period_label)}</span>
               <span className={styles.recapQuickSub}>{t('dashboard.recaps.openRecap')}</span>
               <ArrowRight size={14} className={styles.recapQuickArrow} />
-            </Link>
-          ) : (
-            <div className={styles.recapQuickCard} aria-disabled="true">
-              <span className={styles.recapQuickEyebrow}>{t('dashboard.recaps.latestMonthly')}</span>
-              <span className={styles.recapQuickTitle}>{t('dashboard.recaps.preparing')}</span>
-              <span className={styles.recapQuickSub}>{t('dashboard.recaps.preparingMonthlyBody')}</span>
-            </div>
+            </DashboardCardLink>
           )}
-          {lastYearlyRecap ? (
-            <Link
+          {lastYearlyRecap && (
+            <DashboardCardLink
               href={`/recap/${lastYearlyRecap.period_label}`}
               prefetch={false}
               className={styles.recapQuickCard}
-              onMouseMove={handleCardGlow}
             >
               {yearlyCoverSrc && (
                 <div className={styles.cardArtworkBackdrop} aria-hidden="true">
@@ -432,13 +410,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               <span className={styles.recapQuickTitle}>{donemEtiketiTr(lastYearlyRecap.period_label)}</span>
               <span className={styles.recapQuickSub}>{t('dashboard.recaps.openRecap')}</span>
               <ArrowRight size={14} className={styles.recapQuickArrow} />
-            </Link>
-          ) : (
-            <div className={styles.recapQuickCard} aria-disabled="true">
-              <span className={styles.recapQuickEyebrow}>{t('dashboard.recaps.latestYearly')}</span>
-              <span className={styles.recapQuickTitle}>{t('dashboard.recaps.preparing')}</span>
-              <span className={styles.recapQuickSub}>{t('dashboard.recaps.preparingYearlyBody')}</span>
-            </div>
+            </DashboardCardLink>
           )}
         </div>
       </section>
@@ -447,43 +419,58 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       {/* ── CTA kartı — Taste (2026-07-17: Profil kartı kaldırıldı, navbar'da
           zaten var; Playlistlerim CTA'sı 2026-08-07'de kaldırıldı — navbar'da
           kendi sekmesi var). Widget kolonunda dikey son öğe. ── */}
-      <div className={styles.ctaGrid}>
-        {/* Taste kartı kilitli sayfaya götürmemeli — faz kilidine tabi. */}
-        {phaseState.capabilities.canSeeTaste && (
-          <Link
-            href="/taste"
-            prefetch={false}
-            className={`${styles.ctaCard} ${styles.ctaCardAccent}`}
-            onMouseMove={handleCardGlow}
-          >
-            {tasteCoverSrc && (
-              <div className={styles.cardArtworkBackdrop} aria-hidden="true">
-                <Image
-                  src={tasteCoverSrc}
-                  alt=""
-                  fill
-                  sizes="(max-width: 768px) 100vw, 360px"
-                  className={styles.cardArtworkImage}
-                  priority={false}
-                />
-                <div className={`${styles.cardArtworkOverlay} ${styles.cardArtworkOverlayTaste}`} />
-              </div>
-            )}
-            <div className={styles.ctaCardContent}>
-              <span className={styles.ctaEyebrow}>{t('dashboard.cta.tasteEyebrow')}</span>
-              <span className={styles.ctaHero}>TASTE</span>
-              <span className={styles.ctaBody}>{t('dashboard.cta.tasteBody')}</span>
-            </div>
-            <span className={styles.ctaCTA}>
-              {t('dashboard.cta.discover')}
-              <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </span>
-          </Link>
+      {caps.canSeeTaste && (
+        <Suspense fallback={null}>
+          <DashboardTasteCard userId={user.id} t={t} />
+        </Suspense>
+      )}
+      </div>
+    </div>
+  )
+}
+
+async function DashboardTasteCard({
+  userId,
+  t,
+}: {
+  userId: string
+  t: Awaited<ReturnType<typeof getT>>['t']
+}) {
+  const tasteProfile = await getTasteProfile(userId)
+  const vibeCardId = matchVibeCard(tasteProfile, userId)
+  const tasteCoverSrc = `/vibe-cards/${vibeCardId}.webp`
+  return (
+    <div className={styles.ctaGrid}>
+      <DashboardCardLink
+        href="/taste"
+        prefetch={false}
+        className={`${styles.ctaCard} ${styles.ctaCardAccent}`}
+      >
+        {tasteCoverSrc && (
+          <div className={styles.cardArtworkBackdrop} aria-hidden="true">
+            <Image
+              src={tasteCoverSrc}
+              alt=""
+              fill
+              sizes="(max-width: 768px) 100vw, 360px"
+              className={styles.cardArtworkImage}
+              priority={false}
+            />
+            <div className={`${styles.cardArtworkOverlay} ${styles.cardArtworkOverlayTaste}`} />
+          </div>
         )}
-      </div>
-      </div>
+        <div className={styles.ctaCardContent}>
+          <span className={styles.ctaEyebrow}>{t('dashboard.cta.tasteEyebrow')}</span>
+          <span className={styles.ctaHero}>TASTE</span>
+          <span className={styles.ctaBody}>{t('dashboard.cta.tasteBody')}</span>
+        </div>
+        <span className={styles.ctaCTA}>
+          {t('dashboard.cta.discover')}
+          <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </span>
+      </DashboardCardLink>
     </div>
   )
 }

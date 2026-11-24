@@ -30,11 +30,8 @@ export const playlists = {
     titleDisconnected: 'A platform connection is required',
     descConnected: 'Go to Data to start playlist sync from your platforms.',
     descDisconnected: 'Connect at least one platform to manage playlists here.',
-    startSync: 'Start sync',
+    manageData: 'Manage data',
     connectPlatform: 'Connect a platform',
-    dropZoneAriaLabel: 'Playlist drop zone',
-    dropZoneText: 'Drag & drop a playlist file',
-    dropZoneSoon: 'soon',
   },
   createPage: {
     backToPlaylists: 'Playlists',

@@ -9,8 +9,7 @@ import { PlaylistWorkspace } from '@/components/playlists/playlist-workspace'
 import { LikedSongsEntry } from '@/components/playlists/liked-songs-entry'
 import { LikedSongsCount } from './liked-songs-count'
 import { getPhaseState } from '@/lib/phase/read'
-import { getTasteProfile } from '@/lib/analytics/taste-profile'
-import { matchVibeCard } from '@/lib/vibe-cards/match'
+import { pickVibeCardId } from '@/lib/vibe-cards/data'
 import { getT } from '@/lib/i18n/server'
 import type { Platform } from '@rosso/shared-types'
 import Link from 'next/link'
@@ -29,7 +28,7 @@ export default async function PlaylistsPage() {
 
   const supabase = await createClient()
 
-  const [{ data: playlists }, { data: connections }, { data: autoRules }, phase, tasteProfile] =
+  const [{ data: playlists }, { data: connections }, phase] =
     await Promise.all([
       supabase
         .from('playlists')
@@ -41,17 +40,7 @@ export default async function PlaylistsPage() {
         .select('platform')
         .eq('user_id', user.id)
         .eq('is_active', true),
-      // Hero aksiyon butonundaki "açık" noktası (G-FAZ 0).
-      supabase
-        .from('auto_playlist_rules')
-        .select('enabled')
-        .eq('user_id', user.id)
-        .eq('rule_type', 'top_month')
-        .limit(1),
       getPhaseState(user.id),
-      // Hero'nun her zaman dolu vibe-card katmanı (2026-09-17) — taste
-      // verisi yoksa bile `matchVibeCard` deterministik bir kart döndürür.
-      getTasteProfile(user.id),
     ])
 
   const list = playlists ?? []
@@ -59,7 +48,15 @@ export default async function PlaylistsPage() {
   const totalTracks = list.reduce((sum, p) => sum + (p.track_count ?? 0), 0)
   const platformCount = new Set(list.map((p) => p.platform)).size
   const hasConnections = connectedPlatforms.size > 0
-  const vibeCardId = matchVibeCard(tasteProfile, user.id)
+  const { canSeePlaylists, canSeeMood, canSeeLikedSongs } = phase.capabilities
+  const showCreate = connectedPlatforms.has('spotify') && canSeePlaylists
+  const showHeroCreate = showCreate && list.length > 0
+  const showHeroLiked = hasConnections && list.length > 0 && canSeeLikedSongs
+  const autoRule = showHeroCreate
+    ? await supabase.from('auto_playlist_rules').select('enabled')
+      .eq('user_id', user.id).eq('rule_type', 'top_month').maybeSingle()
+    : null
+  const vibeCardId = pickVibeCardId(user.id)
   const vibeCardSrc = `/vibe-cards/${vibeCardId}.webp`
 
   return (
@@ -70,8 +67,10 @@ export default async function PlaylistsPage() {
         playlistCount={list.length}
         platformCount={platformCount}
         trackCount={totalTracks}
-        showActions={hasConnections && list.length > 0}
-        autoPlaylistEnabled={autoRules?.[0]?.enabled ?? false}
+        showCreate={showHeroCreate}
+        showMood={canSeeMood}
+        showLiked={showHeroLiked}
+        autoPlaylistEnabled={autoRule?.data?.enabled ?? false}
         /*
          * Hero dokusu kütüphanenin kendi kapaklarından doğar
          * (2026-08-13). En ÇOK ŞARKILI listelerin kapağı seçiliyor —
@@ -87,22 +86,10 @@ export default async function PlaylistsPage() {
         vibeCardSrc={vibeCardSrc}
       />
 
-      {/* Beğenilen Şarkılar — kütüphaneden BAĞIMSIZ giriş. Yalnız hero'nun
-          üç kartı (Create/Mood/Liked) GÖRÜNMÜYORSA render edilir — aksi
-          halde "Liked" iki kez söylenmiş olurdu (2026-08-13 dersi, hero
-          kartı 2026-09-17'de geri geldiğinde bu koşulla korundu).
-          Bağlantısız/boş kütüphane durumunda hâlâ gerekli: beğeniler
-          ZIP'ten gelir, playlist senkronuna bağlı değil.
-          Sayı ayrı <Suspense> ile akar (bkz. liked-songs-count.tsx) — RPC
-          sayfanın ilk boyamasını bloklamaz. Faz 4 kilitliyse hiç sorulmaz. */}
-      {!(hasConnections && list.length > 0) && (
-        phase.capabilities.canSeeLikedSongs ? (
-          <Suspense fallback={<LikedSongsEntry trackCount={null} />}>
-            <LikedSongsCount userId={user.id} />
-          </Suspense>
-        ) : (
-          <LikedSongsEntry trackCount={null} />
-        )
+      {canSeeLikedSongs && !showHeroLiked && (
+        <Suspense fallback={<LikedSongsEntry trackCount={null} />}>
+          <LikedSongsCount userId={user.id} />
+        </Suspense>
       )}
 
       {list.length === 0 ? (
@@ -125,20 +112,15 @@ export default async function PlaylistsPage() {
               : t('playlists.emptyState.descDisconnected')}
           </p>
           <div className={styles.emptyActions}>
-            {hasConnections ? (
-              <Link href="/data" className={styles.emptyActionPrimary}>
-                <Plus size={14} />
-                {t('playlists.emptyState.startSync')}
-              </Link>
-            ) : (
-              <Link href="/data" className={styles.emptyActionPrimary}>
-                {t('playlists.emptyState.connectPlatform')}
+            {showCreate && (
+              <Link href="/playlists/create" className={styles.emptyActionPrimary}>
+                <Plus size={14} aria-hidden />
+                {t('playlists.hero.cards.create.title')}
               </Link>
             )}
-          </div>
-          <div className={styles.dropZone} aria-label={t('playlists.emptyState.dropZoneAriaLabel')}>
-            <span className={styles.dropZoneText}>{t('playlists.emptyState.dropZoneText')}</span>
-            <span className={styles.dropZoneSubtext}>{t('playlists.emptyState.dropZoneSoon')}</span>
+            <Link href="/data" className={styles.emptyActionPrimary}>
+              {t(hasConnections ? 'playlists.emptyState.manageData' : 'playlists.emptyState.connectPlatform')}
+            </Link>
           </div>
         </div>
       ) : (

@@ -28,11 +28,8 @@ export const playlists = {
     titleDisconnected: 'Bir platform bağlantısı gerekli',
     descConnected: 'Platformlarından playlist senkronunu başlatmak için Veri sayfasına git.',
     descDisconnected: 'Playlistlerini burada yönetmek için en az bir platform bağla.',
-    startSync: 'Senkronu başlat',
+    manageData: 'Verileri yönet',
     connectPlatform: 'Bir platform bağla',
-    dropZoneAriaLabel: 'Playlist bırakma alanı',
-    dropZoneText: 'Bir playlist dosyasını sürükle & bırak',
-    dropZoneSoon: 'yakında',
   },
   createPage: {
     backToPlaylists: 'Playlist',

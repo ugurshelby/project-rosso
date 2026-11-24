@@ -425,36 +425,6 @@
   transform: translateY(-1px);
 }
 
-.dropZone {
-  margin-top: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-8) var(--space-12);
-  border: 1.5px dashed var(--color-border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  transition: border-color 150ms ease;
-}
-
-.dropZone:hover {
-  border-color: var(--color-accent);
-}
-
-.dropZoneText {
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
-}
-
-.dropZoneSubtext {
-  font-family: var(--font-geist-mono);
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-  letter-spacing: 0.06em;
-  opacity: 0.6;
-}
-
 /* ─── Bağlantı koptu şeridi ───
    Kart başına uyarı rozeti KALDIRILDI (2026-08-01): sorun tek, alarm 17 kezdi
    ve rozet tıklanamıyordu. Tek şerit, tek mesaj, tıklanabilir çıkış.

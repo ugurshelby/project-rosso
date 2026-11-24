@@ -1,5 +1,5 @@
+import { isPersonalInstance, SITE_IDENTITY } from '@/lib/site-identity'
 import type { Dil } from '@/lib/marketing/dil'
-import { SITE_IDENTITY } from '@/lib/site-identity'
 
 /**
  * Gizlilik / KVKK aydınlatma metni — iki dilin tek kaynağı (2026-09-22).
@@ -83,8 +83,11 @@ export interface GizlilikMetni {
     baslik: string
     epostaliOnce: string
     epostaliSonra: string
+    epostasiz: string
   }
 }
+
+const personal = isPersonalInstance()
 
 const tr: GizlilikMetni = {
   metaBaslik: 'Gizlilik ve veri politikası',
@@ -101,11 +104,14 @@ const tr: GizlilikMetni = {
 
   sorumlu: {
     baslik: 'Veri sorumlusu',
-    govde:
-      'Rosso (Project Rosso) şu an alfa aşamasında, bağımsız olarak geliştirilen ' +
+    govde: personal
+      ? 'Rosso (Project Rosso) şu an alfa aşamasında, bağımsız olarak geliştirilen ' +
       `tek kişilik bir projedir; veri sorumlusu proje sahibi ${SITE_IDENTITY.founder}’dır. ` +
       'Başvurularını aşağıdaki iletişim bölümündeki kanaldan iletebilirsin. ' +
-      'Verilerin reklam için kullanılmaz, üçüncü taraflara satılmaz.',
+      'Verilerin reklam için kullanılmaz, üçüncü taraflara satılmaz.'
+      : 'Bu kurulumun veri sorumlusu kurulumun işletmecisidir. Başvurularını aşağıdaki iletişim ' +
+      'bölümündeki kanaldan iletebilirsin. Verilerin reklam için kullanılmaz, ' +
+      'üçüncü taraflara satılmaz.',
   },
 
   kategoriler: {
@@ -250,6 +256,7 @@ const tr: GizlilikMetni = {
     epostaliSonra:
       '. Verilerini indirmek ve hesabını silmek için başvuru gerekmez: ikisi de ' +
       'Settings’ten anında çalışır.',
+    epostasiz: 'Verilerini Ayarlar’dan indirebilir ve hesabını silebilirsin.',
   },
 }
 
@@ -268,11 +275,13 @@ const en: GizlilikMetni = {
 
   sorumlu: {
     baslik: 'Data controller',
-    govde:
-      'Rosso (Project Rosso) is an independently developed, alpha-stage, one-person ' +
+    govde: personal
+      ? 'Rosso (Project Rosso) is an independently developed, alpha-stage, one-person ' +
       `project; the project owner, ${SITE_IDENTITY.founder}, is the data controller. ` +
       'You can send requests through the contact section below. Your data is ' +
-      'never used for advertising and never sold.',
+      'never used for advertising and never sold.'
+      : 'The operator of this installation is the data controller. You can send requests through the contact ' +
+      'section below. Your data is never used for advertising and never sold.',
   },
 
   kategoriler: {
@@ -412,6 +421,7 @@ const en: GizlilikMetni = {
     epostaliSonra:
       '. Downloading your data and deleting your account need no request: both ' +
       'work instantly from Settings.',
+    epostasiz: 'You can download your data and delete your account from Settings.',
   },
 }
 

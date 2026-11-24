@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { SITE_IDENTITY, kimlikMailto, telifSatiri } from './site-identity'
 
 /**
@@ -14,12 +14,12 @@ describe('SITE_IDENTITY', () => {
   })
 
   it('site adresi https ve sonunda eğik çizgi yok', () => {
-    expect(SITE_IDENTITY.url).toBe('https://project-rosso.site')
+    expect(SITE_IDENTITY.url).toBe('https://www.project-rosso.site')
     expect(SITE_IDENTITY.url.endsWith('/')).toBe(false)
   })
 
   it('iletişim e-postası site alan adındadır (başka alan adına kaçmaz)', () => {
-    const alanAdi = new URL(SITE_IDENTITY.url).hostname
+    const alanAdi = new URL(SITE_IDENTITY.url).hostname.replace(/^www\./, '')
     expect(SITE_IDENTITY.email).toBe('iletisim@project-rosso.site')
     expect(SITE_IDENTITY.email.endsWith(`@${alanAdi}`)).toBe(true)
   })
@@ -38,11 +38,17 @@ describe('SITE_IDENTITY', () => {
 })
 
 describe('kimlik yardımcıları', () => {
+  afterEach(() => vi.unstubAllEnvs())
   it('mailto bağlantısı kimlik e-postasını taşır', () => {
     expect(kimlikMailto()).toBe('mailto:iletisim@project-rosso.site')
   })
 
-  it('telif satırı istenen biçimdedir', () => {
+  it('kişisel telif satırı kurucuyu gösterir', () => {
+    vi.stubEnv('NEXT_PUBLIC_ROSSO_INSTANCE', 'personal')
     expect(telifSatiri()).toBe('© 2026 Project Rosso · Muhammed Uğur Acıelma')
+  })
+  it('bağımsız telif satırı yalnız ürünü gösterir', () => {
+    vi.stubEnv('NEXT_PUBLIC_ROSSO_INSTANCE', '')
+    expect(telifSatiri()).toBe('© 2026 Project Rosso')
   })
 })

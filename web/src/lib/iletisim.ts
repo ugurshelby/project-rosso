@@ -1,34 +1,69 @@
-import { SITE_IDENTITY } from './site-identity'
+import { isPersonalInstance, SITE_IDENTITY } from './site-identity'
 
 /**
- * İletişim adresleri — `site-identity.ts`e bağlı ince katman.
+ * İletişim adresleri — TEK doğruluk kaynağı.
  *
- * ─── Tarihçe (neden bu dosya var) ───────────────────────────────────────
+ * ─── Neden bu dosya var ─────────────────────────────────────────────────
  * 2026-08-19 refine taramasında yakalandı: `/help` `destek@rosso.app`,
  * `/privacy` `privacy@rosso.app` gösteriyordu. **`rosso.app` bize ait
  * değil** — `docs/reference/mobil-ekran-denetimi-2026-08-05.md`'de
  * ölçülmüş: o alan adı Ema Health S.r.l. adlı başka bir şirkete ait.
- * Kullanıcı KVKK talebini yabancı bir şirkete yazıyordu.
  *
- * ─── Şimdi (2026-10-12) ─────────────────────────────────────────────────
- * Alan adı kesinleşti (`project-rosso.site`) ve adres artık tek bir
- * sabitte. Eskiden adres env'den okunuyor, tanımsızken `null` dönüyordu;
- * env'in sitenin geri kalanından FARKLI bir adres göstermesi mümkündü.
- * Artık env okunmaz: destek, gizlilik/KVKK başvurusu ve footer aynı
- * adrese gider. Fonksiyonlar çağıran kodu bozmamak için korunuyor.
+ * Yani kullanıcı KVKK talebini yabancı bir şirkete yazıyordu. Mobil
+ * tarafında bu yakalanıp düzeltilmişti, web'de iki sayfada kalmıştı —
+ * "aynı hata iki yüzeyde, biri düzelmiş öteki unutulmuş" kalıbı.
+ *
+ * ─── Neden env, neden sabit değil ───────────────────────────────────────
+ * Adres alan adına bağlı ve alan adı henüz kesinleşmedi. Env'e bağlamak
+ * kod değişikliği olmadan güncellenebilmesini sağlar. Tanımsızken
+ * UYDURMA bir adres göstermek yerine `null` dönüyoruz: çağıran taraf
+ * e-posta bloğunu hiç göstermez ve kullanıcıyı çalışan bir yola
+ * (uygulama içi ayarlar) yönlendirir. Cevapsız kalacak bir adres
+ * göstermek, hiç göstermemekten daha kötüdür.
  */
 
-/** Genel destek adresi. */
-export function destekEpostasi(): string {
-  return SITE_IDENTITY.email
+/** Bize ait OLMAYAN alan adı — bkz. dosya başındaki not. */
+const YASAKLI_ALAN = 'rosso.app'
+
+/** Genel destek adresi — tanımsızsa `null`. */
+export function destekEpostasi(): string | null {
+  if (isPersonalInstance()) return SITE_IDENTITY.email
+  return gecerliEposta(process.env.NEXT_PUBLIC_SUPPORT_EMAIL)
 }
 
 /**
  * KVKK / gizlilik başvuru adresi.
  *
- * Ayrı bir kutu şu an yok: tek kişilik projede tek kanal. Ayrışması
- * gerekirse yalnız bu fonksiyon değişir, sayfalar etkilenmez.
+ * Ayrı bir env: gizlilik başvuruları yasal olarak takip edilmesi gereken
+ * bir kanal, genel destekle aynı kutuya düşmesi şart değil. Tanımsızsa
+ * destek adresine düşer — böylece en azından bir kanal her zaman doğru.
  */
-export function gizlilikEpostasi(): string {
-  return SITE_IDENTITY.email
+export function gizlilikEpostasi(): string | null {
+  if (isPersonalInstance()) return SITE_IDENTITY.email
+  return gecerliEposta(process.env.NEXT_PUBLIC_PRIVACY_EMAIL) ?? destekEpostasi()
+}
+
+/**
+ * Boş/whitespace/placeholder değerleri eler.
+ *
+ * ⚠ `rosso.app` açıkça reddediliyor: env yanlışlıkla eski değerle
+ * doldurulursa sessizce yabancı bir alana yönlendirmemeli. Nöbetçi
+ * kodun içinde — belgeye güvenmek yetmez, aynı hata bir kez yapıldı.
+ */
+function gecerliEposta(ham: string | undefined): string | null {
+  const deger = ham?.trim()
+  if (!deger) return null
+
+  const alan = deger.split('@')[1]?.toLowerCase()
+  if (!alan) return null
+
+  /*
+   * ⚠ Alt alan adları da reddedilir (kendi kodumu gözden geçirirken
+   * düzeltildi, 2026-08-20): ilk yazımda `endsWith('@rosso.app')` vardı ve
+   * `x@mail.rosso.app` bu süzgeçten GEÇİYORDU — ölçüldü. Yasak olan tek bir
+   * adres değil, BİZE AİT OLMAYAN ALAN ADININ tamamı.
+   */
+  if (alan === YASAKLI_ALAN || alan.endsWith('.' + YASAKLI_ALAN)) return null
+
+  return deger
 }

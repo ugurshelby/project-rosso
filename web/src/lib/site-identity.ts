@@ -20,7 +20,7 @@ export const SITE_IDENTITY = {
   /** Kurucu — Rosso'yu bağımsız olarak geliştiren kişi. */
   founder: 'Muhammed Uğur Acıelma',
   /** Kanonik site adresi, sonunda eğik çizgi YOK. */
-  url: 'https://project-rosso.site',
+  url: 'https://www.project-rosso.site',
   /** Tek iletişim kanalı: destek, gizlilik/KVKK başvurusu ve genel yazışma. */
   email: 'iletisim@project-rosso.site',
   /** Kurucunun LinkedIn profili (adres olduğu gibi, yüzde-kodlu). */
@@ -31,13 +31,18 @@ export const SITE_IDENTITY = {
   copyrightYear: 2026,
 } as const
 
+export function isPersonalInstance(profile = process.env.NEXT_PUBLIC_ROSSO_INSTANCE): boolean {
+  return profile === 'personal'
+}
+
 /** `mailto:` bağlantısı — e-postayı her yerde aynı biçimde bağlar. */
-export function kimlikMailto(): string {
-  return `mailto:${SITE_IDENTITY.email}`
+export function kimlikMailto(email: string = SITE_IDENTITY.email): string {
+  return `mailto:${email}`
 }
 
 /** Footer telif satırı: "© 2026 Project Rosso · Muhammed Uğur Acıelma". */
 export function telifSatiri(): string {
   const k = SITE_IDENTITY
-  return `© ${k.copyrightYear} ${k.projectName} · ${k.founder}`
+  const project = `© ${k.copyrightYear} ${k.projectName}`
+  return isPersonalInstance() ? `${project} · ${k.founder}` : project
 }

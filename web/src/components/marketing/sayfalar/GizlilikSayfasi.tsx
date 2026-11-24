@@ -123,13 +123,17 @@ export function GizlilikSayfasi({ dil }: { dil: Dil }) {
           yönlendirmek yalnız kırık değil, yasal olarak da yanlış. Adres
           `site-identity.ts`ten gelir.
         */}
-        <p className={styles.body}>
-          {t.iletisim.epostaliOnce}
-          <a href={`mailto:${gizlilikAdresi}`} className={styles.link}>
-            {gizlilikAdresi}
-          </a>
-          {t.iletisim.epostaliSonra}
-        </p>
+        {gizlilikAdresi ? (
+          <p className={styles.body}>
+            {t.iletisim.epostaliOnce}
+            <a href={`mailto:${gizlilikAdresi}`} className={styles.link}>
+              {gizlilikAdresi}
+            </a>
+            {t.iletisim.epostaliSonra}
+          </p>
+        ) : (
+          <p className={styles.body}>{t.iletisim.epostasiz}</p>
+        )}
       </section>
     </main>
   )

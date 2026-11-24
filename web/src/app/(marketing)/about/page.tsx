@@ -4,6 +4,8 @@ import { marketingMetadata } from '@/lib/marketing/metadata'
 
 const t = HAKKINDA_METNI.tr
 
+export const dynamic = 'force-dynamic'
+
 export const metadata = marketingMetadata({
   dil: 'tr',
   yol: '/about',
@@ -12,5 +14,6 @@ export const metadata = marketingMetadata({
 })
 
 export default function AboutPage() {
+  if (!isPersonalInstance()) notFound()
   return <HakkindaSayfasi dil="tr" />
 }

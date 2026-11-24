@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { isPersonalInstance } from '@/lib/site-identity'
 import { yazilar } from './(marketing)/blog/posts'
 import { mutlakUrl, indekslenebilir } from '@/lib/seo/site-url'
 import { DILLER, DIL_ETIKETI, yerelYol } from '@/lib/marketing/dil'
@@ -71,15 +72,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     { yol: '/help', lastModified: bugun, changeFrequency: 'monthly', priority: 0.6 },
     {
-      // Kurucuyu ve ürünü tanıtan sayfa (2026-10-12): doğrulama ve güven
-      // sinyali. `lastModified` gerçek değişiklik tarihi — `bugun` her
-      // taramada "değişti" sinyali üretirdi.
-      yol: '/about',
-      lastModified: new Date(YASAL_SAYFA_TARIHI),
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-    {
       // Gizlilik metni nadiren değişir ama ARAMA SONUCUNDA görünmesi bir
       // güven sinyalidir — düşük öncelikle dahil.
       yol: '/privacy',
@@ -87,14 +79,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'yearly',
       priority: 0.3,
     },
-    {
-      // Kullanım şartları (2026-10-12): gizlilikle aynı mantık.
-      yol: '/terms',
-      lastModified: new Date(YASAL_SAYFA_TARIHI),
-      changeFrequency: 'yearly',
-      priority: 0.3,
-    },
   ]
+
+  if (isPersonalInstance()) {
+    const lastModified = new Date(YASAL_SAYFA_TARIHI)
+    sabitSayfalar.push(
+      { yol: '/about', lastModified, changeFrequency: 'monthly', priority: 0.6 },
+      { yol: '/terms', lastModified, changeFrequency: 'yearly', priority: 0.3 },
+    )
+  }
 
   const yaziGirdileri: Girdi[] = yazilarTr.map((yazi) => ({
     yol: `/blog/${yazi.slug}`,

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { YaziYapisalVeri, SssYapisalVeri, KimlikYapisalVeri, AnaSayfaYapisalVeri } from './structured-data'
 import { SITE_IDENTITY } from '@/lib/site-identity'
@@ -99,9 +99,23 @@ function bloklar(html: string): Array<Record<string, unknown>> {
  * alanlar olmalı, uydurma kurumsal bilgi (adres, telefon, çalışan, ödül…) YOK.
  */
 describe('KimlikYapisalVeri (kök layout)', () => {
-  const blok = bloklar(ciktisi(<KimlikYapisalVeri />))
-  const org = blok.find((b) => b['@type'] === 'Organization') as Record<string, unknown>
-  const kisi = blok.find((b) => b['@type'] === 'Person') as Record<string, unknown>
+  let blok: Record<string, unknown>[]
+  let org: Record<string, unknown>
+  let kisi: Record<string, unknown>
+
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_ROSSO_INSTANCE', 'personal')
+    blok = bloklar(ciktisi(<KimlikYapisalVeri />))
+    org = blok.find((b) => b['@type'] === 'Organization')!
+    kisi = blok.find((b) => b['@type'] === 'Person')!
+  })
+
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('bağımsız kurulum kişisel kimliği yayınlamaz', () => {
+    vi.stubEnv('NEXT_PUBLIC_ROSSO_INSTANCE', '')
+    expect(bloklar(ciktisi(<KimlikYapisalVeri />))).toEqual([])
+  })
 
   it('bir Organization ve bir Person bloğu üretir', () => {
     expect(blok).toHaveLength(2)

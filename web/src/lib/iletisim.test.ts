@@ -1,28 +1,13 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { destekEpostasi, gizlilikEpostasi } from './iletisim'
 import { SITE_IDENTITY } from './site-identity'
 
-/**
- * Bu testlerin varlık sebebi ölçülmüş bir kırıktır (2026-08-19):
- * `/help` ve `/privacy` sayfaları `destek@rosso.app` / `privacy@rosso.app`
- * gösteriyordu, ama **`rosso.app` bize ait değil** — başka bir şirketin
- * alan adı. Kullanıcı KVKK başvurusunu yabancı bir tarafa yazıyordu.
- *
- * 2026-10-12: adresler artık `site-identity.ts`ten gelir; eski env'ler
- * (NEXT_PUBLIC_SUPPORT_EMAIL / NEXT_PUBLIC_PRIVACY_EMAIL) okunmaz.
- */
-
-const YEDEK = {
-  destek: process.env.NEXT_PUBLIC_SUPPORT_EMAIL,
-  gizlilik: process.env.NEXT_PUBLIC_PRIVACY_EMAIL,
-}
-
-afterEach(() => {
-  if (YEDEK.destek === undefined) delete process.env.NEXT_PUBLIC_SUPPORT_EMAIL
-  else process.env.NEXT_PUBLIC_SUPPORT_EMAIL = YEDEK.destek
-  if (YEDEK.gizlilik === undefined) delete process.env.NEXT_PUBLIC_PRIVACY_EMAIL
-  else process.env.NEXT_PUBLIC_PRIVACY_EMAIL = YEDEK.gizlilik
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_ROSSO_INSTANCE', 'personal')
+  vi.stubEnv('NEXT_PUBLIC_SUPPORT_EMAIL', '')
+  vi.stubEnv('NEXT_PUBLIC_PRIVACY_EMAIL', '')
 })
+afterEach(() => vi.unstubAllEnvs())
 
 describe('destekEpostasi', () => {
   it('kimlik e-postasını döndürür', () => {
@@ -35,7 +20,7 @@ describe('destekEpostasi', () => {
   })
 
   it('🔴 rosso.app alan adında değildir — o alan bize ait değil', () => {
-    expect(destekEpostasi().toLowerCase()).not.toContain('rosso.app')
+    expect(destekEpostasi()?.toLowerCase()).not.toContain('rosso.app')
   })
 })
 
@@ -47,5 +32,29 @@ describe('gizlilikEpostasi', () => {
   it('🔴 env ile ezilemez — KVKK başvurusu yabancı bir adrese gitmez', () => {
     process.env.NEXT_PUBLIC_PRIVACY_EMAIL = 'privacy@rosso.app'
     expect(gizlilikEpostasi()).toBe(SITE_IDENTITY.email)
+  })
+})
+
+describe('bağımsız iletişim', () => {
+  beforeEach(() => vi.stubEnv('NEXT_PUBLIC_ROSSO_INSTANCE', ''))
+
+  it('adres tanımında kişisel adrese düşmez', () => {
+    expect(destekEpostasi()).toBeNull()
+    expect(gizlilikEpostasi()).toBeNull()
+  })
+
+  it('kurulumun destek ve gizlilik adreslerini kullanır', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPPORT_EMAIL', 'support@example.org')
+    expect(destekEpostasi()).toBe('support@example.org')
+    expect(gizlilikEpostasi()).toBe('support@example.org')
+    vi.stubEnv('NEXT_PUBLIC_PRIVACY_EMAIL', 'privacy@example.org')
+    expect(gizlilikEpostasi()).toBe('privacy@example.org')
+  })
+
+  it('yabancı eskimiş alan adını ve alt alanlarını reddeder', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPPORT_EMAIL', 'support@rosso.app')
+    vi.stubEnv('NEXT_PUBLIC_PRIVACY_EMAIL', 'privacy@help.rosso.app')
+    expect(destekEpostasi()).toBeNull()
+    expect(gizlilikEpostasi()).toBeNull()
   })
 })

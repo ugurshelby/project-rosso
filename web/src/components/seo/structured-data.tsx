@@ -1,7 +1,7 @@
 import { siteUrl, mutlakUrl } from '@/lib/seo/site-url'
 import { DIL_ETIKETI, yerelYol, type Dil } from '@/lib/marketing/dil'
 import { SOZLUK } from '@/lib/marketing/sozluk'
-import { SITE_IDENTITY } from '@/lib/site-identity'
+import { isPersonalInstance, SITE_IDENTITY } from '@/lib/site-identity'
 
 /**
  * JSON-LD yapısal veri — arama motorunun sayfayı "anlaması" için.
@@ -69,6 +69,7 @@ function JsonLd({ veri }: { veri: Record<string, unknown> }) {
  * "bu ürünün adresi project-rosso.site" demeli, kendi geçici adresini değil.
  */
 export function KimlikYapisalVeri() {
+  if (!isPersonalInstance()) return null
   const k = SITE_IDENTITY
   const kurulusId = `${k.url}/#organization`
   const kisiId = `${k.url}/#founder`
@@ -139,7 +140,7 @@ export function AnaSayfaYapisalVeri({ dil = 'tr' }: { dil?: Dil }) {
           '@context': 'https://schema.org',
           '@type': 'WebSite',
           name: 'Rosso',
-          alternateName: ['Project Rosso', 'project-rosso.site'],
+          alternateName: isPersonalInstance() ? ['Project Rosso', 'project-rosso.site'] : ['Project Rosso'],
           url: `${kok}/`,
           inLanguage: [DIL_ETIKETI.tr, DIL_ETIKETI.en],
         }}

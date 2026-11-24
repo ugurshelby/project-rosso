@@ -55,13 +55,15 @@ export function YardimSayfasi({ dil }: { dil: Dil }) {
         <h2 id="contact-heading" className={styles.heading}>
           {t.iletisimBaslik}
         </h2>
-        <p className={styles.body}>
-          {t.iletisimEpostaOnce}
-          <a href={`mailto:${supportEmail}`} className={styles.link}>
-            {supportEmail}
-          </a>
-          .
-        </p>
+        {supportEmail && (
+          <p className={styles.body}>
+            {t.iletisimEpostaOnce}
+            <a href={`mailto:${supportEmail}`} className={styles.link}>
+              {supportEmail}
+            </a>
+            .
+          </p>
+        )}
         <p className={styles.body}>
           {t.iletisimGirisOnce}
           <Link href="/settings" className={styles.link}>

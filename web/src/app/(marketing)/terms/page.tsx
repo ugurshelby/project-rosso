@@ -4,6 +4,8 @@ import { marketingMetadata } from '@/lib/marketing/metadata'
 
 const t = KULLANIM_SARTLARI_METNI.tr
 
+export const dynamic = 'force-dynamic'
+
 export const metadata = marketingMetadata({
   dil: 'tr',
   yol: '/terms',
@@ -12,5 +14,6 @@ export const metadata = marketingMetadata({
 })
 
 export default function TermsPage() {
+  if (!isPersonalInstance()) notFound()
   return <KullanimSartlariSayfasi dil="tr" />
 }

@@ -120,7 +120,7 @@ Without the worker, live listening sync and everything except large ZIP imports 
 - **Android app (early, not yet tested on a device):** [`mobile/README.md`](mobile/README.md). Before the first build, add `rosso://**` in Supabase → Authentication → URL Configuration → Redirect URLs so confirmation and reset e-mails return to the app.
 
 ### Sign-in with Google/Spotify/Apple
-See [docs/reference/kimlik-v2-kurulum.md](docs/reference/kimlik-v2-kurulum.md).
+Enable each optional sign-in provider in Supabase Auth after configuring its provider credentials. Use the Supabase callback URL shown in the provider settings. Allow your app origin with `/api/auth/callback` and, if using the native app, `rosso://auth-callback` in Supabase redirect URLs. Check sign-in with a test account before enabling the provider in the app. Spotify sign-in and the separate Spotify library connection have distinct callbacks.
 
 ---
 
@@ -128,7 +128,7 @@ See [docs/reference/kimlik-v2-kurulum.md](docs/reference/kimlik-v2-kurulum.md).
 
 - **Supabase pauses free projects that get no activity for 7 days.** The scheduled jobs run inside the database every few minutes, which should count as activity, but if you ever get a pause warning, open the dashboard and click **Resume** (you have 90 days; nothing is lost).
 - Renew your domain if you use a custom one.
-- More: [docs/reference/yillik-bakim-kontrol-listesi.md](docs/reference/yillik-bakim-kontrol-listesi.md).
+- Check that database backups still complete, review their retention, and verify that you can decrypt and restore a recent backup into a separate database.
 
 ## Troubleshooting
 

@@ -14,26 +14,23 @@ import { systemLog } from '@/lib/logging/system-logger'
  * `systemLog`'a düşer, çağıran taraf state'ini korur (bir sonraki
  * otomatik/elle tetiklemede iş yine işlenir).
  */
-/** `WORKER_GITHUB_REPO` tanımsızsa kullanılan repo (yayın kopyasında boştur → dispatch atlanır). */
-const VARSAYILAN_WORKER_REPO = 'ugurshelby/rosso-worker'
-
 export async function dispatchWorkerEvent(
   eventType: string,
   clientPayload: Record<string, unknown>,
   operation: string,
 ): Promise<void> {
   const pat = process.env.WORKER_GITHUB_PAT
-  if (!pat) {
+  if (!pat || !/^\S+$/.test(pat)) {
     void systemLog({
       operation,
       severity: 'warn',
       errorCode: 'WORKER_GITHUB_PAT_MISSING',
-      errorMessage: 'On-demand worker tetiklenemedi — WORKER_GITHUB_PAT tanımsız.',
+      errorMessage: 'On-demand worker tetiklenemedi — WORKER_GITHUB_PAT eksik veya geçersiz.',
       metadata: { eventType, ...clientPayload },
     })
     return
   }
-  const repo = (process.env.WORKER_GITHUB_REPO?.trim() || VARSAYILAN_WORKER_REPO).trim()
+  const repo = process.env.WORKER_GITHUB_REPO?.trim() ?? ''
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) {
     void systemLog({
       operation,

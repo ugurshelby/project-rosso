@@ -39,22 +39,6 @@
   display: none;
 }
 
-/* Kabuk navigasyonu gizle — RecapStage `body.recap-stage-open` ile aynı kontrat.
-   ⚠ Seçici KABUK navlarına özeldir (`aria-label="Ana menü"` / `"Ana menü (mobil)"`).
-   Eskiden `nav[aria-label]` yazıyordu ve ayrım yapmadığı için Journey'nin KENDİ yıl
-   şeridini de (`<nav aria-label="Yıllar">`) gizliyordu — kullanıcı 13.000px'lik sayfada
-   yıllar arasında atlayamıyordu (2026-08-14 kullanıcı testi, K-3). Immersive modda
-   sayfanın kendi navigasyonu YAŞAMALI; yalnız kabuk çekilir. */
-:global(body.journey-immersive) {
-  overflow-x: hidden;
-  max-width: 100vw;
-}
-
-:global(body.journey-immersive) :global(aside),
-:global(body.journey-immersive) :global(nav[aria-label^='Ana menü']) {
-  display: none;
-}
-
 /* ── Sohbet thread'i (`/messages/[id]`) ──
    Instagram DM: tek ekran, sayfa gövdesi kaymaz. Kabuk zemini korunur ama
    dikey alanın tamamı sohbete ayrılır. Mobilde bottom nav gizlenir — klavye
@@ -62,17 +46,6 @@
 .mainChat {
   min-height: 100dvh;
   overflow: hidden;
-}
-
-@media (max-width: 767px) {
-  :global(body.chat-thread-open) :global(nav[aria-label='Ana menü (mobil)']) {
-    display: none;
-  }
-
-  /* Sayfa gövdesi kaydırılmaz; kaydıran tek alan mesaj listesidir. */
-  :global(body.chat-thread-open) {
-    overflow: hidden;
-  }
 }
 
 @media (min-width: 768px) {

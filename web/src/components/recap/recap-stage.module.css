@@ -23,29 +23,6 @@
   background: #000;
 }
 
-/* Sahne açıkken kabuk navigasyonu tamamen gizlenir — "ekran tamamen sahneye
-   kalır" (Efendim talimatı).
-
-   ⚠ Kardeş/alt seçici (`.stage ~ aside`) BURADA ÇALIŞMAZ: sahne
-   DashboardShell'in <main> ağacının içinde, sidebar ise onun DIŞINDA duruyor —
-   aralarında kardeşlik yok. Bu yüzden bileşen mount olduğunda <body>'ye
-   `recap-stage-open` sınıfı eklenir ve gizleme oradan yapılır. */
-/* ⚠ Seçici KABUK navlarına özeldir (`aria-label="Ana menü"` / `"Ana menü (mobil)"`).
-   Journey'de aynı desen `nav[aria-label]` yazıldığı için sahnenin KENDİ navigasyonunu
-   da gizlemişti (2026-08-14 testi, K-3). Recap destesinin butonları bugün <nav>
-   içinde değil — yani burada henüz görünür bir kırık yok — ama seçici aynı tuzağı
-   taşıyordu: sahneye bir <nav> eklendiği an sessizce kaybolurdu. */
-:global(body.recap-stage-open) :global(aside),
-:global(body.recap-stage-open) :global(nav[aria-label^='Ana menü']) {
-  display: none;
-}
-
-/* Kabuğun kendi padding/max-width'i sahnenin arkasında görünmesin diye
-   gövde kaydırması da kilitlenir (scroll sözleşmesi). */
-:global(body.recap-stage-open) {
-  overflow: hidden;
-}
-
 /* Zincirin ikinci halkası — sahne ile kart arasında yükseklik almayan katman
    OLAMAZ. Bu geçmişte AnimatePresence/motion.div'in yükseklik almaması
    yüzünden .cardShell'in height:100% sıfıra çökmesiyle bozulmuştu. */

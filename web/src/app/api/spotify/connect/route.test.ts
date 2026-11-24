@@ -122,13 +122,13 @@ describe('GET /api/spotify/connect', () => {
 describe('DELETE /api/spotify/connect', () => {
   it('returns 401 when unauthenticated', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(null)
-    const res = await DELETE()
+    const res = await DELETE(new NextRequest('http://localhost/api/spotify/connect', { method: 'DELETE' }))
     expect(res.status).toBe(401)
   })
 
   it('returns 200 on successful disconnect', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1' } as never)
-    const res = await DELETE()
+    const res = await DELETE(new NextRequest('http://localhost/api/spotify/connect', { method: 'DELETE' }))
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.success).toBe(true)

@@ -1,183 +1,278 @@
 import 'server-only'
 
+import { createHash } from 'node:crypto'
+import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
-import { createSpotifyPlaylist, addTracksToSpotify } from '@/lib/playlists/spotify-target'
 import { bekleyenDonemler, donemAdi, type Donem } from '@/lib/playlists/otomatik-donem'
+import {
+  findAutomaticSpotifyPlaylist,
+  prepareAutomaticSpotifyPlaylist,
+  readAutomaticSpotifyItems,
+  replaceAutomaticSpotifyItems,
+  SpotifyCreateRejected,
+  SpotifyPlaylistRemoved,
+} from '@/lib/playlists/spotify-otomatik'
 
-export interface AutoPlaylistRule {
-  id: string
-  user_id: string
-  rule_type: 'top_month' | 'top_year' | 'morning_routine' | 'nostalgia' | 'most_skipped' | 'obsession'
-  track_count: number
-  target_platforms: string[]
-  enabled: boolean
-  sort_by: 'plays' | 'duration'
-  name_format: string | null
-  last_run_at: string | null
-  created_at: string
-}
+const ruleSchema = z.object({
+  id: z.uuid(),
+  user_id: z.uuid(),
+  rule_type: z.enum(['top_month', 'top_year', 'morning_routine', 'nostalgia', 'most_skipped', 'obsession']),
+  track_count: z.union([z.literal(20), z.literal(50), z.literal(100)]),
+  target_platforms: z.array(z.string()),
+  sort_by: z.enum(['plays', 'duration']),
+  name_format: z.string().nullable(),
+  created_at: z.string(),
+})
+
+type AutoPlaylistRule = z.infer<typeof ruleSchema>
+type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>
 
 export interface RuleExecutionResult {
   ruleId: string
   userId: string
   ruleType: string
-  /** Dönem anahtarı: 'YYYY-MM' ya da 'YYYY'. */
-  donem?: string
-  status: 'completed' | 'skipped' | 'empty' | 'failed'
+  donem: string
+  status: 'completed' | 'skipped' | 'empty' | 'partial' | 'failed'
   playlistId?: string
   trackCount: number
   error?: string
 }
 
-/** Tek çağrıda en fazla bu kadar kural okunur (bellek + sorgu sınırı). */
-const CAGRI_BASINA_KURAL = 300
+const RULE_LIMIT = 300
+const PERIOD_LIMIT = 3
+const PLATFORM = 'spotify'
+const LEASE_MS = 6 * 60_000 // Longer than the route's 300s hard limit.
+const CREATE_PENDING = 'Spotify creation requires reconciliation'
+const RUN_FIELDS = 'id, ran_at, status, generated_playlist_id, error_message'
+const runSchema = z.object({
+  id: z.uuid(),
+  ran_at: z.string(),
+  status: z.enum(['pending', 'completed', 'partial', 'failed']),
+  generated_playlist_id: z.string().nullable(),
+  error_message: z.string().nullable(),
+})
+type Run = z.infer<typeof runSchema>
+type RunUpdate = Partial<Pick<Run, 'status' | 'error_message' | 'generated_playlist_id'>> & {
+  track_count?: number
+}
 
-/** Bir kural için tek çağrıda en çok bu kadar eksik dönem üretilir (Spotify yazma yükü). */
-const KURAL_BASINA_DONEM = 3
-
-type ServiceClient = Awaited<ReturnType<typeof createServiceClient>>
-
-/**
- * Eksik dönemleri üretir.
- *
- * Her kural için `auto_playlist_runs.donem` ile tamamlanmış dönemler okunur,
- * eksik olanlar (bkz. `bekleyenDonemler`) en eskiden başlayarak üretilir.
- * Bir dönem başarısız olursa kaydı düşer ve bir sonraki çağrıda yeniden
- * denenir — ayın 1-3'üne bağlı değildir (pg_cron 6 saatte bir çağırır, 0367).
- *
- * @param bitis Bu zamandan (epoch ms) sonra YENİ üretim başlatılmaz.
- */
-export async function runAutoPlaylists(bitis?: number, simdi = new Date()): Promise<{
-  rulesProcessed: number
-  successful: number
-  results: RuleExecutionResult[]
-  deadlineReached: boolean
-}> {
-  const supabase = await createServiceClient()
-
-  const { data: rules, error: rulesErr } = await supabase
-    .from('auto_playlist_rules')
-    .select('*')
-    .eq('enabled', true)
-    .order('last_run_at', { ascending: true, nullsFirst: true })
-    .limit(CAGRI_BASINA_KURAL)
-  if (rulesErr) throw new Error(`Failed to query auto_playlist_rules: ${rulesErr.message}`)
-
-  const kurallar = (rules as AutoPlaylistRule[] | null) ?? []
+export async function runAutoPlaylists(deadline?: number, now = new Date()) {
+  const db = await createServiceClient()
+  const { data, error } = await db.from('auto_playlist_rules')
+    .select('id, user_id, rule_type, track_count, target_platforms, sort_by, name_format, created_at')
+    .eq('enabled', true).order('last_run_at', { ascending: true, nullsFirst: true }).order('id').limit(RULE_LIMIT)
+  if (error) throw new Error(`Could not read automatic playlist rules: ${error.message}`)
+  const rules = ruleSchema.array().parse(data)
+    .filter((rule) => rule.target_platforms.length === 0 || rule.target_platforms.includes(PLATFORM))
   const results: RuleExecutionResult[] = []
-  if (kurallar.length === 0) return { rulesProcessed: 0, successful: 0, results, deadlineReached: false }
-
-  const [tamamlanan, diller] = await Promise.all([
-    tamamlananDonemler(supabase, kurallar.map((k) => k.id)),
-    kullaniciDilleri(supabase, [...new Set(kurallar.map((k) => k.user_id))]),
-  ])
-
   let deadlineReached = false
-  kurallar: for (const rule of kurallar) {
-    const bekleyen = bekleyenDonemler(
-      rule.rule_type,
-      tamamlanan.get(rule.id) ?? new Set(),
-      simdi,
-      rule.created_at ? new Date(rule.created_at) : null,
-    ).slice(0, KURAL_BASINA_DONEM)
 
-    for (const donem of bekleyen) {
-      if (bitis !== undefined && Date.now() >= bitis) {
+  const userIds = [...new Set(rules.map((rule) => rule.user_id))]
+  const preferences = userIds.length
+    ? await db.from('user_preferences').select('user_id, locale').in('user_id', userIds)
+    : null
+  if (preferences?.error) throw new Error(`Could not read playlist locales: ${preferences.error.message}`)
+  const locales = new Map(preferences?.data?.map((row) => [row.user_id, row.locale]) ?? [])
+
+  rules: for (const rule of rules) {
+    if (deadline !== undefined && Date.now() >= deadline) {
+      deadlineReached = true
+      break
+    }
+    const periods = await pendingPeriods(db, rule, now)
+    for (const period of periods.slice(0, PERIOD_LIMIT)) {
+      if (deadline !== undefined && Date.now() >= deadline) {
         deadlineReached = true
-        break kurallar
+        break rules
       }
-      const sonuc = await donemUret(supabase, rule, donem, diller.get(rule.user_id) ?? null)
-      results.push(sonuc)
-      // Bağlantı/izin hatası aynı kuralın diğer dönemlerinde de tekrarlanır: kuralı bırak.
-      if (sonuc.status === 'failed') continue kurallar
+      const result = await generatePeriod(db, rule, period, locales.get(rule.user_id) ?? null, deadline)
+      results.push(result)
+      // An active claim on an older period must not let another invocation
+      // close a newer period. The newer completion would hide the older retry.
+      if (result.status === 'failed' || result.status === 'partial' || result.status === 'skipped') continue rules
     }
   }
-
-  const successful = results.filter((r) => r.status === 'completed').length
+  const successful = results.filter((result) => result.status === 'completed').length
   return { rulesProcessed: results.length, successful, results, deadlineReached }
 }
 
-async function tamamlananDonemler(supabase: ServiceClient, kuralIdleri: string[]): Promise<Map<string, Set<string>>> {
-  const { data, error } = await supabase
-    .from('auto_playlist_runs')
-    .select('rule_id, donem')
-    .in('rule_id', kuralIdleri)
-    .eq('status', 'completed')
-    .not('donem', 'is', null)
-  if (error) throw new Error(`Failed to query auto_playlist_runs: ${error.message}`)
-  const harita = new Map<string, Set<string>>()
-  for (const r of (data as { rule_id: string; donem: string }[] | null) ?? []) {
-    if (!harita.has(r.rule_id)) harita.set(r.rule_id, new Set())
-    harita.get(r.rule_id)!.add(r.donem)
+async function pendingPeriods(db: ServiceClient, rule: AutoPlaylistRule, now: Date): Promise<Donem[]> {
+  const created = new Date(rule.created_at)
+  const potential = bekleyenDonemler(rule.rule_type, new Set(), now, created)
+  if (potential.length === 0) return []
+
+  // The newest completed candidate is the cutoff, even if historical rows
+  // include duplicates or exceed the REST response limit.
+  const { data, error } = await db.from('auto_playlist_runs').select('donem')
+    .eq('rule_id', rule.id).eq('platform', PLATFORM).eq('status', 'completed')
+    .in('donem', potential.map((period) => period.anahtar))
+    .order('donem', { ascending: false }).limit(1).maybeSingle()
+  if (error) throw new Error(`Could not read completed playlist periods: ${error.message}`)
+  return data?.donem
+    ? bekleyenDonemler(rule.rule_type, new Set([data.donem]), now, created)
+    : potential
+}
+
+function periodRunId(ruleId: string, period: string): string {
+  // UUIDv8 derived from the rule, period and platform. The existing primary
+  // key arbitrates simultaneous workers without revising historical rows.
+  const hash = createHash('sha256').update(`${ruleId}:${period}:${PLATFORM}`).digest('hex')
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`
+}
+
+async function claimPeriod(db: ServiceClient, rule: AutoPlaylistRule, period: Donem): Promise<Run | null> {
+  const id = periodRunId(rule.id, period.anahtar)
+  const now = Date.now()
+  const lease = new Date(now).toISOString()
+  const { data, error } = await db.from('auto_playlist_runs').select(RUN_FIELDS).eq('id', id).maybeSingle()
+  if (error) throw new Error(`Could not read playlist claim: ${error.message}`)
+  if (!data) {
+    const { data: row, error: insertError } = await db.from('auto_playlist_runs').insert({
+      id, ran_at: lease, rule_id: rule.id, platform: PLATFORM, donem: period.anahtar,
+      status: 'pending', generated_playlist_id: null, error_message: null, track_count: 0,
+    }).select(RUN_FIELDS).maybeSingle()
+    if (insertError?.code === '23505') return null
+    if (insertError) throw new Error(`Could not claim playlist period: ${insertError.message}`)
+    return runSchema.parse(row)
   }
-  return harita
+
+  const run = runSchema.parse(data)
+  if (run.status === 'completed' || (run.status === 'pending' && now - Date.parse(run.ran_at) < LEASE_MS)) {
+    return null
+  }
+  const { data: row, error: updateError } = await db.from('auto_playlist_runs')
+    .update({ status: 'pending', ran_at: lease })
+    .eq('id', id).eq('ran_at', run.ran_at).eq('status', run.status)
+    .select(RUN_FIELDS).maybeSingle()
+  if (updateError) throw new Error(`Could not renew playlist claim: ${updateError.message}`)
+  return row ? runSchema.parse(row) : null
 }
 
-async function kullaniciDilleri(supabase: ServiceClient, kullanicilar: string[]): Promise<Map<string, string | null>> {
-  const { data } = await supabase.from('user_preferences').select('user_id, locale').in('user_id', kullanicilar)
-  return new Map(((data as { user_id: string; locale: string | null }[] | null) ?? []).map((r) => [r.user_id, r.locale]))
+async function writeRun(db: ServiceClient, run: Run, update: RunUpdate): Promise<Run> {
+  const { data, error } = await db.from('auto_playlist_runs').update(update)
+    .eq('id', run.id).eq('ran_at', run.ran_at).eq('status', 'pending')
+    .select(RUN_FIELDS).maybeSingle()
+  if (error) throw new Error(`Could not save playlist run: ${error.message}`)
+  if (!data) throw new Error('Playlist period claim lost')
+  return runSchema.parse(data)
 }
 
-async function donemUret(
-  supabase: ServiceClient,
-  rule: AutoPlaylistRule,
-  donem: Donem,
-  dil: string | null,
+async function rankedSpotifyIds(db: ServiceClient, rule: AutoPlaylistRule, period: Donem): Promise<string[]> {
+  const { data, error } = await db.rpc('get_top_tracks_for_rule', {
+    p_user_id: rule.user_id,
+    p_from: period.from,
+    p_to: period.to,
+    p_limit: rule.track_count,
+    p_skipped: period.skipped,
+    p_hour_from: period.hourFrom ?? undefined,
+    p_hour_to: period.hourTo ?? undefined,
+    p_sort_by: rule.sort_by,
+  })
+  if (error) throw new Error(`Could not rank playlist tracks: ${error.message}`)
+  const trackIds = z.array(z.object({ track_id: z.uuid() })).parse(data).map((row) => row.track_id)
+  if (trackIds.length === 0) {
+    if (rule.rule_type === 'top_month' || rule.rule_type === 'top_year') {
+      // The ranking joins the catalogue. An unmatched play can disappear
+      // from the join while the importer is still resolving its track.
+      const { data: plays, error: playsError } = await db.from('play_events').select('id')
+        .eq('user_id', rule.user_id).eq('incognito_mode', false)
+        .gte('played_at', period.from).lt('played_at', period.to).limit(1)
+      if (playsError) throw new Error(`Could not check playlist period: ${playsError.message}`)
+      if (plays?.length) throw new Error('Listening history is waiting for catalogue matches')
+    }
+    return []
+  }
+  const { data: tracks, error: trackError } = await db.from('tracks').select('id, spotify_id').in('id', trackIds)
+  if (trackError) throw new Error(`Could not read track catalogue: ${trackError.message}`)
+  const catalogue = z.array(z.object({ id: z.uuid(), spotify_id: z.string().nullable() })).parse(tracks)
+  const byId = new Map(catalogue.map((track) => [track.id, track.spotify_id]))
+  const spotifyIds = trackIds.map((id) => byId.get(id))
+  if (!spotifyIds.every((id): id is string => typeof id === 'string' && /^[a-zA-Z0-9]{22}$/.test(id))) {
+    throw new Error('Top tracks are waiting for Spotify catalogue matches')
+  }
+  return [...new Set(spotifyIds)]
+}
+
+function sameOrder(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index])
+}
+
+async function generatePeriod(
+  db: ServiceClient, rule: AutoPlaylistRule, period: Donem, locale: string | null, deadline?: number,
 ): Promise<RuleExecutionResult> {
-  const temel = { ruleId: rule.id, userId: rule.user_id, ruleType: rule.rule_type, donem: donem.anahtar }
+  const key = { ruleId: rule.id, userId: rule.user_id, ruleType: rule.rule_type, donem: period.anahtar }
+  let run: Run | null = null
+  let accepted = 0
   try {
-    const { data: topRows, error: rpcErr } = await supabase.rpc('get_top_tracks_for_rule', {
-      p_user_id: rule.user_id,
-      p_from: donem.from,
-      p_to: donem.to,
-      p_limit: rule.track_count || 50,
-      p_skipped: donem.skipped,
-      p_min_plays: undefined,
-      p_hour_from: donem.hourFrom ?? undefined,
-      p_hour_to: donem.hourTo ?? undefined,
-      p_sort_by: rule.sort_by || 'plays',
-    })
-    if (rpcErr) throw new Error(`get_top_tracks_for_rule RPC error: ${rpcErr.message}`)
+    run = await claimPeriod(db, rule, period)
+    if (!run) return { ...key, status: 'skipped', trackCount: 0 }
 
-    const trackIds = ((topRows as { track_id: string }[] | null) ?? []).map((r) => r.track_id)
-    const { data: tracks } = trackIds.length
-      ? await supabase.from('tracks').select('id, spotify_id').in('id', trackIds)
-      : { data: [] }
-    // RPC sırası korunur (en çok dinlenen önce).
-    const spotifyById = new Map(((tracks as { id: string; spotify_id: string | null }[] | null) ?? []).map((t) => [t.id, t.spotify_id]))
-    const spotifyIds = trackIds.map((id) => spotifyById.get(id)).filter((s): s is string => !!s)
-
-    if (spotifyIds.length === 0) {
-      // Dinleme yoksa üretilecek liste de yok: dönemi "boş" olarak kapat, tekrar denenmesin.
-      await supabase.from('auto_playlist_runs').insert({
-        rule_id: rule.id, platform: 'spotify', generated_playlist_id: null,
-        track_count: 0, status: 'completed', donem: donem.anahtar, error_message: 'Bu dönemde dinleme yok',
-      })
-      return { ...temel, status: 'empty', trackCount: 0 }
+    let playlistId = run.generated_playlist_id
+    const marker = `Auto-generated by Rosso [${run.id}]`
+    if (run.error_message === CREATE_PENDING) {
+      playlistId = await findAutomaticSpotifyPlaylist(rule.user_id, marker, deadline)
+      if (!playlistId) throw new Error(CREATE_PENDING)
+      run = await writeRun(db, run, { generated_playlist_id: playlistId, error_message: null })
     }
 
-    const ad = donemAdi(rule.rule_type, donem, rule.name_format, dil)
-    const playlistId = await createSpotifyPlaylist(rule.user_id, ad, 'Auto-generated by Rosso')
-    await addTracksToSpotify(rule.user_id, playlistId, spotifyIds)
-
-    await supabase.from('auto_playlist_runs').insert({
-      rule_id: rule.id, platform: 'spotify', generated_playlist_id: playlistId,
-      track_count: spotifyIds.length, status: 'completed', donem: donem.anahtar,
-    })
-    await supabase.from('auto_playlist_rules').update({ last_run_at: new Date().toISOString() }).eq('id', rule.id)
-
-    return { ...temel, status: 'completed', playlistId, trackCount: spotifyIds.length }
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error(`[auto-playlist-generator] rule ${rule.id} donem ${donem.anahtar}:`, msg)
-    try {
-      await supabase.from('auto_playlist_runs').insert({
-        rule_id: rule.id, platform: 'spotify', generated_playlist_id: null,
-        track_count: 0, status: 'failed', donem: donem.anahtar, error_message: msg.slice(0, 500),
-      })
-    } catch {
-      // ikincil kayıt hatası turu bozmaz
+    const expected = await rankedSpotifyIds(db, rule, period)
+    if (expected.length === 0) {
+      if (playlistId) throw new Error('Previously prepared Spotify playlist has no ranked tracks')
+      await writeRun(db, run, { status: 'completed', track_count: 0, error_message: null })
+      return { ...key, status: 'empty', trackCount: 0 }
     }
-    return { ...temel, status: 'failed', trackCount: 0, error: msg }
+
+    let actual: string[]
+    if (playlistId) {
+      actual = await readAutomaticSpotifyItems(rule.user_id, playlistId, true)
+    } else {
+      const create = await prepareAutomaticSpotifyPlaylist(rule.user_id)
+      run = await writeRun(db, run, { error_message: CREATE_PENDING })
+      try {
+        playlistId = await create(donemAdi(rule.rule_type, period, rule.name_format, locale), marker)
+      } catch (error) {
+        if (error instanceof SpotifyCreateRejected) run = await writeRun(db, run, { error_message: null })
+        throw error
+      }
+      run = await writeRun(db, run, { generated_playlist_id: playlistId, error_message: null })
+      actual = []
+    }
+    if (!sameOrder(expected, actual)) {
+      await replaceAutomaticSpotifyItems(rule.user_id, playlistId, expected)
+      actual = await readAutomaticSpotifyItems(rule.user_id, playlistId, false)
+    }
+    const found = new Set(actual)
+    accepted = expected.filter((id) => found.has(id)).length
+    if (!sameOrder(expected, actual)) {
+      const error = 'Spotify playlist content did not match the ranked tracks'
+      const status = accepted === 0 ? 'failed' : 'partial'
+      await writeRun(db, run, { status, track_count: accepted, error_message: error })
+      return { ...key, status, playlistId, trackCount: accepted, error }
+    }
+
+    const { error: ruleError } = await db.from('auto_playlist_rules').update({ last_run_at: new Date().toISOString() })
+      .eq('id', rule.id)
+    if (ruleError) throw new Error(`Could not save playlist rule timestamp: ${ruleError.message}`)
+    await writeRun(db, run, { status: 'completed', track_count: accepted, error_message: null })
+    return { ...key, status: 'completed', playlistId, trackCount: accepted }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (run) {
+      try {
+        if (error instanceof SpotifyPlaylistRemoved) {
+          await writeRun(db, run, { status: 'completed', track_count: 0, error_message: message })
+          return { ...key, status: 'skipped', trackCount: 0, error: message }
+        }
+        await writeRun(db, run, {
+          status: 'failed',
+          track_count: accepted,
+          error_message: run.error_message === CREATE_PENDING ? CREATE_PENDING : message.slice(0, 500),
+        })
+      } catch (saveError) {
+        console.error('[auto-playlist-generator] could not save failure:', saveError)
+      }
+    }
+    console.error('[auto-playlist-generator]', rule.id, period.anahtar, message)
+    return { ...key, status: 'failed', trackCount: accepted, error: message }
   }
 }

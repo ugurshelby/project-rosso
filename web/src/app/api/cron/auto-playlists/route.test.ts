@@ -1,77 +1,60 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { POST } from './route'
 import { NextRequest } from 'next/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { POST } from './route'
 
-vi.mock('@/lib/services/auto-playlist-generator', () => ({
-  runAutoPlaylists: vi.fn(),
-}))
+const { generate, record } = vi.hoisted(() => ({ generate: vi.fn(), record: vi.fn() }))
+vi.mock('@/lib/services/auto-playlist-generator', () => ({ runAutoPlaylists: generate }))
+vi.mock('@/lib/observability/pipeline-run', () => ({ recordPipelineRun: record }))
 
-describe('/api/cron/auto-playlists', () => {
-  beforeEach(() => {
-    vi.resetAllMocks()
-    delete process.env.CRON_SECRET
-    delete process.env.WORKER_SHARED_SECRET
+const secret = 'test-cron-config-only'
+const request = (authorization = `Bearer ${secret}`) => new NextRequest('http://localhost/api/cron/auto-playlists', {
+  method: 'POST', headers: { authorization },
+})
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.stubEnv('CRON_SECRET', secret)
+  record.mockResolvedValue(undefined)
+})
+afterEach(() => vi.unstubAllEnvs())
+
+describe('automatic playlist cron', () => {
+  it.each([
+    [['empty'], 0, 200, 'empty'],
+    [['completed'], 1, 200, 'success'],
+    [['partial'], 0, 503, 'partial'],
+    [['completed', 'failed'], 1, 503, 'partial'],
+    [['failed'], 0, 500, 'error'],
+  ])('records %j and returns the corresponding HTTP status', async (statuses, successful, httpStatus, outcome) => {
+    generate.mockResolvedValue({
+      rulesProcessed: statuses.length, successful, deadlineReached: false,
+      results: statuses.map((status) => ({ status })),
+    })
+    const response = await POST(request())
+    expect(response.status).toBe(httpStatus)
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({ outcome, strict: true }))
+    expect(generate).toHaveBeenCalledTimes(1)
+    expect(generate.mock.calls[0][0]).toBeGreaterThan(Date.now())
+    expect(await response.json()).toMatchObject({ ok: httpStatus === 200, successful, outcome })
   })
 
-  it('returns 500 when neither CRON_SECRET nor WORKER_SHARED_SECRET is set', async () => {
-    const req = new NextRequest('http://localhost/api/cron/auto-playlists', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer test-key' },
-    })
-
-    const res = await POST(req)
-    expect(res.status).toBe(500)
-    const json = await res.json()
-    expect(json.error).toMatch(/CRON_SECRET missing/)
+  it('returns 500 if recording the background run fails', async () => {
+    generate.mockResolvedValue({ rulesProcessed: 0, successful: 0, results: [], deadlineReached: false })
+    record.mockRejectedValueOnce(new Error('database unavailable'))
+    expect((await POST(request())).status).toBe(500)
   })
 
-  it('returns 401 on missing or incorrect Authorization header', async () => {
-    process.env.CRON_SECRET = 'correct-secret'
-
-    const req = new NextRequest('http://localhost/api/cron/auto-playlists', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer wrong-secret' },
-    })
-
-    const res = await POST(req)
-    expect(res.status).toBe(401)
-    const json = await res.json()
-    expect(json.error).toMatch(/Unauthorized/)
+  it('does not accept a worker key in place of a missing cron key', async () => {
+    vi.stubEnv('CRON_SECRET', '')
+    vi.stubEnv('WORKER_SHARED_SECRET', secret)
+    expect((await POST(request())).status).toBe(500)
+    expect(generate).not.toHaveBeenCalled()
   })
 
-  it('successfully executes runAutoPlaylists with valid secret', async () => {
-    process.env.CRON_SECRET = 'valid-auto-secret'
-
-    const { runAutoPlaylists } = await import('@/lib/services/auto-playlist-generator')
-
-    vi.mocked(runAutoPlaylists).mockResolvedValue({
-      rulesProcessed: 1,
-      successful: 1,
-      deadlineReached: false,
-      results: [
-        {
-          ruleId: 'rule-1',
-          userId: 'user-1',
-          ruleType: 'top_month',
-          status: 'completed',
-          playlistId: 'sp-pl-123',
-          trackCount: 50,
-        },
-      ],
-    })
-
-    const req = new NextRequest('http://localhost/api/cron/auto-playlists', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer valid-auto-secret' },
-    })
-
-    const res = await POST(req)
-    expect(res.status).toBe(200)
-    const json = await res.json()
-    expect(json.ok).toBe(true)
-    expect(json.successful).toBe(1)
-    expect(runAutoPlaylists).toHaveBeenCalledTimes(1)
-    // Süre sınırı verilmeli — yoksa ölçekte çağrı 300 sn'ye dayanır.
-    expect(vi.mocked(runAutoPlaylists).mock.calls[0][0]).toBeGreaterThan(Date.now())
+  it('rejects a malformed authorization value', async () => {
+    expect((await POST(request(`Bearer  ${secret}`))).status).toBe(401)
+    expect((await POST(request('Bearer wrong-test-secret'))).status).toBe(401)
+    expect((await POST(request(''))).status).toBe(401)
+    expect(generate).not.toHaveBeenCalled()
   })
 })

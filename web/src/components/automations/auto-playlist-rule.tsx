@@ -43,10 +43,6 @@ interface Props {
 
 const TRACK_COUNT_OPTIONS: Array<20 | 50 | 100> = [20, 50, 100]
 
-const PLATFORM_OPTIONS = [
-  { value: 'spotify', color: '#1DB954' },
-] as const
-
 /** Örnek isimler: bir önceki ay/yıl (jenerik, canlı hesap değil — yalnız önizleme). */
 const PREVIEW_NAMES = {
   monthly: 'May 2026',
@@ -89,7 +85,7 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
     initialRule ?? {
       rule_type: cfg.ruleType,
       track_count: 50,
-      target_platforms: [],
+      target_platforms: ['spotify'],
       enabled: false,
       sort_by: 'plays',
     },
@@ -98,37 +94,34 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null)
 
   async function save(patch: Partial<AutoPlaylistRuleData>) {
+    if (isSaving) return
+    const previous = rule
     const next = { ...rule, ...patch }
     setRule(next)
-
-    if (next.target_platforms.length === 0) return
+    setFeedback(null)
 
     startSaving(async () => {
-      const res = await fetch('/api/automations/playlist-rule', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          rule_type: cfg.ruleType,
-          track_count: next.track_count,
-          target_platforms: next.target_platforms,
-          enabled: next.enabled,
-          sort_by: next.sort_by ?? 'plays',
-        }),
-      })
-      if (res.ok) {
+      try {
+        const res = await fetch('/api/automations/playlist-rule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            rule_type: cfg.ruleType,
+            track_count: next.track_count,
+            target_platforms: ['spotify'],
+            enabled: next.enabled,
+            sort_by: next.sort_by ?? 'plays',
+          }),
+        })
+        if (!res.ok) throw new Error(`Playlist rule update failed (${res.status})`)
         setFeedback({ ok: true, msg: t('automations.autoPlaylistRule.feedback.saved') })
         setTimeout(() => setFeedback(null), 2000)
-      } else {
+      } catch (error) {
+        console.error('[auto-playlist-rule] Could not save rule:', error)
+        setRule(previous)
         setFeedback({ ok: false, msg: t('automations.autoPlaylistRule.feedback.failed') })
       }
     })
-  }
-
-  function togglePlatform(platform: string) {
-    const platforms = rule.target_platforms.includes(platform)
-      ? rule.target_platforms.filter((p) => p !== platform)
-      : [...rule.target_platforms, platform]
-    save({ target_platforms: platforms })
   }
 
   return (
@@ -167,6 +160,8 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
             {TRACK_COUNT_OPTIONS.map((n) => (
               <button
                 key={n}
+                type="button"
+                disabled={isSaving}
                 onClick={() => save({ track_count: n })}
                 className={`${styles.chip} ${rule.track_count === n ? styles.chipActive : ''}`}
               >
@@ -190,6 +185,7 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
                   type="button"
                   role="radio"
                   aria-checked={secili}
+                  disabled={isSaving}
                   onClick={() => save({ sort_by: o.value })}
                   className={`${styles.chip} ${secili ? styles.chipActive : ''}`}
                 >
@@ -203,28 +199,9 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
         {/* Platform */}
         <div>
           <span className={styles.fieldLabel}>{t('automations.autoPlaylistRule.fieldLabels.targetPlatforms')}</span>
-          <div className={styles.chipGroup}>
-            {PLATFORM_OPTIONS.map(({ value, color }) => {
-              const active = rule.target_platforms.includes(value)
-              return (
-                <button
-                  key={value}
-                  onClick={() => togglePlatform(value)}
-                  className={`${styles.chip} ${active ? styles.chipActive : ''}`}
-                >
-                  <span
-                    className={styles.platformDot}
-                    style={{ background: color }}
-                    aria-hidden
-                  />
-                  {t('automations.autoPlaylistRule.platformLabel.spotify')}
-                </button>
-              )
-            })}
+          <div className={styles.previewRow}>
+            <span className={styles.previewValue}>{t('automations.autoPlaylistRule.platformLabel.spotify')}</span>
           </div>
-          {rule.target_platforms.length === 0 && (
-            <p className={styles.hintText}>{t('automations.autoPlaylistRule.pickPlatform')}</p>
-          )}
         </div>
 
         {/* Name preview */}

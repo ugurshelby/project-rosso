@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
@@ -8,6 +9,7 @@ import { PlaylistGrowthChart } from '@/components/playlists/playlist-growth-char
 import { TrackTable } from '@/components/playlists/track-table'
 import { getPlaylistGrowth } from '@/lib/library/playlist-growth'
 import { getT } from '@/lib/i18n/server'
+import { readSpotifyPlaylistMembership } from '@/lib/spotify/kutuphane'
 import type { Platform } from '@rosso/shared-types'
 import styles from '@/components/playlists/playlist-detail.module.css'
 
@@ -55,6 +57,19 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
     )
 
   if (!playlist) notFound()
+
+  if (playlist.platform === 'spotify' && playlist.platform_id) {
+    const membership = await readSpotifyPlaylistMembership(user.id, [playlist.platform_id])
+    if (membership.get(playlist.platform_id) === false) {
+      return (
+        <section className={styles.trackSection}>
+          <h1>{playlist.name}</h1>
+          <p role="status">{t('settings.automationsPage.status.removed')}</p>
+          <Link href="/playlists">{t('playlists.createPage.backToPlaylists')}</Link>
+        </section>
+      )
+    }
+  }
 
   // A1 + A8 — ikisi de `playlist_track_events`'ten okur ve birbirine bağlı
   // değil → paralel. (A8 = migration 0182: eşleştirme A1 ile birebir aynı,

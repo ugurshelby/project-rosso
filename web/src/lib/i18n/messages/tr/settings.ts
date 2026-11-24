@@ -180,8 +180,12 @@ export const settings = {
     sectionLabel: 'Otomatik top playlist',
     sectionHint: 'Aç/kapat · şarkı sayısı · sıralama',
     latestRuns: 'Son çalışmalar',
+    openSpotify: 'Spotify’da aç',
     status: {
       completed: 'Tamamlandı',
+      empty: 'Dinleme yok',
+      pending: 'Hazırlanıyor',
+      removed: 'Spotify’dan kaldırıldı',
       partial: 'Kısmi',
       failed: 'Başarısız',
     },

@@ -4,6 +4,7 @@ import { ArrowLeft, ListMusic, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { AutoPlaylistRule, type AutoPlaylistRuleData } from '@/components/automations/auto-playlist-rule'
 import { getT } from '@/lib/i18n/server'
+import { readSpotifyPlaylistMembership } from '@/lib/spotify/kutuphane'
 import styles from '@/app/(dashboard)/playlists/create/automations.module.css'
 
 /**
@@ -53,11 +54,16 @@ export default async function AutomationsPage() {
   const { data: autoRuns } = autoRuleIds.length
     ? await supabase
         .from('auto_playlist_runs')
-        .select('id, rule_id, platform, status, track_count, ran_at')
+        .select('id, platform, status, track_count, ran_at, donem, generated_playlist_id')
         .in('rule_id', autoRuleIds)
         .order('ran_at', { ascending: false })
         .limit(5)
     : { data: [] }
+  const runs = autoRuns ?? []
+  const ids = runs.flatMap((run) => run.platform === 'spotify' && run.status === 'completed' && run.generated_playlist_id
+    ? [run.generated_playlist_id]
+    : [])
+  const membership = await readSpotifyPlaylistMembership(user.id, ids)
 
   return (
     <div className={styles.page}>
@@ -89,41 +95,43 @@ export default async function AutomationsPage() {
         <AutoPlaylistRule variant="monthly" initialRule={monthlyRule} />
         <AutoPlaylistRule variant="yearly" initialRule={yearlyRule} />
 
-        {(autoRuns ?? []).length > 0 && (
+        {runs.length > 0 && (
           <div className={styles.runsList}>
             <p className={styles.runsTitle}>{t('settings.automationsPage.latestRuns')}</p>
-            {(autoRuns ?? []).map((run: {
-              id: string
-              platform: string
-              status: string
-              track_count: number
-              ran_at: string
-            }) => (
+            {runs.map((run) => {
+              const id = run.generated_playlist_id
+              const present = id ? membership.get(id) : undefined
+              const status = present === false ? 'removed'
+                : run.status === 'completed' && !id && run.track_count === 0 ? 'empty'
+                : run.status === 'completed' || run.status === 'partial' || run.status === 'pending' ? run.status : 'failed'
+              const platform = run.platform === 'spotify' ? 'Spotify' : run.platform.replace('_', ' ')
+              return (
               <div key={run.id} className={styles.runRow}>
                 <span className={styles.runPlatform}>
-                  {run.platform === 'spotify' ? 'Spotify' : run.platform.replace('_', ' ')}
+                  {id && present === true ? (
+                    <a href={`https://open.spotify.com/playlist/${encodeURIComponent(id)}`} target="_blank" rel="noreferrer">
+                      {t('settings.automationsPage.openSpotify')}
+                    </a>
+                  ) : platform}
                 </span>
                 <span
                   className={`${styles.runStatus} ${
-                    run.status === 'completed'
+                    status === 'completed'
                       ? styles.statusOk
-                      : run.status === 'partial'
+                      : status === 'partial' || status === 'pending'
                       ? styles.statusPartial
-                      : styles.statusFail
+                      : status === 'failed' ? styles.statusFail : ''
                   }`}
                 >
-                  {run.status === 'completed'
-                    ? t('settings.automationsPage.status.completed')
-                    : run.status === 'partial'
-                    ? t('settings.automationsPage.status.partial')
-                    : t('settings.automationsPage.status.failed')}
+                  {t(`settings.automationsPage.status.${status}`)}
                 </span>
                 <span>{tp('settings.automationsPage.tracks', run.track_count)}</span>
                 <span className={styles.runMeta}>
-                  {new Date(run.ran_at).toLocaleDateString('en-US')}
+                  {run.donem ?? new Date(run.ran_at).toLocaleDateString('en-US')}
                 </span>
               </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </section>

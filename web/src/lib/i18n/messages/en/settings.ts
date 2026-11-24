@@ -180,8 +180,12 @@ export const settings = {
     sectionLabel: 'Automatic top playlists',
     sectionHint: 'On/off · track count · sort',
     latestRuns: 'Latest runs',
+    openSpotify: 'Open in Spotify',
     status: {
       completed: 'Completed',
+      empty: 'No listening',
+      pending: 'Preparing',
+      removed: 'Removed from Spotify',
       partial: 'Partial',
       failed: 'Failed',
     },

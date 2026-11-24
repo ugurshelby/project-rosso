@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { checkGate, pacedFetch, PRIORITY_HIGH, record429, refund, SCOPE_USER } from '@/lib/spotify/api-gate'
+import { getSpotifyToken } from '@/lib/playlists/spotify-target'
 
 /**
  * Playlist'ler kullanıcının Spotify kütüphanesinde mi?
@@ -17,6 +18,16 @@ import { checkGate, pacedFetch, PRIORITY_HIGH, record429, refund, SCOPE_USER } f
  */
 const PARTI = 20
 const ZAMAN_ASIMI_MS = 4000
+
+export async function readSpotifyPlaylistMembership(userId: string, playlistIds: string[]): Promise<Map<string, boolean>> {
+  if (!playlistIds.length) return new Map()
+  try {
+    return await playlistlerKutuphanede(await getSpotifyToken(userId), playlistIds)
+  } catch (error) {
+    console.error('[spotify library] Playlist membership unavailable:', error)
+    return new Map()
+  }
+}
 
 export async function playlistlerKutuphanede(token: string, playlistIds: string[]): Promise<Map<string, boolean>> {
   const sonuc = new Map<string, boolean>()

@@ -133,7 +133,7 @@ export async function generateManualPlaylist(
     : await supabase.rpc('get_top_tracks_for_rule', {
         p_user_id: userId,
         p_from: `${params.from}T00:00:00+00:00`,
-        p_to: `${params.to}T23:59:59+00:00`,
+        p_to: new Date(Date.parse(params.to) + 86_400_000).toISOString(),
         p_limit: params.count,
       })
   if (error || !data || data.length === 0) {

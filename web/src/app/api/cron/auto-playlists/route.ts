@@ -21,17 +21,17 @@ const SURE_BUTCESI_MS = 240_000
  */
 export async function POST(req: NextRequest) {
   const authHeader = req.headers.get('authorization')
-  const expectedSecret = process.env.CRON_SECRET || process.env.WORKER_SHARED_SECRET
+  const expectedSecret = process.env.CRON_SECRET
 
-  if (!expectedSecret) {
-    console.error('[cron/auto-playlists] Server misconfiguration: CRON_SECRET missing.')
+  if (!expectedSecret || !/^\S+$/.test(expectedSecret)) {
+    console.error('[cron/auto-playlists] Server misconfiguration: invalid CRON_SECRET')
     return NextResponse.json(
-      { error: 'Server misconfiguration: CRON_SECRET missing' },
+      { error: 'Server misconfiguration: invalid CRON_SECRET' },
       { status: 500 }
     )
   }
 
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null
   if (!timingSafeEqualString(token, expectedSecret)) {
     return NextResponse.json(
       { error: 'Unauthorized: Invalid cron secret' },
@@ -43,18 +43,22 @@ export async function POST(req: NextRequest) {
 
   try {
     const res = await runAutoPlaylists(startTime + SURE_BUTCESI_MS)
-    if (res.rulesProcessed > 0) {
-      await recordPipelineRun({
-        runType: 'auto_playlist',
-        outcome: res.successful === res.rulesProcessed ? 'success' : res.successful > 0 ? 'partial' : 'error',
-        stats: { rulesProcessed: res.rulesProcessed, successful: res.successful, deadlineReached: res.deadlineReached },
-      })
-    }
+    const empty = res.results.filter((run) => run.status === 'empty').length
+    const partial = res.results.filter((run) => run.status === 'partial').length
+    const failed = res.results.filter((run) => run.status === 'failed').length
+    const skipped = res.results.filter((run) => run.status === 'skipped').length
+    const outcome = partial > 0 || (failed > 0 && res.successful + empty > 0) ? 'partial'
+      : failed > 0 ? 'error' : res.successful > 0 ? 'success' : 'empty'
+    await recordPipelineRun({
+      runType: 'auto_playlist', outcome, strict: true,
+      stats: { rulesProcessed: res.rulesProcessed, successful: res.successful, empty, partial, failed, skipped, deadlineReached: res.deadlineReached },
+    })
     return NextResponse.json({
-      ok: true,
+      ok: failed + partial === 0,
+      outcome,
       durationMs: Date.now() - startTime,
       ...res,
-    })
+    }, { status: outcome === 'error' ? 500 : outcome === 'partial' ? 503 : 200 })
   } catch (err) {
     console.error('[cron/auto-playlists] Unexpected error:', err)
     await recordPipelineRun({
@@ -62,9 +66,6 @@ export async function POST(req: NextRequest) {
       outcome: 'error',
       error: err instanceof Error ? err.message : String(err),
     })
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : String(err) },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Automatic playlist run failed' }, { status: 500 })
   }
 }

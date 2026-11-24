@@ -19,12 +19,13 @@ import { createServiceClient } from '@/lib/supabase/server'
 
 export type PipelineRunOutcome = 'success' | 'empty' | 'partial' | 'error'
 
-/** Fire-and-forget: log yazımı başarısız olsa bile ana işi etkilemez. */
+/** Strict callers must report a failed write as an unsuccessful run. */
 export async function recordPipelineRun(args: {
   runType: string
   outcome: PipelineRunOutcome
   stats?: Record<string, unknown>
   error?: string
+  strict?: boolean
 }): Promise<void> {
   try {
     const service = await createServiceClient()
@@ -36,15 +37,17 @@ export async function recordPipelineRun(args: {
      * bilinen bir durum. `null` yerine `''` göndermek `error` kolonunu
      * kirletirdi (boş string ≠ NULL, "hata yok" anlamı bozulur).
      */
-    await service.rpc('record_run', {
+    const { error } = await service.rpc('record_run', {
       p_run_type: args.runType,
       p_job_id: null,
       p_outcome: args.outcome,
       p_stats: (args.stats ?? {}) as never,
       p_error: args.error ?? null,
     } as never)
+    if (error) throw new Error(error.message)
   } catch (err) {
     console.error('[pipeline-run] record_run başarısız:', err)
+    if (args.strict) throw err
   }
 }
 

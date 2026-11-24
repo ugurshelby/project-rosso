@@ -1,3 +1,5 @@
+import { notFound } from 'next/navigation'
+import { isPersonalInstance } from '@/lib/site-identity'
 import { HakkindaSayfasi } from '@/components/marketing/sayfalar/HakkindaSayfasi'
 import { HAKKINDA_METNI } from '@/components/marketing/sayfalar/hakkinda-metni'
 import { marketingMetadata } from '@/lib/marketing/metadata'

@@ -1,140 +1,54 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-gcp-key.json
+# Local configuration, credentials and backups
+.env
+.env.*
+!.env.example
 *-key.json
+*.pem
+*.p8
+*.p12
+*.keystore
+*.gpg
+*.sql.gz
+*.zip
+.vercel/
+supabase/.temp/
+supabase/.branches/
 
-# vercel
-.vercel
-
-# typescript
+# Dependencies and build products
+node_modules/
+.next/
+.turbo/
+dist/
+out/
+build/
+coverage/
 *.tsbuildinfo
 next-env.d.ts
-
-# vendor / external repos
-/ytmusicapi-repository/
-
-# Python cache
+playwright-report/
+test-results/
+.venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 
-# Playwright
-/test-results/
-/playwright-report/
-/playwright/.cache/
-
-# Personal data — Spotify export files
-/docs/platform-dev-docs/Spotify Extended Streaming History/
-
-.vercel
-
-# Test profili görselleri (telifli olabilir — repoya girmez)
-test-profiles/
-
-# Efendim'in kişisel Spotify playlist kapakları (~51 MB, 149 görsel; kişisel
-# fotoğraflar dahil). Yerel referans — repoya girmez (kişisel veri + boyut).
-ugur-spotify-personal/
-
-
-# Spotify ham export arşivi (~205 MB, yerel referans — repoya girmez)
-docs/platform-dev-docs/spotify zip/
-
-
-# Platform ham dokumantasyon arsivi (Efendim'in NotebookLM kaynaklari, 2026-07-12).
-# YERELDE durur, repo'ya girmez: 446 dosya / ~265 bin satir -> repo'yu sisirir.
-docs/platform-dev-docs/platform-developer-docs/
-
-# Jarvis /screenshots ciktilari (repo sismesin)
-screenshots/
-
-# docs/ ve logs/ Git takibinde (Efendim kararı, 2026-07-26 gece oturumu):
-# 2026-07-17'de "yerel-özel kalsın" denip ignore edilmişti; 22-07 kayıp-veri
-# olayından sonra Efendim versiyon geçmişinin korunmasını istedi (gece
-# talimatı §6). İç dokümantasyon+loglar artık commit edilir ki çalışma
-# ağacından güvenle geri yüklenebilsin. İRİ HAM ARŞİVLER hâlâ ignore'da
-# (yukarıda satır: "spotify zip/" 205M + "platform-developer-docs/" 15M) —
-# repo şişmesin. Yalnız markdown/plan/log/karar dosyaları girer (~1 MB).
-/design-components/
-/rosso-reference-apk-docs/
-/lighthouse/
-
-# Railway/Vercel ham log dökümleri — teşhis için indirilir, repoya girmez.
-docs/logs.*.json
-
-# ══════════════════════════════════════════════════════════════════════════
-# 🔴 DENETİM ÇIKTILARI — REPOYA GİRMEZ (Efendim kararı, 2026-08-08)
-#
-# Tüm denetim malzemesi repo AĞACININ DIŞINDA durur:
-#     ../rosso-audit/                     ← 847 MB
-#       ├── <TARIH>/                      rapor + ham ölçüm (overflow.json)
-#       ├── <TARIH>-shots/                ekran görüntüleri
-#       ├── <TARIH>-performans/           Lighthouse json/html
-#       └── .auth-state.json              🔴 CANLI Supabase token'ı
-#
-# ÜÇ AYRI OLAY bu kararı doğurdu, üçü de commit sırasında yakalandı:
-#   1. `fullPage` çekimler 772 MB tuttu; gecmis-1920.png tek başına 52 MB
-#      (GitHub sınırı 50). Git geçmişi kalıcı — commit yeniden kurulmak
-#      zorunda kaldı (4365045 → 0a3d90c).
-#   2. `.auth-state.json` 3.180 karakterlik gerçek erişim jetonu taşıyordu.
-#   3. Denetim betiğinin ham çalışma logu e-posta sızdırıyordu.
-#
-# Repoda kalan: yalnız BULGU. Rapor sayıyla anlatır; kanıt yereldedir.
-# Betik (scripts/dashboard-gorsel-dogrulama.mjs) yolları kendi kurar.
-# ══════════════════════════════════════════════════════════════════════════
-docs/audit/
-**/.auth-state.json
-olc-*.mjs
-
-# Sayfa ekran görüntüleri (scripts/sayfa-goruntusu.mjs).
-# Efendim'in tasarım incelemesi için üretilir; her tur ~50 MB PNG.
-# Repoya girmez — gerektiğinde betikle yeniden üretilir.
-/ekran-goruntuleri/
-
-# Veritabanı yedekleri ve parola notları (2026-09-18)
-# Kök depoda da aynı desenler var. Buraya bir yedeğin/parola notunun yanlışlıkla
-# düşmesi ihtimaline karşı savunma; tek dosya adına değil türe bakar.
-*.sql.gz
-*.sql.gz.gpg
+# Machine-local files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.agents/
+.claude/
+.cursor/
+*.log
+_arsiv/
+_calisma/
+/.esitleme.json
 *.dump
-rosso-yedek-*
-*sifre*.txt
-*şifre*.txt
-*parola*.txt
-*password*.txt
-*secret*.txt
-
-# Hero videolari Vercel Blob'da (store: rosso-medya, 2026-09-21 karari).
-# 36 MB'lik mp4 git gecmisine kalici olarak yazilmasin; yerel kopyalar burada
-# durur, yayindaki kaynak hero-ambient-video.tsx icindeki BLOB_TEMEL'dir.
-public/hero-videos/
+*.bak
+*backup*.sql
+*yedek*.sql
+/.codex/

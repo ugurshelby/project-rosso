@@ -120,7 +120,7 @@ Without the worker, live listening sync and everything except large ZIP imports 
 - **Android app (early, not yet tested on a device):** [`mobile/README.md`](mobile/README.md). Before the first build, add `rosso://**` in Supabase → Authentication → URL Configuration → Redirect URLs so confirmation and reset e-mails return to the app.
 
 ### Sign-in with Google/Spotify/Apple
-Enable each optional sign-in provider in Supabase Auth after configuring its provider credentials. Use the Supabase callback URL shown in the provider settings. Allow your app origin with `/api/auth/callback` and, if using the native app, `rosso://auth-callback` in Supabase redirect URLs. Set the matching `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`, `NEXT_PUBLIC_AUTH_SPOTIFY_ENABLED`, or `NEXT_PUBLIC_AUTH_APPLE_ENABLED` flag to `true` in a test deployment. Verify sign-in with a test account before enabling the flag in production. Spotify sign-in and the separate Spotify library connection have distinct callbacks.
+Enable each optional sign-in provider in Supabase Auth after configuring its provider credentials. Use the Supabase callback URL shown in the provider settings. Allow your app origin with `/api/auth/callback` and, if using the native app, `rosso://auth-callback` in Supabase redirect URLs. Set `NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED=true` and the matching `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`, `NEXT_PUBLIC_AUTH_SPOTIFY_ENABLED`, or `NEXT_PUBLIC_AUTH_APPLE_ENABLED` flag to `true` in a test deployment. Verify sign-in with a test account before enabling the flag in production. Spotify sign-in and the separate Spotify library connection have distinct callbacks.
 
 ---
 

@@ -9,7 +9,7 @@ import path from 'node:path'
 
 const ROOT = process.cwd()
 
-// Yalnız web/ kaynağını tarar — dizin izolasyonu gereği mobile/ ayrı denetlenir.
+// Yalnız web/ kaynağını tarar.
 const SCAN_DIRS = [
   'src/components',
   'src/app',

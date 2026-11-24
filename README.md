@@ -14,7 +14,7 @@ A Spotify export captures years of history. The live API covers recent listening
 | Postgres stores plays and builds per-user summaries. The dashboard, Recap and Journey read those summaries. | [Database definitions](web/supabase/kurulum/schema.sql) · [Dashboard routes](web/src/app/%28dashboard%29) |
 | Every six hours, the web job ranks plays in closed UTC months or the previous UTC year, saves the Spotify playlist ID, then checks the tracks and their order. | [Schedule](web/supabase/kurulum/cron.sql) · [Ranking SQL](web/supabase/kurulum/upgrade-top50.sql) · [Spotify writer](web/src/lib/services/auto-playlist-generator.ts) · [Recovery and concurrency tests](web/src/lib/services/auto-playlist-generator.test.ts) |
 
-The web app, the Python worker and the Expo client share this repository. Each runs from its own directory. Supabase runs the clock. Short requests go to Next.js on Vercel. ZIP imports, catalogue maintenance and encrypted backups run as GitHub Actions jobs. The Expo client uses the same instance and API.
+The web app and the Python worker share this repository. Each runs from its own directory. Supabase runs the clock. Short requests go to Next.js on Vercel. ZIP imports, catalogue maintenance and encrypted backups run as GitHub Actions jobs. On a phone, open the site and add it to the home screen; the web app ships a [manifest](web/src/app/manifest.ts) and PWA icons for that path. There is no separate native client in this repository.
 
 ## Running it
 
@@ -26,7 +26,6 @@ For local development, install the web dependencies with `npm ci` in `web/`. Wit
 | --- | --- |
 | [web](web) | Next.js and TypeScript. Run `npm run type-check`, `npm test` and `npm run build` from this directory. |
 | [worker](worker) | Python 3.11 or newer. Install with `python -m pip install -e ".[dev]"`, then run `python -m pytest -q`. |
-| [mobile](mobile) | Expo client. Device and build instructions are in the [mobile guide](mobile/README.md). |
-| [.github/workflows](.github/workflows) | Checks for all three components and the on-demand production jobs. |
+| [.github/workflows](.github/workflows) | Checks for web and worker, plus the on-demand production jobs. |
 
 The interface supports Turkish and English. [Project and maintainer](https://www.project-rosso.site/about) · [Contact](mailto:iletisim@project-rosso.site)

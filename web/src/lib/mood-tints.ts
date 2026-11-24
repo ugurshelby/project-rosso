@@ -1,6 +1,5 @@
 /**
- * Mood atmosfer renkleri — web + mobil ortak kaynak.
- * Mobil kopyası: `mobile/src/lib/mood-tints.ts` (bağımsız dizin; senkron elle korunur).
+ * Mood atmosfer renkleri — web kaynak.
  * Otorite: docs/design/rosso-kimligi/renk-token-mimari.md §6
  *
  * 2026-09-18 katalog yeniden kurgusu (migration 0309): 12 yeni mood-key.

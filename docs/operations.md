@@ -6,7 +6,7 @@ Keep the existing Vercel project, Spotify developer application, Supabase projec
 
 ## Release acceptance
 
-1. Record the current Vercel deployment, Root Directory, scheduler and both dispatch targets. Wait for the authorized release commit and the three CI jobs on the target's default branch.
+1. Record the current Vercel deployment, Root Directory, scheduler and both dispatch targets. Wait for the authorized release commit and the web and worker CI jobs on the target's default branch.
 2. Set up the required GitHub Actions secret names. Scope the Vercel and Vault GitHub tokens to the target repository. Set Vercel's `WORKER_GITHUB_REPO` and Vault's `saglik_github_repo` to `ugurshelby/project-rosso`.
 3. Pause the prior automatic playlist writers and let active jobs finish. Review [the forward SQL update](../web/supabase/kurulum/upgrade-top50.sql) against the live definition. Change the Vercel root and enable the web writer after the reviewed database update. The [fresh installer](../SELF-HOSTING.md) is for a new database.
 4. Record run IDs for a ZIP import, an encrypted backup with a downloadable output, and a health alert that opens and closes. Record imported rows. Confirm a test recovery email arrives and returns to the primary origin. Check one completed playlist period against its Spotify ID, track count and order.

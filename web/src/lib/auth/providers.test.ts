@@ -16,9 +16,7 @@ describe('AUTH_PROVIDERS', () => {
   it('Google, Spotify ve Apple içerir — bu SIRAYLA', () => {
     /*
      * ⚠ Sıra sözleşmenin parçası, rastgele değil: Google en yaygın hesap,
-     * Spotify Rosso'nun kendi alanı, Apple en dar kitle. Mobil taraf
-     * (`mobile/src/lib/auth-providers.ts`) aynı sırayı kopyalıyor —
-     * biri değişip diğeri kalırsa aynı ürünün iki farklı hatırası olur.
+     * Spotify Rosso'nun kendi alanı, Apple en dar kitle.
      */
     expect(AUTH_PROVIDERS.map((p) => p.id)).toEqual(['google', 'spotify', 'apple'])
   })

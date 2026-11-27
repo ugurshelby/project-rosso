@@ -139,6 +139,7 @@ interface TimelineProps {
 
 export function ListeningTimeline({ points }: TimelineProps) {
   const { tp, locale } = useT()
+  const [activeIdx, setActiveIdx] = React.useState<number | null>(null)
   if (points.length === 0) return null
 
   const max = Math.max(...points.map((p) => p.plays))
@@ -168,16 +169,46 @@ export function ListeningTimeline({ points }: TimelineProps) {
 
   return (
     <div className={styles.timeline}>
-      <div className={styles.timelineBars} aria-hidden>
-        {points.map((p) => (
-          <div key={p.month} className={styles.timelineBarWrapper}>
+      <div className={styles.timelineBars} role="list">
+        {points.map((p, idx) => {
+          const tooltipText = tp('catalog.listeningStats.timelineTooltip', p.plays, { label: label(p.month) })
+          const isHovered = activeIdx === idx
+          const isStart = idx <= 1
+          const isEnd = idx >= points.length - 2
+
+          return (
             <div
-              className={styles.timelineBar}
-              style={{ height: `${Math.max(4, (p.plays / max) * 100)}%` }}
-              title={tp('catalog.listeningStats.timelineTooltip', p.plays, { label: label(p.month) })}
-            />
-          </div>
-        ))}
+              key={p.month}
+              role="listitem"
+              tabIndex={0}
+              className={styles.timelineBarWrapper}
+              aria-label={tooltipText}
+              onMouseEnter={() => setActiveIdx(idx)}
+              onMouseLeave={() => setActiveIdx((prev) => (prev === idx ? null : prev))}
+              onFocus={() => setActiveIdx(idx)}
+              onBlur={() => setActiveIdx((prev) => (prev === idx ? null : prev))}
+            >
+              <div
+                className={styles.timelineBar}
+                style={{ height: `${Math.max(4, (p.plays / max) * 100)}%` }}
+              />
+              {isHovered && (
+                <div
+                  role="tooltip"
+                  className={`${styles.timelineTooltip} ${
+                    isStart
+                      ? styles.timelineTooltipStart
+                      : isEnd
+                        ? styles.timelineTooltipEnd
+                        : ''
+                  }`}
+                >
+                  {tooltipText}
+                </div>
+              )}
+            </div>
+          )
+        })}
       </div>
       <div className={styles.timelineAxis}>
         <span>{label(first.month)}</span>

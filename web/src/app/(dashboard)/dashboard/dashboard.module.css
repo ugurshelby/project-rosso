@@ -1026,7 +1026,7 @@
   border: var(--material-border);
   border-top-color: color-mix(in srgb, #fff 12%, transparent);
   box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  overflow: hidden;
+  overflow: visible;
 }
 
 /* ─── Keşif kartı (Dinleme Geçmişi + Anlar) — tam-genişlik ayrı satır ───

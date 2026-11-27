@@ -1,0 +1,207 @@
+/* Standart Sütun Grafiği — Listening Rhythm hover standardı:
+   - Arka planda çirkin cursor kutusu YOK
+   - Hover yalnız sütunun kendisini aydınlatır (#fff → accent gradyan + 20px glow + tabandan scaleY)
+   - Tam sütun yüksekliği hover hedefi sayesinde düşük sütunlar da zahmetsizce yakalanır */
+
+.chartRoot {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+}
+
+.barsArea {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 112px;
+  min-width: 0;
+  padding: 20px 0 0;
+}
+
+.barCol {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.peakStar {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 9px;
+  line-height: 1;
+  color: var(--bar-accent, var(--color-accent, #a78bfa));
+  pointer-events: none;
+}
+
+.bar {
+  width: 100%;
+  min-width: 3px;
+  min-height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(
+    180deg,
+    var(--bar-accent, var(--color-accent, #a78bfa)) 0%,
+    color-mix(in srgb, var(--bar-accent, var(--color-accent, #a78bfa)) 38%, transparent) 100%
+  );
+  opacity: var(--bar-opacity, 0.72);
+  transform-origin: bottom center;
+  transition:
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    background 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
+}
+
+.barPeak {
+  opacity: 1;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--bar-accent, var(--color-accent, #a78bfa)) 35%, transparent);
+}
+
+/* Standart Listening Rhythm hover efekti — yalnız sütun aydınlanır ve tabandan yükselir */
+@media (hover: hover) and (pointer: fine) {
+  .barCol:hover .bar {
+    background: linear-gradient(
+      180deg,
+      #ffffff 0%,
+      var(--bar-accent, var(--color-accent, #a78bfa)) 100%
+    );
+    box-shadow: 0 0 20px color-mix(in srgb, var(--bar-accent, var(--color-accent, #a78bfa)) 72%, transparent);
+    opacity: 1;
+    transform: scaleY(1.06);
+  }
+}
+
+.barCol:focus-visible .bar {
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    var(--bar-accent, var(--color-accent, #a78bfa)) 100%
+  );
+  box-shadow: 0 0 20px color-mix(in srgb, var(--bar-accent, var(--color-accent, #a78bfa)) 72%, transparent);
+  opacity: 1;
+  transform: scaleY(1.06);
+}
+
+/* Frosted glass tooltip — kenarlarda taşmayı önleyen 3 hizalama */
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 7px 11px;
+  border-radius: var(--radius-md, 10px);
+  background: color-mix(in srgb, var(--elev-2, #151520) 90%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 10px 26px -8px rgba(0, 0, 0, 0.7);
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 11px;
+  line-height: 1.3;
+  animation: tooltipPop 130ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tooltipStart {
+  left: 0;
+  transform: none;
+}
+
+.tooltipEnd {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.tooltipTitle {
+  display: block;
+  font-weight: 700;
+  color: var(--color-text-primary, #ffffff);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipSub {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-tertiary, rgba(255, 255, 255, 0.62));
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes tooltipPop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.tooltipStart,
+.tooltipEnd {
+  animation-name: tooltipPopEdge;
+}
+
+@keyframes tooltipPopEdge {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary, rgba(255, 255, 255, 0.45));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .tooltip {
+    transition: none;
+    animation: none;
+  }
+
+  .barCol:hover .bar,
+  .barCol:focus-visible .bar {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tooltip {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--elev-2, #151520);
+  }
+}

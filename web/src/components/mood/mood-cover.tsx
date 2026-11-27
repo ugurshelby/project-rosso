@@ -29,7 +29,7 @@ export function MoodCover({ moodKey, size = 300, className, priority = false }: 
       aria-hidden
       fill
       className={className}
-      style={{ objectFit: 'cover' }}
+      style={{ objectFit: 'contain' }}
       priority={priority}
       sizes={`${size}px`}
     />

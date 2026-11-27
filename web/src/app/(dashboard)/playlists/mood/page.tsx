@@ -59,7 +59,13 @@ export default async function MoodPage() {
           aria-label={t('playlists.catalog.rossoPicksGridAriaLabel')}
         >
           {ROSSO_PICKS.map((m) => (
-            <PlaylistCard key={m.key} playlist={toCardData(m)} href={`/playlists/mood/${m.key}`} compact />
+            <PlaylistCard
+              key={m.key}
+              playlist={toCardData(m)}
+              href={`/playlists/mood/${m.key}`}
+              compact
+              className={styles.moodCard}
+            />
           ))}
         </div>
       </section>
@@ -86,9 +92,18 @@ export default async function MoodPage() {
           <p className={styles.eyebrow}>{t('playlists.catalog.dailyPicksEyebrow')}</p>
           <h2 className={styles.sectionTitle}>{t('playlists.catalog.dailyPicksTitle')}</h2>
         </header>
-        <div className={playlistStyles.grid} aria-label={t('playlists.catalog.dailyPicksGridAriaLabel')}>
+        <div
+          className={`${playlistStyles.grid} ${styles.dailyPicksGrid}`}
+          aria-label={t('playlists.catalog.dailyPicksGridAriaLabel')}
+        >
           {DAILY_PICKS.map((m) => (
-            <PlaylistCard key={m.key} playlist={toCardData(m)} href={`/playlists/mood/${m.key}`} compact />
+            <PlaylistCard
+              key={m.key}
+              playlist={toCardData(m)}
+              href={`/playlists/mood/${m.key}`}
+              compact
+              className={styles.moodCard}
+            />
           ))}
         </div>
       </section>

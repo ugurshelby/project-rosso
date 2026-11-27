@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowLeft, Settings2 } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Settings2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getKullaniciTurleri, getKullaniciSanatcilari } from '@/lib/playlists/create-options'
 import { PlaylistOlusturucu } from '@/components/playlists/playlist-olusturucu'
@@ -63,13 +63,16 @@ export default async function CreatePlaylistPage() {
       {/* Otomasyonlar AYRI sayfada — kullanıcı burada arayıp bulamasın. */}
       <section className={styles.section}>
         <Link href="/settings/automations" className={styles.crossLink}>
-          <Settings2 size={15} strokeWidth={1.75} aria-hidden />
-          <span>
+          <span className={styles.crossLinkIcon} aria-hidden="true">
+            <Settings2 size={16} strokeWidth={1.75} />
+          </span>
+          <span className={styles.crossLinkBody}>
             <strong>{t('playlists.createPage.automationsTitle')}</strong>
             <span className={styles.crossLinkHint}>
               {t('playlists.createPage.automationsHint')}
             </span>
           </span>
+          <ChevronRight size={16} strokeWidth={1.75} className={styles.crossLinkArrow} aria-hidden="true" />
         </Link>
       </section>
     </div>

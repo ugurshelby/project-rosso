@@ -13,9 +13,30 @@ export async function CatalogHero() {
   const { t } = await getT()
   return (
     <header className={styles.catalogHero}>
-      <div className={styles.catalogHeroBackdrop} aria-hidden />
+      <div className={styles.catalogHeroCanvas} aria-hidden="true">
+        <div className={styles.catalogOrbPrimary}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/vibe-cards/stormbearer.webp"
+            alt=""
+            className={styles.catalogAmbientImg}
+            decoding="async"
+          />
+        </div>
+        <div className={styles.catalogOrbSecondary}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/vibe-cards/synthwave-romantic.webp"
+            alt=""
+            className={styles.catalogAmbientImg}
+            decoding="async"
+          />
+        </div>
+        <div className={styles.catalogVioletWash} />
+        <div className={styles.catalogScrim} />
+      </div>
       <div className={styles.catalogHeroContent}>
-        <p className={styles.eyebrow}>{t('mood.catalogHero.eyebrow').toUpperCase()}</p>
+        <p className={styles.catalogEyebrow}>{t('mood.catalogHero.eyebrow').toUpperCase()}</p>
         <h1 className={styles.catalogTitle}>{t('mood.catalogHero.title')}</h1>
         <p className={styles.catalogSubtitle}>
           {t('mood.catalogHero.subtitle')}

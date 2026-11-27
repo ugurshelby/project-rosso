@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, Sparkles, Image as ImageIcon } from 'lucide-react'
-import { Toggle } from '@/components/ui/toggle'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import { useToast } from '@/components/ui/toast'
 import { SecimPaneli } from './secim-paneli'
 import { ZamanPaneli } from './zaman-paneli'
@@ -128,18 +128,18 @@ export function PlaylistOlusturucu({
     <div className={styles.wrap}>
       {/* ── Kimlik & Canlı Playlist Önizleme Vitrini ── */}
       <section className={styles.identity} aria-label={t('playlists.creator.identityAriaLabel')}>
-        <label className={styles.coverPicker}>
+        <label className={styles.coverPicker} data-has-cover={kapak ? 'true' : undefined}>
           {kapak ? (
             /* Kullanıcının kendi dosyası, data: URI — next/image gereksiz. */
             // eslint-disable-next-line @next/next/no-img-element
             <img src={kapak} alt="" className={styles.coverPreview} />
           ) : (
             <span className={styles.coverPlaceholder} aria-hidden>
-              <ImageIcon size={48} strokeWidth={1.25} />
+              <ImageIcon size={44} strokeWidth={1.35} />
             </span>
           )}
           <span className={styles.coverOverlay}>
-            <ImageIcon size={28} strokeWidth={1.5} aria-hidden />
+            <ImageIcon size={24} strokeWidth={1.6} aria-hidden />
             <span>
               {kapakIsleniyor
                 ? t('playlists.creator.coverProcessing')
@@ -160,62 +160,66 @@ export function PlaylistOlusturucu({
           {kapakAdi ?? t('playlists.creator.coverHintDefault')}
         </p>
 
-        <label htmlFor="pl-ad" className={styles.srOnly}>{t('playlists.creator.nameLabel')}</label>
-        <input
-          id="pl-ad"
-          type="text"
-          value={ad}
-          onChange={(e) => setAd(e.target.value)}
-          maxLength={120}
-          placeholder={t('playlists.creator.namePlaceholder')}
-          className={styles.titleInput}
-        />
-        <p className={styles.nameHint}>{t('playlists.creator.nameHint')}</p>
+        <div className={styles.identityFields}>
+          <label htmlFor="pl-ad" className={styles.srOnly}>{t('playlists.creator.nameLabel')}</label>
+          <input
+            id="pl-ad"
+            type="text"
+            value={ad}
+            onChange={(e) => setAd(e.target.value)}
+            maxLength={120}
+            placeholder={t('playlists.creator.namePlaceholder')}
+            className={styles.titleInput}
+          />
+          <p className={styles.nameHint}>{t('playlists.creator.nameHint')}</p>
 
-        <label htmlFor="pl-aciklama" className={styles.srOnly}>{t('playlists.creator.descriptionLabel')}</label>
-        <textarea
-          id="pl-aciklama"
-          value={aciklama}
-          onChange={(e) => setAciklama(e.target.value)}
-          maxLength={300}
-          rows={3}
-          placeholder={t('playlists.creator.descriptionPlaceholder')}
-          className={styles.textArea}
-        />
+          <label htmlFor="pl-aciklama" className={styles.srOnly}>{t('playlists.creator.descriptionLabel')}</label>
+          <textarea
+            id="pl-aciklama"
+            value={aciklama}
+            onChange={(e) => setAciklama(e.target.value)}
+            maxLength={300}
+            rows={3}
+            placeholder={t('playlists.creator.descriptionPlaceholder')}
+            className={styles.textArea}
+          />
+        </div>
 
-        {/* Canlı Önizleme Bento Kartı */}
+        {/* Canlı Önizleme — Seviye 2 odak cam paneli */}
         <div className={styles.previewCard} aria-hidden="true">
           <div className={styles.previewCardHeader}>
-            <span className={styles.previewBadge}>Canlı Önizleme</span>
+            <span className={styles.previewBadge}>{t('playlists.creator.preview.badge')}</span>
             <span className={styles.previewDuration}>
-              ~{Math.round((sayi * 3.4))} dk
+              {t('playlists.creator.preview.durationMinutes', { minutes: Math.round(sayi * 3.4) })}
             </span>
           </div>
           <div className={styles.previewStats}>
             <div className={styles.previewStatItem}>
               <span className={styles.previewStatVal}>{sayi}</span>
-              <span className={styles.previewStatLabel}>Şarkı</span>
+              <span className={styles.previewStatLabel}>{t('playlists.creator.preview.tracksLabel')}</span>
             </div>
-            <div className={styles.previewStatDivider} />
             <div className={styles.previewStatItem}>
-              <span className={styles.previewStatVal}>{sureyeGore ? 'Süre' : 'Çalma'}</span>
-              <span className={styles.previewStatLabel}>Sıralama</span>
+              <span className={styles.previewStatVal}>
+                {sureyeGore
+                  ? t('playlists.creator.preview.sortDuration')
+                  : t('playlists.creator.preview.sortPlays')}
+              </span>
+              <span className={styles.previewStatLabel}>{t('playlists.creator.preview.sortLabel')}</span>
             </div>
-            <div className={styles.previewStatDivider} />
             <div className={styles.previewStatItem}>
               <span className={styles.previewStatVal}>{secilenTurler.length + secilenSanatcilar.length}</span>
-              <span className={styles.previewStatLabel}>Filtre</span>
+              <span className={styles.previewStatLabel}>{t('playlists.creator.preview.filtersLabel')}</span>
             </div>
           </div>
           {(secilenTurler.length > 0 || secilenSanatcilar.length > 0) && (
             <div className={styles.previewTags}>
               {secilenTurler.slice(0, 3).map((tur) => (
-                <span key={tur} className={styles.previewTagPill}>
+                <span key={tur} className={styles.previewTagPill} title={tur}>
                   {tur}
                 </span>
               ))}
               {secilenSanatcilar.slice(0, 2).map((sanatci) => (
-                <span key={sanatci} className={styles.previewTagPill}>
+                <span key={sanatci} className={styles.previewTagPill} title={sanatci}>
                   {sanatci}
                 </span>
               ))}
@@ -285,10 +289,11 @@ export function PlaylistOlusturucu({
                   : t('playlists.creator.sortByDurationOffHint')}
               </span>
             </span>
-            <Toggle
-              label={t('playlists.creator.sortByDuration')}
+            <ToggleSwitch
+              name="sortByDuration"
+              ariaLabel={t('playlists.creator.sortByDuration')}
               checked={sureyeGore}
-              onChange={(e) => setSureyeGore(e.target.checked)}
+              onChange={setSureyeGore}
             />
           </div>
         </section>

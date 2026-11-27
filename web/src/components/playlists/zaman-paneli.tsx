@@ -78,11 +78,18 @@ export function ZamanPaneli({
 
   return (
     <>
-      <button type="button" className={styles.trigger} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={styles.trigger}
+        data-open={open || undefined}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
         <span className={styles.triggerLabel}>{t('playlists.timeRange.trigger')}</span>
         <span className={styles.triggerValue}>
-          {ozet}
-          <ChevronDown size={15} strokeWidth={1.75} aria-hidden />
+          <span className={styles.triggerText}>{ozet}</span>
+          <ChevronDown size={15} strokeWidth={1.75} className={styles.triggerChevron} aria-hidden />
         </span>
       </button>
 
@@ -93,9 +100,8 @@ export function ZamanPaneli({
               <button
                 key={a.key}
                 type="button"
-                className={`${zStyles.preset} ${
-                  a.from === from && a.to === to ? zStyles.presetOn : ''
-                }`}
+                className={`${zStyles.preset} ${a.from === from && a.to === to ? zStyles.presetOn : ''
+                  }`}
                 onClick={() => onChange(a.from, a.to)}
               >
                 {a.label}

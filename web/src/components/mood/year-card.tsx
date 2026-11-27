@@ -17,12 +17,13 @@ export function YearCard({ year, coverUrl }: YearSummary) {
             src={coverUrl}
             alt={String(year)}
             fill
-            sizes="(min-width: 1024px) 20vw, 45vw"
+            sizes="(min-width: 1024px) 190px, (min-width: 640px) 28vw, 45vw"
             className={styles.yearCoverImg}
           />
         ) : (
           <span className={styles.yearFallback}>{year}</span>
         )}
+        <span className={styles.yearGlassSheen} aria-hidden="true" />
       </div>
     </IntentLink>
   )

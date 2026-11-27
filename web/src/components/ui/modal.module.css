@@ -25,18 +25,22 @@
   width: min(92vw, 480px);
   max-height: min(88dvh, 720px);
   padding: 0;
-  border: 1px solid var(--edge-3);
-  border-top-color: color-mix(in srgb, #fff 14%, var(--edge-3));
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-top-color: rgba(255, 255, 255, 0.22);
   /* iOS sheet köşe ölçeği. */
-  border-radius: 28px;
-  /* Yükselen yüzey → rampanın en üst basamağı. */
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, #fff 5%, var(--elev-3)),
-    var(--elev-3) 55%
-  );
+  border-radius: 26px;
+  /* Seviye 2 koyu optik cam — yükselen modal yüzeyi */
+  background: linear-gradient(150deg,
+      rgba(255, 255, 255, 0.07) 0%,
+      rgba(19, 17, 31, 0.9) 42%,
+      rgba(11, 10, 20, 0.96) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
   color: var(--color-text-primary);
-  box-shadow: var(--shadow-3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -18px 34px rgba(0, 0, 0, 0.42),
+    0 28px 64px -20px rgba(0, 0, 0, 0.88);
   overflow: hidden;
 }
 
@@ -91,6 +95,7 @@
 .dialog[open] {
   animation: modal-in 380ms cubic-bezier(0.16, 1, 0.3, 1);
 }
+
 .dialog[open]::backdrop {
   animation: backdrop-in 320ms ease-out;
 }
@@ -101,6 +106,7 @@
     opacity: 0;
     transform: translateY(10px) scale(0.97);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -114,6 +120,7 @@
       opacity: 0;
       transform: translateY(100%);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
@@ -122,8 +129,13 @@
 }
 
 @keyframes backdrop-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .inner {
@@ -187,16 +199,29 @@
   .dialog[open] {
     animation: modal-fade 200ms ease;
   }
+
   .dialog[open]::backdrop {
     animation: none;
   }
+
   @keyframes modal-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .dialog {
+    background: var(--elev-3);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   .dialog::backdrop {
     background: rgba(0, 0, 0, 0.8);
     backdrop-filter: none;

@@ -68,11 +68,18 @@ export function SecimPaneli({
 
   return (
     <>
-      <button type="button" className={styles.trigger} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={styles.trigger}
+        data-open={open || undefined}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
         <span className={styles.triggerLabel}>{label}</span>
         <span className={styles.triggerValue}>
-          {ozet}
-          <ChevronDown size={15} strokeWidth={1.75} aria-hidden />
+          <span className={styles.triggerText}>{ozet}</span>
+          <ChevronDown size={15} strokeWidth={1.75} className={styles.triggerChevron} aria-hidden />
         </span>
       </button>
 

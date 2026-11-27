@@ -67,6 +67,8 @@ interface PlaylistCardProps {
   onSelect?: (id: string) => void
   /** Kartın gideceği rota. Verilmezse `/playlists/{id}`. Mood için `/playlists/mood/{key}`. */
   href?: string
+  /** Yüzeye özel ek stil sınıfı (ör. Mood katalog Seviye 2 cam kartları). */
+  className?: string
 }
 
 export function PlaylistCard({
@@ -76,12 +78,14 @@ export function PlaylistCard({
   selected = false,
   onSelect,
   href,
+  className,
 }: PlaylistCardProps) {
   const { t, tp } = useT()
   const cardClass = [
     styles.card,
     compact ? styles.cardCompact : '',
     selected ? styles.cardSelected : '',
+    className ?? '',
   ]
     .filter(Boolean)
     .join(' ')

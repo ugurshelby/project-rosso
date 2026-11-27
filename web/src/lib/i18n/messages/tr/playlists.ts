@@ -238,6 +238,15 @@ export const playlists = {
     createErrorToast: 'Playlist oluşturulamadı.',
     successLabel: 'Playlist oluşturuldu',
     errorLabel: 'Playlist oluşturulamadı',
+    preview: {
+      badge: 'Canlı Önizleme',
+      durationMinutes: '~{minutes} dk',
+      tracksLabel: 'Şarkı',
+      sortLabel: 'Sıralama',
+      sortDuration: 'Süre',
+      sortPlays: 'Çalma',
+      filtersLabel: 'Filtre',
+    },
   },
   timeRange: {
     trigger: 'Zaman aralığı',

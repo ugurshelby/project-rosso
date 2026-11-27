@@ -6,36 +6,79 @@
    bir playlist değil, kullanıcının beğeni koleksiyonu. */
 
 .hero {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: flex-end;
-  gap: var(--space-5);
-  padding: var(--space-6) 0 var(--space-5);
-  margin-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+  gap: var(--space-6);
+  padding: clamp(20px, 3.2vw, 32px) clamp(18px, 3vw, 28px);
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-2xl, 24px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top-color: rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(62% 110% at 12% 24%,
+      color-mix(in srgb, var(--color-accent) 20%, transparent) 0%,
+      transparent 68%),
+    rgba(14, 13, 24, 0.68);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 20px 48px -28px rgba(0, 0, 0, 0.85);
+  overflow: hidden;
 }
 
-/* Kapak yerine kalp: bu listenin gerçek bir kapak görseli yok, uydurmuyoruz. */
+/* 1:1 Seviye 3 optik cam kalp amblemi */
 .cover {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 160px;
-  height: 160px;
-  border-radius: 8px;
-  color: #fff;
-  background: radial-gradient(circle at 35% 25%, rgba(168, 85, 247, 0.45) 0%, rgba(124, 58, 237, 0.25) 50%, rgba(18, 16, 26, 0.95) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 16px 40px -8px rgba(124, 58, 237, 0.35), 0 0 32px -4px rgba(168, 85, 247, 0.2);
+  width: 152px;
+  height: 152px;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  color: var(--color-text-primary);
+  background:
+    radial-gradient(circle at 30% 22%,
+      color-mix(in srgb, var(--color-accent-hover) 58%, transparent) 0%,
+      color-mix(in srgb, var(--color-accent) 34%, transparent) 46%,
+      rgba(16, 14, 28, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -16px 28px rgba(0, 0, 0, 0.42),
+    0 18px 38px -14px color-mix(in srgb, var(--color-accent) 42%, rgba(0, 0, 0, 0.8));
+}
+
+.cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(136deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.03) 34%,
+      transparent 60%);
+  pointer-events: none;
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .hero {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--elev-1);
+  }
+
   .cover {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: color-mix(in srgb, var(--accent) 24%, var(--color-bg-elevated));
+    background: color-mix(in srgb, var(--accent) 26%, var(--color-bg-elevated));
   }
 }
 
@@ -44,6 +87,7 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  flex: 1;
 }
 
 .eyebrow {
@@ -57,9 +101,9 @@
 
 .title {
   font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(2rem, 6vw, 4rem);
+  font-size: clamp(1.85rem, 5vw, 3.5rem);
   font-weight: 800;
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: -0.025em;
   color: var(--color-text-primary);
   margin: 0;
   line-height: 1.05;
@@ -72,7 +116,7 @@
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
-  margin: 0;
+  margin: 0 0 var(--space-1);
 }
 
 /* Dar ekranda kapak küçülür ve dikey dizilir — yatay scroll YASAK. */
@@ -81,12 +125,13 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-4);
-    padding-top: var(--space-4);
+    border-radius: 20px;
   }
 
   .cover {
-    width: 112px;
-    height: 112px;
+    width: 108px;
+    height: 108px;
+    border-radius: 14px;
   }
 }
 

@@ -130,25 +130,27 @@ export async function LikedSongsView({
       </header>
 
       <div className={styles.wrap}>
-        <nav className={styles.tabs} aria-label={t('playlists.likedView.tabsAriaLabel')}>
-          {VIEW_ORDER.map((key) => {
-            const isActive = key === activeView
-            const count = key === 'liked' ? null : counts[key]
-            return (
-              <IntentLink
-                key={key}
-                href={viewHref(key)}
-                className={`${styles.tab} ${isActive ? styles.tabActive : ''}`}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                {viewMeta(key, t).label}
-                {count != null && count > 0 && (
-                  <span className={styles.tabCount}>{formatNumber(count, locale)}</span>
-                )}
-              </IntentLink>
-            )
-          })}
-        </nav>
+        <div className={styles.tabsScroller}>
+          <nav className={styles.tabs} aria-label={t('playlists.likedView.tabsAriaLabel')}>
+            {VIEW_ORDER.map((key) => {
+              const isActive = key === activeView
+              const count = key === 'liked' ? null : counts[key]
+              return (
+                <IntentLink
+                  key={key}
+                  href={viewHref(key)}
+                  className={`${styles.tab} ${isActive ? styles.tabActive : ''}`}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <span className={styles.tabLabel}>{viewMeta(key, t).label}</span>
+                  {count != null && count > 0 && (
+                    <span className={styles.tabCount}>{formatNumber(count, locale)}</span>
+                  )}
+                </IntentLink>
+              )
+            })}
+          </nav>
+        </div>
 
         <p className={styles.hint}>{meta.hint}</p>
 
@@ -168,39 +170,41 @@ export async function LikedSongsView({
                 const itemIndex = page * pageSize + idx + 1
                 return (
                   <li key={item.trackId} className={styles.row}>
-                    <div className={styles.rowLead}>
-                      <span className={styles.trackIndex}>{itemIndex}</span>
-                      <span className={styles.cover}>
-                        <CoverArt
-                          kind="track"
-                          id={item.trackId}
-                          size={40}
-                          alt=""
-                          fallbackTitle={item.title}
-                          fallbackSubtitle={item.artistName}
-                          fallback={<Disc3 size={16} strokeWidth={1.5} />}
-                        />
-                      </span>
-                    </div>
+                    <span className={styles.trackIndex}>{itemIndex}</span>
+                    <span className={styles.cover}>
+                      <CoverArt
+                        kind="track"
+                        id={item.trackId}
+                        size={40}
+                        alt=""
+                        fallbackTitle={item.title}
+                        fallbackSubtitle={item.artistName}
+                        fallback={<Disc3 size={16} strokeWidth={1.5} />}
+                      />
+                    </span>
                     <div className={styles.info}>
-                      <IntentLink href={`/track/${item.trackId}`} className={`${styles.title} entity-link`}>
+                      <IntentLink
+                        href={`/track/${item.trackId}`}
+                        className={`${styles.title} entity-link`}
+                        title={item.title}
+                      >
                         {item.title}
                       </IntentLink>
-                      <span className={styles.artist}>{item.artistName}</span>
+                      <span className={styles.artist} title={item.artistName}>
+                        {item.artistName}
+                      </span>
                     </div>
-                    <div className={styles.rowMeta}>
-                      <span className={styles.plays}>{playLabel(item, t, locale)}</span>
-                      <div className={styles.actions}>
-                        {activeView === 'nostalgia' ? (
-                          <span aria-hidden className={styles.actionPlaceholder} />
-                        ) : (
-                          <LikeButton
-                            spotifyTrackId={item.spotifyId}
-                            initialLiked={activeView === 'liked'}
-                            title={item.title}
-                          />
-                        )}
-                      </div>
+                    <span className={styles.plays}>{playLabel(item, t, locale)}</span>
+                    <div className={styles.actions}>
+                      {activeView === 'nostalgia' ? (
+                        <span aria-hidden="true" className={styles.actionPlaceholder} />
+                      ) : (
+                        <LikeButton
+                          spotifyTrackId={item.spotifyId}
+                          initialLiked={activeView === 'liked'}
+                          title={item.title}
+                        />
+                      )}
                     </div>
                   </li>
                 )

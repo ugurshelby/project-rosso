@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useT } from '@/lib/i18n/provider'
+import { ToggleSwitch } from '@/components/ui/toggle-switch'
 import styles from '@/app/(dashboard)/playlists/create/automations.module.css'
 
 /**
@@ -133,17 +134,13 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
           <p className={styles.cardSubtitle}>{cfg.subtitle}</p>
         </div>
 
-        <label className={styles.toggle} aria-label={cfg.toggleAria}>
-          <input name="autoPlaylistEnabled"
-            type="checkbox"
-            className={styles.toggleInput}
-            checked={rule.enabled}
-            onChange={(e) => save({ enabled: e.target.checked })}
-            disabled={isSaving}
-          />
-          <div className={styles.toggleTrack} />
-          <div className={styles.toggleThumb} />
-        </label>
+        <ToggleSwitch
+          name="autoPlaylistEnabled"
+          ariaLabel={cfg.toggleAria}
+          checked={rule.enabled}
+          disabled={isSaving}
+          onChange={(checked) => save({ enabled: checked })}
+        />
       </div>
 
       {/* Content — disabled when off */}

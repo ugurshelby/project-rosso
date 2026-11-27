@@ -240,6 +240,15 @@ export const playlists = {
     createErrorToast: "Playlist couldn't be created.",
     successLabel: 'Playlist created',
     errorLabel: "Couldn't create playlist",
+    preview: {
+      badge: 'Live preview',
+      durationMinutes: '~{minutes} min',
+      tracksLabel: 'Tracks',
+      sortLabel: 'Sort',
+      sortDuration: 'Duration',
+      sortPlays: 'Plays',
+      filtersLabel: 'Filters',
+    },
   },
   timeRange: {
     trigger: 'Time range',

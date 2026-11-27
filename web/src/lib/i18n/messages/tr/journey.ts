@@ -119,4 +119,12 @@ export const journey: Catalog['journey'] = {
     viewTrack: 'Şarkıyı görüntüle',
     closeDetails: 'Ayrıntıları kapat',
   },
+  shift: {
+    ariaLabel: 'Tür dönüm noktası: {from}’den {to}’ye geçiş',
+    eyebrow: 'Dönüm noktası',
+    beforeLabel: 'Önceki dönem',
+    afterLabel: 'Yeni dönem',
+    discovery: '{pct} keşif',
+    plays: '{count} dinleme',
+  },
 }

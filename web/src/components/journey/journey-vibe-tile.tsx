@@ -1,13 +1,12 @@
 import Image from 'next/image'
 import { journeyVibeArtSrc, type JourneyVibeArtSlug } from '@/lib/vibe-cards/journey-hero-picks'
-import { vibeMotionStyle, type VibeSlotMotion } from '@/lib/vibe-cards/journey-vibe-motion'
+import { vibeStaticMotionStyle, type VibeSlotMotion } from '@/lib/vibe-cards/journey-vibe-motion'
 import styles from './journey-vibe-tile.module.css'
 
 interface JourneyVibeTileProps {
   slug: JourneyVibeArtSlug
   variant: 'hero' | 'companion'
   motion: VibeSlotMotion
-  scrollProgress?: number
   slotIndex?: number
   label?: string
   reduced?: boolean
@@ -20,7 +19,6 @@ export function JourneyVibeTile({
   slug,
   variant,
   motion,
-  scrollProgress = 0,
   slotIndex = 0,
   label,
   reduced = false,
@@ -32,21 +30,20 @@ export function JourneyVibeTile({
 
   return (
     <div
-      className={`${styles.tile} ${
-        isHero
+      className={`${styles.tile} ${isHero
           ? stacked
             ? styles.tileHeroStacked
             : styles.tileHero
           : styles.tileCompanion
-      }`}
+        }`}
       data-slot={slotIndex}
     >
       <div
         className={styles.tileInner}
         style={
-          motionHost === 'external'
+          motionHost === 'external' || reduced
             ? undefined
-            : vibeMotionStyle(motion, reduced ? 0 : scrollProgress)
+            : vibeStaticMotionStyle(motion)
         }
       >
         <div className={`${styles.frame} ${inMonolith ? styles.frameMonolith : ''}`}>

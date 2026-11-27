@@ -13,7 +13,7 @@
       0
     )
     scale(calc(1 - var(--p, 0) * var(--slot-scale, 0.1)))
-    rotate(var(--slot-rotate, 0deg));
+    rotate(calc(var(--p, 0) * var(--slot-rot-mul, 0deg)));
   opacity: max(0, calc(var(--slot-opacity, 0.4) - var(--p, 0) * var(--slot-fade, 0.5)));
 }
 

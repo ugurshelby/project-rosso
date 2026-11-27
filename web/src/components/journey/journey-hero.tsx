@@ -12,7 +12,7 @@ import {
 import {
   COMPANION_VIBE_MOTIONS,
   HERO_VIBE_MOTION,
-  vibeMotionStyle,
+  vibeStaticMotionStyle,
 } from '@/lib/vibe-cards/journey-vibe-motion'
 import { JourneyVibeTile } from './journey-vibe-tile'
 import { useT } from '@/lib/i18n/provider'
@@ -25,8 +25,11 @@ interface JourneyHeroProps {
   hideScrollCue?: boolean
 }
 
+const HERO_STATIC_STYLE = vibeStaticMotionStyle(HERO_VIBE_MOTION)
+
 /**
  * Journey açılış — kimlik vibe kartı + 8 eşlik kartı, tam viewport.
+ * Scroll ilerlemesi (`--p`) doğrudan DOM değişkenine yazılır; kaydırma sırasında sıfır React re-render.
  */
 export const JourneyHero = memo(function JourneyHero({
   vibeCardId,
@@ -36,7 +39,7 @@ export const JourneyHero = memo(function JourneyHero({
 }: JourneyHeroProps) {
   const reduced = usePrefersReducedMotion()
   const heroRef = useRef<HTMLElement>(null)
-  const scrollP = useSectionScrollProgress(heroRef, reduced)
+  useSectionScrollProgress(heroRef, reduced)
   const vibeCard = VIBE_CARDS[vibeCardId]
   const { t } = useT()
 
@@ -55,7 +58,6 @@ export const JourneyHero = memo(function JourneyHero({
             variant="companion"
             slotIndex={i}
             motion={COMPANION_VIBE_MOTIONS[i] ?? COMPANION_VIBE_MOTIONS[0]!}
-            scrollProgress={scrollP}
             reduced={reduced}
           />
         ))}
@@ -63,7 +65,7 @@ export const JourneyHero = memo(function JourneyHero({
       <div className={styles.heroStage}>
         <div
           className={styles.heroStageMotion}
-          style={vibeMotionStyle(HERO_VIBE_MOTION, reduced ? 0 : scrollP)}
+          style={HERO_STATIC_STYLE}
         >
           <div className={styles.heroIdentity}>
             <JourneyVibeTile
@@ -73,7 +75,6 @@ export const JourneyHero = memo(function JourneyHero({
               motionHost="external"
               label={vibeCard.nameTr}
               motion={HERO_VIBE_MOTION}
-              scrollProgress={scrollP}
               reduced={reduced}
             />
             <div className={styles.heroTitlePlaque}>
@@ -87,11 +88,7 @@ export const JourneyHero = memo(function JourneyHero({
         </div>
       </div>
 
-      <div
-        className={styles.heroScrim}
-        style={reduced ? undefined : { opacity: 0.68 + scrollP * 0.28 }}
-        aria-hidden
-      />
+      <div className={styles.heroScrim} aria-hidden />
 
       {!hideExit && (
         <header className={styles.heroChrome}>

@@ -30,18 +30,28 @@ export const COMPANION_VIBE_MOTIONS: VibeSlotMotion[] = [
   { driftX: 24, driftY: 70, scaleMul: 0.08, fadeMul: 0.46, baseOpacity: 0.32, rotateMul: -3 },
 ]
 
+/** Sabit slot çarpanları — `--p` üst `.hero` kapsayıcısından miras alınır (sıfır re-render). */
+export function vibeStaticMotionStyle(
+  motion: VibeSlotMotion,
+): Record<string, string | number> {
+  return {
+    '--slot-dx': `${motion.driftX}px`,
+    '--slot-dy': `${motion.driftY}px`,
+    '--slot-scale': motion.scaleMul,
+    '--slot-fade': motion.fadeMul,
+    '--slot-opacity': motion.baseOpacity,
+    '--slot-rot-mul': `${motion.rotateMul}deg`,
+  }
+}
+
 export function vibeMotionStyle(
   motion: VibeSlotMotion,
   progress: number,
 ): Record<string, string | number> {
   const p = progress
   return {
+    ...vibeStaticMotionStyle(motion),
     '--p': p,
-    '--slot-dx': `${motion.driftX}px`,
-    '--slot-dy': `${motion.driftY}px`,
-    '--slot-scale': motion.scaleMul,
-    '--slot-fade': motion.fadeMul,
-    '--slot-opacity': motion.baseOpacity,
     '--slot-rotate': `${motion.rotateMul * p}deg`,
   }
 }

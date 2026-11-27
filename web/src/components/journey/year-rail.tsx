@@ -28,7 +28,7 @@ export const YearRail = memo(function YearRail({ years, onJump }: YearRailProps)
             const id = entry.target.id
             if (id) {
               startTransition(() => {
-                setActiveId(id)
+                setActiveId((prev) => (prev === id ? prev : id))
               })
             }
           }

@@ -126,16 +126,20 @@ export function JourneyView({
 
   // Lenis + GSAP ScrollTrigger tek saat senkronizasyonu (reduced-motion'da kapalı)
   useEffect(() => {
+    ScrollTrigger.config({ ignoreMobileResize: true })
+
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (prefersReduced) {
       lenisRef.current = null
       return
     }
 
+    // Fiziksel `lerp` akışı: tekerlek/trackpad'de anlık tepki, mobilde doğal ivme (`syncTouch: false`)
     const lenis = new Lenis({
-      duration: 1.05,
-      easing: (tVal) => Math.min(1, 1.001 - Math.pow(2, -10 * tVal)),
+      lerp: 0.095,
+      wheelMultiplier: 0.95,
       smoothWheel: true,
+      syncTouch: false,
       autoRaf: false,
     })
 
@@ -149,14 +153,22 @@ export function JourneyView({
     gsap.ticker.add(onTick)
     gsap.ticker.lagSmoothing(0)
 
+    let cancelled = false
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      void document.fonts.ready.then(() => {
+        if (!cancelled) ScrollTrigger.refresh()
+      })
+    }
+
     return () => {
+      cancelled = true
       gsap.ticker.remove(onTick)
       lenis.destroy()
       lenisRef.current = null
     }
   }, [])
 
-  // GSAP ScrollTrigger girişleri — yalnız GPU transform + opacity, reduced-motion güvenli
+  // GSAP ScrollTrigger girişleri — hızlı tepkili, kesilebilir, yalnız GPU transform + opacity
   useGSAP(
     () => {
       const mm = gsap.matchMedia()
@@ -164,15 +176,17 @@ export function JourneyView({
         const revealNodes = gsap.utils.toArray<HTMLElement>('[data-j-reveal]')
         for (const el of revealNodes) {
           gsap.from(el, {
-            y: 22,
+            y: 16,
+            scale: 0.985,
             opacity: 0,
-            duration: 0.68,
-            ease: 'power3.out',
+            duration: 0.52,
+            ease: 'expo.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: el,
-              start: 'top 88%',
+              start: 'top 92%',
               once: true,
+              fastScrollEnd: true,
             },
           })
         }
@@ -182,16 +196,18 @@ export function JourneyView({
           const items = group.querySelectorAll<HTMLElement>('[data-j-stagger-item]')
           if (items.length === 0) continue
           gsap.from(items, {
-            y: 26,
+            y: 18,
+            scale: 0.985,
             opacity: 0,
-            duration: 0.64,
-            stagger: 0.065,
-            ease: 'power3.out',
+            duration: 0.48,
+            stagger: 0.045,
+            ease: 'expo.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: group,
-              start: 'top 86%',
+              start: 'top 91%',
               once: true,
+              fastScrollEnd: true,
             },
           })
         }
@@ -206,7 +222,7 @@ export function JourneyView({
     const el = document.getElementById(id)
     if (!el) return
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(el, { offset: 0, duration: 1.05 })
+      lenisRef.current.scrollTo(el, { offset: 0, duration: 0.85 })
       return
     }
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches

@@ -1,24 +1,37 @@
 'use client'
 
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, type RefObject } from 'react'
 
-/** Bölüm viewport'tan çıkarken 0→1 — scroll-linked animasyonlar için tek kaynak. */
+/**
+ * Bölüm viewport'tan çıkarken 0→1 ilerlemesini doğrudan DOM `--p` değişkenine yazar.
+ *
+ * Sıfır React re-render: kaydırma boyunca `setState` çağrılmaz; tüm alt öğeler
+ * `--p` CSS değişkenini GPU compositor katmanında miras alır.
+ */
 export function useSectionScrollProgress(
   ref: RefObject<HTMLElement | null>,
   disabled: boolean,
-): number {
-  const [progress, setProgress] = useState(0)
-
+): void {
   useEffect(() => {
     const el = ref.current
-    if (!el || disabled) return
+    if (!el) return
+
+    if (disabled) {
+      el.style.setProperty('--p', '0')
+      return
+    }
 
     let raf = 0
+    let lastWritten = -1
+
     const sync = () => {
       raf = 0
       const height = el.offsetHeight || 1
       const raw = Math.min(1, Math.max(0, -el.getBoundingClientRect().top / height))
-      setProgress(raw * (2 - raw))
+      const eased = raw * (2 - raw)
+      if (Math.abs(eased - lastWritten) < 0.0008) return
+      lastWritten = eased
+      el.style.setProperty('--p', eased.toFixed(4))
     }
 
     const onScroll = () => {
@@ -34,6 +47,4 @@ export function useSectionScrollProgress(
       if (raf) cancelAnimationFrame(raf)
     }
   }, [ref, disabled])
-
-  return progress
 }

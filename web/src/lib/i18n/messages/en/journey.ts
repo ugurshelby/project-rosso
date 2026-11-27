@@ -129,4 +129,12 @@ export const journey = {
     viewTrack: 'View track',
     closeDetails: 'Close details',
   },
+  shift: {
+    ariaLabel: 'Genre turning point: shift from {from} to {to}',
+    eyebrow: 'Turning point',
+    beforeLabel: 'Previous era',
+    afterLabel: 'New era',
+    discovery: '{pct} discovery',
+    plays: '{count} plays',
+  },
 } as const

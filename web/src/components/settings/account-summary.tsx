@@ -13,31 +13,23 @@ interface AccountSummaryProps {
 }
 
 /**
- * Hesap kartı — görünen ad (yerinde düzenleme) · şifre · çıkış.
- * Avatar yalnız Spotify/OAuth meta verisinden gelir; fotoğraf yükleme yok.
+ * Minimal, net hesap özeti — kimlik satırı · görünen ad · şifre · çıkış.
  */
 export async function AccountSummary({ avatarUrl, displayName, email }: AccountSummaryProps) {
   const { t } = await getT()
   return (
     <div className={styles.wrap}>
-      <div className={styles.heroBand}>
-        {avatarUrl && (
-          // eslint-disable-next-line @next/next/no-img-element -- yalnız atmosfer/blur kaynağı, dekoratif
-          <img src={avatarUrl} alt="" aria-hidden className={styles.heroBg} referrerPolicy="no-referrer" />
-        )}
-        <div className={styles.heroScrim} aria-hidden />
-        <div className={styles.heroContent}>
-          <UserAvatar
-            src={avatarUrl}
-            name={displayName}
-            className={styles.avatar}
-            imgClassName={styles.avatarImg}
-            initialClassName={styles.avatarInitial}
-          />
-          <div className={styles.identityText}>
-            <p className={styles.name}>{displayName}</p>
-            <p className={styles.email}>{email}</p>
-          </div>
+      <div className={styles.identityRow}>
+        <UserAvatar
+          src={avatarUrl}
+          name={displayName}
+          className={styles.avatar}
+          imgClassName={styles.avatarImg}
+          initialClassName={styles.avatarInitial}
+        />
+        <div className={styles.identityText}>
+          <p className={styles.name}>{displayName}</p>
+          <p className={styles.email}>{email}</p>
         </div>
       </div>
 

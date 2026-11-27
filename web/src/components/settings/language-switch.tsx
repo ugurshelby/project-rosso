@@ -22,25 +22,27 @@ export function LanguageSwitch({ locale }: { locale: Locale }) {
     <div
       role="radiogroup"
       aria-label="Interface language"
-      className="inline-flex rounded-full border border-[var(--color-border)] p-1 gap-1"
+      className="inline-flex w-fit items-center gap-1 rounded-full border border-[var(--edge-1)] bg-[var(--elev-0)] p-1 shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)]"
     >
-      {LOCALES.map((code) => (
-        <button
-          key={code}
-          type="button"
-          role="radio"
-          aria-checked={locale === code}
-          disabled={isPending}
-          onClick={() => choose(code)}
-          className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors duration-[--duration-fast,150ms] disabled:opacity-60 ${
-            locale === code
-              ? 'bg-[var(--color-accent)] text-white'
-              : 'text-(--color-text-secondary) hover:text-(--color-text-primary)'
-          }`}
-        >
-          {common.language[code]}
-        </button>
-      ))}
+      {LOCALES.map((code) => {
+        const active = locale === code
+        return (
+          <button
+            key={code}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            disabled={isPending}
+            onClick={() => choose(code)}
+            className={`min-h-[34px] cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-[background-color,color,transform,box-shadow] duration-150 ease-out active:scale-[0.97] disabled:opacity-60 ${active
+                ? 'border border-white/10 bg-[var(--elev-3)] text-[var(--text)] shadow-[0_2px_8px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.12)]'
+                : 'border border-transparent text-[var(--muted)] hover:text-[var(--text)]'
+              }`}
+          >
+            {common.language[code]}
+          </button>
+        )
+      })}
     </div>
   )
 }

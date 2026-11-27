@@ -17,11 +17,9 @@
   position: absolute;
   inset: -15% -10% auto -10%;
   height: 65%;
-  background: radial-gradient(
-    ellipse at 50% 0%,
-    color-mix(in srgb, var(--accent) 16%, transparent),
-    transparent 68%
-  );
+  background: radial-gradient(ellipse at 50% 0%,
+      color-mix(in srgb, var(--accent) 16%, transparent),
+      transparent 68%);
   pointer-events: none;
 }
 
@@ -91,12 +89,10 @@
 .sep {
   width: clamp(2.5rem, 12cqw, 4.5rem);
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--color-text-primary) 45%, transparent),
-    transparent
-  );
+  background: linear-gradient(90deg,
+      transparent,
+      color-mix(in srgb, var(--color-text-primary) 45%, transparent),
+      transparent);
 }
 
 .minutesPart {
@@ -144,7 +140,8 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: clamp(var(--space-3), 3cqh, var(--space-5));
+  align-items: center;
+  gap: clamp(var(--space-3), 2.5cqh, var(--space-4));
 }
 
 .row {
@@ -154,11 +151,13 @@
   min-width: 0;
   text-align: left;
   width: 100%;
-  max-width: 30rem;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg, 14px);
+  background: color-mix(in srgb, var(--elev-2) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--edge-2) 85%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .rank {

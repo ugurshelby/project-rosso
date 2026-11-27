@@ -2,39 +2,45 @@
 
 import { motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { SPRING_UI } from '@/lib/motion/apple-spring'
 
 interface StaggerRevealProps {
   children: ReactNode
   className?: string
 }
 
+const EASE_OUT_STRONG = [0.23, 1, 0.32, 1] as const
+
 const container = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.07,
-      delayChildren: 0.04,
+      staggerChildren: 0.045,
+      delayChildren: 0.03,
     },
   },
 }
 
 const item = {
-  hidden: { opacity: 0, y: 14 },
+  hidden: { opacity: 0, transform: 'translateY(10px)' },
   show: {
     opacity: 1,
-    y: 0,
-    transition: SPRING_UI,
+    transform: 'translateY(0px)',
+    transition: {
+      duration: 0.26,
+      ease: EASE_OUT_STRONG,
+    },
   },
 }
 
 export function StaggerReveal({ children, className }: StaggerRevealProps) {
+  const reduced = useReducedMotion() ?? false
+
   return (
     <motion.div
       className={className}
       variants={container}
-      initial={false}
+      initial={reduced ? false : 'hidden'}
       animate="show"
     >
       {children}
@@ -48,10 +54,9 @@ export function StaggerItem({ children, className }: { children: ReactNode; clas
   return (
     <motion.div
       className={className}
-      variants={item}
-      initial={false}
-      animate="show"
-      transition={reduced ? { duration: 0 } : SPRING_UI}
+      variants={reduced ? undefined : item}
+      initial={reduced ? false : undefined}
+      animate={reduced ? { opacity: 1 } : undefined}
     >
       {children}
     </motion.div>

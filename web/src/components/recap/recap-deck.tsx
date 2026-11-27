@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { RecapStage } from './recap-stage'
 import { useStoryDeck } from './use-story-deck'
@@ -123,6 +123,17 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
     onExitForward: exitToArchive,
   })
 
+  const [navTrack, setNavTrack] = useState<{ prev: number; dir: 1 | -1 }>({
+    prev: index,
+    dir: 1,
+  })
+  if (index !== navTrack.prev) {
+    setNavTrack({
+      prev: index,
+      dir: index > navTrack.prev ? 1 : -1,
+    })
+  }
+
   const current = cards[index] ?? cards[0]!
   const isLastCard = index >= total - 1
 
@@ -135,7 +146,11 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
   }, [exitToArchive])
 
   return (
-    <RecapStage cardKey={current.key} touchHandlers={touchHandlers}>
+    <RecapStage
+      cardKey={current.key}
+      direction={navTrack.dir}
+      touchHandlers={touchHandlers}
+    >
       {current.node}
 
       {/* Kapat — her zaman erişilebilir (sidebar gizliyken tek güvenli çıkış). */}

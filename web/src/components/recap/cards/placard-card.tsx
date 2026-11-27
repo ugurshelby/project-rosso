@@ -4,19 +4,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'motion/react'
 import { recapCoverArtSrc, type RecapCoverArtId } from '@/lib/recap/cover-art'
-import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
 import { useT } from '@/lib/i18n/provider'
 import styles from './placard-card.module.css'
 
 export interface PlacardData {
   volumeLabel: string
-  /**
-   * "ANNUAL ARCHIVE" | "MONTHLY ISSUE" — Kart 1 (kapak) ile AYNI kaynaktan
-   * (donmuş payload `cover.issue_label`, worker `period_type`'a göre yazar).
-   * Eskiden bu satırda "ANNUAL ARCHIVE" sabit yazılıydı: aylık recap'in kapağı
-   * "MONTHLY ISSUE" derken final kartı "ANNUAL ARCHIVE" diyordu — deste kendi
-   * içinde çelişiyordu (2026-08-14 kullanıcı testi, K-2).
-   */
   issueLabel: string
   minutes: number
   tracks: number
@@ -25,17 +17,8 @@ export interface PlacardData {
 }
 
 const nf = new Intl.NumberFormat('en-US')
+const EASE_OUT = [0.23, 1, 0.32, 1] as const
 
-/**
- * Kart 13 — Kapanış. YENİDEN BAŞTAN (2026-08-11).
- *
- * Efendim: "son ekranımız olan placard'da daha heroic ve the end havasında
- * olsun." Eski hâl sakin bir "künye" gibiydi (küçük kapak + istatistik
- * listesi). Yeni fikir: kapak sanatı hem arka plana devasa bir ambient
- * olarak yayılıyor hem önplanda net kalıyor (obsession-card'ın §9 tek
- * katman deseni), "ROSSO {yıl/dönem}" bir final jeneriği gibi devasa
- * tipografiyle kapanıyor, istatistikler sessiz bir alt bant.
- */
 export function PlacardCard({ data }: { data: PlacardData }) {
   const reduced = useReducedMotion()
   const { t } = useT()
@@ -52,9 +35,9 @@ export function PlacardCard({ data }: { data: PlacardData }) {
 
       <motion.div
         className={styles.layout}
-        initial={reduced ? false : { opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={springFor(!!reduced, SPRING_UI)}
+        initial={reduced ? false : { opacity: 0, transform: 'translateY(14px)' }}
+        animate={{ opacity: 1, transform: 'translateY(0px)' }}
+        transition={reduced ? { duration: 0 } : { duration: 0.3, ease: EASE_OUT }}
       >
         <figure className={styles.artStage}>
           <Image
@@ -62,7 +45,7 @@ export function PlacardCard({ data }: { data: PlacardData }) {
             alt={t('recap.placard.coverAlt')}
             fill
             className={styles.art}
-            sizes="(min-width: 768px) 320px, 62vw"
+            sizes="(min-width: 768px) 240px, 52vw"
             style={{ objectFit: 'contain' }}
           />
         </figure>
@@ -92,11 +75,11 @@ export function PlacardCard({ data }: { data: PlacardData }) {
             <span className={styles.metaLabel}>artists</span>
           </span>
         </div>
-      </motion.div>
 
-      <Link href="/recap" className={styles.exportTag}>
-        {t('recap.placard.backToArchive')}
-      </Link>
+        <Link href="/recap" className={styles.exportTag}>
+          {t('recap.placard.backToArchive')}
+        </Link>
+      </motion.div>
     </div>
   )
 }

@@ -22,7 +22,7 @@
   cursor: pointer;
   pointer-events: auto;
   transition: background 180ms ease, border-color 180ms ease, color 180ms ease,
-              transform 100ms ease-out;
+    transform 100ms ease-out;
 }
 
 .closeBtn:hover,
@@ -109,26 +109,29 @@
   transition-duration: 100ms;
 }
 
-/* ── Alt şerit — ROSSO künyesi + sayaç (design.md §5) ── */
+/* ── Alt şerit — ROSSO künyesi + sayaç (sıkı 52px, içerikle asla çakışmaz) ── */
 .footer {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 30;
+  min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5) var(--space-5);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.72) 0%, transparent 100%);
+  padding: 4px var(--space-5) calc(4px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(0deg, rgba(10, 9, 16, 0.88) 0%, rgba(10, 9, 16, 0.45) 75%, transparent 100%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.72);
   pointer-events: none;
 }
 

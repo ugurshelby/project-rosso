@@ -71,7 +71,7 @@
   align-items: center;
   justify-content: center;
   gap: clamp(1rem, 4cqh, 2.5rem);
-  padding: var(--space-6) var(--space-5);
+  padding: var(--recap-chrome-top, 56px) var(--space-5) var(--recap-chrome-bottom, 68px);
 }
 
 /* ── Ön plan: KESİLMEYEN kare görsel ── */

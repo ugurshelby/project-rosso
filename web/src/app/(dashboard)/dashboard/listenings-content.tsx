@@ -1,8 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { SPRING_UI } from '@/lib/motion/apple-spring'
+import { motion, useReducedMotion } from 'motion/react'
 import { StatBlock } from '@/components/recap/stat-block'
 import { TopList } from '@/components/recap/top-list'
 import { PeriodSelector, formatPeriodSubLabel } from '@/components/recap/period-selector'
@@ -83,13 +82,13 @@ export function ListeningsContent({ defaultPeriod, allowedPeriods, initialDataBy
         </div>
       </div>
 
-      <AnimatePresence mode="popLayout" initial={false}>
+      {/* popLayout kaldırıldı: dönem değişirken yükseklik anlık çökmez ve sayfa yukarı sıçramaz */}
       <motion.div
         key={period}
-        initial={reduced ? { opacity: 1, x: 0 } : { opacity: 0, x: 24 }}
-        animate={{ opacity: 1, x: 0 }}
-        exit={reduced ? { opacity: 1, x: 0 } : { opacity: 0, x: -24 }}
-        transition={SPRING_UI}
+        className={styles.listeningBodyStage}
+        initial={reduced ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={reduced ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }}
       >
         <StatBlock
           totalMs={summary.total_ms}
@@ -108,7 +107,6 @@ export function ListeningsContent({ defaultPeriod, allowedPeriods, initialDataBy
           </div>
         )}
       </motion.div>
-    </AnimatePresence>
     </>
   )
 }

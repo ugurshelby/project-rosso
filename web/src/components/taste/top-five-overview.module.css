@@ -111,6 +111,8 @@
   flex-direction: column;
   gap: 2px;
   flex: 1;
+  min-height: 248px;
+  overflow-anchor: none;
 }
 
 .item {

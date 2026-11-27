@@ -46,6 +46,7 @@ export function TopList({ tracks, artists }: TopListProps) {
   const [mode, setMode] = useState<'tracks' | 'artists'>('tracks')
   const showToggle = artists && artists.length > 0
   const { t, tp } = useT()
+  const maxRows = Math.max(tracks.length, artists?.length ?? 0)
 
   return (
     <section className={styles.section} aria-label={t('recap.topList.ariaLabel')}>
@@ -65,6 +66,11 @@ export function TopList({ tracks, artists }: TopListProps) {
         )}
       </div>
 
+      {/* Sabit min-height + overflow-anchor: none → sayfa en alttayken Tracks ↔ Artists geçişinde 0px scroll sıçraması */}
+      <div
+        className={styles.topListStage}
+        style={maxRows > 0 ? { minHeight: `${maxRows * 66}px` } : undefined}
+      >
       {mode === 'tracks' ? (
         <motion.div
           key="tracks-view"
@@ -172,6 +178,7 @@ export function TopList({ tracks, artists }: TopListProps) {
           </ol>
         </motion.div>
       )}
+      </div>
     </section>
   )
 }

@@ -60,13 +60,27 @@ export function ListeningsContent({ defaultPeriod, allowedPeriods, initialDataBy
 
   return (
     <>
+      {/* Kartın tamamında ağır çekim akan yumuşak nehir ambiyansı */}
+      <div className={styles.listeningRiverCanvas} aria-hidden="true">
+        <span className={styles.listeningRiverA} />
+        <span className={styles.listeningRiverB} />
+      </div>
+
       <div className={styles.listeningSectionHeader}>
         <div className={styles.listeningHeadingCol}>
           <h2 className={styles.sectionLabel}>{t('dashboard.listenings.title')}</h2>
           {periodSubLabel && (
-            <p className={styles.listeningPeriodMeta} aria-live="polite" title={periodSubLabel}>
+            <motion.p
+              key={periodSubLabel}
+              className={styles.listeningPeriodMeta}
+              aria-live="polite"
+              title={periodSubLabel}
+              initial={reduced ? false : { opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={reduced ? { duration: 0 } : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            >
               {periodSubLabel}
-            </p>
+            </motion.p>
           )}
         </div>
         <div className={styles.listeningControlCol}>
@@ -82,14 +96,9 @@ export function ListeningsContent({ defaultPeriod, allowedPeriods, initialDataBy
         </div>
       </div>
 
-      {/* popLayout kaldırıldı: dönem değişirken yükseklik anlık çökmez ve sayfa yukarı sıçramaz */}
-      <motion.div
-        key={period}
-        className={styles.listeningBodyStage}
-        initial={reduced ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={reduced ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }}
-      >
+      {/* StatBlock ve TopList yeniden mount edilmez: sayılar yumuşak interpolasyonla
+          akar, Track/Artist sekmesi korunur ve sayfa 0px scroll sıçraması yaşar. */}
+      <div className={styles.listeningBodyStage}>
         <StatBlock
           totalMs={summary.total_ms}
           totalTracks={summary.total_tracks}
@@ -97,7 +106,7 @@ export function ListeningsContent({ defaultPeriod, allowedPeriods, initialDataBy
         />
 
         {hasPeriodData ? (
-          <TopList tracks={topTracks} artists={topArtists} />
+          <TopList tracks={topTracks} artists={topArtists} periodKey={period} />
         ) : (
           <div className={styles.emptyState}>
             <p className={styles.emptyStateText}>
@@ -106,7 +115,7 @@ export function ListeningsContent({ defaultPeriod, allowedPeriods, initialDataBy
             </p>
           </div>
         )}
-      </motion.div>
+      </div>
     </>
   )
 }

@@ -1,28 +1,34 @@
-/* Kendi yüzeyi çizmiyor — bkz. LastPlayedCard.module.css başlık notu. */
+/* DiscoveryScoreCard — Cohesive Dark-Premium fill-height card */
+
 .card {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: 100%;
+  width: 100%;
 }
 
 .cardLabel {
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: var(--color-text-tertiary);
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
 }
 
 .body {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
 }
 
-/* Ring */
 .ringWrap {
   position: relative;
-  width: 56px;
-  height: 56px;
+  width: 76px;
+  height: 76px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -33,7 +39,11 @@
   position: absolute;
   inset: -6px;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 28%, transparent) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 22%, transparent) 0%,
+    transparent 68%
+  );
   pointer-events: none;
 }
 
@@ -52,69 +62,73 @@
   place-items: center;
   z-index: 2;
   font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 0.9375rem;
-  font-weight: var(--font-semibold);
+  font-size: 1.25rem;
+  font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   color: var(--text);
 }
 
-/* Info */
 .info {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .scoreLabel {
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.2;
-  transition: opacity 200ms ease;
-}
-
-.card:hover .scoreLabel {
-  opacity: 0.85;
+  margin: 0;
 }
 
 .genreCount {
   display: flex;
   align-items: baseline;
-  gap: 0.25rem;
-  margin-top: 0.35rem;
+  gap: 5px;
+  margin: 0;
 }
 
 .genreNum {
-  font-family: var(--font-analytics), var(--font-sans), sans-serif;
-  font-size: 1.5rem;
-  font-weight: 400;
-  color: var(--color-text-primary);
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
 .genreSub {
-  font-size: 0.6875rem;
-  color: var(--color-text-tertiary);
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
-/* ── Somut anlatı satırları (2026-07-17) ── */
 .story {
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--muted);
   margin: 0;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--edge-1);
 }
 
 .factRow {
-  font-size: 0.6875rem;
-  color: var(--color-text-tertiary);
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 0.72rem;
+  color: var(--faint);
   margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-md, 10px);
+  background: color-mix(in srgb, var(--elev-1) 82%, transparent);
+  border: 1px solid var(--edge-1);
 }
 
 .factRow strong {
-  color: var(--color-text-primary);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }

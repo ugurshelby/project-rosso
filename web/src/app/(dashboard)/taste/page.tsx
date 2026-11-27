@@ -25,21 +25,10 @@ import { L1TastePreview } from '@/components/taste/l1-taste-preview'
 import { L3LevelUpToast } from '@/components/taste/l3-level-up-toast'
 import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
 import { getLongTermTopTracks } from '@/lib/spotify/long-term-top'
-import { getGenreColor } from '@/lib/genre-colors'
 import { LoyalArtistsSection } from './loyal-artists-section'
-import { L3BentoGrid } from './l3-bento-grid'
 import { TasteExtras } from './taste-extras'
 import styles from './taste.module.css'
 
-function getDominantGenreColor(genre: GenreDistribution): string {
-  if (!genre.available || genre.genres.length === 0) return 'var(--color-accent)'
-  return getGenreColor(genre.genres[0]!.genre)
-}
-
-// ── Musical Identity Algorithm ───────────────────────────────────────────────
-// Görünen tüm kimlik adları `messages/{en,tr}/taste.ts` → `identity.names`'te.
-// Buradaki harita yalnız ham tür adını (`GenreDistribution`'dan gelir) sözlük
-// anahtarına (`identity.names.<key>`) çevirir — GÖSTERİLMEZ.
 const GENRE_KEY_MAP: Record<string, string> = {
   'Jazz': 'jazz',
   'Electronic': 'electronic',
@@ -70,7 +59,7 @@ function deriveMusicalIdentity(
   chronotype: ChronotypeSummary,
   genre: GenreDistribution,
   yearRange: ListeningYearRange,
-  t: Awaited<ReturnType<typeof getT>>['t']
+  t: Awaited<ReturnType<typeof getT>>['t'],
 ): MusicalIdentity | null {
   if (!chronotype.available && !genre.available) return null
 
@@ -79,7 +68,7 @@ function deriveMusicalIdentity(
 
   const genreKey = topGenre
     ? (Object.keys(GENRE_KEY_MAP).find(
-        (k) => topGenre.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(topGenre.toLowerCase())
+        (k) => topGenre.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(topGenre.toLowerCase()),
       ) ?? null)
     : null
   const catalogGenreKey = genreKey ? GENRE_KEY_MAP[genreKey] : null
@@ -91,10 +80,6 @@ function deriveMusicalIdentity(
   const subtitleParts: string[] = []
   if (topGenre) subtitleParts.push(topGenre)
   if (chronotype.available) subtitleParts.push(t('taste.identity.peak', { label: chronotype.peakHourLabel }))
-  // 2026-07-30 (Bulgu 2.4-A): aralık artık ilk/son çalma tarihinden geliyor
-  // (iki indeksli sorgu), yıl-başına-şampiyon RPC'sinden değil (1412 ms).
-  // `firstYear !== lastYear` şartı eski `years.length >= 2` davranışını korur:
-  // tek yıllık kullanıcıda "2026–2026" yazılmaz, aralık hiç gösterilmez.
   if (
     yearRange.available &&
     yearRange.firstYear !== null &&
@@ -109,7 +94,6 @@ function deriveMusicalIdentity(
   return { name, subtitle: subtitleParts.join(' · '), description }
 }
 
-// ── Page ────────────────────────────────────────────────────────────────────
 export default async function TastePage() {
   const user = await requireAuth()
   const [{ t }, { veriKullanicisi, demoMu, kilitAcik }] = await Promise.all([
@@ -117,17 +101,10 @@ export default async function TastePage() {
     gosterimKaynagi(user.id, 'taste'),
   ])
 
-  // FAZ 2: recently-played'i arka planda tazele (sadece gerçek kullanıcıda).
   if (kilitAcik) {
     void triggerUserRefresh(user.id, 'recently_played')
   }
 
-  // B2.4 (2026-07-19): en ağır sorgu (getLoyalArtists — tüm-geçmiş RPC) bu
-  // Promise.all'dan çıkarıldı, LoyalArtistsSection içinde Suspense ile akıyor.
-  // 2026-07-30 (Aşama 1, Bulgu 2.4-A): `getEraShift` → `getListeningYearRange`.
-  // 2026-07-31 (Aşama 3, paket #2): Tür DNA + Kronotip artık TEK sorguda
-  // `user_taste_pkg`'den geliyor (0,083 ms).
-  // 2026-09-28: gosterimKaynagi ile kilitliyken demo persona verisi okunur.
   const [tastePkg, yearRange, tasteProfile, topStrips] = await Promise.all([
     getTastePackage(veriKullanicisi),
     getListeningYearRange(veriKullanicisi),
@@ -135,7 +112,6 @@ export default async function TastePage() {
     getTopStrips(veriKullanicisi, 10),
   ])
 
-  // ⚠ PAKET YOKSA CANLI HESAP YAPILMAZ (§12.4-A bağlayıcı kuralı).
   if (!tastePkg) {
     if (kilitAcik) {
       const longTermTop = !tasteProfile.hasL2
@@ -145,9 +121,7 @@ export default async function TastePage() {
       return (
         <div className={styles.emptyState}>
           <h1 className={styles.emptyTitle}>{t('taste.empty.title')}</h1>
-          <p className={styles.emptyBody}>
-            {t('taste.empty.body')}
-          </p>
+          <p className={styles.emptyBody}>{t('taste.empty.body')}</p>
           {longTermTop.ok && longTermTop.tracks.length > 0 && (
             <L1TastePreview tracks={longTermTop.tracks} t={t} />
           )}
@@ -156,7 +130,6 @@ export default async function TastePage() {
       )
     }
 
-    // Kilitli ancak demo paketi tohumlanmamışsa
     return (
       <LockedShell
         featureKey="taste"
@@ -176,38 +149,47 @@ export default async function TastePage() {
 
   const { genre, chronotype } = tastePkg
   const identity = deriveMusicalIdentity(chronotype, genre, yearRange, t)
-  const dominantGenreColor = getDominantGenreColor(genre)
   const vibeCardId = matchVibeCard(tasteProfile, veriKullanicisi)
 
   const mainContent = (
-    <>
-      {/* HERO REVİZYONU: Başlık + kimlik kartı TEK sahne */}
-      <div
-        className={styles.identityPlate}
-        style={{ '--identity-color': dominantGenreColor } as React.CSSProperties}
-      >
+    <div className={styles.pageFlow}>
+      {/* 1. Musical Identity — 1:1 görsel odaklı, progressive blur hero kartı */}
+      <div className={styles.identityPlate}>
         <VibeCardArt
           id={vibeCardId}
           className={styles.plateArt}
           priority
-          sizes="(min-width: 768px) 60vw, 100vw"
+          sizes="(min-width: 768px) 50vw, 100vw"
         />
         <div className={styles.plateBlurLayer} aria-hidden="true" />
-        <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} t={t} />
         <VibeCardHero seed={veriKullanicisi} vibeCardId={vibeCardId} t={t} />
+        <IdentityHero identity={identity} dominantGenreColor="var(--accent)" t={t} />
       </div>
 
-      <div className={styles.l3BentoGrid}>
-        <Suspense fallback={<div className={styles.bentoSkeleton} />}>
-          <L3BentoGrid 
-            userId={veriKullanicisi} 
-            hasL3={tasteProfile.hasL3} 
-            identityWords={tasteProfile.identityWords} 
-          />
-        </Suspense>
-      </div>
+      {/* 2. Top 5 Overview · Discovery Score · Ongoing Now — eşit önemde 3'lü ızgara */}
+      <Suspense fallback={<div className={styles.bentoSkeleton} />}>
+        <TasteExtras userId={veriKullanicisi} />
+      </Suspense>
 
-      {/* FAZ P6 — katmanlı kimlik + iki şerit (RPC-tabanlı, yeni motor) */}
+      {/* 3. Right Now & Constants */}
+      <TwoStrips strips={topStrips} t={t} />
+
+      {/* 4. Genre DNA — statik, özgür ve orantılı görselleştirme */}
+      <GenreDNA
+        data={genre}
+        coveragePct={tasteProfile.genreCoveragePct}
+        isMature={tasteProfile.isMature}
+      />
+
+      {/* 5. Chronotype */}
+      <HeatmapChrono data={chronotype} />
+
+      {/* 6. Artists of the Year */}
+      <Suspense fallback={null}>
+        <LoyalArtistsSection userId={veriKullanicisi} />
+      </Suspense>
+
+      {/* 7. Musical Identity System — 3 Core Axes (en altta, minimal ve net) */}
       {tasteProfile.available && (
         <IdentityBadges
           words={tasteProfile.identityWords}
@@ -216,23 +198,7 @@ export default async function TastePage() {
           isMature={tasteProfile.isMature}
         />
       )}
-
-      <TwoStrips strips={topStrips} t={t} />
-      <HeatmapChrono data={chronotype} />
-      <GenreDNA
-        data={genre}
-        coveragePct={tasteProfile.genreCoveragePct}
-        isMature={tasteProfile.isMature}
-      />
-      {/* Top 5 · seri · keşif skoru — eski profil sayfasından taşındı (V2). */}
-      <Suspense fallback={<div className={styles.bentoSkeleton} />}>
-        <TasteExtras userId={veriKullanicisi} />
-      </Suspense>
-
-      <Suspense fallback={null}>
-        <LoyalArtistsSection userId={veriKullanicisi} />
-      </Suspense>
-    </>
+    </div>
   )
 
   if (!kilitAcik) {
@@ -253,26 +219,8 @@ export default async function TastePage() {
 
   return (
     <>
-      {/* §1.14-F: L3 az önce işlendiyse bir kez "kimliğin derinleşti" toast'ı. */}
       <L3LevelUpToast hasL3={tasteProfile.hasL3} />
       {mainContent}
-
-      {!genre.available && (
-        <div className={styles.ctaBand}>
-          <div className={styles.ctaBandLeft}>
-            <p className={styles.ctaBandEyebrow}>{t('taste.cta.start')}</p>
-            <p className={styles.ctaBandHeadline}>
-              {t('taste.cta.headline')}
-            </p>
-          </div>
-          <Link href="/data" className={styles.ctaButton} aria-label={t('taste.cta.goToData')}>
-            {t('taste.cta.uploadHistory')}
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-              <path d="M2.5 7h9M9 4l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </Link>
-        </div>
-      )}
     </>
   )
 }

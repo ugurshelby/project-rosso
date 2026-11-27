@@ -13,19 +13,9 @@ interface VibeCardHeroProps {
 }
 
 /**
- * Taste sayfası — Vibe Kartı kalıcı kimlik gösterimi (Efendim onayı 2026-07-11;
- * kare-format hero revizyonu 2026-07-17: "yatay/dikey değil kare, çok daha hero
- * bir his versin, görsele bakınca 'vay bu benim kimlik kartım' desin").
- * Recap'in dönemsel kapanış kartındaki aynı görsel dilini, kalıcı kimlik bağlamında
- * tekrar kullanır (bkz. `src/components/story-deck/cards/closing-card.tsx`).
- *
- * HERO REVİZYONU (2026-07-30): Artık bağımsız tam-genişlik bölüm değil —
- * `IdentityHero` ile aynı sahnenin (taste/page.tsx → .identityPlate) ikinci
- * sütunu/satırı. İki değişiklik: (1) kendi çerçeve/arka planı kaldırıldı,
- * sahnenin ortak sınırına devretti; (2) sanat eseri üstündeki isim tekrarı
- * kaldırıldı — aynı kart adı hem görselin üstünde hem altındaki metinde iki
- * kez gösteriliyordu, kafa karıştırıyordu. Görsel artık yalnız "Kalıcı
- * Kimlik" etiketini taşıyor, gerçek ad tek yerde (alttaki metin sütunu).
+ * Taste — 1:1 Vibe Kartı Hero sahnesi.
+ * Progressive blur tek katman: backdrop-filter + saf siyah gradient + mask-image.
+ * Kare oranı (1:1) hiçbir kırılma noktasında bozulmaz; görsel ön plandadır.
  */
 export function VibeCardHero({ seed, vibeCardId: matched, t }: VibeCardHeroProps) {
   const vibeCardId = matched ?? pickVibeCardId(seed)
@@ -34,26 +24,14 @@ export function VibeCardHero({ seed, vibeCardId: matched, t }: VibeCardHeroProps
 
   return (
     <section className={styles.card} aria-label={t('taste.vibeCardHero.ariaLabel')}>
-      {/* Progressive blur sahnesi (design-techniques/progressive-blur-card-design.md):
-          sanat eseri kare çerçevede; TEK katman blur+gradient+mask — etiket her
-          görselde garantili kontrastla okunur, görselin en fazla ~%38'i kapanır. */}
       <div className={styles.artStage}>
-        {/* `priority` YOK — bilinçli. Bu, aynı görselin ikinci (net) kopyası;
-            LCP elemanı sahnedeki `.plateArt` kopyası olarak ÖLÇÜLDÜ. İkisine
-            birden `priority` verilirse öncelik anlamını yitirir. Zaten aynı
-            URL olduğu için tarayıcı tek indirme yapar: `.plateArt`'ın preload'u
-            bu kopyayı da ücretsiz besler.
-            `sizes`: kap `max-width: 420px` (vibe-card-hero.module.css). */}
-        <VibeCardArt id={vibeCardId} sizes="(min-width: 768px) 420px, 100vw" />
-        <div className={styles.blurLayer} aria-hidden />
+        <VibeCardArt id={vibeCardId} sizes="(min-width: 768px) 288px, 320px" />
+        <div className={styles.blurLayer} aria-hidden="true" />
         <div className={styles.overlayText}>
           <p className={styles.eyebrow}>{t('taste.vibeCardHero.lastingIdentity')}</p>
+          <h2 className={styles.cardTitle}>{vibeCard.nameTr}</h2>
+          <p className={styles.cardDesc}>{narrative}</p>
         </div>
-      </div>
-      <div className={styles.textCol}>
-        <p className={styles.textColEyebrow}>{t('taste.vibeCardHero.soundRightNow')}</p>
-        <h2 className={styles.textColName}>{vibeCard.nameTr}</h2>
-        <p className={styles.desc}>{narrative}</p>
       </div>
     </section>
   )

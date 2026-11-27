@@ -1,19 +1,7 @@
-/* Kart 1 — "The Ambient Blur Mirror" (FAZ R1.2, Efendim'in düzeltme turu).
-   ★ KUTSAL KURAL: görsel 1:1 kare, kenarlardan TEK PİKSEL kesilmez.
-     → ön plandaki görsel `object-fit: CONTAIN` (cover DEĞİL)
-     → arkada aynı görselin blur'lu/doygun yansıması boşluğu doldurur
-
-   🔴 R1.1'de kırılım sorguları `@container` idi. Bir eleman KENDİ kurduğu
-      container'ı sorgulayamaz — `.frame`i hedefleyen kurallar sessizce
-      düşüyordu. Sahne zaten tam viewport olduğu için kırılımlar `@media`ye
-      çevrildi; cqw/cqh birimleri korunuyor (container-type duruyor).
-
-   Efendim'in R1.2 teşhisi ve düzeltmeleri:
-     Masaüstü : "2024 görselin çok altında kaldı, solda kontrolsüz ölü boşluk"
-                → dikeyde görselin ORTA AKSINA hizalandı (align-items:center),
-                  sol padding 12vw'lik cesur grid'e açıldı
-     Tablet   : "görsel dikeyde çok yer kaplıyor, yazı alta sıkıştı"
-                → görsel 45vw'ye çekildi, yazı ALTINA değil SOLUNA yerleşti */
+/* Kart 1 — "The Ambient Blur Mirror" (FAZ R1.2 + Tipografi Simetri Düzeltmesi).
+   ★ KUTSAL KURAL: görsel 1:1 kare, kenarlardan TEK PİKSEL kesilmez (`object-fit: contain`).
+   ★ Ay/yıl adları asla ortadan bölünmez (`white-space: nowrap`) ve container genişliği
+     ile yüksekliğine (`cqw` + `cqh` + `--month-chars`) göre güvenli ölçeklenir. */
 
 .frame {
   position: relative;
@@ -24,10 +12,6 @@
   container-type: size;
 }
 
-/* ── Arka plan aynası ──
-   Aynı kare görsel viewport'u kaplayacak kadar büyütülür (cover) ve yoğun
-   blur + saturate ile soyut bir renk alanına dönüşür. Bu KIRPILAN kopya
-   yalnız zemin; kullanıcının gördüğü "gerçek" görsel öndeki contain'li olan. */
 .mirror {
   position: absolute;
   inset: 0;
@@ -40,12 +24,9 @@
   object-fit: cover;
   object-position: center;
   filter: blur(32px) saturate(1.4);
-  /* blur kenar sızmasını kapat */
   transform: scale(1.15);
 }
 
-/* Tek bileşik scrim — tür rengi yok, yalnız okunabilirlik + derinlik
-   (design.md §3/§9: iki ayrı bağımsız katman YASAK). */
 .scrim {
   position: absolute;
   inset: 0;
@@ -66,39 +47,40 @@
   z-index: 2;
   height: 100%;
   width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(1rem, 4cqh, 2.5rem);
-  padding: var(--recap-chrome-top, 56px) var(--space-5) var(--recap-chrome-bottom, 68px);
+  gap: clamp(1rem, 3.5cqh, 2rem);
+  padding:
+    max(var(--recap-chrome-top, 56px), 4.5cqh)
+    var(--space-5)
+    max(var(--recap-chrome-bottom, 68px), 5.5cqh);
 }
 
 /* ── Ön plan: KESİLMEYEN kare görsel ── */
 .art {
   flex-shrink: 0;
-  width: 80cqw;
-  max-width: 80cqh; /* dikeyde taşmasın — kare olduğu için yükseklik = genişlik */
+  width: min(74cqw, 46cqh);
   aspect-ratio: 1 / 1;
 }
 
 .art img {
   width: 100%;
   height: 100%;
-  /* 🔴 CONTAIN — kutsal kural: tek piksel kesilmez. */
   object-fit: contain;
   display: block;
 }
 
-/* Tam güç cam — glassmorphism.md §"Recap/Journey'de görsel üstü veri
-   paneli". Bu kartın "kapı" hissi zayıftı (Efendim, 2026-09-17); metin artık
-   bulanık aynanın üstünde YÜZEN, accent sızıntılı gerçek bir cam panelde. */
+/* Cam başlık kartı — üst/alt chrome sınırlarına asla değmez */
 .text {
   position: relative;
   width: 100%;
-  max-width: 80cqw;
+  max-width: min(86cqw, 520px);
+  box-sizing: border-box;
   text-align: left;
-  padding: clamp(1.25rem, 3cqw, 2rem) clamp(1.5rem, 3.5cqw, 2.5rem);
+  padding: clamp(1.1rem, 3cqh, 1.85rem) clamp(1.25rem, 3.5cqw, 2.25rem);
   border-radius: 20px;
   background: linear-gradient(
     155deg,
@@ -106,8 +88,8 @@
     rgba(255, 255, 255, 0.06) 70%
   );
   border: 1px solid color-mix(in srgb, var(--color-accent) 16%, rgba(255, 255, 255, 0.16));
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     0 20px 50px -16px rgba(0, 0, 0, 0.65);
@@ -127,83 +109,75 @@
   }
 }
 
-/* Devasa, jilet gibi net başlık — Archivo Black poster ölçeği. */
+/* Poster başlık — sıfır kelime bölünmesi, container genişlik + yüksekliğine duyarlı */
 .title {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(2.75rem, 14cqw, 7rem);
-  line-height: 0.88;
   letter-spacing: -0.03em;
   margin: 0;
-  overflow-wrap: break-word;
-  text-wrap: balance;
-  text-shadow: 0 2px 40px rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+  text-shadow: 0 2px 36px rgba(0, 0, 0, 0.58);
 }
 
-/* Künye — yılın HEMEN ALTINDA (yayınevi logosu hissi). */
+.titleAnnual {
+  font-size: clamp(2.75rem, min(14cqw, 16cqh), 6.25rem);
+  line-height: 0.92;
+  white-space: nowrap;
+}
+
+.titleMonthly {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.08em;
+  line-height: 0.94;
+}
+
+.monthLine,
+.yearLine {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Mobil aylık ölçek: 9 harfli "September" 320px ekranda bile tek satırda kırılmadan oturur */
+.monthLine {
+  font-size: clamp(1.5rem, min(calc(70cqw / (var(--month-chars, 7) * 0.78)), 10.5cqh), 4.25rem);
+}
+
+.yearLine {
+  font-size: clamp(1.6rem, min(10cqw, 9.5cqh), 3.75rem);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+/* Künye — başlığın HEMEN ALTINDA */
 .issueLabel {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.88);
-  margin: var(--space-3) 0 0;
-  padding-left: 0.24em;
+  color: rgba(255, 255, 255, 0.86);
+  margin: clamp(0.65rem, 2cqh, 1.15rem) 0 0;
+  padding-left: 0.16em;
 }
 
-
-/* ── TABLET (720–1099px): görsel 45vw, tipografi SOLUNDA yan yana ──
-   Efendim: "Yazıyı görselin altına değil, soluna asimetrik yerleştir." */
+/* ── TABLET (720–1099px): görsel SAĞDA, tipografi SOLDA simetrik eksende ── */
 @media (min-width: 720px) and (max-width: 1099px) {
   .content {
     flex-direction: row;
     align-items: center;
     justify-content: center;
     gap: clamp(1.5rem, 4vw, 3rem);
-    padding: var(--space-8) clamp(2rem, 6vw, 4rem);
+    padding:
+      max(var(--recap-chrome-top, 56px), 6cqh)
+      clamp(1.75rem, 5vw, 3.5rem)
+      max(var(--recap-chrome-bottom, 68px), 7cqh);
   }
 
   .art {
     order: 2;
-    width: 45cqw;
-    max-width: min(45cqw, 62cqh);
-  }
-
-  .text {
-    order: 1;
-    flex: 1;
-    min-width: 0;
-    max-width: none;
-    /* Asimetri: yazı görselin tabanına değil, hafif yukarısına oturur. */
-    align-self: center;
-  }
-
-  .title {
-    font-size: clamp(3rem, 9cqw, 6rem);
-  }
-}
-
-/* ── MASAÜSTÜ (≥1100px): görsel SAĞDA, solda cesur grid + dev tipografi ──
-   Efendim'in düzeltmesi: "2024'ü sol kenara yapıştırma, 12vw sol padding ile
-   grid'i aç. Yazıyı dikeyde görselin orta aksına eşitle." */
-@media (min-width: 1100px) {
-  .content {
-    flex-direction: row;
-    /* 🔴 Dikeyde ortak aks — yazı artık görselin altında kalmıyor. */
-    align-items: center;
-    justify-content: space-between;
-    gap: clamp(2rem, 6vw, 6rem);
-    /* Cesur sol grid boşluğu (Efendim: 12vw) — ölü boşluk kontrol altına alındı. */
-    padding: var(--space-10) clamp(2.5rem, 6vw, 6rem) var(--space-10)
-      clamp(3rem, 12vw, 14rem);
-  }
-
-  .art {
-    order: 2;
-    flex-shrink: 0;
-    width: 35cqw;
-    max-width: min(35cqw, 78cqh);
+    width: min(40cqw, 56cqh);
   }
 
   .text {
@@ -211,11 +185,59 @@
     flex: 1;
     min-width: 0;
     max-width: 52cqw;
-    /* Görselin orta aksıyla aynı hizada — flex align-items: center bunu verir. */
+    align-self: center;
   }
 
-  .title {
-    /* Sol taraf serbest → tipografi patlar. */
-    font-size: clamp(4rem, 11cqw, 12rem);
+  .titleAnnual {
+    font-size: clamp(3rem, min(9.5cqw, 18cqh), 6.25rem);
+  }
+
+  .monthLine {
+    font-size: clamp(2rem, min(calc(44cqw / (var(--month-chars, 7) * 0.78)), 13cqh), 4.75rem);
+  }
+
+  .yearLine {
+    font-size: clamp(1.85rem, min(8cqw, 12cqh), 4.25rem);
+  }
+}
+
+/* ── MASAÜSTÜ (≥1100px): görsel SAĞDA, sol cam kapak kartı orta aksta dengeli ── */
+@media (min-width: 1100px) {
+  .content {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(2rem, 5vw, 5rem);
+    padding:
+      max(var(--recap-chrome-top, 56px), 7cqh)
+      clamp(2.5rem, 6vw, 6rem)
+      max(var(--recap-chrome-bottom, 68px), 8cqh)
+      clamp(3rem, 10vw, 11rem);
+  }
+
+  .art {
+    order: 2;
+    flex-shrink: 0;
+    width: min(34cqw, 64cqh);
+  }
+
+  .text {
+    order: 1;
+    flex: 1;
+    min-width: 0;
+    max-width: 50cqw;
+    padding: clamp(1.5rem, 3.5cqh, 2.5rem) clamp(1.75rem, 3.2cqw, 2.75rem);
+  }
+
+  .titleAnnual {
+    font-size: clamp(4rem, min(10cqw, 22cqh), 9.5rem);
+  }
+
+  .monthLine {
+    font-size: clamp(2.5rem, min(calc(42cqw / (var(--month-chars, 7) * 0.78)), 15cqh), 6rem);
+  }
+
+  .yearLine {
+    font-size: clamp(2.25rem, min(8.5cqw, 13.5cqh), 5.25rem);
   }
 }

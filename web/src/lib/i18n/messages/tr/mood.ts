@@ -11,6 +11,8 @@ export const mood = {
   },
   hero: {
     eyebrow: 'Rosso · An',
+    backToMood: 'Anlar',
+    jumpToInsights: 'Özet',
     trackCount: {
       one: '{count} şarkı · kendi verinden',
       other: '{count} şarkı · kendi verinden',
@@ -60,5 +62,15 @@ export const mood = {
     adding: 'Ekleniyor…',
     added: 'Spotify’a eklendi',
     error: 'Bir şeyler ters gitti — tekrar dene.',
+  },
+  insights: {
+    eyebrow: 'Analitik · An',
+    title: '{title} özeti',
+    tracksLabel: 'Şarkı',
+    artistsLabel: 'Sanatçı',
+    anchorLabel: 'En çok geçen',
+    curatedLabel: 'Etiketli',
+    summary: 'Dinleme geçmişindeki {artists} sanatçıya ait {tracks} parçayla kuruldu.',
+    topArtistLine: 'En sık karşılaşılan isim: {artist} ({count})',
   },
 } as const

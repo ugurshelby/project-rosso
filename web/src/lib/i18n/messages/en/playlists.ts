@@ -68,9 +68,13 @@ export const playlists = {
     growthTitle: 'How {name} grew',
   },
   growthChart: {
+    eyebrow: 'Analytics · Growth',
     defaultTitle: 'How it grew',
     summary: 'Between {from} and {to}, {count} tracks were added.',
     peakLine: 'Most active month {month} — {count} tracks.',
+    totalLabel: 'Total added',
+    peakLabel: 'Peak month',
+    spanLabel: 'Timeline',
   },
   card: {
     tracksCount: {
@@ -200,10 +204,13 @@ export const playlists = {
   },
   detailHero: {
     eyebrow: 'Playlist',
+    backToPlaylists: 'Playlists',
     editPlaylist: 'Edit playlist',
     choosePhoto: 'Choose photo',
-    lastUpdated: 'Last updated: {date}',
-    playOnPlatform: 'Play on {platform}',
+    lastUpdated: 'Updated {date}',
+    openInSpotify: 'Open in Spotify',
+    playOnPlatform: 'Open on {platform}',
+    jumpToGrowth: 'Growth',
     moreOptions: 'More options',
     playlistOptions: 'Playlist options',
     songsCount: '{count} songs',
@@ -282,5 +289,10 @@ export const playlists = {
     addedTooltip: 'Added to playlist',
     playOnSpotify: '{title} — play on Spotify',
     tracksAriaLabel: 'Playlist tracks',
+    filterPlaceholder: 'Filter tracks or artists…',
+    filterAriaLabel: 'Filter tracks',
+    clearFilter: 'Clear filter',
+    noFilterMatches: 'No tracks match your filter.',
+    filteredCount: '{shown} / {total} tracks',
   },
 } as const

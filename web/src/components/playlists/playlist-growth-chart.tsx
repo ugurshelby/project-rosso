@@ -70,57 +70,93 @@ export async function PlaylistGrowthChart({ series, title }: Props) {
     count: formatNumber(lastPoint.cumulative, locale),
   })
 
+  const spanText = `${monthLabel(firstPoint.month)} — ${monthLabel(lastPoint.month)}`
+
   return (
-    <section className={styles.card} aria-labelledby="growth-title">
+    <section id="playlist-growth" className={styles.card} aria-labelledby="growth-title">
       <header className={styles.head}>
-        <h2 id="growth-title" className={styles.title}>
-          {resolvedTitle}
-        </h2>
-        <p className={styles.range}>
-          {monthLabel(firstPoint.month)} — {monthLabel(lastPoint.month)}
-        </p>
+        <div className={styles.headLeft}>
+          <span className={styles.eyebrow}>{t('playlists.growthChart.eyebrow')}</span>
+          <h2 id="growth-title" className={styles.title}>
+            {resolvedTitle}
+          </h2>
+        </div>
+        <p className={styles.range}>{spanText}</p>
       </header>
 
-      {/* Grafik dekoratif değil ama içeriği metinle de veriliyor: ekran
-          okuyucu SVG'yi atlar, aşağıdaki özet + tepe satırı bilgiyi taşır. */}
-      <svg
-        className={styles.svg}
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={summary}
-      >
-        <defs>
-          <linearGradient id="growthFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--v2)" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="var(--v2)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
+      <div className={styles.chartStage}>
+        <svg
+          className={styles.svg}
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={summary}
+        >
+          <defs>
+            <linearGradient id="growthFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.34" />
+              <stop offset="62%" stopColor="var(--v2)" stopOpacity="0.1" />
+              <stop offset="100%" stopColor="var(--v2)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
 
-        <path d={areaPath} fill="url(#growthFill)" />
-        <polyline
-          points={linePoints.join(' ')}
-          fill="none"
-          stroke="var(--v3)"
-          strokeWidth="2"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
+          {/* İnce analitik referans çizgileri */}
+          <line x1="0" y1={PAD_T} x2={W} y2={PAD_T} className={styles.gridLine} />
+          <line x1="0" y1={PAD_T + plotH * 0.5} x2={W} y2={PAD_T + plotH * 0.5} className={styles.gridLine} />
+          <line x1="0" y1={PAD_T + plotH} x2={W} y2={PAD_T + plotH} className={styles.gridLine} />
 
-        {/* Tek vurgu noktası: en hareketli ay (§3.1 — tek bağıran vurgu). */}
-        {showPeakDot && peak && (
-          <circle
-            cx={x(peakIndex)}
-            cy={y(peak.cumulative)}
-            r="3.5"
-            fill="var(--v5)"
-            stroke="var(--surface)"
-            strokeWidth="2"
+          <path d={areaPath} fill="url(#growthFill)" />
+          <polyline
+            points={linePoints.join(' ')}
+            fill="none"
+            stroke="var(--accent-hover)"
+            strokeWidth="2.25"
+            strokeLinejoin="round"
+            strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
           />
+
+          {showPeakDot && peak && (
+            <g>
+              <circle
+                cx={x(peakIndex)}
+                cy={y(peak.cumulative)}
+                r="7"
+                fill="var(--accent)"
+                opacity="0.24"
+              />
+              <circle
+                cx={x(peakIndex)}
+                cy={y(peak.cumulative)}
+                r="3.75"
+                fill="var(--accent-hover)"
+                stroke="var(--elev-1)"
+                strokeWidth="2"
+                vectorEffect="non-scaling-stroke"
+              />
+            </g>
+          )}
+        </svg>
+      </div>
+
+      <div className={styles.metricsGrid}>
+        <div className={styles.metricTile}>
+          <span className={styles.metricLabel}>{t('playlists.growthChart.totalLabel')}</span>
+          <span className={styles.metricValue}>{formatNumber(lastPoint.cumulative, locale)}</span>
+        </div>
+        <div className={styles.metricTile}>
+          <span className={styles.metricLabel}>{t('playlists.growthChart.spanLabel')}</span>
+          <span className={styles.metricValueText}>{spanText}</span>
+        </div>
+        {peak && peak.added > 0 && (
+          <div className={styles.metricTile}>
+            <span className={styles.metricLabel}>{t('playlists.growthChart.peakLabel')}</span>
+            <span className={styles.metricValueAccent}>
+              {monthLabel(peak.month)} · +{formatNumber(peak.added, locale)}
+            </span>
+          </div>
         )}
-      </svg>
+      </div>
 
       <footer className={styles.foot}>
         <p className={styles.summary}>{summary}</p>

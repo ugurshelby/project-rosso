@@ -147,17 +147,24 @@
 .workspaceActions {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 6px 0 0;
   display: flex;
   flex-direction: column;
 }
 
+@media (min-width: 768px) {
+  .workspaceActions {
+    /* TrackTable'ın üst dolgu (6px) + başlık satırı (36px + 4px) ile 1:1 hizalı */
+    padding-top: 46px;
+  }
+}
+
 .workspaceActions li {
-  /* Satır yüksekliği `TrackTable` satırlarıyla hizalı — ölçü oradan geliyor. */
+  /* Satır yüksekliği TrackTable (.trackRow min-height: 58px) ile hizalı */
   display: flex;
   align-items: center;
   gap: 2px;
-  min-height: 56px;
+  min-height: 58px;
   position: relative;
 }
 
@@ -270,17 +277,22 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border-radius: var(--radius-lg, 12px);
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
-  /* Malzeme: bulanık zemin, üstte ince ışık kenarı. %96 opak — ölçüldü:
-     %82'de alttaki satırların düğmeleri menünün içinden seçiliyor ve
-     kısayol rakamlarıyla karışıyordu (okunabilirlik > saydamlık). */
-  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-top-color: rgba(255, 255, 255, 0.22);
+  /* Seviye 2 koyu optik cam — ActionMenu ile birebir aynı yüzey dili */
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(19, 17, 31, 0.94) 44%,
+    rgba(11, 10, 20, 0.98) 100%
+  );
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    var(--shadow-popover, 0 16px 32px -8px rgba(0, 0, 0, 0.6));
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -14px 26px rgba(0, 0, 0, 0.36),
+    0 22px 48px -16px rgba(0, 0, 0, 0.86);
   transform-origin: top right;
 }
 
@@ -906,20 +918,26 @@
 }
 
 .yearExportBtn {
-  margin-top: var(--space-4);
+  margin-top: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 44px;
-  padding: 0 var(--space-5);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 0 20px;
+  border: 1px solid color-mix(in srgb, #ffffff 24%, var(--color-accent));
   border-radius: var(--radius-full);
-  background: var(--color-accent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #ffffff 10%, var(--color-accent)) 0%,
+    var(--color-accent) 100%
+  );
   color: var(--color-accent-fg);
   font-size: var(--text-sm);
   font-weight: var(--font-semibold, 600);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 10px 24px -10px color-mix(in srgb, var(--color-accent) 55%, transparent);
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 12px 28px -10px color-mix(in srgb, var(--color-accent) 58%, transparent);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform 100ms ease-out, background 160ms ease, box-shadow 180ms ease;

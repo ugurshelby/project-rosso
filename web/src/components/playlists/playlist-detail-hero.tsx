@@ -1,11 +1,10 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import Link from 'next/link'
 import { motion } from 'motion/react'
-import { MoreHorizontal, Pencil, Play } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Pencil, Play, TrendingUp } from 'lucide-react'
 import type { CSSProperties } from 'react'
-import { ActionMenu } from '@/components/ui/action-menu/action-menu'
-import type { MenuAction } from '@/components/ui/action-menu/types'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { PlaylistEditModal } from './playlist-edit-modal'
 import { CoverArt } from '@/components/media/cover-art'
@@ -29,7 +28,8 @@ export interface PlaylistDetailHeroProps {
   totalDurationMs: number | null
   syncedAt: string | null
   platformId: string | null
-  /** Taşı eylemi için — kaynak dışında bağlı platform varsa düğme çıkar. */
+  /** Büyüme grafiği görünürse hero aksiyon şeridinde analitik kesite atlama pili açılır. */
+  hasGrowth?: boolean
 }
 
 const NF = new Intl.NumberFormat('en-US')
@@ -37,15 +37,11 @@ const NF = new Intl.NumberFormat('en-US')
 function formatSyncedAt(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
     day: 'numeric',
-    month: 'long',
+    month: 'short',
     year: 'numeric',
   })
 }
 
-/** Toplam süreyi insan diline çevirir: 565 dk → "9h 25m" (catalog-detail'in
-    `formatMinutes`'ı ile aynı kural — hero'ya özel küçük kopya, modüller
-    arası bağımlılık yaratmamak için). Çeviri metni `t` üzerinden gelir;
-    yalnız sayı biçimi burada. */
 function formatTotalDuration(ms: number, t: Translator['t']): string {
   const totalMinutes = Math.round(ms / 60000)
   if (totalMinutes < 60) return t('playlists.detailHero.durationMin', { count: totalMinutes })
@@ -56,20 +52,20 @@ function formatTotalDuration(ms: number, t: Translator['t']): string {
     : t('playlists.detailHero.durationHrMin', { hours: h, minutes: m })
 }
 
-/** Spotify'daki gibi tek satırlık, hep görünen metadata — açıklama varsa bile
-    gizlenmez (eskiden açıklama varsa şarkı/süre bilgisi hiç gösterilmiyordu). */
-function buildMetaLine(
+function buildMetaParts(
   trackCount: number | null,
   totalDurationMs: number | null,
   platform: Platform,
+  syncedAt: string | null,
   t: Translator['t'],
-): string {
+): string[] {
   const platformLabel = platformConfig[platform]?.label ?? platform
   const parts: string[] = []
   if (trackCount != null) parts.push(t('playlists.detailHero.songsCount', { count: NF.format(trackCount) }))
   if (totalDurationMs) parts.push(formatTotalDuration(totalDurationMs, t))
   parts.push(platformLabel)
-  return parts.join(' • ')
+  if (syncedAt) parts.push(t('playlists.detailHero.lastUpdated', { date: formatSyncedAt(syncedAt) }))
+  return parts
 }
 
 export function PlaylistDetailHero({
@@ -82,116 +78,108 @@ export function PlaylistDetailHero({
   totalDurationMs,
   syncedAt,
   platformId,
+  hasGrowth = false,
 }: PlaylistDetailHeroProps) {
   const { t } = useT()
   const externalUrl = getPlaylistExternalUrl(platform, platformId)
   const platformLabel = platformConfig[platform]?.label ?? platform
-  const metaLine = buildMetaLine(trackCount, totalDurationMs, platform, t)
+  const metaParts = buildMetaParts(trackCount, totalDurationMs, platform, syncedAt, t)
   const trimmedDescription = description?.trim() || null
   const [editOpen, setEditOpen] = useState(false)
   const reduced = usePrefersReducedMotion()
 
-  // Kapak yalnız `coverUrl` (DB'den hazır) varsa örneklenir — lazy CoverArt
-  // yolunda gerçek URL parent'a hiç gelmediği için o durumda varsayılan
-  // gradient'e (--color-bg-elevated) düşülür.
   const palette = useCoverPalette(coverUrl)
   const heroStyle = {
     ...(palette.dominant ? { '--hero-color': palette.dominant } : {}),
     ...(palette.muted ? { '--hero-color-muted': palette.muted } : {}),
   } as CSSProperties
 
-  /**
-   * ⚠ 2026-08-11 (Efendim): eskiden tek eylem "Senkronizasyon ayarları"
-   * hayalet bir panele bağlıydı (`SyncPanelAccordion` sayfada hiç render
-   * edilmiyordu — `openSyncPanel` `document.getElementById` ile hiçbir şey
-   * bulamayan sessiz bir no-op'tu). Yerine gerçek eylem: playlist düzenleme
-   * modalı (ad/açıklama/kapak). Sıralama ayrı bir menü eylemi DEĞİL — her
-   * track satırındaki yukarı/aşağı ok (`TrackReorderButtons`) üzerinden.
-   */
-  const heroMenuActions = useMemo<MenuAction[]>(
-    () => [
-      {
-        id: 'edit',
-        label: t('playlists.detailHero.editPlaylist'),
-        icon: <Pencil size={15} strokeWidth={1.75} aria-hidden />,
-        onSelect: () => setEditOpen(true),
-      },
-      ...(syncedAt
-        ? [
-            {
-              id: 'synced-at',
-              kind: 'meta' as const,
-              label: t('playlists.detailHero.lastUpdated', { date: formatSyncedAt(syncedAt) }),
-            },
-          ]
-        : []),
-    ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [syncedAt, t],
-  )
-
   return (
     <header className={styles.hero} style={heroStyle}>
-      {/* Tam-kenar zemin — `.heroStage`in DIŞINDA duruyor çünkü stage'in
-          `overflow:hidden`i (kapak görseli için) onu `.content` sütununa
-          kırpardı. Bkz. playlist-detail.module.css `.heroBleed` yorumu. */}
-      <div className={styles.heroBleed} aria-hidden />
+      {/* Heroic Glassmorphism — 1:1 kırpılmamış kapaktan beslenen ambient color bleed */}
+      <div className={styles.heroCanvas} aria-hidden="true">
+        {coverUrl && (
+          <>
+            <div className={styles.heroOrbPrimary}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={coverUrl} alt="" className={styles.heroAmbientImg} decoding="async" />
+            </div>
+            <div className={styles.heroOrbSecondary}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={coverUrl} alt="" className={styles.heroAmbientImg} decoding="async" />
+            </div>
+          </>
+        )}
+        <div className={styles.heroPaletteWash} />
+        <div className={styles.heroScrim} />
+      </div>
+
+      <div className={styles.heroTopBar}>
+        <Link href="/playlists" className={styles.heroBackLink}>
+          <ArrowLeft size={14} strokeWidth={1.85} aria-hidden />
+          <span>{t('playlists.detailHero.backToPlaylists')}</span>
+        </Link>
+      </div>
+
       <div className={styles.heroStage}>
         <motion.div
           className={styles.heroCoverMotion}
-          initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+          initial={reduced ? false : { opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={springFor(reduced, SPRING_REVEAL)}
         >
-          {/* Spotify gibi: kapağa tıklamak düzenlemeyi açar, hover'da kalem belirir. */}
           <button
             type="button"
             className={styles.heroCoverButton}
             onClick={() => setEditOpen(true)}
             aria-label={t('playlists.detailHero.editPlaylist')}
           >
-          {coverUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={coverUrl} alt="" className={styles.heroCoverImg} />
-          ) : (
-            /* size=640: kapak şeridi tam genişlikte (~1300px'e kadar) uzuyor.
-               Küçük boyut istemek Spotify'ın 300px'lik görselini seçtirir ve
-               4× büyütülünce bulanıklaşır. */
-            <CoverArt
-              kind="playlist"
-              id={id}
-              size={640}
-              alt=""
-              className={styles.heroCoverArtFill}
-              fallback={
-                <PlaylistCoverFallback
-                  platform={platform}
-                  iconSize={48}
-                  variant="hero"
-                />
-              }
-            />
-          )}
-            <span className={styles.heroCoverEdit} aria-hidden>
-              <Pencil size={40} strokeWidth={1.5} />
+            {coverUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={coverUrl} alt="" className={styles.heroCoverImg} />
+            ) : (
+              <CoverArt
+                kind="playlist"
+                id={id}
+                size={640}
+                alt=""
+                className={styles.heroCoverArtFill}
+                fallback={
+                  <PlaylistCoverFallback
+                    platform={platform}
+                    iconSize={48}
+                    variant="hero"
+                  />
+                }
+              />
+            )}
+            <span className={styles.heroCoverEdit} aria-hidden="true">
+              <Pencil size={26} strokeWidth={1.6} />
               <span>{t('playlists.detailHero.choosePhoto')}</span>
             </span>
           </button>
         </motion.div>
+
         <div className={styles.heroInfo}>
           <span className={styles.heroEyebrow}>{t('playlists.detailHero.eyebrow')}</span>
-          <h1 className={styles.heroTitle}>{name}</h1>
+          <h1 className={styles.heroTitle} title={name}>{name}</h1>
           {trimmedDescription && (
             <p className={styles.heroDescription}>{trimmedDescription}</p>
           )}
-          <p className={styles.heroMeta}>{metaLine}</p>
+          <div className={styles.heroMetaRow}>
+            {metaParts.map((part, idx) => (
+              <span key={idx} className={styles.heroMetaPill}>
+                {part}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 
+      {/* Rosso Aksiyon Şeridi — Seviye 3 birincil CTA + Seviye 2 anlamlı ikincil aksiyonlar */}
       <div className={styles.heroActionStrip}>
         <div className={styles.heroActionsLeft}>
           {externalUrl ? (
-            /* Tek yeşil an: doğrudan Spotify'a giden ana çal düğmesi (Spotify referansı). */
             <a
               href={externalUrl}
               target="_blank"
@@ -199,36 +187,27 @@ export function PlaylistDetailHero({
               className={styles.heroActionPrimary}
               aria-label={t('playlists.detailHero.playOnPlatform', { platform: platformLabel })}
             >
-              <Play size={24} fill="currentColor" strokeWidth={0} aria-hidden />
+              <Play size={15} fill="currentColor" strokeWidth={0} aria-hidden />
+              <span>{t('playlists.detailHero.openInSpotify')}</span>
+              <ExternalLink size={13} strokeWidth={1.85} className={styles.heroExternalIcon} aria-hidden />
             </a>
-          ) : (
-            <button
-              type="button"
-              className={styles.heroActionPrimaryNeutral}
-              onClick={() => setEditOpen(true)}
-              aria-label={t('playlists.detailHero.editPlaylist')}
-            >
-              <Pencil size={22} strokeWidth={2} aria-hidden />
-            </button>
-          )}
-          <ActionMenu
-            actions={heroMenuActions}
-            triggerLabel={t('playlists.detailHero.moreOptions')}
-            sheetTitle={t('playlists.detailHero.playlistOptions')}
+          ) : null}
+
+          <button
+            type="button"
+            className={externalUrl ? styles.heroActionSecondary : styles.heroActionPrimary}
+            onClick={() => setEditOpen(true)}
           >
-            {({ ref, onClick, longPressHandlers, ...aria }) => (
-              <button
-                ref={ref}
-                type="button"
-                className={styles.heroIconGhost}
-                onClick={onClick}
-                {...longPressHandlers}
-                {...aria}
-              >
-                <MoreHorizontal size={24} strokeWidth={1.75} aria-hidden />
-              </button>
-            )}
-          </ActionMenu>
+            <Pencil size={15} strokeWidth={1.75} aria-hidden />
+            <span>{t('playlists.detailHero.editPlaylist')}</span>
+          </button>
+
+          {hasGrowth && (
+            <a href="#playlist-growth" className={styles.heroActionSecondary}>
+              <TrendingUp size={15} strokeWidth={1.75} aria-hidden />
+              <span>{t('playlists.detailHero.jumpToGrowth')}</span>
+            </a>
+          )}
         </div>
       </div>
 

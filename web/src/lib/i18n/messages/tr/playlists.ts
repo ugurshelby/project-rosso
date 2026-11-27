@@ -66,9 +66,13 @@ export const playlists = {
     growthTitle: '{name} nasıl büyüdü',
   },
   growthChart: {
+    eyebrow: 'Analitik · Büyüme',
     defaultTitle: 'Nasıl büyüdü',
     summary: '{from} ile {to} arasında {count} şarkı eklendi.',
     peakLine: 'En hareketli ay {month} — {count} şarkı.',
+    totalLabel: 'Toplam eklenen',
+    peakLabel: 'En aktif ay',
+    spanLabel: 'Dönem',
   },
   card: {
     tracksCount: {
@@ -198,10 +202,13 @@ export const playlists = {
   },
   detailHero: {
     eyebrow: 'Çalma listesi',
+    backToPlaylists: 'Playlist',
     editPlaylist: 'Playlisti düzenle',
     choosePhoto: 'Fotoğraf seç',
-    lastUpdated: 'Son güncelleme: {date}',
-    playOnPlatform: "{platform}'da çal",
+    lastUpdated: 'Güncelleme: {date}',
+    openInSpotify: "Spotify'da aç",
+    playOnPlatform: "{platform}'da aç",
+    jumpToGrowth: 'Büyüme',
     moreOptions: 'Diğer seçenekler',
     playlistOptions: 'Playlist seçenekleri',
     songsCount: '{count} şarkı',
@@ -280,5 +287,10 @@ export const playlists = {
     addedTooltip: 'Listeye eklendi',
     playOnSpotify: "{title} — Spotify'da çal",
     tracksAriaLabel: 'Playlist şarkıları',
+    filterPlaceholder: 'Şarkı veya sanatçı ara…',
+    filterAriaLabel: 'Şarkıları filtrele',
+    clearFilter: 'Filtreyi temizle',
+    noFilterMatches: 'Filtrene uyan şarkı bulunamadı.',
+    filteredCount: '{shown} / {total} şarkı',
   },
 } as const

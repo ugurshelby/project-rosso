@@ -58,25 +58,51 @@ export default async function YearDetailPage({ params }: PageProps) {
   }))
 
   return (
-    <div className={styles.detailPage}>
-      <Link href="/playlists/mood" className={styles.backLink}>
-        <ArrowLeft size={16} aria-hidden />
-        Anlar
-      </Link>
+    <div className={playlistDetailStyles.detailPage}>
+      <header className={playlistDetailStyles.hero}>
+        <div className={playlistDetailStyles.heroCanvas} aria-hidden="true">
+          {coverUrl && (
+            <>
+              <div className={playlistDetailStyles.heroOrbPrimary}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={coverUrl} alt="" className={playlistDetailStyles.heroAmbientImg} decoding="async" />
+              </div>
+              <div className={playlistDetailStyles.heroOrbSecondary}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={coverUrl} alt="" className={playlistDetailStyles.heroAmbientImg} decoding="async" />
+              </div>
+            </>
+          )}
+          <div className={playlistDetailStyles.heroPaletteWash} />
+          <div className={playlistDetailStyles.heroScrim} />
+        </div>
 
-      <header className={styles.yearHero}>
-        {coverUrl && (
-          <div className={styles.yearHeroCoverWrap}>
-            <Image src={coverUrl} alt={String(year)} fill sizes="200px" className={styles.yearCoverImg} />
+        <div className={playlistDetailStyles.heroTopBar}>
+          <Link href="/playlists/mood" className={playlistDetailStyles.heroBackLink}>
+            <ArrowLeft size={14} strokeWidth={1.85} aria-hidden />
+            <span>{t('mood.hero.backToMood')}</span>
+          </Link>
+        </div>
+
+        <div className={playlistDetailStyles.heroStage}>
+          {coverUrl && (
+            <div className={playlistDetailStyles.heroCoverFrame}>
+              <Image src={coverUrl} alt={String(year)} fill sizes="216px" className={styles.yearCoverImg} />
+            </div>
+          )}
+          <div className={playlistDetailStyles.heroInfo}>
+            <span className={playlistDetailStyles.heroEyebrow}>{t('playlists.yearDetail.eyebrow')}</span>
+            <h1 className={playlistDetailStyles.heroTitle}>{year}</h1>
+            <p className={playlistDetailStyles.heroDescription}>
+              {t('playlists.yearDetail.subtitle', { count: formatNumber(tracks.length, locale), year })}
+            </p>
           </div>
-        )}
-        <div>
-          <p className={styles.eyebrow}>{t('playlists.yearDetail.eyebrow')}</p>
-          <h1 className={styles.title}>{year}</h1>
-          <p className={styles.subtitle}>
-            {t('playlists.yearDetail.subtitle', { count: formatNumber(tracks.length, locale), year })}
-          </p>
-          <YearExportButton year={year} />
+        </div>
+
+        <div className={playlistDetailStyles.heroActionStrip}>
+          <div className={playlistDetailStyles.heroActionsLeft}>
+            <YearExportButton year={year} />
+          </div>
         </div>
       </header>
 
@@ -84,7 +110,7 @@ export default async function YearDetailPage({ params }: PageProps) {
         className={playlistDetailStyles.trackSection}
         aria-label={t('playlists.yearDetail.tracksAriaLabel')}
       >
-        <TrackTable rows={trackRows} />
+        <TrackTable rows={trackRows} searchable />
       </section>
     </div>
   )

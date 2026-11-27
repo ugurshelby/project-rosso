@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Check, Loader2, ExternalLink, RefreshCw } from 'lucide-react'
+import { ArrowLeft, BarChart3, Plus, Check, Loader2, ExternalLink, RefreshCw } from 'lucide-react'
 import type { MoodKey } from '@/lib/analytics/mood'
 import { moodCoverSrc } from '@/lib/analytics/mood-cover-art'
 import { moodExportDamgala, moodHaftalikSenkronAyarla } from '@/app/(dashboard)/playlists/mood/[key]/actions'
@@ -40,6 +41,8 @@ interface MoodHeroProps {
    * güvensin.
    */
   weeklySyncEnabled?: boolean
+  /** Alt analitik özet kartı görünürse hero aksiyon şeridinde özet atlama pili açılır. */
+  hasInsights?: boolean
 }
 
 type AddState = 'idle' | 'loading' | 'done' | 'error'
@@ -68,6 +71,7 @@ export function MoodHero({
   exportedAt = null,
   exportedPlaylistId = null,
   weeklySyncEnabled = false,
+  hasInsights = false,
 }: MoodHeroProps) {
   const router = useRouter()
   const { t, tp } = useT()
@@ -185,26 +189,63 @@ export function MoodHero({
 
   return (
     <header className={styles.hero} style={heroStyle}>
-      {/* Tam-kenar zemin — playlist hero'suyla aynı gerekçe, bkz.
-          playlist-detail.module.css `.heroBleed` yorumu. */}
-      <div className={styles.heroBleed} aria-hidden />
+      {/* Heroic Glassmorphism — 1:1 kırpılmamış kapaktan beslenen ambient color bleed */}
+      <div className={styles.heroCanvas} aria-hidden="true">
+        <div className={styles.heroOrbPrimary}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={coverUrl} alt="" className={styles.heroAmbientImg} decoding="async" />
+        </div>
+        <div className={styles.heroOrbSecondary}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={coverUrl} alt="" className={styles.heroAmbientImg} decoding="async" />
+        </div>
+        <div className={styles.heroPaletteWash} />
+        <div className={styles.heroScrim} />
+      </div>
+
+      <div className={styles.heroTopBar}>
+        <Link href="/playlists/mood" className={styles.heroBackLink}>
+          <ArrowLeft size={14} strokeWidth={1.85} aria-hidden />
+          <span>{t('mood.hero.backToMood')}</span>
+        </Link>
+      </div>
+
       <div className={styles.heroStage}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={coverUrl} alt="" className={styles.heroCoverImg} />
+        <div className={styles.heroCoverFrame}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={coverUrl} alt="" className={styles.heroCoverImg} />
+        </div>
 
         <div className={styles.heroInfo}>
           <span className={styles.heroEyebrow}>{t('mood.hero.eyebrow')}</span>
-          <h1 className={styles.heroTitle}>{title}</h1>
+          <h1 className={styles.heroTitle} title={title}>{title}</h1>
           <p className={styles.heroDescription}>{tagline}</p>
-          <p className={styles.heroMeta}>{tp('mood.hero.trackCount', trackCount)}</p>
+          <div className={styles.heroMetaRow}>
+            <span className={styles.heroMetaPill}>
+              {tp('mood.hero.trackCount', trackCount)}
+            </span>
+          </div>
         </div>
       </div>
 
       <div className={styles.heroActionStrip}>
         <div className={styles.heroActionsLeft}>
-          {/* Eklendiyse "Spotify'da aç" — senkron toggle'ı yalnız playlist
-              zaten Spotify'daysa anlamlı (henüz eklenmemiş moodda senkron
-              edecek playlist yok). */}
+          <button
+            type="button"
+            className={`${styles.moodAddButton} ${isDone ? styles.moodAddButtonDone : ''}`}
+            onClick={addToSpotify}
+            disabled={isBusy || isDone || trackCount === 0}
+          >
+            {isBusy ? (
+              <Loader2 size={16} className={styles.moodSpin} aria-hidden />
+            ) : isDone ? (
+              <Check size={16} aria-hidden />
+            ) : (
+              <Plus size={16} aria-hidden />
+            )}
+            <span>{isDone ? t('mood.hero.addedToSpotify') : t('mood.hero.addToSpotify')}</span>
+          </button>
+
           {isDone && exportedPlaylistId && (
             <a
               href={`https://open.spotify.com/playlist/${exportedPlaylistId}`}
@@ -213,34 +254,10 @@ export function MoodHero({
               className={styles.heroActionSecondary}
             >
               <ExternalLink size={15} strokeWidth={1.75} aria-hidden />
-              <span className={styles.heroActionSecondaryLabel}>{t('mood.hero.openInSpotify')}</span>
+              <span>{t('mood.hero.openInSpotify')}</span>
             </a>
           )}
 
-          {/*
-            🔴 GÜNLÜK, "haftalık" DEĞİL. Etiket yanlıştı: arka uçta
-            `get_mood_weekly_sync_candidates`'in hiçbir zaman aralığı
-            filtresi yok ve `runMoodWeeklySync` GÜNLÜK mood-pkg turunun
-            içinde koşuyor — yani senkron zaten her gün oluyordu, yalnız
-            adı "weekly" kalmıştı. Efendim'in beklentisi de günlük
-            ("günlük olarak spotifyda da öyle olmalı"), o yüzden davranış
-            değil ETİKET düzeltildi.
-
-            🔴 GİRİŞ ANİMASYONU YOK — denendi, sonra KALDIRILDI.
-            İlk hâlde bu buton ve "Spotify'da aç" bağlantısı Motion ile
-            `opacity: 0 → 1` beliriyordu. Kaldırma gerekçesi `animate`
-            skill'inin 1. kapısı: amaç zayıf ("nadir bir eylemden sonra
-            beliren bir kontrolün sert geçişini yumuşatmak"), bedel ise
-            ağır — kullanıcının BULMAK ZORUNDA olduğu bir kontrolün
-            görünürlüğü bir animasyonun tamamlanmasına bağlanıyor.
-            Efendim'in şikâyeti zaten "toggle'ı görmedim"di; onu bir
-            `opacity: 0` başlangıç durumunun arkasına koymak, çözdüğümüz
-            problemi başka kapıdan geri getirir. Skill'in kendi ifadesiyle:
-            "animating something that shouldn't animate" en kötü
-            başarısızlık türüdür.
-            Delight bütçesi overlay'de duruyor (yükleniyor → onay): o
-            geçici bir katman, hiçbir kontrolü kilitlemiyor.
-          */}
           {isDone && exportedPlaylistId && (
             <button
               type="button"
@@ -264,10 +281,17 @@ export function MoodHero({
                 aria-hidden
                 className={syncBusy ? styles.moodSpin : undefined}
               />
-              <span className={styles.moodSyncToggleLabel}>
+              <span>
                 {syncOn ? t('mood.hero.dailySyncOnLabel') : t('mood.hero.dailySyncOffLabel')}
               </span>
             </button>
+          )}
+
+          {hasInsights && (
+            <a href="#mood-insights" className={styles.heroActionSecondary}>
+              <BarChart3 size={15} strokeWidth={1.75} aria-hidden />
+              <span>{t('mood.hero.jumpToInsights')}</span>
+            </a>
           )}
 
           {message && (
@@ -278,26 +302,6 @@ export function MoodHero({
               {message}
             </span>
           )}
-        </div>
-
-        <div className={styles.heroActionsRight}>
-          {/* "Spotify'a ekle" — playlist hero'sunun ikon-only birincil eylem
-              alanında, ama metin taşıyan bir pill (mood'a özel içerik). */}
-          <button
-            type="button"
-            className={`${styles.moodAddButton} ${isDone ? styles.moodAddButtonDone : ''}`}
-            onClick={addToSpotify}
-            disabled={isBusy || isDone || trackCount === 0}
-          >
-            {isBusy ? (
-              <Loader2 size={18} className={styles.moodSpin} aria-hidden />
-            ) : isDone ? (
-              <Check size={18} aria-hidden />
-            ) : (
-              <Plus size={18} aria-hidden />
-            )}
-            {isDone ? t('mood.hero.addedToSpotify') : t('mood.hero.addToSpotify')}
-          </button>
         </div>
       </div>
 

@@ -13,6 +13,8 @@ export const mood = {
   },
   hero: {
     eyebrow: 'Rosso · Moment',
+    backToMood: 'Mood',
+    jumpToInsights: 'Overview',
     trackCount: {
       one: '{count} track · from your data',
       other: '{count} tracks · from your data',
@@ -62,5 +64,15 @@ export const mood = {
     adding: 'Adding…',
     added: 'Added to Spotify',
     error: 'Something went wrong — try again.',
+  },
+  insights: {
+    eyebrow: 'Analytics · Moment',
+    title: 'Inside {title}',
+    tracksLabel: 'Tracks',
+    artistsLabel: 'Artists',
+    anchorLabel: 'Most featured',
+    curatedLabel: 'Tagged',
+    summary: 'Curated from {tracks} tracks across {artists} artists in your listening history.',
+    topArtistLine: 'Most recurring voice: {artist} ({count})',
   },
 } as const

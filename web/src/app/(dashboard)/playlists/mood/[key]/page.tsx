@@ -1,14 +1,14 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { moodSpotifyDurumunuDogrula } from '@/lib/services/mood-spotify-dogrula'
 import { moodByKey, getMoodPackage, getMoodWorkspace, getMoodEtiketleri } from '@/lib/analytics/mood'
 import { MoodWorkspace } from '@/components/mood/mood-workspace'
 import { MoodHero } from '@/components/mood/mood-hero'
 import { getT } from '@/lib/i18n/server'
+import { formatNumber } from '@/lib/i18n'
 import playlistDetailStyles from '@/components/playlists/playlist-detail.module.css'
+import growthStyles from '@/components/playlists/playlist-growth-chart.module.css'
 import styles from '@/components/mood/mood.module.css'
 
 interface PageProps {
@@ -48,7 +48,7 @@ export default async function MoodDetailPage({ params }: PageProps) {
   // PLAN 1.3 (2026-10-30): "Spotify'a eklendi" durumu önce Spotify'la doğrulanır —
   // liste orada silindiyse çalışma alanı temizlenir ve sayfa "ekle" durumuyla açılır.
   // Doğrulama yalnız çalışma alanı okumasını bekletir; hata olursa sayfa eski hâliyle açılır.
-  const [pkg, calismaAlani, etiketler, { t }] = await Promise.all([
+  const [pkg, calismaAlani, etiketler, { t, locale }] = await Promise.all([
     getMoodPackage(user.id, mood.key),
     moodSpotifyDurumunuDogrula(user.id, mood.key)
       .catch(() => null)
@@ -60,54 +60,50 @@ export default async function MoodDetailPage({ params }: PageProps) {
   const preparing = pkg === null
   const tracks = pkg ?? []
 
-  /*
-   * 🔴 SAYIM TEK ÖLÇÜDEN GELİR (2026-08-25, playlist turu).
-   *
-   * Kırık canlıda ölçüldü: hero **"32 şarkı"**, listenin üstü **"50 şarkı"**.
-   * Aynı sayfada iki farklı sayı — kullanıcı hangisine inanacağını bilemez.
-   *
-   * Sebep: iki taraf aynı veriden FARKLI yöntemle sayıyordu.
-   *   • Hero        → `tracks.length - hiddenTrackIds.length`  (çıkarma)
-   *   • Workspace   → gizli KİMLİKLERİ satırlarla eşleştirip filtreleme
-   *
-   * Çıkarma, gizli kimliğin listede gerçekten bulunduğunu VARSAYAR. Paket
-   * cron'la tazelendiğinde eski gizlenen şarkı listeden düşer ama kaydı
-   * `hidden_track_ids`te kalır — o an çıkarma fazladan siler. Ölçümde tam
-   * bu görüldü: 18 gizli kimlik vardı, HİÇBİRİ listede yoktu ("Hepsini
-   * geri al" düğmesi bile çıkmıyordu), hero yine de 18 eksik yazıyordu.
-   *
-   * Çözüm: hero da workspace ile AYNI ölçüyü kullanır — gerçekten eşleşen
-   * satırları say. Kaynak tek, sonuç tek.
-   */
   const gizliKimlikler = new Set(calismaAlani.hiddenTrackIds)
-  const gorunenSarkiSayisi = tracks.filter(
-    (t) => t.trackId && !gizliKimlikler.has(t.trackId),
-  ).length
+  const gorunenParcalar = tracks.filter(
+    (tr) => tr.trackId && !gizliKimlikler.has(tr.trackId),
+  )
+  const gorunenSarkiSayisi = gorunenParcalar.length
+
+  // Mood analitik özeti — gerçek paketten hesaplanır (sahte veri yok).
+  const artistCounts = new Map<string, number>()
+  for (const tr of gorunenParcalar) {
+    const artist = tr.artistName?.trim()
+    if (!artist) continue
+    artistCounts.set(artist, (artistCounts.get(artist) ?? 0) + 1)
+  }
+  const uniqueArtistCount = artistCounts.size
+  let topArtist: string | null = null
+  let topArtistCount = 0
+  for (const [artist, count] of artistCounts.entries()) {
+    if (count > topArtistCount) {
+      topArtist = artist
+      topArtistCount = count
+    }
+  }
+  const taggedCount = tracks.filter((tr) => tr.trackId && etiketler[tr.trackId]).length
+  const showInsights = !preparing && gorunenSarkiSayisi > 0
 
   // Mood şarkılarını TrackTable'ın beklediği satır şekline map et.
-  const trackRows = tracks.map((t, i) => ({
+  const trackRows = tracks.map((tr, i) => ({
     position: i,
-    tracks: t.trackId
+    tracks: tr.trackId
       ? {
-          id: t.trackId,
-          title: t.title,
-          artist_name: t.artistName ?? '',
+          id: tr.trackId,
+          title: tr.title,
+          artist_name: tr.artistName ?? '',
           isrc: null,
           duration_ms: null,
           album: null,
-          album_image_url: t.imageUrl,
-          spotify_id: t.spotifyId,
+          album_image_url: tr.imageUrl,
+          spotify_id: tr.spotifyId,
         }
       : null,
   }))
 
   return (
-    <div className={styles.detailPage}>
-      <Link href="/playlists/mood" className={styles.backLink}>
-        <ArrowLeft size={16} aria-hidden />
-        Anlar
-      </Link>
-
+    <div className={playlistDetailStyles.detailPage}>
       <MoodHero
         moodKey={mood.key}
         title={mood.title}
@@ -116,8 +112,8 @@ export default async function MoodDetailPage({ params }: PageProps) {
         exportedAt={calismaAlani.exportedAt}
         exportedPlaylistId={calismaAlani.exportedPlaylistId}
         weeklySyncEnabled={calismaAlani.weeklySyncEnabled}
+        hasInsights={showInsights}
       />
-
 
       <section
         className={playlistDetailStyles.trackSection}
@@ -136,6 +132,63 @@ export default async function MoodDetailPage({ params }: PageProps) {
           />
         )}
       </section>
+
+      {showInsights && (
+        <section
+          id="mood-insights"
+          className={growthStyles.card}
+          aria-labelledby="mood-insights-title"
+        >
+          <header className={growthStyles.head}>
+            <div className={growthStyles.headLeft}>
+              <span className={growthStyles.eyebrow}>{t('mood.insights.eyebrow')}</span>
+              <h2 id="mood-insights-title" className={growthStyles.title}>
+                {t('mood.insights.title', { title: mood.title })}
+              </h2>
+            </div>
+          </header>
+
+          <div className={growthStyles.metricsGrid}>
+            <div className={growthStyles.metricTile}>
+              <span className={growthStyles.metricLabel}>{t('mood.insights.tracksLabel')}</span>
+              <span className={growthStyles.metricValue}>
+                {formatNumber(gorunenSarkiSayisi, locale)}
+              </span>
+            </div>
+            <div className={growthStyles.metricTile}>
+              <span className={growthStyles.metricLabel}>{t('mood.insights.artistsLabel')}</span>
+              <span className={growthStyles.metricValue}>
+                {formatNumber(uniqueArtistCount, locale)}
+              </span>
+            </div>
+            <div className={growthStyles.metricTile}>
+              <span className={growthStyles.metricLabel}>
+                {topArtist ? t('mood.insights.anchorLabel') : t('mood.insights.curatedLabel')}
+              </span>
+              <span className={growthStyles.metricValueText} title={topArtist ?? undefined}>
+                {topArtist ?? formatNumber(taggedCount, locale)}
+              </span>
+            </div>
+          </div>
+
+          <footer className={growthStyles.foot}>
+            <p className={growthStyles.summary}>
+              {t('mood.insights.summary', {
+                tracks: formatNumber(gorunenSarkiSayisi, locale),
+                artists: formatNumber(uniqueArtistCount, locale),
+              })}
+            </p>
+            {topArtist && topArtistCount > 1 && (
+              <p className={growthStyles.peak}>
+                {t('mood.insights.topArtistLine', {
+                  artist: topArtist,
+                  count: formatNumber(topArtistCount, locale),
+                })}
+              </p>
+            )}
+          </footer>
+        </section>
+      )}
     </div>
   )
 }

@@ -7,7 +7,7 @@ import { isUuid } from '@/lib/security/route-params'
 import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
 import { PlaylistGrowthChart } from '@/components/playlists/playlist-growth-chart'
 import { TrackTable } from '@/components/playlists/track-table'
-import { getPlaylistGrowth } from '@/lib/library/playlist-growth'
+import { getPlaylistGrowth, hasGrowthStory } from '@/lib/library/playlist-growth'
 import { getT } from '@/lib/i18n/server'
 import { readSpotifyPlaylistMembership } from '@/lib/spotify/kutuphane'
 import type { Platform } from '@rosso/shared-types'
@@ -118,8 +118,10 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
     0,
   )
 
+  const showGrowth = hasGrowthStory(growthSeries)
+
   return (
-    <>
+    <div className={styles.detailPage}>
       <PlaylistDetailHero
         id={playlist.id}
         name={playlist.name}
@@ -130,10 +132,11 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
         totalDurationMs={totalDurationMs > 0 ? totalDurationMs : null}
         syncedAt={playlist.synced_at}
         platformId={playlist.platform_id}
+        hasGrowth={showGrowth}
       />
 
       <section className={styles.trackSection} aria-label={t('playlists.detail.tracksAriaLabel')}>
-        <TrackTable rows={trackRows} playlistId={playlist.id} />
+        <TrackTable rows={trackRows} playlistId={playlist.id} searchable />
       </section>
 
       {/* A8 — büyüme grafiği. Şarkı tablosundan SONRA: önce "bu listede ne var"
@@ -143,29 +146,6 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
         series={growthSeries}
         title={t('playlists.detail.growthTitle', { name: playlist.name })}
       />
-
-      {/* 🗑 ÖNERİ BÖLÜMÜ KALDIRILDI (2026-08-11, Efendim kararı) — "Rosso
-          playlistlerin altında şarkı önermesin." `RecommendationsSection`,
-          `PlaylistRecommendations`, `getPlaylistRecommendations(Package)`,
-          `get_playlist_recommendations` RPC'si ve `playlist_reco_pkg` cron
-          paketi kaldırıldı; migration 0268 DB tarafını söktü.
-          Ürün yönü artık: mood sayfası üzerinden Rosso'nun ÜRETTİĞİ haftalık
-          playlist'ler (bkz. `/playlists/mood`), tek şarkı önerisi değil. */}
-
-      {/* 🗑 SENKRONİZASYON PANELİ + `SyncPanelRoot` KALDIRILDI (2026-08-11,
-          gece oturumu — 2026-08-08 P3 temizliğinin devamı). Panel zaten
-          UI'da render edilmiyordu ama `PlaylistDetailHero`'daki menü hâlâ
-          `openSyncPanel` (var olmayan `#playlist-sync-panel` id'sini arayan
-          sessiz no-op) çağırıyordu — hayalet bir eylem. Efendim'in ekran
-          görüntüsüyle yakalandı. Menü artık gerçek bir eylem: playlist
-          düzenleme modalı (`PlaylistEditModal` — ad/açıklama/kapak).
-          `SyncPanelRoot` context'inin tek tüketicisi bu hayalet eylemdi,
-          o gidince context de anlamsız kaldı.
-
-          ÖLÇÜLDÜ (canlı, 2026-08-08): platform_connections → yalnız
-          'spotify' (3 bağlantı, başka 0); sync_rules → 0 kayıt.
-          ⚠ `sync_rules` TABLOSU DURUYOR (Efendim kararı: "kalabilir ama UI
-            göstermemeli"). Çok platform dönerse panel geri getirilebilir. */}
-    </>
+    </div>
   )
 }

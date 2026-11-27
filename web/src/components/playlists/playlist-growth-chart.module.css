@@ -1,69 +1,164 @@
-/* A8 — Playlist büyüme grafiği. Dashboard katmanı (dashboard-design.md) */
+/* A8 — Rosso Analitik Modülü (How ... grew + Mood Insights).
+   Seviye 2 odak analitik cam kartı — hem kendi playlistlerinde hem Mood'da ortak dil. */
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  /* §3.2 — ışık üstten gelir; her yöne yayılan glow yasak. */
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, #fff 4%, var(--surface)),
-    var(--surface) 46%
-  );
+  padding: clamp(18px, 2.6vw, 26px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top-color: rgba(255, 255, 255, 0.17);
+  border-radius: 20px;
+  background: linear-gradient(150deg,
+      rgba(255, 255, 255, 0.065) 0%,
+      rgba(16, 15, 28, 0.68) 46%,
+      rgba(10, 9, 18, 0.84) 100%);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  backdrop-filter: blur(20px) saturate(155%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 12px 28px -18px rgba(0, 0, 0, 0.9);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -16px 30px rgba(0, 0, 0, 0.36),
+    0 20px 44px -24px rgba(0, 0, 0, 0.84);
+  scroll-margin-top: var(--space-6);
 }
 
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
+}
+
+.headLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.6875rem;
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent-hover);
 }
 
 .title {
-  font-size: var(--text-base);
-  font-weight: var(--font-semibold);
+  margin: 0;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: var(--font-bold);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
   color: var(--text);
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 
-/* Tarih aralığı bir metrik değil bağlam — mono ama sönük. */
 .range {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(10, 9, 18, 0.52);
+  font-family: var(--font-mono, monospace);
   font-size: var(--text-xs);
-  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
   letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
-/**
- * preserveAspectRatio="none" ile viewBox esnetiliyor: grafik kabın genişliğini
- * alır, yüksekliği sabit kalır. Çizgi kalınlığı `vector-effect` sayesinde
- * esnemeden korunur — aksi hâlde geniş ekranda çizgi incelir.
- */
+.chartStage {
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(8, 8, 15, 0.45);
+}
+
 .svg {
   display: block;
   width: 100%;
-  height: 160px;
+  height: 164px;
+}
+
+.gridLine {
+  stroke: rgba(255, 255, 255, 0.06);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Analitik özet kutuları — tabular-nums, dar ekranda temiz kırılım */
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+
+.metricTile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(10, 9, 18, 0.5);
+  min-width: 0;
+}
+
+.metricLabel {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.metricValue,
+.metricValueText,
+.metricValueAccent {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9375rem;
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.metricValue {
+  color: var(--text);
+}
+
+.metricValueText {
+  font-family: var(--font-sans, system-ui, sans-serif);
+  color: var(--text);
+}
+
+.metricValueAccent {
+  color: var(--color-accent-hover);
 }
 
 .foot {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .summary {
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--muted);
   line-height: var(--leading-normal);
 }
 
 .peak {
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--faint);
   line-height: var(--leading-normal);
@@ -75,12 +170,19 @@
 }
 
 @media (max-width: 560px) {
-  .card {
-    padding: var(--space-4);
+  .svg {
+    height: 128px;
   }
 
-  /* Dar ekranda grafik alçalır — 160px dikey alan telefonda çok yer kaplıyor. */
-  .svg {
-    height: 120px;
+  .metricsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--elev-2);
   }
 }

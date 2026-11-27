@@ -309,7 +309,7 @@ export function HistoryClient({
                 ...PERIODS.map((p) => ({ value: p.key as Period | 'custom', label: p.label })),
                 {
                   value: 'custom' as Period | 'custom',
-                  label: custom ? t('history.controls.custom') : t('history.controls.date'),
+                  label: t('history.controls.date'),
                   icon: <Calendar size={14} aria-hidden />,
                 },
               ]}

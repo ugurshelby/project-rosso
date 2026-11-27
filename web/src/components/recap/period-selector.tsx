@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { getDateRange, type Period } from '@/lib/analytics/period'
 import { useT } from '@/lib/i18n/provider'
+import type { Translator } from '@/lib/i18n/translate'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
 interface PeriodSelectorProps {
@@ -14,19 +15,46 @@ interface PeriodSelectorProps {
   /**
    * P0.6 — hangi dönemler seçilebilir (faz kilidi).
    * Verilmezse dördü de açık (Faz 3/4 davranışı, geriye dönük uyumlu).
-   * Faz 2'de `['week','month']` gelir: API penceresi ~20 gün olduğu için
-   * "Yıllık"/"Tüm Zamanlar" sekmeleri yanıltıcı olurdu (Efendim onayı 30 Tem).
    */
   periods?: Period[]
+  /** Dinamik tarih aralığı etiketi dış başlıkta gösteriliyorsa kontrolün yanında gizlenir (0px kayma). */
+  hideSubLabel?: boolean
 }
 
 const ALL_PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
+
+/**
+ * Seçili kayan pencere için insan okunur tarih aralığı etiketi.
+ * Kontrolden bağımsız başlık/alt satırda kullanılabilsin diye dışa aktarılır.
+ */
+export function formatPeriodSubLabel(
+  period: Period,
+  t: Translator['t'],
+  locale: string,
+): string | null {
+  if (period === 'alltime') return t('recap.periodSelector.alltimeSubLabel')
+  const { from, to } = getDateRange(period)
+  if (!from) return null
+  const dil = locale === 'tr' ? 'tr-TR' : 'en-US'
+  const gunAy: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
+  const ayYil: Intl.DateTimeFormatOptions = { month: 'short', year: 'numeric' }
+  const bicim = period === 'year' ? ayYil : gunAy
+  const aralik = `${from.toLocaleDateString(dil, bicim)} – ${to.toLocaleDateString(dil, bicim)}`
+  const kapsam =
+    period === 'week'
+      ? t('recap.periodSelector.lastWeek')
+      : period === 'month'
+        ? t('recap.periodSelector.lastMonth')
+        : t('recap.periodSelector.lastYear')
+  return `${kapsam} · ${aralik}`
+}
 
 export function PeriodSelector({
   value,
   onChange,
   basePath = '/recap',
   periods = ALL_PERIODS,
+  hideSubLabel = false,
 }: PeriodSelectorProps) {
   const router = useRouter()
   const { t, locale } = useT()
@@ -38,32 +66,7 @@ export function PeriodSelector({
     alltime: t('recap.periodSelector.alltime'),
   }
 
-  // Dönemler TAKVİM değil KAYAN penceredir (engine.getDateRange): "Aylık" = bugünden
-  // geriye 1 ay. Eskiden alt etikette "October 2026" / "2026" yazıyordu — takvim ayı
-  // sanılıyordu (2026-10-04 Efendim bulgusu). Etiket artık aralığı ve kapsamı söyler,
-  // seçili dilde.
-  function getPeriodSubLabel(period: Period): string | null {
-    if (period === 'alltime') return t('recap.periodSelector.alltimeSubLabel')
-    const { from, to } = getDateRange(period)
-    if (!from) return null
-    const dil = locale === 'tr' ? 'tr-TR' : 'en-US'
-    const gunAy: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
-    const ayYil: Intl.DateTimeFormatOptions = { month: 'short', year: 'numeric' }
-    const bicim = period === 'year' ? ayYil : gunAy
-    const aralik = `${from.toLocaleDateString(dil, bicim)} – ${to.toLocaleDateString(dil, bicim)}`
-    const kapsam =
-      period === 'week'
-        ? t('recap.periodSelector.lastWeek')
-        : period === 'month'
-          ? t('recap.periodSelector.lastMonth')
-          : t('recap.periodSelector.lastYear')
-    return `${kapsam} · ${aralik}`
-  }
-
-  const subLabel = getPeriodSubLabel(value)
-  // KATMAN 3 (2026-07-25): filtre değişince "donmuş hissi" vardı (skeleton yok).
-  // router.push'u transition'a sar → isPending sırasında selector dimmed/pulse
-  // görsel geri bildirim verir (tıklama anında "işleniyor").
+  const subLabel = hideSubLabel ? null : formatPeriodSubLabel(value, t, locale)
   const [isPending, startTransition] = useTransition()
 
   function handleClick(p: Period) {
@@ -77,7 +80,7 @@ export function PeriodSelector({
   }
 
   return (
-    <div className={styles.periodSelectorWrap}>
+    <div className={hideSubLabel ? styles.periodSelectorInline : styles.periodSelectorWrap}>
       <SegmentedControl
         layoutId="recap-period-pill"
         ariaLabel={t('recap.periodSelector.ariaLabel')}

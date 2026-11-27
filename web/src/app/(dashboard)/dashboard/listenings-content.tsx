@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { SPRING_UI } from '@/lib/motion/apple-spring'
 import { StatBlock } from '@/components/recap/stat-block'
 import { TopList } from '@/components/recap/top-list'
-import { PeriodSelector } from '@/components/recap/period-selector'
+import { PeriodSelector, formatPeriodSubLabel } from '@/components/recap/period-selector'
 import { useT } from '@/lib/i18n/provider'
 import styles from './dashboard.module.css'
 
@@ -50,26 +50,37 @@ interface ListeningsContentProps {
 export function ListeningsContent({ defaultPeriod, allowedPeriods, initialDataByPeriod }: ListeningsContentProps) {
   const [period, setPeriod] = useState<Period>(defaultPeriod)
   const reduced = useReducedMotion()
-  const { t } = useT()
+  const { t, locale } = useT()
 
   const currentData = initialDataByPeriod[period]
   if (!currentData) return null
 
   const { summary, topTracks, topArtists } = currentData
   const hasPeriodData = summary.total_ms > 0
+  const periodSubLabel = formatPeriodSubLabel(period, t, locale)
 
   return (
     <>
       <div className={styles.listeningSectionHeader}>
-        <h2 className={styles.sectionLabel}>{t('dashboard.listenings.title')}</h2>
-        <PeriodSelector 
-          value={period} 
-          periods={allowedPeriods} 
-          onChange={(p) => {
-            setPeriod(p)
-            window.history.replaceState(null, '', `/dashboard?period=${p}`)
-          }}
-        />
+        <div className={styles.listeningHeadingCol}>
+          <h2 className={styles.sectionLabel}>{t('dashboard.listenings.title')}</h2>
+          {periodSubLabel && (
+            <p className={styles.listeningPeriodMeta} aria-live="polite" title={periodSubLabel}>
+              {periodSubLabel}
+            </p>
+          )}
+        </div>
+        <div className={styles.listeningControlCol}>
+          <PeriodSelector
+            value={period}
+            periods={allowedPeriods}
+            hideSubLabel
+            onChange={(p) => {
+              setPeriod(p)
+              window.history.replaceState(null, '', `/dashboard?period=${p}`)
+            }}
+          />
+        </div>
       </div>
 
       <AnimatePresence mode="popLayout" initial={false}>

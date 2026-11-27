@@ -949,12 +949,49 @@
 }
 
 .listeningSectionHeader {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
   margin-bottom: var(--space-5);
+}
+
+.listeningHeadingCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.listeningPeriodMeta {
+  margin: 0;
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.05em;
+  line-height: 1.35;
+  min-height: 1.35em;
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listeningControlCol {
+  flex-shrink: 0;
+  justify-self: end;
+}
+
+@media (max-width: 767.98px) {
+  .listeningSectionHeader {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .listeningControlCol {
+    justify-self: stretch;
+    width: 100%;
+  }
 }
 
 /* Hızlı Başlangıç — kapağın altında, banner katında yaşar. */

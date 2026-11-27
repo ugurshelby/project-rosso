@@ -189,14 +189,9 @@ export default async function TastePage() {
         <LoyalArtistsSection userId={veriKullanicisi} />
       </Suspense>
 
-      {/* 7. Musical Identity System — 3 Core Axes (en altta, minimal ve net) */}
+      {/* 7. Musical Identity System — 3 Core Axes (en altta, görsel + karakter) */}
       {tasteProfile.available && (
-        <IdentityBadges
-          words={tasteProfile.identityWords}
-          blurb={tasteProfile.identityBlurb}
-          coveragePct={tasteProfile.genreCoveragePct}
-          isMature={tasteProfile.isMature}
-        />
+        <IdentityBadges words={tasteProfile.identityWords} />
       )}
     </div>
   )

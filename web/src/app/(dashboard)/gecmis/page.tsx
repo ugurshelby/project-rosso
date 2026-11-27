@@ -19,8 +19,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('history.meta.title') }
 }
 
-// Period preset'leri sayfada: aylık / yıllık / tüm zamanlar (Efendim tarifi).
-// 'week' engine'de var ama bu sayfada sunulmuyor.
 const VALID_PERIODS: Period[] = ['month', 'year', 'alltime']
 const VALID_TABS: HistoryTab[] = ['tracks', 'artists', 'albums']
 const VALID_SORTS: HistorySort[] = ['time', 'count']
@@ -40,7 +38,6 @@ function parseCustomRange(from?: string, to?: string): HistoryRange | null {
   const f = new Date(from)
   const t = new Date(to)
   if (Number.isNaN(f.getTime()) || Number.isNaN(t.getTime())) return null
-  // Bitiş gününü dahil et (gün sonuna kadar).
   t.setUTCHours(23, 59, 59, 999)
   return { from: f, to: t }
 }
@@ -66,13 +63,12 @@ export default async function HistoryPage({ searchParams }: PageProps) {
   const custom = parseCustomRange(params.from, params.to)
   const range = resolveRange(period, custom)
 
-  // Yalnız aktif sekmenin verisini çek — üç sekmeyi birden çekmek gereksiz
-  // sorgu. Sekme değişince URL değişir, sunucu yeni sekmeyi getirir.
-  // Kilitliyken demo persona verisi okunur.
+  // Üç sekmeyi tek paralel turda çek — aynı sunucu bekleme süresinde
+  // Şarkı / Sanatçı / Albüm geçişleri istemcide 0ms anlık çalışır.
   const [tracks, artists, albums] = await Promise.all([
-    tab === 'tracks' ? getHistoryTopTracks(veriKullanicisi, range, sort) : Promise.resolve([]),
-    tab === 'artists' ? getHistoryTopArtists(veriKullanicisi, range, sort) : Promise.resolve([]),
-    tab === 'albums' ? getHistoryTopAlbums(veriKullanicisi, range, sort) : Promise.resolve([]),
+    getHistoryTopTracks(veriKullanicisi, range, sort),
+    getHistoryTopArtists(veriKullanicisi, range, sort),
+    getHistoryTopAlbums(veriKullanicisi, range, sort),
   ])
 
   const content = (

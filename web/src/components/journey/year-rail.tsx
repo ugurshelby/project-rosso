@@ -7,14 +7,15 @@ import styles from './year-rail.module.css'
 
 interface YearRailProps {
   years: JourneyYear[]
+  /** Lenis veya akıcı kaydırma tetikleyicisi. Verilmezse native scrollIntoView kullanılır. */
+  onJump?: (id: string) => void
 }
 
 /**
- * Sessiz & Minimal Yıl Göstergesi — recap-journey-design.md §3.4
- * Kök bileşeni re-render etmez; kendi bağımsız IntersectionObserver'ını tutar.
- * Cam kapsül, haptik titreşim ve 55Hz ses butonu kaldırılmıştır.
+ * Sessiz & Optik Yıl Göstergesi — recap-journey-design.md §3.4.
+ * Kendi bağımsız IntersectionObserver'ını tutar; yıl atlamalarını Lenis'e bağlar.
  */
-export const YearRail = memo(function YearRail({ years }: YearRailProps) {
+export const YearRail = memo(function YearRail({ years, onJump }: YearRailProps) {
   const { t } = useT()
   const [activeId, setActiveId] = useState<string>('companions')
   const [, startTransition] = useTransition()
@@ -37,7 +38,7 @@ export const YearRail = memo(function YearRail({ years }: YearRailProps) {
         root: null,
         rootMargin: '-40% 0px -40% 0px',
         threshold: 0,
-      }
+      },
     )
 
     const sections = document.querySelectorAll('[data-journey-section]')
@@ -47,6 +48,10 @@ export const YearRail = memo(function YearRail({ years }: YearRailProps) {
   }, [years])
 
   const scrollToId = (id: string) => {
+    if (onJump) {
+      onJump(id)
+      return
+    }
     const el = document.getElementById(id)
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -63,7 +68,7 @@ export const YearRail = memo(function YearRail({ years }: YearRailProps) {
 
   return (
     <>
-      {/* Masaüstü: İnce dikey liste */}
+      {/* Masaüstü: İnce oyuk raylı dikey optik yıl listesi */}
       <nav className={styles.desktopRail} aria-label={t('journey.chapterRail.navAriaLabel')}>
         {items.map((item) => {
           const isActive = activeId === item.id
@@ -75,15 +80,16 @@ export const YearRail = memo(function YearRail({ years }: YearRailProps) {
               onClick={() => scrollToId(item.id)}
               aria-current={isActive ? 'true' : undefined}
             >
-              <span>{item.label}</span>
+              <span className={styles.railLabel}>{item.label}</span>
               <span className={styles.activeDot} aria-hidden />
             </button>
           )
         })}
       </nav>
 
-      {/* Mobil: Sticky minimal yıl göstergesi */}
+      {/* Mobil: Sağ üstte (Recap çıkış hapının karşısında) Tier-2 cam yıl seçici */}
       <div className={styles.mobileRail} role="status" aria-label={t('journey.chapterRail.currentAriaLabel')}>
+        <span className={styles.mobileActiveDot} aria-hidden />
         <span className={styles.mobileActiveLabel}>{currentLabel}</span>
         <select
           aria-label={t('journey.chapterRail.jumpAriaLabel')}

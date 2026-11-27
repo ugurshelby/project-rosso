@@ -7,9 +7,7 @@ import { JourneyPreviewBackdrop } from '@/components/journey/journey-preview-bac
 import { getJourneyEslikcileri, getJourneyYearsPackage } from '@/lib/journey/read'
 import { getTasteProfile } from '@/lib/analytics/taste-profile'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
-import { CarSessionsBento } from './car-sessions-bento'
 import { getT } from '@/lib/i18n/server'
-import { Suspense } from 'react'
 import styles from './journey.module.css'
 
 const JourneyView = dynamic(
@@ -19,7 +17,7 @@ const JourneyView = dynamic(
   }
 )
 
-/** Bento mozaiğinde bir yıl için kaç kapak gösterilir. */
+/** Zengin yıl arşivi vitrini için bir yılda çekilecek kapak adedi. */
 const COVERS_PER_YEAR = 12
 
 export default async function JourneyPage() {
@@ -81,11 +79,6 @@ export default async function JourneyPage() {
       eslikci={eslikci}
       vibeCardId={matchVibeCard(tasteProfile, user.id)}
       userId={user.id}
-      carSessionsNode={
-        <Suspense fallback={null}>
-          <CarSessionsBento userId={user.id} hasL3={tasteProfile.hasL3} />
-        </Suspense>
-      }
     />
   )
 }

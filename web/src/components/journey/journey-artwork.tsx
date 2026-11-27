@@ -10,6 +10,8 @@ export interface JourneyArtworkProps {
   id: string
   /** Görsel yoksa nereden aransın: şarkı kapağı (varsayılan) ya da sanatçı görseli (id = sanatçı adı). */
   kind?: 'track' | 'artist'
+  /** Track/albüm için 1:1 kare, sanatçı için 1:1 tam daire. Belirtilmezse `kind`'dan türetilir. */
+  shape?: 'square' | 'circle'
   src?: string | null
   size?: number
   priority?: boolean
@@ -24,11 +26,12 @@ export interface JourneyArtworkProps {
 
 /**
  * 1:1 Kırpılmayan Kapak Bileşeni — recap-journey-design.md §0.4 invaryantı.
- * Kare kutu (aspect-ratio: 1 / 1) içinde contain ile kırpılmadan gösterilir.
+ * Track/albüm için kare, sanatçı için tam daire (aspect-ratio: 1 / 1, object-fit: contain).
  */
 export const JourneyArtwork = memo(function JourneyArtwork({
   id,
   kind = 'track',
+  shape,
   src,
   size = 640,
   priority = false,
@@ -41,10 +44,12 @@ export const JourneyArtwork = memo(function JourneyArtwork({
   children,
 }: JourneyArtworkProps) {
   const resolvedSrc = src ? sizedUrl(src, size) : null
+  const resolvedShape = shape ?? (kind === 'artist' ? 'circle' : 'square')
+  const shapeClass = resolvedShape === 'circle' ? styles.shapeCircle : styles.shapeSquare
 
   return (
     <div
-      className={`${styles.journeyArtworkWrap} ${className}`}
+      className={`${styles.journeyArtworkWrap} ${shapeClass} ${className}`}
       style={style}
       role="img"
       aria-label={alt}

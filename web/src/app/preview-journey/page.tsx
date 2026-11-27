@@ -414,14 +414,13 @@ const mockEslikci: JourneyEslikcileri = {
 
 export default function PreviewJourneyPage() {
   return (
-    <main style={{ minHeight: '100vh', background: '#050508' }}>
+    <main style={{ minHeight: '100dvh', background: '#050508' }}>
       <JourneyView
         years={mockYears}
         covers={mockCovers}
         eslikci={mockEslikci}
         vibeCardId="neon-drifter"
         userId="preview-user"
-        carSessionsNode={null}
       />
     </main>
   )

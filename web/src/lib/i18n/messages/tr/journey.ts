@@ -87,6 +87,7 @@ export const journey: Catalog['journey'] = {
     songOfYear: 'Yılın şarkısı',
     artistOfYear: 'Yılın sanatçısı',
     albumOfYear: 'Yılın albümü',
+    orbitLabel: 'Yılın diğer izleri',
     seasonsLabel: 'Yıl nasıl aktı',
     densestMonth: '{month}: “{title}” — tek ayda {plays} kez',
     plays: {

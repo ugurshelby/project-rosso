@@ -97,6 +97,7 @@ export const journey = {
     songOfYear: 'Song of the year',
     artistOfYear: 'Artist of the year',
     albumOfYear: 'Album of the year',
+    orbitLabel: 'More tracks from this year',
     seasonsLabel: 'How the year moved',
     densestMonth: '{month}: “{title}” — {plays} plays in a single month',
     plays: {

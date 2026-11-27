@@ -22,7 +22,7 @@ export function JourneyFinale({ startYear, endYear, onRestart }: JourneyFinalePr
   return (
     <section className={styles.finale} aria-label={t('journey.finale.ariaLabel')}>
       <div className={styles.horizon} aria-hidden />
-      <div className={styles.body}>
+      <div className={styles.body} data-j-reveal>
         <span className={styles.eyebrow}>{t('journey.finale.eyebrow')}</span>
         {startYear && endYear && startYear !== endYear ? (
           <span className={styles.span} aria-label={t('journey.finale.spanAriaLabel', { from: startYear, to: endYear })}>

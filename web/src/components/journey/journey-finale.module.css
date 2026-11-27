@@ -1,25 +1,27 @@
 /*
- * Journey kapanış sahnesi. Renkler journey-view'in --j-* değişkenlerinden gelir
- * (yıl paleti); accent yalnız ince vurgularda. Hareket: opacity + transform + blur,
- * tek yumuşak eğri (apple-design §4), reduced-motion'da hiç yok.
+ * Journey kapanış sahnesi — Tier-2 yıl aralığı rozeti & Tier-3 optik cam CTA'lar.
  */
 
 .finale {
   position: relative;
   width: 100%;
-  margin-top: var(--space-12);
+  margin-top: var(--space-8);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
 }
 
-/* Ufuk çizgisi: yukarıdaki içerikten kapanışa geçişi hazırlar. */
 .horizon {
-  width: 1px;
-  height: 64px;
+  width: 1.5px;
+  height: 72px;
   margin-bottom: var(--space-6);
-  background: linear-gradient(180deg, rgb(255 255 255 / 30%) 0%, transparent 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(192, 132, 252, 0.32) 55%,
+    transparent 100%
+  );
 }
 
 .body {
@@ -27,52 +29,62 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   width: 100%;
-  max-width: 36rem;
+  max-width: 38rem;
   padding-inline: var(--space-4);
 }
 
-/* Kapanışın ardındaki sessiz ışıma — metnin arkasında bir "sahne ışığı". */
 .body::before {
   content: '';
   position: absolute;
-  inset: 8% -20% 18%;
+  inset: 4% -24% 12%;
   z-index: -1;
   background: radial-gradient(
     60% 55% at 50% 45%,
-    color-mix(in srgb, var(--j-accent, #ec4899) 14%, transparent),
-    transparent 70%
+    color-mix(in srgb, var(--j-accent, #9333ea) 20%, transparent),
+    transparent 72%
   );
   pointer-events: none;
 }
 
 .eyebrow {
   font-family: var(--font-mono, monospace);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--j-accent, #ec4899);
+  color: var(--j-accent, #c084fc);
 }
 
+/* Tier-2 Frosted Glass yıl aralığı rozeti */
 .span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  border: 1px solid var(--j-glass-t2-border, rgba(255, 255, 255, 0.14));
+  background: var(--j-glass-t2-bg, rgba(16, 15, 26, 0.65));
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: var(--j-glass-t2-shadow);
   font-family: var(--font-mono, monospace);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
-  color: rgb(255 255 255 / 45%);
+  color: rgba(255, 255, 255, 0.85);
 }
 
-/* Kapanış metni yokken: eski sahne. */
 .fallbackLine {
-  margin: var(--space-3) 0 0;
+  margin: var(--space-2) 0 0;
   max-width: 32ch;
-  font-family: var(--font-journey-serif, serif);
+  font-family: var(--font-journey-serif, 'Bodoni Moda', Georgia, serif);
   font-style: italic;
-  font-size: clamp(1.3rem, 3.5vw, 1.85rem);
-  line-height: 1.35;
-  color: rgb(255 255 255 / 92%);
+  font-size: clamp(1.45rem, 3.6vw, 2.1rem);
+  line-height: 1.32;
+  color: rgba(255, 255, 255, 0.94);
 }
 
 .actions {
@@ -81,7 +93,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: var(--space-4);
-  margin-top: var(--space-10);
+  margin-top: var(--space-8);
   padding-bottom: var(--space-8);
 }
 
@@ -90,46 +102,65 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 12px 24px;
-  border-radius: 999px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 9999px;
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   touch-action: manipulation;
   user-select: none;
   transition:
-    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
-    background 160ms ease,
-    border-color 160ms ease;
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
 }
 
+/* Tier-2/3 Optical Glass ikincil aksiyon */
 .restart {
-  border: 1px solid rgb(255 255 255 / 16%);
-  background: rgb(255 255 255 / 6%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--j-glass-t2-bg, rgba(16, 15, 26, 0.65));
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 12px 28px -12px rgba(0, 0, 0, 0.7);
   color: #fff;
   font-weight: 700;
   cursor: pointer;
 }
 
-.restart:hover {
-  background: rgb(255 255 255 / 12%);
-  border-color: rgb(255 255 255 / 28%);
+@media (hover: hover) and (pointer: fine) {
+  .restart:hover {
+    border-color: rgba(255, 255, 255, 0.34);
+    transform: translateY(-2px);
+  }
 }
 
+/* Tier-3 Birincil CTA (Effect 06 — Outer Glow) */
 .cta {
-  background: #fff;
+  background: #ffffff;
   color: #050508;
   font-weight: 800;
   text-decoration: none;
-  box-shadow: 0 8px 24px rgb(255 255 255 / 20%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 32px -4px rgba(192, 132, 252, 0.52),
+    0 12px 28px -10px rgba(255, 255, 255, 0.28);
 }
 
-.cta:hover {
-  background: color-mix(in srgb, var(--j-accent, #ec4899) 18%, #fff);
+@media (hover: hover) and (pointer: fine) {
+  .cta:hover {
+    background: color-mix(in srgb, var(--j-accent, #c084fc) 18%, #ffffff);
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      0 0 42px -2px rgba(192, 132, 252, 0.7),
+      0 14px 32px -10px rgba(255, 255, 255, 0.35);
+    transform: translateY(-2px);
+  }
 }
 
-/* Anında dokunma geri bildirimi (apple-design §1). */
 .restart:active,
 .cta:active {
   transform: scale(0.96);
@@ -137,22 +168,33 @@
 
 .restart:focus-visible,
 .cta:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid #c084fc;
   outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .paragraph,
-  .lastLine {
-    opacity: 1;
-    transform: none;
-    filter: none;
+  .restart,
+  .cta {
     transition: none;
+  }
+
+  .restart:hover,
+  .restart:active,
+  .cta:hover,
+  .cta:active {
+    transform: none;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .body::before {
     display: none;
+  }
+
+  .span,
+  .restart {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--j-glass-t2-bg);
   }
 }

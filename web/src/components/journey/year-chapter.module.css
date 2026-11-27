@@ -1,5 +1,10 @@
-/* Yıl bölümü — recap-journey-design.md §0 (tam viewport, tek kahraman, 1:1 kırpılmayan
-   görsel, yalnız transform/opacity, kaydırmaya bağlı hareket). Kompozisyon `data-tur`'dan. */
+/*
+ * Yıl bölümü — Müze Sergisi Scrollytelling & 3 Kademeli Cam Disiplini.
+ *
+ * Masaüstünde sol sütun (`stickyRail`) sabit kalırken sağda 1:1 kırpılmamış
+ * Ambient Color Bleed kartları, zengin arşiv rafı ve aylık akış kayar.
+ * Mobilde temiz tek sütunlu tam viewport bölüm akışına dönüşür.
+ */
 
 .chapter {
   position: relative;
@@ -9,31 +14,45 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  scroll-snap-align: start;
-  padding: clamp(var(--space-8), 8vh, var(--space-16)) clamp(var(--space-4), 5vw, var(--space-12));
+  padding: clamp(72px, 11vh, 136px) clamp(var(--space-4), 5vw, 72px);
   box-sizing: border-box;
-  /* Tek katman zemin: yılın ışığı + koyu derinlik (her karede yeniden boyanmaz). */
+  /* Tek katman zemin: yılın ışığı + koyu derinlik */
   background:
-    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--y-glow, #7c3aed) 22%, transparent) 0%, transparent 62%),
-    linear-gradient(180deg, color-mix(in srgb, var(--y-from, #1e1b4b) 70%, #050507) 0%, #050507 55%, var(--y-to, #050507) 100%);
-  /* Uzun akışta ekran dışı bölümler çizilmez (görsel ağırlıklı sayfa için büyük kazanç). */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 100dvh;
+    radial-gradient(
+      110% 65% at 24% 8%,
+      color-mix(in srgb, var(--y-glow, #7c3aed) 22%, transparent) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      80% 55% at 85% 42%,
+      color-mix(in srgb, var(--y-accent, #c084fc) 11%, transparent) 0%,
+      transparent 64%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--y-from, #1e1b4b) 62%, #050508) 0%,
+      #050508 56%,
+      color-mix(in srgb, var(--y-to, #050508) 85%, #050508) 100%
+    );
 }
 
-.inner {
+.exhibition {
   width: 100%;
-  max-width: 1120px;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(var(--space-6), 5vh, var(--space-12));
+  max-width: 1240px;
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: clamp(28px, 4.5vw, 68px);
+  align-items: start;
 }
 
-/* ── Başlık ───────────────────────────────────────────────────────── */
-.head {
+/* ── Sol Sütun: Masaüstü Sticky Yıl Künyesi ────────────────────────────── */
+.stickyRail {
+  position: sticky;
+  top: clamp(84px, 14vh, 140px);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-4);
+  padding-right: var(--space-2);
 }
 
 .eyebrow {
@@ -41,9 +60,9 @@
   font-family: var(--font-geist-mono, monospace);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.52);
 }
 
 .titleRow {
@@ -58,161 +77,234 @@
   font-family: var(--font-journey, 'Bodoni Moda', Georgia, serif);
   font-style: italic;
   font-weight: 400;
-  font-size: clamp(3rem, 9vw, 6.5rem);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  color: color-mix(in srgb, var(--y-accent, #c084fc) 28%, #ffffff);
+  font-size: clamp(3.4rem, 7.2vw, 6.4rem);
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  color: color-mix(in srgb, var(--y-accent, #c084fc) 26%, #ffffff);
+  text-shadow: 0 10px 36px color-mix(in srgb, var(--y-glow, #7c3aed) 28%, transparent);
 }
 
 .breakBadge {
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 9999px;
-  border: 1px solid color-mix(in srgb, var(--y-accent, #c084fc) 45%, transparent);
-  background: color-mix(in srgb, var(--y-accent, #c084fc) 14%, transparent);
-  color: color-mix(in srgb, var(--y-accent, #c084fc) 30%, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--y-accent, #c084fc) 48%, rgba(255, 255, 255, 0.16));
+  background: color-mix(in srgb, var(--y-accent, #c084fc) 16%, rgba(12, 11, 22, 0.72));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 22px -6px color-mix(in srgb, var(--y-glow, #7c3aed) 55%, transparent);
+  color: color-mix(in srgb, var(--y-accent, #c084fc) 28%, #ffffff);
   font-family: var(--font-geist-mono, monospace);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.manset {
-  margin: 0;
+/* Tier 3 vurgu: yılın zirve rakamı (Effect 04 — Glow Effect) */
+.mansetPlaque {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-3);
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--y-accent, #c084fc) 32%, rgba(255, 255, 255, 0.12));
+  background: var(--j-glass-t2-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 color-mix(in srgb, var(--y-accent, #c084fc) 36%, transparent),
+    0 18px 40px -18px rgba(0, 0, 0, 0.75);
 }
 
 .mansetDeger {
   font-family: var(--font-social, 'Barlow Semi Condensed', sans-serif);
   font-weight: 900;
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--y-accent, #c084fc);
+  font-size: clamp(2.25rem, 4.4vw, 3.6rem);
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--y-accent, #c084fc) 55%, #ffffff);
+  text-shadow: 0 0 28px color-mix(in srgb, var(--y-glow, #7c3aed) 46%, transparent);
+}
+
+.chapter[data-tur='hacim'] .mansetDeger {
+  font-size: clamp(2.8rem, 5.4vw, 4.4rem);
+}
+
+.mansetMetaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
 }
 
 .mansetEtiket,
 .mansetYan {
   font-family: var(--font-geist-mono, monospace);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.62);
 }
 
 .mansetYan::before {
   content: '·';
-  margin-right: var(--space-3);
+  margin-right: 10px;
   color: rgba(255, 255, 255, 0.3);
 }
 
+.railRule {
+  width: 48px;
+  height: 1.5px;
+  margin-top: var(--space-2);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--y-accent, #c084fc) 80%, #ffffff) 0%,
+    transparent 100%
+  );
+  opacity: 0.7;
+}
 
-/* ── Üçlü: yılın şarkısı · sanatçısı · albümü ───────────────────────── */
+/* ── Sağ Sütun: Sergi Akışı ─────────────────────────────────────────────── */
+.exhibitStream {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 4vh, 42px);
+  min-width: 0;
+  padding-right: 42px;
+}
+
+/* Ana Üçlü: kahraman üstte tam genişlik (Tier 3), diğer ikisi altta 2 sütun (Tier 2) */
 .trio {
   display: grid;
-  gap: clamp(var(--space-4), 3vw, var(--space-8));
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
-  align-items: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  align-items: stretch;
 }
 
-/* Kompozisyon: kahraman eşlikçi sahne türüne göre değişir — her yıl aynı görünmez. */
-.chapter[data-tur='kesif'] .trio {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+.trioSlot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
-.chapter[data-tur='kesif'] .cardArtist { order: -1; }
-.chapter[data-tur='sakin'] .trio {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+
+.trioSlot > * {
+  height: 100%;
 }
-.chapter[data-tur='sakin'] .cardAlbum { order: -1; }
-.chapter[data-tur='dagilma'] .trio {
+
+.trioHeroSlot {
+  grid-column: 1 / -1;
+  order: -1;
+}
+
+/* Dağılma yılları: üç eşlikçi dengeli 3 sütun */
+.trioBalanced {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-}
-.chapter[data-tur='hacim'] .mansetDeger {
-  font-size: clamp(3rem, 10vw, 7rem);
 }
 
-.card {
+.sectionLabel {
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.art {
-  width: 100%;
-  /* Tek kahraman (§0.3): kahraman kapak büyük, eşlikçiler ona hizmet eder. */
-  max-width: clamp(140px, 20vw, 260px);
-  aspect-ratio: 1 / 1;
-  border-radius: 12px;
-  box-shadow:
-    0 24px 60px -18px rgba(0, 0, 0, 0.85),
-    0 0 48px -14px color-mix(in srgb, var(--y-glow, #7c3aed) 35%, transparent);
-  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.card[data-hero='true'] .art {
-  max-width: clamp(220px, 32vw, 440px);
-}
-
-.card:active .art {
-  transform: scale(0.97);
-}
-
-.caption {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.label {
   font-family: var(--font-geist-mono, monospace);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  color: color-mix(in srgb, var(--y-accent, #c084fc) 55%, #ffffff);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
 }
 
-.name {
+/* ── Zengin Arşiv: 2.–8. Parçalar (Tier-1 Ambient Glass Rafı) ───────────── */
+.orbitShelf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.orbitGrid {
+  list-style: none;
+  margin: 0;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 12px;
+  border-radius: 20px;
+  border: 1px solid var(--j-glass-t1-border);
+  background: var(--j-glass-t1-bg);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--j-glass-t1-shadow);
+}
+
+.orbitTile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition:
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .orbitTile:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.06);
+    border-color: color-mix(in srgb, var(--y-accent, #c084fc) 36%, rgba(255, 255, 255, 0.12));
+  }
+}
+
+.orbitArtWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  --artwork-radius: 9px;
+}
+
+.orbitRank {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 3;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  background: rgba(7, 7, 14, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.orbitTitle,
+.orbitArtist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-geist-sans, sans-serif);
-  font-size: clamp(1rem, 1.8vw, 1.35rem);
+}
+
+.orbitTitle {
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: -0.015em;
   color: #ffffff;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.sub {
-  font-family: var(--font-geist-sans, sans-serif);
-  font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.6);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.orbitArtist {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.54);
 }
 
-
-/* ── Yılın akışı: dönemler ──────────────────────────────────────────── */
+/* ── Yılın Akışı: Dönemler (Tier-1 Ambient Glass) ───────────────────────── */
 .seasons {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.seasonsLabel {
-  margin: 0;
-  font-family: var(--font-geist-mono, monospace);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
 }
 
 .seasonList {
@@ -220,8 +312,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
 }
 
 .season {
@@ -229,28 +321,30 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-2);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--j-glass-t1-bg);
+  border: 1px solid var(--j-glass-t1-border);
+  box-shadow: var(--j-glass-t1-shadow);
 }
 
 .seasonArt {
   flex: none;
   width: 48px;
   aspect-ratio: 1 / 1;
-  border-radius: 6px;
+  --artwork-radius: 8px;
 }
 
 .seasonText {
   display: flex;
   flex-direction: column;
+  gap: 1px;
   min-width: 0;
 }
 
 .seasonWhen {
   font-family: var(--font-geist-mono, monospace);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
   color: color-mix(in srgb, var(--y-accent, #c084fc) 55%, #ffffff);
@@ -265,69 +359,112 @@
 }
 
 .seasonArtist {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: #ffffff;
 }
 
 .seasonSong {
-  font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.56);
 }
 
+/* ── En Yoğun Ay Olgusu (Tier-1 Glass Pill) ─────────────────────────────── */
 .densest {
   margin: 0;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 9999px;
+  background: var(--j-glass-t1-bg);
+  border: 1px solid var(--j-glass-t1-border);
+  box-shadow: var(--j-glass-t1-shadow);
   font-family: var(--font-geist-mono, monospace);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.6);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.72);
 }
 
-/* ── Kaydırmaya bağlı giriş (geri sarılabilir; JS yok) ──────────────── */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .head,
-    .trio,
-    .seasons {
-      animation: chapterIn linear both;
-      animation-timeline: view();
-      animation-range: entry 5% cover 28%;
-    }
-    .trio { animation-range: entry 12% cover 34%; }
-    .seasons { animation-range: entry 20% cover 42%; }
-  }
+.densestDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background: var(--y-accent, #c084fc);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--y-glow, #7c3aed) 75%, transparent);
 }
 
-@keyframes chapterIn {
-  from {
-    opacity: 0.001;
-    transform: translateY(28px) scale(0.985);
+/* ── Tablet & Mobil: Tek sütunlu tam viewport akışı ─────────────────────── */
+@media (max-width: 960px) {
+  .chapter {
+    padding: clamp(68px, 9vh, 96px) clamp(16px, 4.5vw, 32px);
   }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 
-/* ── Dar ekran: tek sütun, kahraman üstte ───────────────────────────── */
-@media (max-width: 760px) {
-  .trio,
-  .chapter[data-tur] .trio {
+  .exhibition {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .stickyRail {
+    position: static;
+    padding-right: 0;
+  }
+
+  .exhibitStream {
+    padding-right: 0;
+  }
+
+  .railRule {
+    display: none;
+  }
+
+  .trioBalanced {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
   }
-  .trio > :first-child,
-  .chapter[data-tur='kesif'] .cardArtist,
-  .chapter[data-tur='sakin'] .cardAlbum {
-    grid-column: 1 / -1;
+}
+
+@media (max-width: 560px) {
+  .trio,
+  .trioBalanced {
+    grid-template-columns: 1fr;
   }
-  .chapter[data-tur='kesif'] .cardSong,
-  .chapter[data-tur='sakin'] .cardSong {
-    grid-column: auto;
+
+  .orbitGrid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .orbitTile {
+    flex: 0 0 124px;
+    scroll-snap-align: start;
+  }
+
+  .densest {
+    border-radius: 16px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .art { transition: none; }
-  .card:active .art { transform: none; }
+  .orbitTile {
+    transition: none;
+  }
+
+  .orbitTile:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mansetPlaque,
+  .orbitGrid,
+  .season,
+  .densest {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--j-glass-t2-bg);
+  }
 }

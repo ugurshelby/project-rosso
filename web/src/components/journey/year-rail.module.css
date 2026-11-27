@@ -1,13 +1,20 @@
-/* Masaüstü: Sağ kenarda sessiz, ince dikey yıl listesi (Apple Minimalist) */
+/* Masaüstü: Sağ kenarda Tier-1 oyuk raylı dikey yıl göstergesi (07 Inner Shadow + 06 Active Dot Glow) */
 .desktopRail {
   position: fixed;
-  right: var(--space-4);
+  right: max(var(--space-4), env(safe-area-inset-right, 0px));
   top: 50%;
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 4px;
+  padding: 10px 8px;
+  border-radius: 18px;
+  background: var(--j-glass-t1-bg, rgba(16, 15, 26, 0.44));
+  border: 1px solid var(--j-glass-t1-border, rgba(255, 255, 255, 0.08));
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: var(--j-glass-t1-shadow);
   z-index: 50;
   pointer-events: auto;
   user-select: none;
@@ -21,21 +28,32 @@
   border: none;
   padding: 4px 6px;
   cursor: pointer;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.42);
   font-family: var(--font-geist-mono, monospace);
   font-size: 11px;
   font-weight: 500;
-  transition: color 180ms ease, opacity 180ms ease, transform 140ms ease;
-  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 180ms ease,
+    opacity 180ms ease,
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  border-radius: 8px;
 }
 
-.railItem:hover {
-  color: rgba(255, 255, 255, 0.85);
-  transform: translateX(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .railItem:hover {
+    color: rgba(255, 255, 255, 0.88);
+    transform: translateX(-2px);
+  }
 }
 
 .railItem:active {
   transform: scale(0.95);
+}
+
+.railItem:focus-visible {
+  outline: 2px solid #c084fc;
+  outline-offset: 2px;
 }
 
 .railItemActive {
@@ -44,48 +62,68 @@
   opacity: 1;
 }
 
+.railLabel {
+  letter-spacing: 0.02em;
+}
+
 .activeDot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0;
-  transition: opacity 180ms ease, transform 180ms ease;
-  transform: scale(0.6);
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  transform: scale(0.72);
 }
 
+/* Tier-3: Aktif zaman çizgisi noktası (Effect 06 — Outer Glow) */
 .railItemActive .activeDot {
-  opacity: 1;
-  transform: scale(1);
+  background: #e9d5ff;
+  box-shadow:
+    0 0 10px 2px rgba(192, 132, 252, 0.85),
+    0 0 22px 4px rgba(147, 51, 234, 0.55);
+  transform: scale(1.1);
 }
 
-/* Mobil: Üstte sade, cam kapsülsüz ince sticky yıl göstergesi */
+/* Mobil: Sağ üstte Tier-2 Frosted Glass yıl seçici (Recap çıkış hapıyla dengeli) */
 .mobileRail {
   display: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .desktopRail {
     display: none;
   }
 
   .mobileRail {
     position: fixed;
-    top: calc(var(--header-height, 56px) + var(--space-2));
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
+    top: max(var(--space-4), calc(env(safe-area-inset-top, 0px) + 12px));
+    right: max(var(--space-4), calc(env(safe-area-inset-right, 0px) + 12px));
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    z-index: 50;
+    gap: 8px;
+    height: 38px;
+    z-index: 60;
     pointer-events: auto;
-    padding: 4px 12px;
-    background: rgba(10, 10, 15, 0.65);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 0 14px;
+    background: var(--j-glass-t2-bg, rgba(14, 13, 24, 0.72));
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
+    backdrop-filter: blur(20px) saturate(165%);
+    border: 1px solid var(--j-glass-t2-border, rgba(255, 255, 255, 0.14));
+    box-shadow: var(--j-glass-t2-shadow);
     border-radius: 9999px;
+  }
+
+  .mobileActiveDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: #e9d5ff;
+    box-shadow: 0 0 10px 1px rgba(192, 132, 252, 0.8);
+    flex-shrink: 0;
   }
 
   .mobileActiveLabel {
@@ -94,15 +132,38 @@
     font-size: 13px;
     color: #ffffff;
     letter-spacing: -0.01em;
+    pointer-events: none;
   }
 
   .mobileYearSelect {
-    background: transparent;
-    border: none;
-    color: rgba(255, 255, 255, 0.8);
-    font-family: var(--font-geist-mono, monospace);
-    font-size: 11px;
-    outline: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
     cursor: pointer;
+    color: #ffffff;
+    background: #0b0a14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railItem,
+  .activeDot {
+    transition: none;
+  }
+
+  .railItem:hover,
+  .railItem:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .desktopRail,
+  .mobileRail {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--j-glass-t2-bg);
   }
 }

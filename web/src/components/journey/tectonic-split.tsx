@@ -1,6 +1,6 @@
 'use client'
 
-import { memo } from 'react'
+import { memo, useId } from 'react'
 import type { JourneyYear, YearPalette } from '@/lib/journey/types'
 import styles from './tectonic-split.module.css'
 
@@ -23,6 +23,8 @@ export const TectonicSplit = memo(function TectonicSplit({
   prevPalette,
   breakPalette,
 }: TectonicSplitProps) {
+  const gradId = useId()
+
   return (
     <section
       className={styles.tectonicContainer}
@@ -34,6 +36,7 @@ export const TectonicSplit = memo(function TectonicSplit({
         } as React.CSSProperties
       }
       aria-label="The Tectonic Split: Significant Genre Evolution"
+      data-j-reveal
     >
       <header className={styles.faultHeader}>
         <span className={styles.faultEyebrow}>Tectonic Shift</span>
@@ -43,7 +46,7 @@ export const TectonicSplit = memo(function TectonicSplit({
       </header>
 
       <div className={styles.faultStage}>
-        {/* Outgoing Tectonic Plate */}
+        {/* Outgoing Tectonic Plate (Tier-2 Optical Glass) */}
         <div className={styles.plateLeft}>
           <span className={styles.plateLabel}>Pre-Shift Horizon</span>
           <span className={styles.plateYear}>{prevYear.year}</span>
@@ -53,7 +56,7 @@ export const TectonicSplit = memo(function TectonicSplit({
           </span>
         </div>
 
-        {/* The Jagged Fracture Chasm */}
+        {/* The Jagged Fracture Chasm (04 + 06 Luminous Seam, zero infinite loop) */}
         <div className={styles.fractureChasm}>
           <div className={styles.chasmGlow} aria-hidden />
           <svg
@@ -63,20 +66,19 @@ export const TectonicSplit = memo(function TectonicSplit({
             aria-hidden
           >
             <defs>
-              <linearGradient id="magmaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
                 <stop offset="0%" stopColor={prevPalette.accent} stopOpacity="0.4" />
                 <stop offset="50%" stopColor={breakPalette.accent} stopOpacity="0.95" />
-                <stop offset="100%" stopColor={breakPalette.glow} stopOpacity="0.5" />
+                <stop offset="100%" stopColor={breakPalette.glow} stopOpacity="0.55" />
               </linearGradient>
             </defs>
 
-            {/* Magma undercurrent polygon */}
             <polygon
               points="28,0 36,0 44,45 28,95 42,145 28,190 36,220 28,220 20,185 34,140 18,90 32,45 24,0"
+              fill={`url(#${gradId})`}
               className={styles.magmaUndercurrent}
             />
 
-            {/* Jagged crack spine lines */}
             <polyline
               points="32,0 26,45 38,90 22,135 36,180 32,220"
               className={styles.faultLine}
@@ -84,7 +86,7 @@ export const TectonicSplit = memo(function TectonicSplit({
           </svg>
         </div>
 
-        {/* Incoming Tectonic Plate */}
+        {/* Incoming Tectonic Plate (Tier-2 Optical Glass) */}
         <div className={styles.plateRight}>
           <span className={styles.plateLabel}>New Undercurrent</span>
           <span className={styles.plateYear}>{breakpointYear.year}</span>

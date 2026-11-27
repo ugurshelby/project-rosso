@@ -1,9 +1,7 @@
 """Account Data parser testleri."""
 from app.parser.account_data_parser import (
     classify_account_entry,
-    parse_inferences,
     parse_playlist_track_events,
-    normalize_inference_genres,
     parse_saved_library,
     parse_your_library,
     parse_sound_capsule,
@@ -12,7 +10,7 @@ from app.parser.account_data_parser import (
 # Bu testler isim-tabanlı (içeriksiz) tespiti doğrular → from_namelist yardımcısı.
 # İçerik-tabanlı detect_zip_type için test_zip_detect.py'a bakın.
 from app.services.zip_detect import detect_zip_type_from_namelist as detect_zip_type
-from tests.fixtures.account_samples import INFERENCES, YOUR_LIBRARY
+from tests.fixtures.account_samples import YOUR_LIBRARY
 
 
 # ─── classify_account_entry ──────────────────────────────────────────────────
@@ -26,7 +24,7 @@ def test_classify_hard_discard():
 
 def test_classify_known_files():
     assert classify_account_entry("YourLibrary.json") == "your_library"
-    assert classify_account_entry("Inferences.json") == "inferences"
+    assert classify_account_entry("Inferences.json") == "skip"
     assert classify_account_entry("Wrapped2025.json") == "wrapped"
     assert classify_account_entry("YourSoundCapsule.json") == "sound_capsule"
     assert classify_account_entry("Playlist1.json") == "playlist_events"
@@ -77,62 +75,6 @@ def test_parse_library_occurred_at_none():
     assert rows[0]["occurred_at"] is None
 
 
-# ─── normalize_inference_genres (A12) ────────────────────────────────────────
-
-def test_a12_etiketi_rosso_turune_cevirir():
-    labels = [
-        "Interest | Music | Hip-hop | Hip-hop(1P)",
-        "Interest | Music | EDM | EDM(1P)",
-    ]
-    assert normalize_inference_genres(labels) == ["electronic", "hip-hop"]
-
-
-def test_a12_tautolojiyi_atar():
-    """"Music | Music" bir tur degil, jenerik kova — motora girmemeli."""
-    assert normalize_inference_genres(["Interest | Music | Music | Music(1P)"]) == []
-
-
-def test_a12_tekrari_teklestirir():
-    labels = [
-        "Interest | Music | Pop | Pop(1P)",
-        "Interest | Music | Pop | Pop(1P)",
-    ]
-    assert normalize_inference_genres(labels) == ["pop"]
-
-
-def test_a12_bilinmeyen_etiketi_atar():
-    assert normalize_inference_genres(["Interest | Music | Zurna | Zurna(1P)"]) == []
-
-
-def test_a12_bozuk_girdide_patlamaz():
-    assert normalize_inference_genres(["Interest | Music", "", None, 42]) == []
-    assert normalize_inference_genres([]) == []
-    assert normalize_inference_genres(None) == []
-
-
-def test_a12_canli_18_etiket_beklenen_kumeyi_verir():
-    """Canli veri (Efendim, 2026-08-02): 18 etiket → 17 anlamli tur.
-
-    Tek elenen "Music | Music" tautolojisi. Bu test gercek girdiyle yazildi;
-    format degisirse (Spotify sema degistirirse) burada patlar.
-    """
-    labels = [
-        "Interest | Music | Pop | Pop(1P)", "Interest | Music | Trap | Trap(1P)",
-        "Interest | Music | Emo | Emo(1P)", "Interest | Music | Soundtrack | Soundtrack(1P)",
-        "Interest | Music | Eras Oldies | Eras Oldies(1P)", "Interest | Music | Rock | Rock(1P)",
-        "Interest | Music | Indie | Indie(1P)", "Interest | Music | Soul | Soul(1P)",
-        "Interest | Music | R&B | R&B(1P)", "Interest | Music | Hip-hop | Hip-hop(1P)",
-        "Interest | Music | Metal | Metal(1P)", "Interest | Music | Blues | Blues(1P)",
-        "Interest | Music | Punk | Punk(1P)", "Interest | Music | Folk | Folk(1P)",
-        "Interest | Music | Jazz | Jazz(1P)", "Interest | Music | Music | Music(1P)",
-        "Interest | Music | Classical | Classical(1P)", "Interest | Music | EDM | EDM(1P)",
-    ]
-    result = normalize_inference_genres(labels)
-    assert len(result) == 17
-    assert "electronic" in result and "oldies" in result
-    assert "music" not in result
-
-
 # ─── parse_saved_library (A7) ─────────────────────────────────────────────────
 
 def test_saved_library_album_ve_sanatci_okunur():
@@ -178,32 +120,6 @@ def test_saved_library_liste_formatinda_bos_doner():
 def test_saved_library_bos_girdi():
     assert parse_saved_library({}) == []
     assert parse_saved_library(None) == []
-
-
-# ─── parse_inferences ─────────────────────────────────────────────────────────
-
-def test_inferences_yalniz_music_prefix():
-    """Gerçek format: yalnızca 'Interest | Music |' prefix'li etiketler müzik."""
-    sig = parse_inferences(INFERENCES)
-    # 6 etiketten 3'ü "Interest | Music |" (Pop, Trap, Emo)
-    assert sig["music_count"] == 3
-    assert any("Pop" in lbl for lbl in sig["music_labels"])
-    # Education, Hobbies (Musical Instruments dahil), 1P_Custom, test-* müzik DEĞİL
-    assert not any("Education" in lbl for lbl in sig["music_labels"])
-    assert not any("Musical Instruments" in lbl for lbl in sig["music_labels"])
-
-
-def test_parse_inferences_empty():
-    result = parse_inferences({"inferences": []})
-    assert result["all_count"] == 0
-    assert result["music_labels"] == []
-
-
-def test_parse_inferences_list_format():
-    data = ["Interest | Music | Pop | Pop(1P)", "drama_series"]
-    result = parse_inferences(data)
-    assert result["all_count"] == 2
-    assert result["music_count"] == 1
 
 
 # ─── parse_playlist_track_events ──────────────────────────────────────────────

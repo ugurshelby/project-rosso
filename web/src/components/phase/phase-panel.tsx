@@ -8,7 +8,6 @@ import {
   Disc,
   Car,
   HeartHandshake,
-  Activity,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
@@ -35,8 +34,6 @@ function renderSlideIcon(icon?: string) {
       return <Car size={22} className={styles.slideIcon} aria-hidden="true" />
     case 'library':
       return <HeartHandshake size={22} className={styles.slideIcon} aria-hidden="true" />
-    case 'inferences':
-      return <Activity size={22} className={styles.slideIcon} aria-hidden="true" />
     default:
       return <Sparkles size={22} className={styles.slideIcon} aria-hidden="true" />
   }

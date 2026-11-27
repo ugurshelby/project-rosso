@@ -9065,7 +9065,7 @@ BEGIN
   SELECT EXISTS (
            SELECT 1 FROM user_export_signals s
            WHERE s.user_id = v_user
-             AND s.signal_source IN ('inferences', 'wrapped_2025', 'sound_capsule')
+             AND s.signal_source IN ('wrapped_2025', 'sound_capsule')
          )
       OR EXISTS (SELECT 1 FROM user_saved_library l WHERE l.user_id = v_user)
     INTO v_acc;

@@ -2,10 +2,9 @@
 
 İşlenen dosyalar (Spotify Account Data ZIP):
   - YourLibrary.json      → liked_songs_events (snapshot 'liked')
-  - Inferences.json       → user_export_signals ('inferences')
   - Wrapped2025.json      → user_export_signals ('wrapped_2025')
   - YourSoundCapsule.json → user_export_signals ('sound_capsule')
-  - Playlist1.json        → playlist_track_events (addedDate → recap küratörlük/gap sinyali)
+  - Playlist1.json        → playlist_track_events (addedDate → playlist geçmişi)
   - PlaylistCreated.json  → playlists.source_created_at (yeni bilgi)
 
 Hard-discard (içerik parse edilmez):
@@ -108,93 +107,6 @@ def parse_saved_library(data: Any) -> list[dict[str, Any]]:
     return rows
 
 
-def parse_inferences(data: Any) -> dict[str, Any]:
-    """Inferences.json → user_export_signals signal_data.
-
-    Gerçek format: {"inferences": ["Interest | Music | Pop | Pop(1P)", ...]}
-    Yalnızca "Interest | Music |" prefix'li etiketler müzik sayılır (KVKK §4:
-    demografik/Education/Hobbies/1P_Custom/3P_Custom etiketleri saklanmaz).
-    Eski keyword araması yanlış pozitif veriyordu (ör. "Musical Instruments"
-    içinde "music" geçer ama bu bir hobi etiketidir, müzik zevki değil).
-    """
-    if isinstance(data, dict):
-        raw_labels = data.get("inferences", [])
-    elif isinstance(data, list):
-        raw_labels = data
-    else:
-        raw_labels = []
-
-    music_labels = [
-        lbl for lbl in raw_labels
-        if isinstance(lbl, str) and lbl.strip().startswith("Interest | Music |")
-    ]
-
-    return {
-        "all_count": len(raw_labels),
-        "music_labels": music_labels,
-        "music_count": len(music_labels),
-        # A12: motora giren normalize hâli. Ham etiket saklanmaya devam eder
-        # (kaynağı kaybetmeyelim), ama tüketiciler bunu okur.
-        "normalized_genres": normalize_inference_genres(music_labels),
-    }
-
-
-# A12 — Spotify tür etiketi → Rosso tür anahtarı.
-# Yalnız ANLAMLI olanlar; tautoloji ("Music | Music") ve jenerik kova atılır.
-# Katalog: docs/decisions/inferences-katalog.md
-_INFERENCE_GENRE_MAP = {
-    "pop": "pop",
-    "rock": "rock",
-    "metal": "metal",
-    "punk": "punk",
-    "indie": "indie",
-    "trap": "trap",
-    "hip-hop": "hip-hop",
-    "r&b": "r&b",
-    "soul": "soul",
-    "blues": "blues",
-    "jazz": "jazz",
-    "folk": "folk",
-    "classical": "classical",
-    "edm": "electronic",
-    "emo": "emo",
-    "soundtrack": "soundtrack",
-    "eras oldies": "oldies",
-}
-
-
-def normalize_inference_genres(music_labels: list[str]) -> list[str]:
-    """A12 — ham Spotify etiketlerini Rosso tür anahtarlarına indirger.
-
-    Girdi formatı (canlıda doğrulandı, 18 etiket):
-        "Interest | Music | Hip-hop | Hip-hop(1P)"
-
-    Yapılan üç iş:
-      1. Üçüncü parçayı (asıl tür) al — dördüncü yalnız "(1P)" tekrarı.
-      2. Sözlükten Rosso anahtarına çevir ("EDM" → "electronic").
-      3. Tautoloji ve bilinmeyeni AT ("Music | Music" bir tür değil, kova).
-
-    ⚠ Bu etiketler kullanıcıya GÖSTERİLMEZ (plan §Değişmez ilkeler:
-    *"Spotify verisi kullanıcıya 'Spotify böyle dedi' diye gösterilmez"*).
-    Eşleşme ve öneri motoruna yakıttır.
-
-    Dönüş: sıralı, tekrarsız Rosso tür anahtarları.
-    """
-    out: set[str] = set()
-    for label in music_labels or []:
-        if not isinstance(label, str):
-            continue
-        parts = [p.strip() for p in label.split("|")]
-        # "Interest | Music | <tür> | <tür>(1P)" → en az 3 parça şart
-        if len(parts) < 3:
-            continue
-        raw = parts[2].lower()
-        mapped = _INFERENCE_GENRE_MAP.get(raw)
-        if mapped:
-            out.add(mapped)
-    return sorted(out)
-
-
 def parse_wrapped(data: Any) -> dict[str, Any]:
     """Wrapped2025.json → user_export_signals signal_data.
 
@@ -262,8 +174,6 @@ def classify_account_entry(basename: str) -> str:
         return "hard_discard"
     if basename == "YourLibrary.json":
         return "your_library"
-    if basename == "Inferences.json":
-        return "inferences"
     if basename == "Wrapped2025.json":
         return "wrapped"
     if basename == "YourSoundCapsule.json":
@@ -335,10 +245,6 @@ def process_account_data(
             _upsert_saved_library(
                 client, user_id, job_id, parse_saved_library(data), import_at, counts
             )
-
-        elif entry_type == "inferences":
-            signal_data = parse_inferences(data)
-            _upsert_signal(client, user_id, job_id, "inferences", signal_data, import_at, counts)
 
         elif entry_type == "wrapped":
             signal_data = parse_wrapped(data)

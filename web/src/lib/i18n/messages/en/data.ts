@@ -89,7 +89,7 @@ export const data = {
       account: {
         title: 'Account data',
         tag: 'Recommended',
-        desc: 'Liked songs, playlists and when they were added, the albums and artists in your library, Spotify’s inferences about you, and your Wrapped summary.',
+        desc: 'Liked songs, playlists and when they were added, the albums and artists in your library, and your Wrapped summary.',
         scope: 'Likes, playlist timeline, and profile signals',
       },
       streaming: {

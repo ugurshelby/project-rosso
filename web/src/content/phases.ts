@@ -16,7 +16,7 @@ export interface PhaseSlide {
   body: string
   href?: string
   cta?: string
-  icon?: 'journey' | 'recap' | 'genre' | 'car' | 'library' | 'inferences' | 'spotify'
+  icon?: 'journey' | 'recap' | 'genre' | 'car' | 'library' | 'spotify'
 }
 
 export interface PhaseContent {
@@ -114,13 +114,6 @@ export const PHASE_CONTENT: Record<Phase, PhaseContent> = {
         href: '/taste',
         cta: 'Kronolojiyi İncele',
         icon: 'library',
-      },
-      {
-        title: 'Spotify vs Rosso & Sessiz Küratör',
-        body: 'Spotify algoritmalarının ticari hedefleme çıkarımları ile gerçek müzik zevkinin analitik kıyası.',
-        href: '/taste',
-        cta: 'Kıyası Gör',
-        icon: 'inferences',
       },
     ],
   },

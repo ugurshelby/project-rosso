@@ -89,7 +89,7 @@ export const data = {
       account: {
         title: 'Hesap verileri',
         tag: 'Önerilir',
-        desc: 'Beğenilen şarkılar, çalma listeleri ve eklenme tarihleri, kitaplığındaki albüm ve sanatçılar, Spotify’ın senin hakkındaki çıkarımları ve Wrapped özeti.',
+        desc: 'Beğenilen şarkılar, çalma listeleri ve eklenme tarihleri, kitaplığındaki albüm ve sanatçılar ve Wrapped özeti.',
         scope: 'Beğeniler, çalma listesi zaman çizelgesi ve profil sinyalleri',
       },
       streaming: {

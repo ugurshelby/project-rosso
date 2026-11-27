@@ -11,7 +11,6 @@ import { refreshPlatformTokensIfNeeded } from '@/lib/services/token-refresh'
 import { triggerSmartSyncIfNeeded } from '@/lib/services/spotify-sync-recently-played'
 import { getDashboardAlerts } from '@/lib/platform/dashboard-alerts'
 import { Sidebar } from '@/components/nav/sidebar'
-import { resolveAvatarUrl } from '@/components/user-avatar'
 import { BottomNav } from '@/components/nav/bottom-nav'
 import { ToastProvider } from '@/components/ui/toast'
 import { SidebarProvider } from '@/lib/sidebar-context'
@@ -30,17 +29,11 @@ export default async function DashboardLayout({
     console.error('[dashboard-layout] recoverIfSelfDeleted error:', err)
   })
 
-  const displayName =
-    (user.user_metadata?.display_name as string | undefined) ??
-    user.email?.split('@')[0] ??
-    'User'
-
   const [phaseState, showPhasePanel, dashboardAlerts] = await Promise.all([
     getPhaseState(user.id),
     shouldShowPhasePanel(user.id),
     getDashboardAlerts(user.id),
   ])
-  const avatarUrl = resolveAvatarUrl(user.user_metadata)
 
   const lockedHrefs = Object.keys(ROUTE_CAPABILITY).filter(
     (href) => !isRouteUnlocked(href, phaseState),
@@ -68,18 +61,16 @@ export default async function DashboardLayout({
     <ToastProvider>
       <SidebarProvider>
           <Sidebar
-            displayName={displayName}
-            avatarUrl={avatarUrl}
             lockedHrefs={lockedHrefs}
-          />
-          <DashboardShell
-            avatarUrl={avatarUrl}
-            displayName={displayName}
             alerts={dashboardAlerts}
-          >
+          />
+          <DashboardShell>
             {children}
           </DashboardShell>
-          <BottomNav lockedHrefs={lockedHrefs} />
+          <BottomNav
+            lockedHrefs={lockedHrefs}
+            alerts={dashboardAlerts}
+          />
           {showPhasePanel && <PhasePanelLazy phase={phaseState.phase} />}
       </SidebarProvider>
     </ToastProvider>

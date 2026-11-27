@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -23,6 +23,9 @@ import styles from './notification-menu.module.css'
 interface NotificationMenuProps {
   compact?: boolean
   alerts?: DashboardAlert[]
+  variant?: 'default' | 'sidebar'
+  label?: string
+  onOpenChange?: (open: boolean) => void
 }
 
 function getAlertKey(alert: DashboardAlert): string {
@@ -35,12 +38,27 @@ function getAlertKey(alert: DashboardAlert): string {
 export function NotificationMenu({
   compact = false,
   alerts = [],
+  variant = 'default',
+  label,
+  onOpenChange,
 }: NotificationMenuProps) {
   const router = useRouter()
   const { t, tp } = useT()
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
   const isMobile = useMediaQuery('(max-width: 639px)')
+  const isSidebar = variant === 'sidebar'
+
+  const setOpen = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      setOpenState((prev) => {
+        const value = typeof next === 'function' ? next(prev) : next
+        if (value !== prev) onOpenChange?.(value)
+        return value
+      })
+    },
+    [onOpenChange],
+  )
   const [dismissedKeys, setDismissedKeys] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') return new Set()
     try {
@@ -90,7 +108,9 @@ export function NotificationMenu({
       const next = new Set(prev).add(key)
       try {
         sessionStorage.setItem('rosso_dismissed_notifications', JSON.stringify([...next]))
-      } catch {}
+      } catch (err) {
+        console.warn('[notification-menu] sessionStorage write failed:', err)
+      }
       return next
     })
   }
@@ -103,7 +123,9 @@ export function NotificationMenu({
       }
       try {
         sessionStorage.setItem('rosso_dismissed_notifications', JSON.stringify([...next]))
-      } catch {}
+      } catch (err) {
+        console.warn('[notification-menu] sessionStorage write failed:', err)
+      }
       return next
     })
   }
@@ -126,12 +148,12 @@ export function NotificationMenu({
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [open])
+  }, [open, setOpen])
 
   const panelNode = (
     <div
       ref={panelRef}
-      className={styles.panel}
+      className={cn(styles.panel, isSidebar && styles.panelSidebar)}
       role="dialog"
       aria-modal={isMobile ? 'true' : undefined}
       aria-label={t('dashboard.notifications.panelLabel')}
@@ -317,13 +339,13 @@ export function NotificationMenu({
   )
 
   return (
-    <div className={cn(styles.wrap, open && styles.wrapOpen)} ref={wrapRef}>
+    <div className={cn(styles.wrap, isSidebar && styles.wrapSidebar, open && styles.wrapOpen)} ref={wrapRef}>
       <button
         type="button"
         className={cn(
-          styles.trigger,
-          compact && styles.triggerCompact,
-          open && styles.triggerActive,
+          isSidebar ? styles.sidebarTrigger : styles.trigger,
+          !isSidebar && compact && styles.triggerCompact,
+          open && (isSidebar ? styles.sidebarTriggerActive : styles.triggerActive),
         )}
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="dialog"
@@ -333,11 +355,19 @@ export function NotificationMenu({
             ? t('dashboard.notifications.unread', { count: totalCount })
             : t('dashboard.notifications.bell')
         }
+        title={label ?? t('dashboard.notifications.title')}
       >
-        <Bell size={compact ? 17 : 18} strokeWidth={1.5} aria-hidden />
-        {totalCount > 0 && (
-          <span className={styles.badge} aria-hidden>
-            {totalCount > 9 ? '9+' : totalCount}
+        <span className={styles.iconSlot} aria-hidden>
+          <Bell size={isSidebar ? 18 : compact ? 17 : 18} strokeWidth={1.75} aria-hidden />
+          {totalCount > 0 && (
+            <span className={cn(styles.badge, isSidebar && styles.badgeSidebar)} aria-hidden>
+              {totalCount > 9 ? '9+' : totalCount}
+            </span>
+          )}
+        </span>
+        {isSidebar && (
+          <span className={styles.sidebarLabel}>
+            {label ?? t('dashboard.notifications.title')}
           </span>
         )}
       </button>
@@ -355,6 +385,8 @@ export function NotificationMenu({
             </>,
             document.body,
           )
+        ) : isSidebar && mounted ? (
+          createPortal(panelNode, document.body)
         ) : (
           panelNode
         )

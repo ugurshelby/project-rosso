@@ -1,4 +1,4 @@
-import { Home, ListMusic, BarChart2, History, AudioWaveform } from 'lucide-react'
+import { Home, ListMusic, Layers, Clock, AudioWaveform } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 /** `nav.<labelKey>` sözlük anahtarına karşılık gelir (bkz. lib/i18n/messages/{en,tr}/nav.ts). */
@@ -11,15 +11,11 @@ export interface NavItem {
 }
 
 /**
- * Rosso Çok Kullanıcılı Navigasyon Yapısı
+ * Rosso Navigasyon Yapısı
  *
- * Sıra mobil uygulamayla uyumlu; Dashboard 3. sırada (başparmak).
- */
-
-/**
- * Hiyerarşi (V2): Dashboard > Playlists / Taste > Recap / History.
- * Masaüstünde yukarıdan aşağı, mobilde ortadan kenara doğru azalır;
- * iki liste aynı seviye sırasını taşır. Journey menüde değil, Dashboard'dan açılır.
+ * Hiyerarşi: Dashboard > Playlists / Taste > Recap / History.
+ * Masaüstünde yukarıdan aşağı (hover ile genişleyen yan menü),
+ * mobilde ortadan kenara doğru azalan alt gezinme çubuğu.
  */
 
 /** Desktop sidebar sırası — yukarıdan aşağı. */
@@ -27,17 +23,17 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard', labelKey: 'home', icon: Home },
   { href: '/playlists', labelKey: 'playlists', icon: ListMusic },
   { href: '/taste', labelKey: 'taste', icon: AudioWaveform },
-  { href: '/recap', labelKey: 'recap', icon: BarChart2 },
-  { href: '/gecmis', labelKey: 'history', icon: History },
+  { href: '/recap', labelKey: 'recap', icon: Layers },
+  { href: '/gecmis', labelKey: 'history', icon: Clock },
 ]
 
 /** Mobil alt bar — Home ortada, seviye kenara doğru düşer. */
 export const MOBILE_NAV_ITEMS: NavItem[] = [
-  { href: '/recap', labelKey: 'recap', icon: BarChart2 },
+  { href: '/recap', labelKey: 'recap', icon: Layers },
   { href: '/playlists', labelKey: 'playlists', icon: ListMusic },
   { href: '/dashboard', labelKey: 'home', icon: Home },
   { href: '/taste', labelKey: 'taste', icon: AudioWaveform },
-  { href: '/gecmis', labelKey: 'history', icon: History },
+  { href: '/gecmis', labelKey: 'history', icon: Clock },
 ]
 
 export const ALWAYS_HIGHLIGHTED_HREF = '/dashboard'

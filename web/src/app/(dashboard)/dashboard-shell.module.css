@@ -50,14 +50,8 @@
 
 @media (min-width: 768px) {
   .main {
-    margin-left: 220px;
-    --sidebar-w: 220px;
-    transition: margin-left var(--duration-slow) cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .mainCollapsed {
-    margin-left: 60px;
-    --sidebar-w: 60px;
+    margin-left: 68px;
+    --sidebar-w: 68px;
   }
 
   /* Immersive rotalar sidebar'ı gizler — boş margin şeridi kalmasın. */
@@ -65,13 +59,6 @@
   :global(body.recap-stage-open) .main {
     margin-left: 0;
     --sidebar-w: 0px;
-  }
-}
-
-@media (min-width: 768px) and (max-width: 1024px) {
-  .main {
-    margin-left: 68px;
-    --sidebar-w: 68px;
   }
 }
 

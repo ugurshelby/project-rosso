@@ -205,6 +205,18 @@
   }
 }
 
+/* Uzun playlist liste görünümünde ekran dışı satırların layout/paint maliyetini ertele. */
+.listRowWrap:nth-child(n + 16) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 64px;
+}
+
+@supports not (content-visibility: auto) {
+  .listRowWrap:nth-child(n + 16) {
+    contain: layout style paint;
+  }
+}
+
 .viewBtn:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;

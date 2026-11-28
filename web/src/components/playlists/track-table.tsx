@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { IntentLink } from '@/components/ui/intent-link'
 import { AnimatePresence, motion } from 'motion/react'
 import { Clock, Play, Search, X } from 'lucide-react'
@@ -71,8 +71,9 @@ function artistLabel(artist: string | string[]): string {
 export function TrackTable({ rows, playlistId, animated = false, searchable = false }: TrackTableProps) {
   const { t } = useT()
   const [query, setQuery] = useState('')
+  const deferredQuery = useDeferredValue(query)
 
-  const trimmedQuery = query.trim().toLocaleLowerCase('en-US')
+  const trimmedQuery = deferredQuery.trim().toLocaleLowerCase('en-US')
   const isFiltered = searchable && trimmedQuery.length > 0
 
   const visibleRows = useMemo(() => {
@@ -107,7 +108,7 @@ export function TrackTable({ rows, playlistId, animated = false, searchable = fa
       exit: { opacity: 0, x: -24, height: 0, transition: { ...SPRING_UI, duration: 0.22 } },
       transition: SPRING_UI,
     }
-    : {}
+    : undefined
 
   const rowElements = visibleRows.map((row, index) => {
     if (!row.tracks) return null
@@ -116,13 +117,8 @@ export function TrackTable({ rows, playlistId, animated = false, searchable = fa
     const artistText = artistLabel(track.artist_name)
     const durationText = formatDuration(track.duration_ms)
 
-    return (
-      <motion.div
-        key={`${row.position}-${track.id}`}
-        className={styles.trackRow}
-        role="listitem"
-        {...rowMotionProps}
-      >
+    const rowContent = (
+      <>
         <div className={styles.trackIndex}>
           <span className={styles.trackIndexNum}>{index + 1}</span>
           {track.spotify_id ? (
@@ -139,7 +135,12 @@ export function TrackTable({ rows, playlistId, animated = false, searchable = fa
         </div>
 
         <div className={styles.trackThumbWrap}>
-          <TrackThumb trackId={track.id} title={track.title} artist={artistText} />
+          <TrackThumb
+            trackId={track.id}
+            src={track.album_image_url}
+            title={track.title}
+            artist={artistText}
+          />
         </div>
 
         <div className={styles.trackInfo}>
@@ -205,7 +206,30 @@ export function TrackTable({ rows, playlistId, animated = false, searchable = fa
           artist={artist}
           spotifyId={track.spotify_id ?? null}
         />
-      </motion.div>
+      </>
+    )
+
+    if (animated && rowMotionProps) {
+      return (
+        <motion.div
+          key={`${row.position}-${track.id}`}
+          className={styles.trackRow}
+          role="listitem"
+          {...rowMotionProps}
+        >
+          {rowContent}
+        </motion.div>
+      )
+    }
+
+    return (
+      <div
+        key={`${row.position}-${track.id}`}
+        className={styles.trackRow}
+        role="listitem"
+      >
+        {rowContent}
+      </div>
     )
   })
 
@@ -278,6 +302,7 @@ export function TrackTable({ rows, playlistId, animated = false, searchable = fa
         ) : (
           <div
             className={styles.trackRows}
+            data-animated={animated ? '1' : undefined}
             role="list"
             aria-label={t('playlists.trackTable.tracksAriaLabel')}
           >

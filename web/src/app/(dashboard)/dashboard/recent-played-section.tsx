@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Disc3 } from 'lucide-react'
 import { CoverArt } from '@/components/media/cover-art'
 import { useCoverPalette } from '@/hooks/use-cover-palette'
@@ -66,20 +66,19 @@ export function RecentPlayedSection({ plays }: { plays: RecentPlay[] }) {
             )}
             <div className={styles.recentInfo}>
               {play.track_id ? (
-                <Link href={`/track/${play.track_id}`} prefetch={false} className={`${styles.recentTrack} entity-link`}>
+                <IntentLink href={`/track/${play.track_id}`} className={`${styles.recentTrack} entity-link`}>
                   {play.raw_track_name ?? '—'}
-                </Link>
+                </IntentLink>
               ) : (
                 <span className={styles.recentTrack}>{play.raw_track_name ?? '—'}</span>
               )}
               {play.raw_artist_name ? (
-                <Link
+                <IntentLink
                   href={`/artist/${encodeURIComponent(play.raw_artist_name)}`}
-                  prefetch={false}
                   className={`${styles.recentArtist} entity-link`}
                 >
                   {play.raw_artist_name}
-                </Link>
+                </IntentLink>
               ) : (
                 <span className={styles.recentArtist}>—</span>
               )}

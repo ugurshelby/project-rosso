@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import type { RecapSummary } from '@/lib/recap/read'
 import { pickRecapCoverArt, recapCoverArtSrc } from '@/lib/recap/cover-art'
 import { ayAdiTr } from '@/lib/recap/period-label'
@@ -106,9 +107,8 @@ export async function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearPr
             </div>
 
             {s.yearly ? (
-              <Link
+              <IntentLink
                 href={`/recap/${s.yearly.period_label}`}
-                prefetch={false}
                 className={styles.yearlyArchiveCard}
                 style={{ ['--kapak' as string]: `url(${kapak(s.yearly.period_label)})` }}
               >
@@ -121,7 +121,7 @@ export async function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearPr
                   <span className={styles.yearlyArchiveTitle}>{s.year}</span>
                 </span>
                 <span className={styles.recapCardCTA}>{t('recap.byYear.openCta')}</span>
-              </Link>
+              </IntentLink>
             ) : s.year === currentYear ? (
               /* Geçmiş yıllarda placeholder gösterilmez — veri yetersiz yıllara
                  yıllık recap üretilmiyor (migration 0069); yalnız içinde
@@ -139,17 +139,16 @@ export async function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearPr
             {s.months.length > 0 && (
               <div className={styles.archiveBento}>
                 {s.months.map((m) => (
-                  <Link
+                  <IntentLink
                     key={m.id}
                     href={`/recap/${m.period_label}`}
-                    prefetch={false}
                     className={styles.archiveBentoCard}
                     style={{ ['--kapak' as string]: `url(${kapak(m.period_label)})` }}
                   >
                     <span className={styles.archiveCoverLayer} aria-hidden />
                     <span className={styles.archiveBentoLabel}>{monthOf(m.period_label)}</span>
                     <span className={styles.archiveBentoCTA}>{t('recap.byYear.openCta')}</span>
-                  </Link>
+                  </IntentLink>
                 ))}
               </div>
             )}

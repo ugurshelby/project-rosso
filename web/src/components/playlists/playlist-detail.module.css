@@ -705,6 +705,19 @@
   border-bottom: none;
 }
 
+/* Uzun parça tablolarında ekran dışı satırların (ilk ekran hariç) layout/paint
+   hesabını ertele — animasyonlu mood tablosunda (data-animated="1") devre dışı. */
+.trackRows:not([data-animated='1']) > .trackRow:nth-child(n + 16) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 60px;
+}
+
+@supports not (content-visibility: auto) {
+  .trackRows:not([data-animated='1']) > .trackRow:nth-child(n + 16) {
+    contain: layout style paint;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
 
   .trackRow:hover,

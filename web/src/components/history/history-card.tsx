@@ -1,6 +1,7 @@
 'use client'
 
-import Link from 'next/link'
+import { memo } from 'react'
+import { IntentLink } from '@/components/ui/intent-link'
 import type { HistorySort } from '@/lib/analytics/history'
 import { CoverArt } from '@/components/media/cover-art'
 import { sizedUrl } from '@/lib/images/sized-url'
@@ -39,7 +40,7 @@ interface HistoryCardProps {
 /** Kart kapağının en geniş gösterim boyutu (CSS px) — 5 sütunlu masaüstü ızgarası. */
 const HISTORY_COVER_PX = 200
 
-export function HistoryCard({
+export const HistoryCard = memo(function HistoryCard({
   rank,
   title,
   subtitle,
@@ -100,7 +101,8 @@ export function HistoryCard({
           src={coverSrc ?? undefined}
           alt=""
           loading={rank <= 4 ? 'eager' : 'lazy'}
-          fetchPriority={rank <= 4 ? 'high' : 'auto'}
+          fetchPriority={rank <= 4 ? 'high' : undefined}
+          decoding={rank <= 4 ? 'sync' : 'async'}
           className={styles.coverImg}
         />
       ) : (
@@ -132,12 +134,12 @@ export function HistoryCard({
   return (
     <li className={[styles.card, reveal?.className].filter(Boolean).join(' ')} style={reveal?.style}>
       {href ? (
-        <Link href={href} prefetch={false} className={styles.cardLink}>
+        <IntentLink href={href} className={styles.cardLink}>
           {body}
-        </Link>
+        </IntentLink>
       ) : (
         <div className={styles.cardLink}>{body}</div>
       )}
     </li>
   )
-}
+})

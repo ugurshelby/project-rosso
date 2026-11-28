@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import { Music2 } from 'lucide-react'
 import type { TopStrips } from '@/lib/analytics/taste-profile'
+import { IntentLink } from '@/components/ui/intent-link'
 import { CoverArt } from '@/components/media/cover-art'
 import type { Translator } from '@/lib/i18n/translate'
 import styles from './two-strips.module.css'
@@ -72,20 +72,19 @@ function StripColumn({
               />
               <div className={styles.info}>
                 {item.trackId ? (
-                  <Link href={`/track/${item.trackId}`} prefetch={false} className={`${styles.name} entity-link`}>
+                  <IntentLink href={`/track/${item.trackId}`} className={`${styles.name} entity-link`}>
                     {item.title ?? '—'}
-                  </Link>
+                  </IntentLink>
                 ) : (
                   <span className={styles.name}>{item.title ?? '—'}</span>
                 )}
                 {item.artist ? (
-                  <Link
+                  <IntentLink
                     href={`/artist/${encodeURIComponent(item.artist)}`}
-                    prefetch={false}
                     className={`${styles.artist} entity-link`}
                   >
                     {item.artist}
-                  </Link>
+                  </IntentLink>
                 ) : (
                   <span className={styles.artist}>—</span>
                 )}

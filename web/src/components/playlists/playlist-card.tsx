@@ -1,9 +1,11 @@
 'use client'
 
-import Link from 'next/link'
+import { memo } from 'react'
 import { Check } from 'lucide-react'
+import { IntentLink } from '@/components/ui/intent-link'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { CoverArt } from '@/components/media/cover-art'
+import { sizedUrl } from '@/lib/images/sized-url'
 import { platformConfig } from '@/lib/platforms'
 import { useT } from '@/lib/i18n/provider'
 import type { Platform } from '@rosso/shared-types'
@@ -71,7 +73,7 @@ interface PlaylistCardProps {
   className?: string
 }
 
-export function PlaylistCard({
+export const PlaylistCard = memo(function PlaylistCard({
   playlist,
   compact,
   selecting = false,
@@ -105,7 +107,7 @@ export function PlaylistCard({
           // giriyordu. Liste öğesi (hero değil) → ekran dışı kapaklar ertelenir.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={playlist.cover_url}
+            src={sizedUrl(playlist.cover_url, 240)}
             alt=""
             className={styles.coverImg}
             loading="lazy"
@@ -177,10 +179,10 @@ export function PlaylistCard({
           {body}
         </button>
       ) : (
-        <Link href={href ?? `/playlists/${playlist.id}`} prefetch={false} className={cardClass} aria-label={playlist.name}>
+        <IntentLink href={href ?? `/playlists/${playlist.id}`} className={cardClass} aria-label={playlist.name}>
           {body}
-        </Link>
+        </IntentLink>
       )}
     </div>
   )
-}
+})

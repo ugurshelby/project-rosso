@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { Disc3, Mic2 } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
+import { IntentLink } from '@/components/ui/intent-link'
 import { CoverArt } from '@/components/media/cover-art'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useT } from '@/lib/i18n/provider'
@@ -123,21 +123,20 @@ export function TopList({ tracks, artists, periodKey = 'default' }: TopListProps
                     )}
                     <div className={styles.trackInfo}>
                       {track.track_id ? (
-                        <Link href={`/track/${track.track_id}`} prefetch={false} className={`${styles.trackName} entity-link`} title={trackName ?? undefined}>
+                        <IntentLink href={`/track/${track.track_id}`} className={`${styles.trackName} entity-link`} title={trackName ?? undefined}>
                           {trackName ?? '---'}
-                        </Link>
+                        </IntentLink>
                       ) : (
                         <span className={styles.trackName} title={trackName ?? undefined}>{trackName ?? '---'}</span>
                       )}
                       {track.raw_artist_name ? (
-                        <Link
+                        <IntentLink
                           href={`/artist/${encodeURIComponent(track.raw_artist_name)}`}
-                          prefetch={false}
                           className={`${styles.trackArtist} entity-link`}
                           title={track.raw_artist_name}
                         >
                           {track.raw_artist_name}
-                        </Link>
+                        </IntentLink>
                       ) : (
                         <span className={styles.trackArtist}>---</span>
                       )}
@@ -185,14 +184,13 @@ export function TopList({ tracks, artists, periodKey = 'default' }: TopListProps
                     fallback={<Mic2 size={16} strokeWidth={1.5} />}
                   />
                   <div className={styles.trackInfo}>
-                    <Link
+                    <IntentLink
                       href={`/artist/${encodeURIComponent(artist.artist_name)}`}
-                      prefetch={false}
                       className={`${styles.trackName} entity-link`}
                       title={artist.artist_name}
                     >
                       {artist.artist_name}
-                    </Link>
+                    </IntentLink>
                   </div>
                   <span className={styles.trackDuration}>
                     {tp('recap.topList.playsCount', artist.play_count)}

@@ -1,7 +1,9 @@
 'use client'
 
+import { memo } from 'react'
 import { IntentLink } from '@/components/ui/intent-link'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
+import { sizedUrl } from '@/lib/images/sized-url'
 import { platformConfig } from '@/lib/platforms'
 import { useT } from '@/lib/i18n/provider'
 import type { Platform } from '@rosso/shared-types'
@@ -17,7 +19,7 @@ interface PlaylistListRowProps {
   playlist: PlaylistCardData
 }
 
-export function PlaylistListRow({ playlist }: PlaylistListRowProps) {
+export const PlaylistListRow = memo(function PlaylistListRow({ playlist }: PlaylistListRowProps) {
   const { t, tp } = useT()
   const config = platformConfig[playlist.platform as Platform]
   const platformLabel = config?.label ?? playlist.platform
@@ -36,7 +38,7 @@ export function PlaylistListRow({ playlist }: PlaylistListRowProps) {
             // kapaklar ertelensin (grid'le aynı 3 MB sorunu, bkz. playlist-card).
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={playlist.cover_url}
+              src={sizedUrl(playlist.cover_url, 48)}
               alt=""
               className={styles.listThumbImg}
               loading="lazy"
@@ -62,4 +64,4 @@ export function PlaylistListRow({ playlist }: PlaylistListRowProps) {
       </IntentLink>
     </div>
   )
-}
+})

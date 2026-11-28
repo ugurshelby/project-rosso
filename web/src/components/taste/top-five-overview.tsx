@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import Image from 'next/image'
 import { motion, useReducedMotion } from 'motion/react'
 import { Music, Mic2, Disc, Sparkles } from 'lucide-react'
+import { IntentLink } from '@/components/ui/intent-link'
 import { CoverArt } from '@/components/media/cover-art'
 import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
 import { useT } from '@/lib/i18n/provider'
@@ -155,22 +155,21 @@ export function TopFiveOverview({
                 <div className={styles.meta}>
                   <p className={styles.name}>
                     {track.trackId ? (
-                      <Link href={`/track/${track.trackId}`} prefetch={false} className="entity-link">
+                      <IntentLink href={`/track/${track.trackId}`} className="entity-link">
                         {track.title ?? t('taste.topFive.unknownTrack')}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       track.title ?? t('taste.topFive.unknownTrack')
                     )}
                   </p>
                   <p className={styles.sub}>
                     {track.artist ? (
-                      <Link
+                      <IntentLink
                         href={`/artist/${encodeURIComponent(track.artist)}`}
-                        prefetch={false}
                         className="entity-link"
                       >
                         {track.artist}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       t('taste.topFive.unknownArtist')
                     )}
@@ -221,13 +220,12 @@ export function TopFiveOverview({
 
                   <div className={styles.meta}>
                     <p className={styles.name}>
-                      <Link
+                      <IntentLink
                         href={`/artist/${encodeURIComponent(artist)}`}
-                        prefetch={false}
                         className="entity-link"
                       >
                         {artist}
-                      </Link>
+                      </IntentLink>
                     </p>
                     <p className={styles.sub}>{t('taste.topFive.artist')}</p>
                   </div>
@@ -270,13 +268,12 @@ export function TopFiveOverview({
                   <p className={styles.name}>{album.name}</p>
                   <p className={styles.sub}>
                     {album.artist ? (
-                      <Link
+                      <IntentLink
                         href={`/artist/${encodeURIComponent(album.artist)}`}
-                        prefetch={false}
                         className="entity-link"
                       >
                         {album.artist}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       t('taste.topFive.album')
                     )}

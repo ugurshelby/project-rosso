@@ -133,11 +133,20 @@ export function ActionMenu({
 
   useEffect(() => {
     if (!open || !finePointer) return
-    window.addEventListener('resize', updatePlacement)
-    window.addEventListener('scroll', updatePlacement, true)
+    let rafId: number | null = null
+    const scheduleUpdate = () => {
+      if (rafId !== null) return
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null
+        updatePlacement()
+      })
+    }
+    window.addEventListener('resize', scheduleUpdate, { passive: true })
+    window.addEventListener('scroll', scheduleUpdate, { capture: true, passive: true })
     return () => {
-      window.removeEventListener('resize', updatePlacement)
-      window.removeEventListener('scroll', updatePlacement, true)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      window.removeEventListener('resize', scheduleUpdate)
+      window.removeEventListener('scroll', scheduleUpdate, true)
     }
   }, [open, finePointer, updatePlacement])
 
@@ -154,7 +163,7 @@ export function ActionMenu({
     }
 
     document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('touchstart', onPointerDown)
+    document.addEventListener('touchstart', onPointerDown, { passive: true })
     return () => {
       document.removeEventListener('mousedown', onPointerDown)
       document.removeEventListener('touchstart', onPointerDown)

@@ -213,7 +213,7 @@
   box-shadow:
     0 4px 14px -2px color-mix(in srgb, var(--color-accent, #9333ea) 50%, transparent),
     0 0 0 1px rgba(255, 255, 255, 0.2) inset;
-  transition: all 180ms ease;
+  transition: transform 180ms ease, box-shadow 180ms ease;
   cursor: pointer;
 }
 

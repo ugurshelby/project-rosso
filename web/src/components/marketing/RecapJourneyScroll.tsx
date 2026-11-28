@@ -8,7 +8,7 @@ import {
 } from '@/lib/marketing/product-showcase'
 import type { Dil } from '@/lib/marketing/dil'
 import { SOZLUK } from '@/lib/marketing/sozluk'
-import { ShowcaseMockup } from '@/components/marketing/showcase-mockups'
+import { VibeMockup } from '@/components/marketing/showcase-mockups'
 import styles from './recap-journey-scroll.module.css'
 
 /**
@@ -39,8 +39,7 @@ export function RecapJourneyScroll({ dil = 'tr' }: { dil?: Dil }) {
           <div className={styles.featuredFloorGlow} />
         </div>
         <div className={styles.featuredMockup}>
-          <ShowcaseMockup
-            sceneKey="vibe"
+          <VibeMockup
             accent={activeCard.accent}
             activeVibeId={activeVibeId}
             onSelectVibe={(id) => setActiveVibeId(id as VibeCardKey)}

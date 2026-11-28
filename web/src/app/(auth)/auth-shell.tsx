@@ -46,7 +46,7 @@ export async function AuthShell({
 
         <div className={styles.leftPanelStage}>
           <header className={styles.showcaseHeader}>
-            <div className={styles.brandBadge}>
+            <Link href="/" className={styles.brandBadgeLink} aria-label={t('auth.shell.homeAria')}>
               <span className={styles.brandBadgeMark} aria-hidden>
                 <Image
                   src="/brand/rosso-mark.png"
@@ -58,14 +58,18 @@ export async function AuthShell({
                 />
               </span>
               <span className={styles.showcaseEyebrow}>{eyebrow}</span>
-            </div>
+            </Link>
 
             <h2 className={styles.showcaseTitle}>{title}</h2>
             <p className={styles.showcaseLead}>{feature}</p>
           </header>
 
-          {/* Odaklanmış tekil kahraman cam vitrin kartı */}
+          {/* Odaklanmış tekil 1:1 kırpılmamış kahraman cam vitrin kartı */}
           <div className={styles.heroArtifactCard} aria-hidden>
+            <div
+              className={styles.heroArtifactAmbient}
+              style={{ backgroundImage: `url(${coverSrc})` }}
+            />
             <div className={styles.heroArtifactFrame}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -76,8 +80,8 @@ export async function AuthShell({
                 loading="eager"
                 draggable={false}
               />
-              <div className={styles.heroArtifactSheen} />
             </div>
+            <div className={styles.heroArtifactSheen} />
 
             <div className={styles.heroLiveBadge}>
               <span className={styles.heroLivePulse} />

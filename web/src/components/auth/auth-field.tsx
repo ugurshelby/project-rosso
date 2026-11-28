@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { AtSign, Eye, EyeOff, Lock, User } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import styles from '@/app/(auth)/auth.module.css'
@@ -199,9 +200,9 @@ export function RememberRow({
         />
         <span>{rememberLabel ?? t('auth.login.rememberMe')}</span>
       </label>
-      <a className={styles.link} href={forgotHref}>
+      <Link className={styles.link} href={forgotHref}>
         {forgotLabel ?? t('auth.login.forgotPassword')}
-      </a>
+      </Link>
     </div>
   )
 }

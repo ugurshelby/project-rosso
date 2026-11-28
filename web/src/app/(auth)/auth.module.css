@@ -116,7 +116,8 @@
       transparent 58%
     ),
     color-mix(in srgb, var(--color-bg-elevated) 58%, rgba(0, 0, 0, 0.55));
-  backdrop-filter: blur(28px) saturate(1.15);
+  -webkit-backdrop-filter: blur(28px) saturate(1.18);
+  backdrop-filter: blur(28px) saturate(1.18);
   box-shadow:
     0 32px 80px rgba(0, 0, 0, 0.52),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
@@ -169,11 +170,31 @@
   gap: var(--space-2);
 }
 
-.brandBadge {
+.brandBadgeLink {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-1);
+  padding: 4px 10px 4px 6px;
+  margin-left: -6px;
+  border-radius: var(--radius-full, 9999px);
+  text-decoration: none;
+  transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 110ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .brandBadgeLink:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+.brandBadgeLink:active {
+  transform: scale(0.97);
+}
+
+.brandBadgeLink:focus-visible {
+  outline: 2px solid var(--landing-glow-silver-bright);
+  outline-offset: 2px;
 }
 
 .brandBadgeMark {
@@ -221,44 +242,55 @@
   max-width: 38ch;
 }
 
-/* ─── Tekil kahraman cam vitrin kartı (Hero Artifact) ─── */
+/* ─── Tekil 1:1 kırpılmamış kahraman cam vitrin kartı (Hero Artifact) ─── */
 .heroArtifactCard {
   position: relative;
   z-index: 1;
+  isolation: isolate;
   width: 100%;
-  height: clamp(13rem, 24vh, 17.5rem);
+  height: clamp(14.5rem, 27vh, 19rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4) var(--space-4) var(--space-8);
   border-radius: var(--radius-xl, 16px);
-  border: 1px solid color-mix(in srgb, var(--landing-glow-silver) 18%, rgba(255, 255, 255, 0.09));
+  border: 1px solid color-mix(in srgb, var(--landing-glow-silver) 20%, rgba(255, 255, 255, 0.09));
   background:
     radial-gradient(
       ellipse 100% 90% at 50% 20%,
       color-mix(in srgb, var(--landing-glow-violet) 16%, transparent),
       transparent 70%
     ),
-    color-mix(in srgb, var(--color-bg-sunken) 75%, rgba(0, 0, 0, 0.6));
+    color-mix(in srgb, var(--color-bg-sunken) 78%, rgba(0, 0, 0, 0.6));
   box-shadow:
     0 24px 52px -12px rgba(0, 0, 0, 0.65),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
   overflow: hidden;
-  animation: heroCardFloat 7s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-  will-change: transform;
 }
 
-@keyframes heroCardFloat {
-  0% {
-    transform: translateY(0px);
-  }
-  100% {
-    transform: translateY(-6px);
-  }
+.heroArtifactAmbient {
+  position: absolute;
+  inset: -18%;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(36px) saturate(1.45) brightness(0.62);
+  opacity: 0.58;
+  pointer-events: none;
 }
 
 .heroArtifactFrame {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  max-width: 100%;
+  border-radius: var(--radius-lg, 14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 7, 14, 0.68);
+  box-shadow:
+    0 18px 40px -10px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
   overflow: hidden;
 }
 
@@ -266,30 +298,34 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  filter: contrast(1.05) brightness(0.96);
+  transition: transform 420ms cubic-bezier(0.23, 1, 0.32, 1);
+  filter: contrast(1.03);
 }
 
-.heroArtifactCard:hover .heroArtifactImg {
-  transform: scale(1.03);
+@media (hover: hover) and (pointer: fine) {
+  .heroArtifactCard:hover .heroArtifactImg {
+    transform: scale(1.03);
+  }
 }
 
 .heroArtifactSheen {
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
   background: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.08) 0%,
     rgba(255, 255, 255, 0) 35%,
-    rgba(0, 0, 0, 0.25) 100%
+    rgba(0, 0, 0, 0.34) 100%
   );
 }
 
 .heroLiveBadge {
   position: absolute;
+  z-index: 3;
   bottom: var(--space-3);
   left: var(--space-3);
   display: inline-flex;
@@ -297,30 +333,22 @@
   gap: var(--space-2);
   padding: 0.375rem 0.75rem;
   border-radius: 9999px;
-  background: rgba(12, 10, 20, 0.72);
-  backdrop-filter: blur(16px) saturate(1.2);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  background: rgba(12, 10, 20, 0.74);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  backdrop-filter: blur(16px) saturate(1.25);
+  border: 1px solid color-mix(in srgb, var(--landing-glow-silver) 22%, rgba(255, 255, 255, 0.1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 4px 16px rgba(0, 0, 0, 0.42);
 }
 
+/* Sakin Rosso gümüş/mor optik gösterge — yasaklı yeşil ve sonsuz nabız yok */
 .heroLivePulse {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #1ed760;
-  box-shadow: 0 0 10px #1ed760;
-  animation: liveDotPulse 2.4s ease-in-out infinite;
-}
-
-@keyframes liveDotPulse {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(0.85);
-  }
+  background: color-mix(in srgb, var(--landing-glow-violet) 72%, var(--landing-glow-silver-bright));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--landing-glow-violet) 75%, transparent);
 }
 
 .heroLiveText {
@@ -386,12 +414,18 @@
   border-radius: 9999px;
   background: color-mix(in srgb, var(--color-bg-elevated) 40%, transparent);
   border: 1px solid color-mix(in srgb, var(--landing-glow-silver) 12%, rgba(255, 255, 255, 0.05));
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  transition: transform 120ms ease, border-color 0.2s ease;
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms ease;
 }
 
 .mobileBrandLink:active {
   transform: scale(0.97);
+}
+
+.mobileBrandLink:focus-visible {
+  outline: 2px solid var(--landing-glow-silver-bright);
+  outline-offset: 3px;
 }
 
 .mobileBrandMark {
@@ -474,12 +508,31 @@
   align-items: stretch;
   gap: 1.375rem;
   border-radius: var(--radius-xl, 18px);
-  border: 1px solid color-mix(in srgb, var(--landing-glow-violet) 18%, rgba(255, 255, 255, 0.08));
-  backdrop-filter: blur(24px) saturate(1.12);
+  border: 1px solid color-mix(in srgb, var(--landing-glow-violet) 20%, rgba(255, 255, 255, 0.08));
+  -webkit-backdrop-filter: blur(24px) saturate(1.18);
+  backdrop-filter: blur(24px) saturate(1.18);
   box-shadow:
     0 24px 60px rgba(0, 0, 0, 0.44),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  animation: formEntrance 0.38s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  animation: formEntrance 280ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+
+.form::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--landing-glow-silver-bright) 52%, transparent),
+    transparent
+  );
+  opacity: 0.55;
 }
 
 @keyframes formEntrance {
@@ -548,8 +601,10 @@
     background 0.2s ease;
 }
 
-.inputShell:hover:not(:focus-within) {
-  border-color: color-mix(in srgb, var(--landing-glow-silver) 35%, var(--color-border-strong));
+@media (hover: hover) and (pointer: fine) {
+  .inputShell:hover:not(:focus-within) {
+    border-color: color-mix(in srgb, var(--landing-glow-silver) 38%, var(--color-border-strong));
+  }
 }
 
 .inputShell:focus-within {
@@ -587,6 +642,16 @@
   font-weight: 300;
 }
 
+/* Chrome/Safari autofill koyu cam uyumu — parlak beyaz/sarı dolguyu engeller */
+.inputBare:-webkit-autofill,
+.inputBare:-webkit-autofill:hover,
+.inputBare:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-text-primary);
+  box-shadow: 0 0 0 1000px var(--color-bg-sunken) inset;
+  caret-color: var(--color-text-primary);
+  transition: background-color 9999s ease-in-out 0s;
+}
+
 .inputBare:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -607,9 +672,11 @@
   transition: color 0.15s ease, background 0.15s ease;
 }
 
-.inputAction:hover {
-  color: var(--color-text-secondary);
-  background: var(--color-hover);
+@media (hover: hover) and (pointer: fine) {
+  .inputAction:hover {
+    color: var(--color-text-secondary);
+    background: var(--color-hover);
+  }
 }
 
 .inputAction:focus-visible {
@@ -675,23 +742,25 @@
     box-shadow 0.2s ease;
 }
 
-.submit:hover:not(:disabled) {
-  transform: translateY(-1.5px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 0 36px color-mix(in srgb, var(--landing-glow-violet) 18%, transparent),
-    0 14px 40px -8px color-mix(in srgb, var(--landing-cta-mid) 60%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .submit:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      0 0 36px color-mix(in srgb, var(--landing-glow-violet) 18%, transparent),
+      0 14px 40px -8px color-mix(in srgb, var(--landing-cta-mid) 60%, transparent);
+  }
 }
 
 .submit:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
   box-shadow: none;
   transition-duration: 75ms;
 }
 
 .submit:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--landing-glow-silver-bright);
+  outline-offset: 3px;
 }
 
 .submit:disabled {
@@ -699,18 +768,27 @@
   cursor: not-allowed;
 }
 
-/* ─── Hata & başarı mesajları ─── */
+/* ─── Optik hata & başarı bildirim bantları ─── */
 .error {
   font-size: 0.8125rem;
-  color: var(--color-error);
-  margin: -0.25rem 0 0;
-  line-height: 1.4;
+  color: color-mix(in srgb, var(--color-error) 86%, var(--color-text-primary));
+  background: color-mix(in srgb, var(--color-error) 12%, rgba(16, 10, 14, 0.72));
+  border: 1px solid color-mix(in srgb, var(--color-error) 34%, transparent);
+  border-radius: var(--radius-md, 8px);
+  padding: 0.625rem 0.875rem;
+  margin: 0;
+  line-height: 1.45;
 }
 
 .success {
   font-size: 0.875rem;
-  color: var(--font-color-sub);
-  line-height: 1.6;
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--landing-glow-violet) 14%, rgba(14, 12, 22, 0.72));
+  border: 1px solid color-mix(in srgb, var(--landing-glow-violet) 32%, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-md, 8px);
+  padding: 0.75rem 0.95rem;
+  margin: 0;
+  line-height: 1.55;
 }
 
 /* ─── Alt bağlantılar ─── */
@@ -728,8 +806,17 @@
   transition: color 0.15s ease;
 }
 
-.link:hover {
-  color: color-mix(in srgb, var(--landing-glow-violet) 85%, #fff);
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    color: color-mix(in srgb, var(--landing-glow-violet) 85%, var(--color-text-primary));
+  }
+}
+
+.link:focus-visible,
+.linkAccent:focus-visible {
+  outline: 2px solid var(--landing-glow-silver-bright);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .linkAccent {
@@ -739,9 +826,11 @@
   transition: color 0.15s ease;
 }
 
-.linkAccent:hover {
-  color: #fff;
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .linkAccent:hover {
+    color: var(--color-text-primary);
+    text-decoration: underline;
+  }
 }
 
 .switchLine {
@@ -895,19 +984,10 @@
   }
 }
 
-/* ─── Erişilebilirlik: Reduced Motion ─── */
+/* ─── Erişilebilirlik: Reduced Motion & Reduced Transparency ─── */
 @media (prefers-reduced-motion: reduce) {
-  .heroArtifactCard {
-    animation: none;
-    transform: none !important;
-  }
-
   .heroArtifactImg {
     transition: none;
-  }
-
-  .heroLivePulse {
-    animation: none;
   }
 
   .form {
@@ -917,8 +997,24 @@
   .submit:hover:not(:disabled),
   .submit:active:not(:disabled),
   .providerButton:active:not(:disabled),
-  .mobileBrandLink:active {
+  .mobileBrandLink:active,
+  .brandBadgeLink:active {
     transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .leftPanelStage,
+  .form,
+  .heroLiveBadge,
+  .mobileBrandLink {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--landing-bg-elevated);
+  }
+
+  .heroArtifactAmbient {
+    display: none;
   }
 }
 

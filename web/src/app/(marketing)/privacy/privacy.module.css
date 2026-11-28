@@ -11,15 +11,25 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-height: 44px;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   text-decoration: none;
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-6);
   transition: color 200ms ease;
 }
 
-.backLink:hover {
-  color: color-mix(in srgb, var(--landing-glow-violet) 78%, #fff);
+@media (hover: hover) and (pointer: fine) {
+  .backLink:hover {
+    color: color-mix(in srgb, var(--landing-glow-violet) 78%, var(--color-text-primary));
+  }
+}
+
+.backLink:focus-visible,
+.link:focus-visible,
+.tercihButonu:focus-visible {
+  outline: 2px solid var(--landing-glow-silver-bright);
+  outline-offset: 3px;
 }
 
 .title {
@@ -281,5 +291,13 @@
   .tercihButonu:active:not(:disabled) {
     transition: background 200ms ease;
     transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tercihKutusu {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--landing-bg-elevated);
   }
 }

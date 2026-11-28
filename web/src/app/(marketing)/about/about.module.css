@@ -194,13 +194,42 @@
   border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent);
   background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   transition:
-    background 200ms ease,
-    border-color 200ms ease;
+    background 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 110ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.profileLink:hover {
-  background: color-mix(in srgb, var(--color-surface-hover) 90%, transparent);
-  border-color: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .profileLink:hover {
+    background: color-mix(in srgb, var(--color-surface-hover) 90%, transparent);
+    border-color: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
+  }
+}
+
+.profileLink:active {
+  transform: scale(0.97);
+}
+
+.profileLink:focus-visible,
+.backLink:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--landing-glow-silver-bright);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .founderCard {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--landing-bg-elevated);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profileLink:active {
+    transform: none;
+  }
 }
 
 /* Breakpoint: `marketing-theme.css` altı token'ından `md` (768px). */

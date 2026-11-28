@@ -63,6 +63,7 @@ body.marketing-route-active {
   --mkt-glass-blur: 28px;
   --mkt-glass-saturate: 1.42;
   --mkt-glass-specular: rgba(255, 255, 255, 0.11);
+  --landing-glow-silver: #d8d4cc;
   --landing-glow-silver-bright: #f2efea;
   --landing-glow-silver-dim: #8a8680;
   --landing-spot-core: rgba(242, 239, 234, 0.16);

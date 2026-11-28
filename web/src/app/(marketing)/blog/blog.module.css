@@ -127,11 +127,17 @@
       transparent 58%
     ),
     color-mix(in srgb, var(--color-bg-elevated) 58%, rgba(0, 0, 0, 0.52));
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
   backdrop-filter: blur(16px) saturate(1.08);
   text-decoration: none;
   overflow: hidden;
-  transition: border-color 220ms ease, transform 220ms ease, box-shadow 220ms ease;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.35);
+  transition:
+    border-color 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 20px 48px rgba(0, 0, 0, 0.35);
 }
 
 .featured::before {
@@ -151,12 +157,24 @@
   );
 }
 
-.featured:hover {
-  border-color: color-mix(in srgb, var(--landing-glow-violet) 35%, transparent);
-  transform: translateY(-3px);
-  box-shadow:
-    0 28px 56px rgba(0, 0, 0, 0.45),
-    0 0 40px color-mix(in srgb, var(--landing-glow-violet) 12%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .featured:hover {
+    border-color: color-mix(in srgb, var(--landing-glow-violet) 38%, transparent);
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 28px 56px rgba(0, 0, 0, 0.45),
+      0 0 40px color-mix(in srgb, var(--landing-glow-violet) 12%, transparent);
+  }
+}
+
+.featured:active {
+  transform: scale(0.99);
+}
+
+.featured:focus-visible {
+  outline: 2px solid var(--landing-glow-silver-bright);
+  outline-offset: 3px;
 }
 
 .featuredMeta {
@@ -260,8 +278,15 @@
   transition: background 200ms ease;
 }
 
-.entry:hover {
-  background: color-mix(in srgb, var(--landing-glow-violet) 5%, var(--color-bg-elevated));
+@media (hover: hover) and (pointer: fine) {
+  .entry:hover {
+    background: color-mix(in srgb, var(--landing-glow-violet) 6%, var(--color-bg-elevated));
+  }
+}
+
+.entry:focus-visible {
+  outline: 2px solid var(--landing-glow-silver-bright);
+  outline-offset: 2px;
 }
 
 .entryIndex {
@@ -344,21 +369,30 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-height: 44px;
   font-family: var(--font-geist-mono), monospace;
   font-size: var(--text-xs);
   letter-spacing: 0.06em;
   color: var(--color-text-tertiary);
   text-decoration: none;
-  margin-bottom: var(--space-12);
+  margin-bottom: var(--space-10);
   transition: color 200ms ease;
 }
 
-.backLink:hover {
-  color: color-mix(in srgb, var(--landing-glow-violet) 78%, #fff);
+@media (hover: hover) and (pointer: fine) {
+  .backLink:hover {
+    color: color-mix(in srgb, var(--landing-glow-violet) 78%, var(--color-text-primary));
+  }
+
+  .backLink:hover svg {
+    transform: translateX(-3px);
+  }
 }
 
-.backLink:hover svg {
-  transform: translateX(-3px);
+.backLink:focus-visible {
+  outline: 2px solid var(--landing-glow-silver-bright);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .backLink svg {
@@ -448,13 +482,24 @@
   display: block;
 }
 
-.postNavLink:hover {
-  border-color: color-mix(in srgb, var(--landing-glow-violet) 28%, transparent);
-  background: color-mix(in srgb, var(--landing-glow-violet) 5%, var(--color-bg-elevated));
+@media (hover: hover) and (pointer: fine) {
+  .postNavLink:hover {
+    border-color: color-mix(in srgb, var(--landing-glow-violet) 32%, transparent);
+    background: color-mix(in srgb, var(--landing-glow-violet) 6%, var(--color-bg-elevated));
+  }
+
+  .postNavLink:hover .postNavTitle {
+    color: color-mix(in srgb, var(--landing-glow-violet) 78%, var(--color-text-primary));
+  }
 }
 
-.postNavLink:hover .postNavTitle {
-  color: color-mix(in srgb, var(--landing-glow-violet) 78%, var(--color-text-primary));
+.postNavLink:active {
+  transform: scale(0.99);
+}
+
+.postNavLink:focus-visible {
+  outline: 2px solid var(--landing-glow-silver-bright);
+  outline-offset: 2px;
 }
 
 .postNavDir {
@@ -604,7 +649,9 @@
     transition: none;
   }
 
-  .featured:hover {
+  .featured:hover,
+  .featured:active,
+  .postNavLink:active {
     transform: none;
   }
 
@@ -612,5 +659,13 @@
   .backLink:hover svg,
   .entry:hover .entryArrow {
     transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .featured {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--landing-bg-elevated);
   }
 }

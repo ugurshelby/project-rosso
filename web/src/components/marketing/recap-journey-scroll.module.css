@@ -167,6 +167,7 @@
       color-mix(in srgb, var(--scene-accent, var(--color-accent)) 16%, rgba(0, 0, 0, 0.35)),
       rgba(0, 0, 0, 0.55) 72%
     );
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
   backdrop-filter: blur(14px) saturate(1.2);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--scene-accent, var(--color-accent)) 10%, rgba(0, 0, 0, 0.5)),
@@ -230,6 +231,7 @@
       color-mix(in srgb, var(--color-bg-elevated) 48%, rgba(255, 255, 255, 0.04)) 0%,
       color-mix(in srgb, var(--color-bg-elevated) 28%, rgba(0, 0, 0, 0.82)) 100%
     );
+  -webkit-backdrop-filter: blur(var(--mkt-glass-blur, 28px)) saturate(var(--mkt-glass-saturate, 1.42));
   backdrop-filter: blur(var(--mkt-glass-blur, 28px)) saturate(var(--mkt-glass-saturate, 1.42));
   box-shadow:
     0 0 0 1px color-mix(in srgb, #000 40%, transparent),
@@ -364,7 +366,9 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .featuredMockup {
+  .featuredMockup,
+  .featuredCopy {
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--landing-bg-elevated, var(--landing-bg-base));
   }

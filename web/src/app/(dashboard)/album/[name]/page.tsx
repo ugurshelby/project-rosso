@@ -28,8 +28,12 @@ interface PageProps {
 }
 
 export default async function AlbumDetailPage({ params, searchParams }: PageProps) {
-  const { name: rawName } = await params
-  const resolvedSearchParams = searchParams ? await searchParams : undefined
+  const [{ name: rawName }, resolvedSearchParams, user, { t, tp, locale }] = await Promise.all([
+    params,
+    searchParams ?? Promise.resolve(undefined),
+    requireAuth(),
+    getT(),
+  ])
   const rawArtist = resolvedSearchParams?.artist
 
   let name = rawName
@@ -51,12 +55,9 @@ export default async function AlbumDetailPage({ params, searchParams }: PageProp
 
   if (!name || name.length > MAX_NAME_LENGTH) notFound()
 
-  const user = await requireAuth()
   const album = await getAlbumDetail(user.id, name, artistName)
 
   if (!album) notFound()
-
-  const { t, tp, locale } = await getT()
 
   const firstPlayed = formatDate(album.firstPlayed, locale)
 
@@ -117,6 +118,9 @@ export default async function AlbumDetailPage({ params, searchParams }: PageProp
               src={sizedUrl(album.imageUrl, 240)} // hero en fazla 240 px (2026-09-24 perf)
               alt={album.name}
               className={styles.heroArt}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
             />
           ) : (
             <div

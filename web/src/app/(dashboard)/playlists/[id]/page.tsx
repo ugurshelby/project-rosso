@@ -24,24 +24,18 @@ interface PageProps {
 export default async function PlaylistDetailPage({ params }: PageProps) {
   const { id } = await params
   if (!isUuid(id)) notFound()  // P4: geçersiz id DB'ye gitmeden 404
-  const user = await requireAuth()
-  const supabase = await createClient()
-  const { t } = await getT()
+  const [user, supabase, { t }] = await Promise.all([
+    requireAuth(),
+    createClient(),
+    getT(),
+  ])
 
-  // ── Üç sorgu PARALEL (2026-07-30 performans turu, Aşama 1 — Bulgu 6.2-B) ──
-  // Eskiden üç aşama SERİ bekliyordu: playlist → sync_rules → mode → bağlantılar.
-  // Oysa üçü de yalnız URL'deki `id` ve `user.id`'ye bağlı; birbirlerinin
-  // sonucuna ihtiyaçları yok → aynı anda gidebilirler (bir ağ turu kazancı).
-  //
-  /* 2026-08-08 (P3): ÜÇ sorgu → BİR sorgu. `sync_rules` ve
-     `platform_connections` yalnız kaldırılan senkron panelini besliyordu;
-     canlıda ölçüldü: sync_rules 0 kayıt, platform_connections yalnız
-     'spotify'. İki gereksiz ağ turu daha gitti. */
-  const { data: playlist } =
-    await (
-      supabase
-        .from('playlists')
-        .select(`
+  // Üç bağımsız DB sorgusu paralel — playlist, eklenme tarihleri ve büyüme serisi
+  // yalnızca `id` ve `user.id`'ye bağlı; bir tam ağ turu kazancı.
+  const [{ data: playlist }, { data: addedRows }, growthSeries] = await Promise.all([
+    supabase
+      .from('playlists')
+      .select(`
           id, name, platform, platform_id, track_count, cover_url, description, synced_at,
           playlist_tracks (
             position,
@@ -50,11 +44,16 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
             )
           )
         `)
-        .eq('id', id)
-        .eq('user_id', user.id)
-        .order('position', { referencedTable: 'playlist_tracks' })
-        .single()
-    )
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .order('position', { referencedTable: 'playlist_tracks' })
+      .single(),
+    supabase.rpc('playlist_track_added_dates', {
+      p_user_id: user.id,
+      p_playlist_id: id,
+    }),
+    getPlaylistGrowth(user.id, id),
+  ])
 
   if (!playlist) notFound()
 
@@ -71,20 +70,6 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
     }
   }
 
-  // A1 + A8 — ikisi de `playlist_track_events`'ten okur ve birbirine bağlı
-  // değil → paralel. (A8 = migration 0182: eşleştirme A1 ile birebir aynı,
-  // ad VEYA URI. Tek parametreli eski imza 21 listede çalışıyordu, bu 30'da.)
-  //
-  // ⚠ Eşleşme KISMİ: Spotify export'unda playlist URI'si yok, ad üzerinden
-  // eşleşiyoruz (112 listenin 30'u — ölçüldü). Eşleşmeyen listede harita boş
-  // döner ve sütun hiç görünmez; grafik de hiç render edilmez.
-  const [{ data: addedRows }, growthSeries] = await Promise.all([
-    supabase.rpc('playlist_track_added_dates', {
-      p_user_id: user.id,
-      p_playlist_id: id,
-    }),
-    getPlaylistGrowth(user.id, id),
-  ])
   const addedAtByTrack = new Map<string, string>(
     (addedRows ?? [])
       .filter((r): r is { track_id: string; added_at: string } => Boolean(r.added_at))

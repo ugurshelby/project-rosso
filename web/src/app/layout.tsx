@@ -242,6 +242,7 @@ export default function RootLayout({
             crossOrigin="anonymous"
           />
         )}
+        <link rel="preconnect" href="https://i.scdn.co" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://image-cdn-fa.spotifycdn.com" />
         <link rel="dns-prefetch" href="https://image-cdn-ak.spotifycdn.com" />
       </head>

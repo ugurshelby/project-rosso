@@ -55,7 +55,7 @@ const nextConfig: NextConfig = {
   // girer. lucide-react 82 dosyada import ediliyordu; tüm ikon paketi yerine
   // yalnız kullanılanlar taşınır (ölçülen kök neden — client bundle şişkinliği).
   experimental: {
-    optimizePackageImports: ["lucide-react", "recharts"],
+    optimizePackageImports: ["lucide-react", "recharts", "motion"],
     /*
      * 2026-08-12 — Client Router Cache (Efendim: "ana sayfaya geri
      * döndüğümde sanki hiç açmamışım gibi baştan yükleniyor").

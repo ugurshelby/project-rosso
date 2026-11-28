@@ -98,8 +98,10 @@ export default async function RecapDetailPage({
 }: {
   params: Promise<{ period_label: string }>
 }) {
-  const user = await requireAuth('/recap')
-  const { period_label } = await params
+  const [user, { period_label }] = await Promise.all([
+    requireAuth('/recap'),
+    params,
+  ])
 
   const recap = await getRecapDetail(user.id, decodeURIComponent(period_label))
   if (recap?.cover) {

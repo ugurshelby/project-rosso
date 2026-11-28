@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
 import { ArrowLeft, ChevronRight, ListMusic, Plus } from 'lucide-react'
+import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { AutoPlaylistRule, type AutoPlaylistRuleData } from '@/components/automations/auto-playlist-rule'
 import { getT } from '@/lib/i18n/server'
@@ -23,10 +23,11 @@ import styles from '@/app/(dashboard)/playlists/create/automations.module.css'
  *   → `/playlists/create`: tek seferlik playlist üretimi (parametreli)
  */
 export default async function AutomationsPage() {
-  const { t, tp } = await getT()
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  const [{ t, tp }, user, supabase] = await Promise.all([
+    getT(),
+    requireAuth(),
+    createClient(),
+  ])
 
   const { data: playlistRules } = await supabase
     .from('auto_playlist_rules')

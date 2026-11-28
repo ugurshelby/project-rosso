@@ -17,7 +17,6 @@ const SCAN_DIRS = [
 
 const ALLOWLIST_FILES = new Set([
   'src/app/globals.css',
-  'src/lib/genre-colors.ts',
   'src/lib/mood-tints.ts',
   'src/lib/error-page-theme.ts',
   'src/lib/cover-fallback.ts',

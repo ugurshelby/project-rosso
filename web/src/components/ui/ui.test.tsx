@@ -5,7 +5,7 @@ import { Button } from './button'
 import { Input } from './input'
 import { Card, StatCard } from './card'
 import { Badge, PlatformBadge } from './badge'
-import { Toggle } from './toggle'
+import { ToggleSwitch } from './toggle-switch'
 import { Skeleton } from './skeleton'
 
 describe('Button', () => {
@@ -63,19 +63,20 @@ describe('Badge', () => {
   })
 })
 
-describe('Toggle', () => {
-  it('role=switch ve label taşır', () => {
-    render(<Toggle label="Senkronize et" />)
-    const sw = screen.getByRole('switch', { name: 'Senkronize et' })
+describe('ToggleSwitch', () => {
+  it('checkbox ve aria-label taşır', () => {
+    render(<ToggleSwitch checked={false} onChange={() => { }} ariaLabel="Senkronize et" />)
+    const sw = screen.getByRole('checkbox', { name: 'Senkronize et' })
     expect(sw).toBeInTheDocument()
+    expect(sw).not.toBeChecked()
   })
 
-  it('tıklayınca onChange çağrılır', async () => {
+  it('tıklayınca onChange yeni değerle çağrılır', async () => {
     const onChange = vi.fn()
     const user = userEvent.setup()
-    render(<Toggle label="Aç" onChange={onChange} />)
-    await user.click(screen.getByRole('switch'))
-    expect(onChange).toHaveBeenCalled()
+    render(<ToggleSwitch checked={false} onChange={onChange} ariaLabel="Aç" />)
+    await user.click(screen.getByRole('checkbox', { name: 'Aç' }))
+    expect(onChange).toHaveBeenCalledWith(true)
   })
 })
 

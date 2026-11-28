@@ -86,9 +86,9 @@ describe('NotificationMenu', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('renders in a Portal with backdrop on mobile screens (< 640px)', () => {
+  it('renders in a Portal with backdrop on mobile and compact screens (<= 767px)', () => {
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: query.includes('max-width: 639px'),
+      matches: query.includes('max-width: 767px'),
       media: query,
       onchange: null,
       addListener: vi.fn(),
@@ -126,6 +126,39 @@ describe('NotificationMenu', () => {
       fireEvent.click(backdrop)
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     }
+  })
+
+  it('opens sidebar portal panel with sidebar class and syncs onOpenChange', () => {
+    const onOpenChange = vi.fn()
+
+    renderWithI18n(
+      <div>
+        <div data-testid="outside">Outside area</div>
+        <aside data-testid="sidebar-container">
+          <NotificationMenu
+            variant="sidebar"
+            alerts={[{ kind: 'spotify_cooldown', remainingSeconds: 30 }]}
+            onOpenChange={onOpenChange}
+          />
+        </aside>
+      </div>,
+    )
+
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    const trigger = screen.getByRole('button', { name: /notifications, 1 unread/i })
+    fireEvent.click(trigger)
+
+    const panel = screen.getByRole('dialog', { name: /notifications panel/i })
+    expect(panel).toBeInTheDocument()
+    expect(panel.className).toMatch(/panelSidebar/)
+    expect(screen.getByTestId('sidebar-container')).not.toContainElement(panel)
+    expect(document.body).toContainElement(panel)
+    expect(onOpenChange).toHaveBeenLastCalledWith(true)
+
+    fireEvent.pointerDown(screen.getByTestId('outside'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
   })
 
   it('allows dismissing individual alerts and all alerts', () => {

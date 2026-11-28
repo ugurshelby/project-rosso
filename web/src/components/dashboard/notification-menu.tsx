@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -44,21 +44,19 @@ export function NotificationMenu({
 }: NotificationMenuProps) {
   const router = useRouter()
   const { t, tp } = useT()
-  const [open, setOpenState] = useState(false)
+  const [open, setOpen] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
-  const isMobile = useMediaQuery('(max-width: 639px)')
+  const isMobile = useMediaQuery('(max-width: 767px)')
   const isSidebar = variant === 'sidebar'
+  const didMountRef = useRef(false)
 
-  const setOpen = useCallback(
-    (next: boolean | ((prev: boolean) => boolean)) => {
-      setOpenState((prev) => {
-        const value = typeof next === 'function' ? next(prev) : next
-        if (value !== prev) onOpenChange?.(value)
-        return value
-      })
-    },
-    [onOpenChange],
-  )
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true
+      return
+    }
+    onOpenChange?.(open)
+  }, [open, onOpenChange])
   const [dismissedKeys, setDismissedKeys] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') return new Set()
     try {

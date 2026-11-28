@@ -39,7 +39,7 @@ export function JourneyVibeTile({
       data-slot={slotIndex}
     >
       <div
-        className={styles.tileInner}
+        className={motionHost === 'external' ? styles.tileInnerStatic : styles.tileInner}
         style={
           motionHost === 'external' || reduced
             ? undefined
@@ -55,7 +55,6 @@ export function JourneyVibeTile({
             sizes={isHero ? '(min-width: 768px) 420px, 72vw' : '(min-width: 768px) 140px, 22vw'}
             priority={isHero}
           />
-          {isHero ? <div className={styles.blurLayer} aria-hidden /> : null}
           {isHero && label && !inMonolith ? (
             <p className={styles.heroLabel}>
               <span className={styles.heroLabelEyebrow}>Your sound right now</span>

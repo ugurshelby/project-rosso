@@ -14,22 +14,25 @@ let cooldownRow: { blocked_until: string | null } | null = null
 
 vi.mock('server-only', () => ({}))
 
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({
-    rpc: (name: string, args: Record<string, unknown>) => {
-      rpcCalls.push({ name, args })
-      if (name === 'cooldown_get') {
-        return Promise.resolve({ data: cooldownRow ? [cooldownRow] : [], error: null })
-      }
-      return Promise.resolve({ data: null, error: null })
+const supabaseStub = () => ({
+  rpc: (name: string, args: Record<string, unknown>) => {
+    rpcCalls.push({ name, args })
+    if (name === 'cooldown_get') {
+      return Promise.resolve({ data: cooldownRow ? [cooldownRow] : [], error: null })
+    }
+    return Promise.resolve({ data: null, error: null })
+  },
+  from: () => ({
+    insert: (row: Record<string, unknown>) => {
+      inserted.push(row)
+      return Promise.resolve({ error: null })
     },
-    from: () => ({
-      insert: (row: Record<string, unknown>) => {
-        inserted.push(row)
-        return Promise.resolve({ error: null })
-      },
-    }),
   }),
+})
+
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => supabaseStub(),
+  createServiceClient: async () => supabaseStub(),
 }))
 
 vi.mock('@/lib/playlists/spotify-target', () => ({

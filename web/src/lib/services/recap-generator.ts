@@ -112,8 +112,8 @@ export async function generateUserRecaps(userId: string): Promise<RecapGeneratio
           manifesto.car_hours = Math.round(Number(carRow.total_hours || 0) * 10) / 10
           manifesto.car_sessions = Number(carRow.session_count)
         }
-      } catch {
-        // Optional car metric
+      } catch (err) {
+        console.warn('[recap-generator] optional car metric failed:', { userId, period: period.period_label, err })
       }
 
       payload.manifesto = manifesto
@@ -254,14 +254,14 @@ export async function generateUserRecaps(userId: string): Promise<RecapGeneratio
                 image_url: artistCover,
               }
             }
-          } catch {
-            // Görseller alınamadı — sayılar yine basılır.
+          } catch (err) {
+            console.warn('[recap-generator] discovery artwork lookup failed:', { userId, period: period.period_label, err })
           }
 
           payload.discovery = discPayload
         }
-      } catch {
-        // Optional discovery card
+      } catch (err) {
+        console.warn('[recap-generator] optional discovery card failed:', { userId, period: period.period_label, err })
       }
 
       // Card 6: Streak
@@ -278,8 +278,8 @@ export async function generateUserRecaps(userId: string): Promise<RecapGeneratio
             end: streakRows[0].streak_end,
           }
         }
-      } catch {
-        // Optional streak card
+      } catch (err) {
+        console.warn('[recap-generator] optional streak card failed:', { userId, period: period.period_label, err })
       }
 
       // Card 7: Peak Day
@@ -305,8 +305,8 @@ export async function generateUserRecaps(userId: string): Promise<RecapGeneratio
               })),
           }
         }
-      } catch {
-        // Optional peak day card
+      } catch (err) {
+        console.warn('[recap-generator] optional peak_day card failed:', { userId, period: period.period_label, err })
       }
 
       // Card 8: Obsession
@@ -328,8 +328,8 @@ export async function generateUserRecaps(userId: string): Promise<RecapGeneratio
             hours: Number(obs.hours || 0),
           }
         }
-      } catch {
-        // Optional obsession card
+      } catch (err) {
+        console.warn('[recap-generator] optional obsession card failed:', { userId, period: period.period_label, err })
       }
 
       // Extras: number_one, discovery_total vb.
@@ -344,16 +344,16 @@ export async function generateUserRecaps(userId: string): Promise<RecapGeneratio
           })
           const no = noRows?.[0] as
             | {
-                artist_name?: string | null
-                artist_hours?: number | null
-                artist_plays?: number
-                artist_image_url?: string | null
-                track_title?: string | null
-                track_artist?: string | null
-                track_hours?: number | null
-                track_plays?: number
-                track_image_url?: string | null
-              }
+              artist_name?: string | null
+              artist_hours?: number | null
+              artist_plays?: number
+              artist_image_url?: string | null
+              track_title?: string | null
+              track_artist?: string | null
+              track_hours?: number | null
+              track_plays?: number
+              track_image_url?: string | null
+            }
             | undefined
           if (no && (no.artist_name || no.track_title)) {
             let trackImg = no.track_image_url ?? null
@@ -393,15 +393,15 @@ export async function generateUserRecaps(userId: string): Promise<RecapGeneratio
               track_image_url: trackImg,
             }
           }
-        } catch {
-          // Optional number_one extra
+        } catch (err) {
+          console.warn('[recap-generator] optional number_one extra failed:', { userId, period: period.period_label, err })
         }
 
         if (Object.keys(extras).length > 0) {
           payload.extras = extras
         }
-      } catch {
-        // Optional extras
+      } catch (err) {
+        console.warn('[recap-generator] optional extras failed:', { userId, period: period.period_label, err })
       }
 
       // Upsert frozen recap

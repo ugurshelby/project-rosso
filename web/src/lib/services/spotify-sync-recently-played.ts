@@ -1,6 +1,8 @@
 import 'server-only'
 
+import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
+import { isBlocked, setCooldown } from '@/lib/spotify/api-gate'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
 import { resolveOrCreateTrackByIdentity } from '@/lib/catalog/resolve-track'
@@ -21,26 +23,32 @@ export interface SyncRecentlyPlayedResult {
 const _lastSyncMap = new Map<string, number>()
 const SYNC_DEBOUNCE_MS = 60 * 1000
 
-interface SpotifyTrackObject {
-  id: string
-  name: string
-  duration_ms?: number
-  artists?: Array<{ name: string }>
-  album?: {
-    name?: string
-    images?: Array<{ url: string }>
-  }
-  external_ids?: { isrc?: string }
-}
+const spotifyTrackSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  duration_ms: z.number().optional(),
+  artists: z.array(z.object({ name: z.string() })).optional(),
+  album: z
+    .object({
+      name: z.string().optional(),
+      images: z.array(z.object({ url: z.string() })).optional(),
+    })
+    .optional(),
+  external_ids: z.object({ isrc: z.string().optional() }).optional(),
+})
 
-interface SpotifyPlayHistoryObject {
-  track: SpotifyTrackObject
-  played_at: string
-}
+const spotifyRecentlyPlayedResponseSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        track: spotifyTrackSchema.nullable().optional(),
+        played_at: z.string(),
+      }),
+    )
+    .optional(),
+})
 
-interface SpotifyRecentlyPlayedResponse {
-  items?: SpotifyPlayHistoryObject[]
-}
+type SpotifyTrackObject = z.infer<typeof spotifyTrackSchema>
 
 async function resolveOrCreateTrack(
   supabase: Awaited<ReturnType<typeof createServiceClient>>,
@@ -95,6 +103,11 @@ export async function syncRecentlyPlayed(
       return { outcome: 'no_token', eventsWritten: 0, latestPlayedAt: null }
     }
 
+    const gate = await isBlocked('spotify')
+    if (gate.blocked) {
+      return { outcome: 'rate_limited', eventsWritten: 0, latestPlayedAt: null }
+    }
+
     const accessToken = await ensureValidToken(userId, 'spotify')
     if (!accessToken) {
       return { outcome: 'no_token', eventsWritten: 0, latestPlayedAt: null }
@@ -108,15 +121,19 @@ export async function syncRecentlyPlayed(
     })
 
     if (res.status === 429) {
-      console.warn('[sync-recently-played] Spotify 429 rate limit alındı.')
+      const retryAfterRaw = res.headers?.get?.('retry-after') ?? null
+      const retryAfterNum = retryAfterRaw ? Number(retryAfterRaw) : null
+      const retryAfterS = retryAfterNum != null && Number.isFinite(retryAfterNum) ? retryAfterNum : null
+      const usedCooldown = await setCooldown('spotify', retryAfterS, 'recently_played_429')
+      console.warn('[sync-recently-played] Spotify 429 rate limit alındı; cooldown yazıldı:', { usedCooldown })
       try {
         await supabase
           .from('platform_connections')
           .update({ last_synced_at: new Date().toISOString() })
           .eq('user_id', userId)
           .eq('platform', 'spotify')
-      } catch {
-        // DB update hatası sessizce yutulur
+      } catch (updateErr) {
+        console.warn('[sync-recently-played] 429 sonrası last_synced_at güncellenemedi:', updateErr)
       }
       return { outcome: 'rate_limited', eventsWritten: 0, latestPlayedAt: null }
     }
@@ -132,8 +149,17 @@ export async function syncRecentlyPlayed(
       }
     }
 
-    const data = (await res.json()) as SpotifyRecentlyPlayedResponse
-    const items = data.items ?? []
+    const parsed = spotifyRecentlyPlayedResponseSchema.safeParse(await res.json())
+    if (!parsed.success) {
+      console.warn('[sync-recently-played] Beklenmeyen Spotify yanıt şeması:', parsed.error.issues)
+      return {
+        outcome: 'error',
+        eventsWritten: 0,
+        latestPlayedAt: null,
+        error: 'Invalid Spotify recently-played response schema',
+      }
+    }
+    const items = parsed.data.items ?? []
     if (items.length === 0) {
       await supabase
         .from('platform_connections')

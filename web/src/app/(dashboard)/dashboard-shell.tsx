@@ -4,13 +4,8 @@ import { usePathname } from 'next/navigation'
 import { useLayoutEffect } from 'react'
 import styles from './dashboard-shell.module.css'
 import { cn } from '@/lib/cn'
+import { isImmersiveRoute } from '@/components/nav/nav-config'
 import '@/styles/dashboard-atmosphere.css'
-
-/** Journey ve Recap story-deck — içerik tam yükseklik. `/recap` liste sayfası dahil değil. */
-function isImmersiveRoute(pathname: string): boolean {
-  if (pathname === '/journey') return true
-  return pathname.startsWith('/recap/') && pathname.length > '/recap/'.length
-}
 
 /** Geniş kapsayıcı (1440px) alan ızgara tabanlı rotalar. */
 const GENIS_KAPSAYICI_ROTALARI = [

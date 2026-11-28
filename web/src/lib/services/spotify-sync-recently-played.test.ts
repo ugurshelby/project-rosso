@@ -190,4 +190,66 @@ describe('triggerSmartSyncIfNeeded', () => {
     expect(result?.outcome).toBe('success')
     expect(ensureValidToken).toHaveBeenCalledWith('user-never-synced', 'spotify')
   })
+
+  it('skips Spotify API call when shared cooldown gate is active', async () => {
+    const futureIso = new Date(Date.now() + 600_000).toISOString()
+    const mockSupabase = {
+      rpc: vi.fn().mockResolvedValue({ data: [{ blocked_until: futureIso }], error: null }),
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+          }),
+        }),
+      }),
+    }
+
+    vi.mocked(createServiceClient).mockResolvedValue(mockSupabase as any)
+
+    const result = await syncRecentlyPlayed('user-cooldown-active', { force: true })
+    expect(result.outcome).toBe('rate_limited')
+    expect(ensureValidToken).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('writes shared cooldown via api-gate on Spotify 429', async () => {
+    const mockRpc = vi.fn().mockImplementation((name: string) => {
+      if (name === 'cooldown_get') return Promise.resolve({ data: [], error: null })
+      return Promise.resolve({ data: null, error: null })
+    })
+    const mockUpdate = vi.fn().mockReturnValue({
+      eq: vi.fn().mockReturnValue({
+        eq: vi.fn().mockResolvedValue({ error: null }),
+      }),
+    })
+    const mockSupabase = {
+      rpc: mockRpc,
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+          }),
+        }),
+        update: mockUpdate,
+      }),
+    }
+
+    vi.mocked(createServiceClient).mockResolvedValue(mockSupabase as any)
+    vi.mocked(ensureValidToken).mockResolvedValue('test-access-token')
+    vi.mocked(fetch).mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: new Headers({ 'retry-after': '1800' }),
+    } as any)
+
+    const result = await syncRecentlyPlayed('user-429-test', { force: true })
+    expect(result.outcome).toBe('rate_limited')
+    expect(mockRpc).toHaveBeenCalledWith(
+      'cooldown_set',
+      expect.objectContaining({
+        p_provider: 'spotify',
+        p_reason: 'recently_played_429',
+      }),
+    )
+  })
 })

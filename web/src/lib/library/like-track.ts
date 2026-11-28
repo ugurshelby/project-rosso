@@ -1,5 +1,6 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
+import { isBlocked as isProviderBlocked, setCooldown } from '@/lib/spotify/api-gate'
 import { getSpotifyToken } from '@/lib/playlists/spotify-target'
 import { fetchWithRetry, RateLimitedError } from '@/lib/playlists/fetch-retry'
 
@@ -27,8 +28,6 @@ import { fetchWithRetry, RateLimitedError } from '@/lib/playlists/fetch-retry'
 const PROVIDER = 'spotify'
 /** §4.2: istekler arası minimum bekleme (~4 istek/sn). */
 const GATE_MS = 250
-/** Retry-After okunamazsa varsayılan ceza — SIFIR OLAMAZ. */
-const FALLBACK_COOLDOWN_S = 3600
 
 export type LikeResult =
   | { ok: true; liked: boolean }
@@ -43,39 +42,6 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
- * §4.2 kural 3 — ortak Spotify havuzu bloklu mu?
- * Bloklu isek token bile almayız: her istek cezayı besler.
- */
-async function isBlocked(): Promise<{ blocked: boolean; remaining: number }> {
-  const supabase = await createClient()
-  const { data, error } = await supabase.rpc('cooldown_get', { p_provider: PROVIDER })
-  if (error || !data) return { blocked: false, remaining: 0 }
-
-  const row = (data as Array<{ blocked_until: string | null }>)[0]
-  if (!row?.blocked_until) return { blocked: false, remaining: 0 }
-
-  const until = new Date(row.blocked_until).getTime()
-  const remaining = Math.max(0, Math.round((until - Date.now()) / 1000))
-  return { blocked: remaining > 0, remaining }
-}
-
-/** §4.2 kural 2 + 4 — cezayı DB'ye yaz; süre bilinmiyorsa 1 saat. */
-async function writeCooldown(retryAfterSeconds: number | null, reason: string): Promise<number> {
-  const seconds = retryAfterSeconds && retryAfterSeconds > 0
-    ? retryAfterSeconds
-    : FALLBACK_COOLDOWN_S
-  const until = new Date(Date.now() + seconds * 1000).toISOString()
-
-  const supabase = await createClient()
-  await supabase.rpc('cooldown_set', {
-    p_provider: PROVIDER,
-    p_blocked_until: until,
-    p_reason: reason,
-  })
-  return seconds
-}
-
-/**
  * Tek şarkıyı beğen / beğeniden kaldır.
  *
  * Yerel `liked_songs_events`'e de olay yazılır — böylece A2/A4 anında
@@ -87,9 +53,9 @@ export async function setTrackLiked(
   spotifyTrackId: string,
   liked: boolean,
 ): Promise<LikeResult> {
-  const gate = await isBlocked()
+  const gate = await isProviderBlocked(PROVIDER)
   if (gate.blocked) {
-    return { ok: false, reason: 'blocked', retryAfterSeconds: gate.remaining }
+    return { ok: false, reason: 'blocked', retryAfterSeconds: gate.remainingSeconds }
   }
 
   const token = await getSpotifyToken(userId)
@@ -137,7 +103,8 @@ export async function setTrackLiked(
     return { ok: true, liked }
   } catch (err) {
     if (err instanceof RateLimitedError) {
-      const secs = await writeCooldown(
+      const secs = await setCooldown(
+        PROVIDER,
         Math.round(err.retryAfterMs / 1000),
         'like_write_429',
       )
@@ -183,8 +150,8 @@ export async function setLikedBulk(
   spotifyTrackIds: string[],
   liked: boolean,
 ): Promise<{ done: number; blocked: boolean; retryAfterSeconds?: number }> {
-  const gate = await isBlocked()
-  if (gate.blocked) return { done: 0, blocked: true, retryAfterSeconds: gate.remaining }
+  const gate = await isProviderBlocked(PROVIDER)
+  if (gate.blocked) return { done: 0, blocked: true, retryAfterSeconds: gate.remainingSeconds }
 
   const token = await getSpotifyToken(userId)
   if (!token) return { done: 0, blocked: false }
@@ -211,7 +178,8 @@ export async function setLikedBulk(
       done += batch.length
     } catch (err) {
       if (err instanceof RateLimitedError) {
-        const secs = await writeCooldown(
+        const secs = await setCooldown(
+          PROVIDER,
           Math.round(err.retryAfterMs / 1000),
           'like_write_bulk_429',
         )

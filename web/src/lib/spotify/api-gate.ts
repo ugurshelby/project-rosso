@@ -82,7 +82,8 @@ export async function setCooldown(
   reason: string,
 ): Promise<number> {
   const supabase = await createServiceClient()
-  const requested = Math.max(Math.floor(retryAfterS ?? 3600), 0)
+  // Retry-After 0 veya okunamıyorsa 1 saat varsay (0 devre kesiciyi öldürür).
+  const requested = retryAfterS != null && retryAfterS > 0 ? Math.floor(retryAfterS) : 3600
   const used = Math.min(requested, MAX_COOLDOWN_S)
   const blockedUntil = new Date(Date.now() + used * 1000).toISOString()
   try {

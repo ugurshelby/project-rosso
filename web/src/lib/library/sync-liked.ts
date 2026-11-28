@@ -1,5 +1,6 @@
 import 'server-only'
 import { createServiceClient } from '@/lib/supabase/server'
+import { isBlocked as isProviderBlocked, setCooldown } from '@/lib/spotify/api-gate'
 import { getSpotifyToken } from '@/lib/playlists/spotify-target'
 import { fetchWithRetry, RateLimitedError } from '@/lib/playlists/fetch-retry'
 import { resolveOrCreateTrackByIdentity } from '@/lib/catalog/resolve-track'
@@ -46,7 +47,6 @@ import { resolveOrCreateTrackByIdentity } from '@/lib/catalog/resolve-track'
 const PROVIDER = 'spotify'
 const GATE_MS = 250
 const PAGE_SIZE = 50
-const FALLBACK_COOLDOWN_S = 3600
 
 /**
  * Sert sayfa tavanı. 200 × 50 = 10.000 beğeni kapsar.
@@ -86,33 +86,6 @@ interface SpotifyItem {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms))
-}
-
-/** §4.2 kural 3 — ortak Spotify havuzu bloklu mu? */
-async function isBlocked(): Promise<{ blocked: boolean; remaining: number }> {
-  const supabase = await createServiceClient()
-  const { data, error } = await supabase.rpc('cooldown_get', { p_provider: PROVIDER })
-  if (error || !data) return { blocked: false, remaining: 0 }
-
-  const row = (data as Array<{ blocked_until: string | null }>)[0]
-  if (!row?.blocked_until) return { blocked: false, remaining: 0 }
-
-  const until = new Date(row.blocked_until).getTime()
-  const remaining = Math.max(0, Math.round((until - Date.now()) / 1000))
-  return { blocked: remaining > 0, remaining }
-}
-
-/** §4.2 kural 2 + 4 — cezayı DB'ye yaz; süre bilinmiyorsa 1 saat. */
-async function writeCooldown(retryAfterSeconds: number | null): Promise<number> {
-  const seconds =
-    retryAfterSeconds && retryAfterSeconds > 0 ? retryAfterSeconds : FALLBACK_COOLDOWN_S
-  const supabase = await createServiceClient()
-  await supabase.rpc('cooldown_set', {
-    p_provider: PROVIDER,
-    p_blocked_until: new Date(Date.now() + seconds * 1000).toISOString(),
-    p_reason: 'liked_sync_429',
-  })
-  return seconds
 }
 
 /**
@@ -185,9 +158,9 @@ export async function syncLikedSongs(
    */
   opts: { maxPages?: number; gateMs?: number } = {},
 ): Promise<SyncLikedResult> {
-  const gate = await isBlocked()
+  const gate = await isProviderBlocked(PROVIDER)
   if (gate.blocked) {
-    return { ok: false, reason: 'blocked', retryAfterSeconds: gate.remaining }
+    return { ok: false, reason: 'blocked', retryAfterSeconds: gate.remainingSeconds }
   }
 
   const token = await getSpotifyToken(userId)
@@ -196,7 +169,7 @@ export async function syncLikedSongs(
   const fetched = await fetchAllLiked(token, opts)
   if ('error' in fetched) {
     if (fetched.error === 'rate_limited') {
-      const secs = await writeCooldown(null)
+      const secs = await setCooldown(PROVIDER, null, 'liked_sync_429')
       return { ok: false, reason: 'blocked', retryAfterSeconds: secs }
     }
     if (fetched.status === 403) {

@@ -7,16 +7,11 @@ import { cn } from '@/lib/cn'
 import { useT } from '@/lib/i18n/provider'
 import { NotificationMenu } from '@/components/dashboard/notification-menu'
 import type { DashboardAlert } from '@/lib/platform/dashboard-alerts.types'
-import { ALWAYS_HIGHLIGHTED_HREF, MOBILE_NAV_ITEMS } from './nav-config'
+import { ALWAYS_HIGHLIGHTED_HREF, MOBILE_NAV_ITEMS, isImmersiveRoute } from './nav-config'
 import styles from './nav.module.css'
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
-}
-
-function isImmersiveRoute(pathname: string): boolean {
-  if (pathname === '/journey') return true
-  return pathname.startsWith('/recap/') && pathname.length > '/recap/'.length
 }
 
 /**

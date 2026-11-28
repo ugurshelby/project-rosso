@@ -143,7 +143,9 @@ export async function getTrackDetail(
       .eq('id', trackId)
       .maybeSingle()
     trackMeta = data
-  } catch {}
+  } catch (err) {
+    console.warn('[catalog/read] trackMeta fetch failed:', { trackId, err })
+  }
 
   // Fetch user play_events for skip and circadian analysis
   let playEvents: { played_at: string | null; skipped: boolean | null }[] | null = null
@@ -154,7 +156,9 @@ export async function getTrackDetail(
       .eq('user_id', userId)
       .eq('track_id', trackId)
     playEvents = data
-  } catch {}
+  } catch (err) {
+    console.warn('[catalog/read] playEvents fetch failed:', { userId, trackId, err })
+  }
 
   const events = playEvents ?? []
   const playCount = Number(row.play_count ?? 0)

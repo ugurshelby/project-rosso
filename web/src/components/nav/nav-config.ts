@@ -38,3 +38,9 @@ export const MOBILE_NAV_ITEMS: NavItem[] = [
 
 export const ALWAYS_HIGHLIGHTED_HREF = '/dashboard'
 
+/** Journey ve Recap story-deck — içerik tam yükseklik. `/recap` liste sayfası dahil değil. */
+export function isImmersiveRoute(pathname: string): boolean {
+  if (pathname === '/journey') return true
+  return pathname.startsWith('/recap/') && pathname.length > '/recap/'.length
+}
+

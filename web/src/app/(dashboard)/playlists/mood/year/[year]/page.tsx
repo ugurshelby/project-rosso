@@ -9,6 +9,7 @@ import { TrackTable } from '@/components/playlists/track-table'
 import { YearExportButton } from '@/components/mood/year-export-button'
 import { getT } from '@/lib/i18n/server'
 import { formatNumber } from '@/lib/i18n'
+import { sizedUrl } from '@/lib/images/sized-url'
 import playlistDetailStyles from '@/components/playlists/playlist-detail.module.css'
 import styles from '@/components/mood/mood.module.css'
 
@@ -65,11 +66,25 @@ export default async function YearDetailPage({ params }: PageProps) {
             <>
               <div className={playlistDetailStyles.heroOrbPrimary}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={coverUrl} alt="" className={playlistDetailStyles.heroAmbientImg} decoding="async" />
+                <img
+                  src={sizedUrl(coverUrl, 64)}
+                  alt=""
+                  className={playlistDetailStyles.heroAmbientImg}
+                  loading="lazy"
+                  fetchPriority="low"
+                  decoding="async"
+                />
               </div>
               <div className={playlistDetailStyles.heroOrbSecondary}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={coverUrl} alt="" className={playlistDetailStyles.heroAmbientImg} decoding="async" />
+                <img
+                  src={sizedUrl(coverUrl, 64)}
+                  alt=""
+                  className={playlistDetailStyles.heroAmbientImg}
+                  loading="lazy"
+                  fetchPriority="low"
+                  decoding="async"
+                />
               </div>
             </>
           )}
@@ -87,7 +102,7 @@ export default async function YearDetailPage({ params }: PageProps) {
         <div className={playlistDetailStyles.heroStage}>
           {coverUrl && (
             <div className={playlistDetailStyles.heroCoverFrame}>
-              <Image src={coverUrl} alt={String(year)} fill sizes="216px" className={styles.yearCoverImg} />
+              <Image src={coverUrl} alt={String(year)} fill sizes="216px" priority className={styles.yearCoverImg} />
             </div>
           )}
           <div className={playlistDetailStyles.heroInfo}>

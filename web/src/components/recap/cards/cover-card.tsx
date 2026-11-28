@@ -42,7 +42,7 @@ export function CoverCard({
     <div className={styles.frame}>
       <div className={styles.mirror}>
         {/* eslint-disable-next-line @next/next/no-img-element -- journey-view.tsx ile aynı desen */}
-        <img src={src} alt="" />
+        <img src={src} alt="" loading="lazy" fetchPriority="low" decoding="async" />
       </div>
       <div className={styles.scrim} />
 
@@ -54,7 +54,7 @@ export function CoverCard({
           transition={springFor(!!reduced, SPRING_REVEAL)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- journey-view.tsx ile aynı desen */}
-          <img src={src} alt="" />
+          <img src={src} alt="" loading="eager" fetchPriority="high" decoding="async" />
         </motion.div>
 
         <div className={styles.text}>

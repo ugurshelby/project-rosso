@@ -247,6 +247,7 @@ export function AlbumTracklistTable({
                   alt={t.title}
                   className={styles.trackThumb}
                   loading="lazy"
+                  decoding="async"
                 />
               ) : (
                 <div
@@ -311,6 +312,7 @@ export function DiscoveredAlbumsGrid({
                 alt={alb.name}
                 className={styles.albumArtImage}
                 loading="lazy"
+                decoding="async"
               />
             ) : (
               <div

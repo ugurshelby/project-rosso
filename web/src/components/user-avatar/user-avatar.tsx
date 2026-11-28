@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { cn } from '@/lib/cn'
+import { sizedUrl } from '@/lib/images/sized-url'
 
 export interface UserAvatarProps {
   src?: string | null
@@ -39,10 +40,12 @@ export function UserAvatar({
   return (
     // eslint-disable-next-line @next/next/no-img-element -- harici profil URL'leri (Supabase, Google)
     <img
-      src={src!}
+      src={sizedUrl(src!, 96)}
       alt={alt ?? `${name} profil fotoğrafı`}
       className={imgClassName ?? className}
       referrerPolicy="no-referrer"
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
     />
   )

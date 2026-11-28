@@ -78,6 +78,7 @@ export async function AuthShell({
                 className={styles.heroArtifactImg}
                 decoding="async"
                 loading="eager"
+                fetchPriority="high"
                 draggable={false}
               />
             </div>

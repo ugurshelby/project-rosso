@@ -347,7 +347,7 @@ export function CoverArt({
             // Görüş alanındaki lazy görsel tarayıcıda zaten hemen yüklenir; "tak diye gelme"
             // hissini payload'daki hazır `src` sağlar, eager değil.
             loading={priority ? 'eager' : 'lazy'}
-            fetchPriority={priority ? 'high' : 'auto'}
+            fetchPriority={priority ? 'high' : undefined}
             decoding={priority ? 'sync' : 'async'}
             draggable={false}
           />

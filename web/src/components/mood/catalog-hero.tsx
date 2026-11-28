@@ -20,6 +20,8 @@ export async function CatalogHero() {
             src="/vibe-cards/stormbearer.webp"
             alt=""
             className={styles.catalogAmbientImg}
+            loading="lazy"
+            fetchPriority="low"
             decoding="async"
           />
         </div>
@@ -29,6 +31,8 @@ export async function CatalogHero() {
             src="/vibe-cards/synthwave-romantic.webp"
             alt=""
             className={styles.catalogAmbientImg}
+            loading="lazy"
+            fetchPriority="low"
             decoding="async"
           />
         </div>

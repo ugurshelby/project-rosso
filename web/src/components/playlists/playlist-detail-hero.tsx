@@ -1,13 +1,19 @@
 'use client'
 
 import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { motion } from 'motion/react'
 import { ArrowLeft, ExternalLink, Pencil, Play, TrendingUp } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
-import { PlaylistEditModal } from './playlist-edit-modal'
 import { CoverArt } from '@/components/media/cover-art'
+import { sizedUrl } from '@/lib/images/sized-url'
+
+const PlaylistEditModal = dynamic(
+  () => import('./playlist-edit-modal').then((m) => m.PlaylistEditModal),
+  { ssr: false },
+)
 import { getPlaylistExternalUrl, platformConfig } from '@/lib/platforms'
 import { useCoverPalette } from '@/hooks/use-cover-palette'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
@@ -102,11 +108,25 @@ export function PlaylistDetailHero({
           <>
             <div className={styles.heroOrbPrimary}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={coverUrl} alt="" className={styles.heroAmbientImg} decoding="async" />
+              <img
+                src={sizedUrl(coverUrl, 64)}
+                alt=""
+                className={styles.heroAmbientImg}
+                loading="lazy"
+                fetchPriority="low"
+                decoding="async"
+              />
             </div>
             <div className={styles.heroOrbSecondary}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={coverUrl} alt="" className={styles.heroAmbientImg} decoding="async" />
+              <img
+                src={sizedUrl(coverUrl, 64)}
+                alt=""
+                className={styles.heroAmbientImg}
+                loading="lazy"
+                fetchPriority="low"
+                decoding="async"
+              />
             </div>
           </>
         )}
@@ -136,12 +156,20 @@ export function PlaylistDetailHero({
           >
             {coverUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={coverUrl} alt="" className={styles.heroCoverImg} />
+              <img
+                src={sizedUrl(coverUrl, 240)}
+                alt=""
+                className={styles.heroCoverImg}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+              />
             ) : (
               <CoverArt
                 kind="playlist"
                 id={id}
-                size={640}
+                size={240}
+                priority
                 alt=""
                 className={styles.heroCoverArtFill}
                 fallback={
@@ -211,14 +239,16 @@ export function PlaylistDetailHero({
         </div>
       </div>
 
-      <PlaylistEditModal
-        open={editOpen}
-        onClose={() => setEditOpen(false)}
-        playlistId={id}
-        initialName={name}
-        initialDescription={description}
-        coverUrl={coverUrl}
-      />
+      {editOpen && (
+        <PlaylistEditModal
+          open={editOpen}
+          onClose={() => setEditOpen(false)}
+          playlistId={id}
+          initialName={name}
+          initialDescription={description}
+          coverUrl={coverUrl}
+        />
+      )}
     </header>
   )
 }

@@ -193,11 +193,11 @@ export function MoodHero({
       <div className={styles.heroCanvas} aria-hidden="true">
         <div className={styles.heroOrbPrimary}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={coverUrl} alt="" className={styles.heroAmbientImg} decoding="async" />
+          <img src={coverUrl} alt="" className={styles.heroAmbientImg} loading="lazy" fetchPriority="low" decoding="async" />
         </div>
         <div className={styles.heroOrbSecondary}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={coverUrl} alt="" className={styles.heroAmbientImg} decoding="async" />
+          <img src={coverUrl} alt="" className={styles.heroAmbientImg} loading="lazy" fetchPriority="low" decoding="async" />
         </div>
         <div className={styles.heroPaletteWash} />
         <div className={styles.heroScrim} />
@@ -213,7 +213,7 @@ export function MoodHero({
       <div className={styles.heroStage}>
         <div className={styles.heroCoverFrame}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={coverUrl} alt="" className={styles.heroCoverImg} />
+          <img src={coverUrl} alt="" className={styles.heroCoverImg} loading="eager" fetchPriority="high" decoding="async" />
         </div>
 
         <div className={styles.heroInfo}>

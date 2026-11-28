@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Plus, Sparkle, Heart } from 'lucide-react'
 import { getT } from '@/lib/i18n/server'
 import { formatNumber } from '@/lib/i18n'
+import { sizedUrl } from '@/lib/images/sized-url'
 import styles from './playlist-hero.module.css'
 
 interface PlaylistHeroProps {
@@ -61,13 +62,27 @@ export async function PlaylistHero({
         {primaryAmbientSrc && (
           <div className={styles.ambientOrbPrimary}>
             {/* eslint-disable-next-line @next/next/no-img-element -- 1:1 atmosferik blur kaynağı */}
-            <img src={primaryAmbientSrc} alt="" className={styles.ambientImg} />
+            <img
+              src={sizedUrl(primaryAmbientSrc, 64)}
+              alt=""
+              className={styles.ambientImg}
+              loading="lazy"
+              fetchPriority="low"
+              decoding="async"
+            />
           </div>
         )}
         {secondaryAmbientSrc && (
           <div className={styles.ambientOrbSecondary}>
             {/* eslint-disable-next-line @next/next/no-img-element -- 1:1 atmosferik renk sızıntısı kaynağı */}
-            <img src={secondaryAmbientSrc} alt="" className={styles.ambientImg} />
+            <img
+              src={sizedUrl(secondaryAmbientSrc, 64)}
+              alt=""
+              className={styles.ambientImg}
+              loading="lazy"
+              fetchPriority="low"
+              decoding="async"
+            />
           </div>
         )}
         <div className={styles.ambientVioletWash} />

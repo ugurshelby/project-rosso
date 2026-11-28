@@ -13,14 +13,6 @@ export function CookiesBanner() {
   const t = SOZLUK[dil].cerez
 
   useEffect(() => {
-    /*
-     * 🔴 "Reddet" ARTIK GERÇEKTEN REDDEDİYOR (2026-09-22, KVKK denetimi).
-     * Eskiden iki düğme de `dismiss()` çağırıyor, `'true'` yazıp banner'ı
-     * kapatıyordu; ölçüm (`<Analytics />`) her hâlükârda yükleniyordu.
-     * Karar artık `lib/privacy/cerez-onay.ts`te ve ölçümü fiilen açıp
-     * kapatıyor. Gizlilik sayfasından kararı sıfırlayan kullanıcıda banner
-     * yeniden çıksın diye olayı da dinliyoruz.
-     */
     const uygula = () => setVisible(cerezKarariniOku() === null)
     uygula()
     window.addEventListener(CEREZ_OLAYI, uygula)
@@ -32,31 +24,36 @@ export function CookiesBanner() {
   return (
     <div
       className="rossoCookiesBanner"
-      style={{
-        position: 'fixed',
-        bottom: '1.5rem',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 50,
-      }}
       aria-live="polite"
       role="dialog"
       aria-label={t.bildirimEtiketi}
     >
-      {/*
-        Animasyon SATIR İÇİ `style` yerine burada tanımlı olmalı (2026-09-17).
-        Satır içi stil, CSS media query'siyle EZİLEMEZ — `animation` inline
-        verildiğinde `prefers-reduced-motion: reduce` kuralı onu kapatamıyordu,
-        yani kullanıcı işletim sisteminde "hareketi azalt" dese bile banner
-        her koşulda kayarak giriyordu.
-      */}
       <style>{`
-        @keyframes slideUp {
-          from { opacity: 0; transform: translateX(-50%) translateY(20px); }
-          to   { opacity: 1; transform: translateX(-50%) translateY(0); }
-        }
         .rossoCookiesBanner {
-          animation: slideUp 0.35s cubic-bezier(0.16,1,0.3,1);
+          position: fixed;
+          right: 1.5rem;
+          bottom: 1.5rem;
+          width: min(calc(100vw - 2rem), 360px);
+          z-index: 48;
+          animation: rossoCookieEnter 0.32s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        @keyframes rossoCookieEnter {
+          from { opacity: 0; transform: translateY(14px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @media (max-width: 600px) {
+          .rossoCookiesBanner {
+            right: auto;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: calc(68px + env(safe-area-inset-bottom, 0px) + 0.75rem);
+            width: min(calc(100vw - 1.5rem), 360px);
+            animation: rossoCookieEnterMobile 0.32s cubic-bezier(0.23, 1, 0.32, 1);
+          }
+          @keyframes rossoCookieEnterMobile {
+            from { opacity: 0; transform: translateX(-50%) translateY(14px); }
+            to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+          }
         }
         @media (prefers-reduced-motion: reduce) {
           .rossoCookiesBanner { animation: none; }

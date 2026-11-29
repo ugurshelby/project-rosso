@@ -23,7 +23,7 @@ export function MenuItems({ actions, onSelect, onClose, variant = 'popover' }: P
 
   useEffect(() => {
     const first = itemRefs.current.find((el) => el && !el.hasAttribute('data-meta'))
-    first?.focus()
+    first?.focus({ preventScroll: true })
   }, [])
 
   const actionableIndexes = actions
@@ -176,8 +176,12 @@ export function BottomSheet({ open, title, onClose, children }: BottomSheetProps
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    else if (!open && dialog.open) dialog.close()
+    if (open && !dialog.open) {
+      dialog.showModal()
+      dialog.focus({ preventScroll: true })
+    } else if (!open && dialog.open) {
+      dialog.close()
+    }
   }, [open])
 
   useEffect(() => {
@@ -194,6 +198,7 @@ export function BottomSheet({ open, title, onClose, children }: BottomSheetProps
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       className={styles.sheetDialog}
       onClick={(event) => {
         if (event.target === ref.current) onClose()

@@ -7,8 +7,11 @@ import { resolveAvatarUrl } from '@/components/user-avatar'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import { LanguageSwitch } from '@/components/settings/language-switch'
 import { DavetListesi } from '@/components/settings/davet-listesi'
+import { TokenHatirlaticilar } from '@/components/settings/token-hatirlaticilar'
 import { requireAuth } from '@/lib/auth'
-import { davetleriListele, sahipMi } from '@/lib/auth/davet'
+import { MAX_DAVET, davetDetaylariniListele, sahipMi } from '@/lib/auth/davet'
+import { tokenHatirlaticilariListele } from '@/lib/settings/token-hatirlatici-action'
+import { getAppOrigin } from '@/lib/platform-auth'
 import { createClient } from '@/lib/supabase/server'
 import { getLocale, getT } from '@/lib/i18n/server'
 import { HelpCircle } from 'lucide-react'
@@ -20,9 +23,9 @@ export default async function SettingsPage() {
   const { t } = await getT()
 
   const sahip = await sahipMi(user.email)
-  const davetliler = sahip ? (await davetleriListele()).filter((s) => !s.sahip).map((s) => s.email) : []
-
-  const [prefsResp, locale] = await Promise.all([
+  const [davetliler, hatirlaticilar, prefsResp, locale] = await Promise.all([
+    sahip ? davetDetaylariniListele() : Promise.resolve([]),
+    sahip ? tokenHatirlaticilariListele() : Promise.resolve([]),
     supabase
       .from('user_preferences')
       .select('include_incognito, collaborative_sync')
@@ -30,6 +33,7 @@ export default async function SettingsPage() {
       .single(),
     getLocale(),
   ])
+  const redirectUri = `${getAppOrigin()}/api/spotify/callback`
 
   const displayName =
     (user.user_metadata?.display_name as string | undefined) ??
@@ -87,13 +91,24 @@ export default async function SettingsPage() {
           </div>
         </div>
 
-        {/* ── Davet — yalnız sistem sahibi görür (kayıt kapısı: migration 0359) ── */}
+        {/* ── Davet & Arkadaş Kurulumu — yalnız sistem sahibi görür ── */}
         {sahip && (
           <div className={styles.bentoCard + ' ' + styles.bentoCardWide}>
             <p className={styles.bentoEyebrow}>{t('settings.invite.eyebrow')}</p>
             <h2 className={styles.bentoTitle}>{t('settings.invite.title')}</h2>
             <div className={styles.bentoContent}>
-              <DavetListesi davetliler={davetliler} />
+              <DavetListesi davetliler={davetliler} redirectUri={redirectUri} maxDavet={MAX_DAVET} />
+            </div>
+          </div>
+        )}
+
+        {/* ── Token & Yenileme Hatırlatıcıları — yalnız sistem sahibi görür ── */}
+        {sahip && (
+          <div className={styles.bentoCard + ' ' + styles.bentoCardWide}>
+            <p className={styles.bentoEyebrow}>SİSTEM SAĞLIĞI</p>
+            <h2 className={styles.bentoTitle}>Token ve Yenileme Hatırlatıcıları</h2>
+            <div className={styles.bentoContent}>
+              <TokenHatirlaticilar kayitlar={hatirlaticilar} />
             </div>
           </div>
         )}

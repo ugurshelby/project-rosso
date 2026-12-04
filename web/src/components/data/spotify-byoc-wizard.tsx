@@ -202,6 +202,29 @@ export function SpotifyByocWizard({
         </div>
       )}
 
+      {/* ─── Önceden doğrulanmış anahtar var ama OAuth henüz bitmedi (örn. sahip kurdu) ─── */}
+      {status.verified && !isConnected && !isRedirectUriError && (
+        <div className={styles.connectedCard} style={{ marginBottom: 'var(--space-4)' }}>
+          <div className={styles.connectedHeader}>
+            <div className={styles.connectedBadgeGroup}>
+              <div className={styles.liveDotPulse} aria-hidden />
+              <div className={styles.connectedTitleWrap}>
+                <h3 className={styles.connectedMainTitle}>
+                  Spotify Uygulaman Hazır
+                </h3>
+                <span className={styles.connectedSubTitle}>
+                  Client ID ve Secret doğrulandı — tek dokunuşla Spotify hesabını bağlayabilirsin.
+                </span>
+              </div>
+            </div>
+            <a href="/api/spotify/connect" className={styles.submitBtn} style={{ width: 'auto', textDecoration: 'none' }}>
+              <ShieldCheck size={16} aria-hidden />
+              <span>Spotify’a Bağlan</span>
+            </a>
+          </div>
+        </div>
+      )}
+
       {/* ─── Durum 1: Bağlı & Kilitli Görünüm (User Management Mockup) ─── */}
       {isConnected ? (
         <div className={styles.connectedCard}>

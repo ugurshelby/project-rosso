@@ -1,0 +1,200 @@
+/* Yenileme hatırlatıcıları — Ayarlar bento kart içi */
+
+.kutu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.aciklama {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.aciklama strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--edge-1);
+  background: var(--elev-1);
+}
+
+.bilgi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.baslikSatir {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.baslik {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.yer {
+  font-size: var(--text-xs);
+  color: var(--faint);
+}
+
+.rozetYesil,
+.rozetUyari,
+.rozetHata,
+.rozetNotr {
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 2px var(--space-2);
+  border-radius: 9999px;
+  border: 1px solid var(--edge-1);
+}
+
+.rozetYesil {
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 30%, var(--edge-1));
+  background: color-mix(in srgb, var(--color-success) 10%, transparent);
+}
+
+.rozetUyari {
+  color: var(--color-warning, var(--color-accent));
+  border-color: color-mix(in srgb, var(--color-accent) 40%, var(--edge-1));
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+.rozetHata {
+  color: var(--color-error);
+  border-color: color-mix(in srgb, var(--color-error) 35%, var(--edge-1));
+  background: color-mix(in srgb, var(--color-error) 12%, transparent);
+}
+
+.rozetNotr {
+  color: var(--color-text-secondary);
+  background: var(--elev-2);
+}
+
+.kontroller {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tarihGirdi,
+.gunGirdi {
+  min-height: 40px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--edge-2);
+  background: var(--elev-2);
+  color: var(--color-text-primary);
+  font-size: var(--text-base);
+}
+
+.gunGirdi {
+  width: 68px;
+  text-align: center;
+}
+
+.kaydetDugme,
+.testDugme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 100ms ease-out;
+}
+
+.kaydetDugme {
+  border: 1px solid transparent;
+  background: var(--color-accent);
+  color: var(--color-accent-fg, #fff);
+}
+
+.testDugme {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--edge-2);
+  background: var(--elev-1);
+  color: var(--color-text-primary);
+}
+
+.kaydetDugme:active:not(:disabled),
+.testDugme:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.kaydetDugme:disabled,
+.testDugme:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.altSatir {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.basarili,
+.hata {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.basarili {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-success) 28%, transparent);
+}
+
+.hata {
+  color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-error) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kaydetDugme,
+  .testDugme {
+    transition: none;
+  }
+  .kaydetDugme:active:not(:disabled),
+  .testDugme:active:not(:disabled) {
+    transform: none;
+  }
+}

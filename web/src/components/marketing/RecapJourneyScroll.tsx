@@ -12,7 +12,7 @@ import { VibeMockup } from '@/components/marketing/showcase-mockups'
 import styles from './recap-journey-scroll.module.css'
 
 /**
- * Vibe kartları vitrini — sol yelpaze ile sağ panel senkronize, sinematik geçiş.
+ * Vibe kartları vitrini — sol yelpaze, sol üst dinamik 3-tonlu gösterge ve sağ panel tam senkronize.
  */
 export function RecapJourneyScroll({ dil = 'tr' }: { dil?: Dil }) {
   const [activeVibeId, setActiveVibeId] = useState<VibeCardKey>('synthwave-romantic')
@@ -38,14 +38,17 @@ export function RecapJourneyScroll({ dil = 'tr' }: { dil?: Dil }) {
           <div className={styles.featuredSpot} />
           <div className={styles.featuredFloorGlow} />
         </div>
+
         <div className={styles.featuredMockup}>
           <VibeMockup
             accent={activeCard.accent}
+            dotColors={activeCard.dotColors}
             activeVibeId={activeVibeId}
             onSelectVibe={(id) => setActiveVibeId(id as VibeCardKey)}
             dil={dil}
           />
         </div>
+
         <div className={styles.featuredCopy}>
           <div key={activeCard.id} className={styles.copyContent}>
             <span className={styles.eyebrow}>{activeCard.label}</span>
@@ -53,6 +56,27 @@ export function RecapJourneyScroll({ dil = 'tr' }: { dil?: Dil }) {
             <p className={styles.sceneHook}>
               {dil === 'tr' ? activeCard.descriptionTr : activeCard.descriptionEn}
             </p>
+          </div>
+
+          {/* Sade karakter seçici — kart yelpazesiyle çift yönlü senkron */}
+          <div className={styles.vibeSelector} role="tablist" aria-label={kopya.sectionTag}>
+            {VIBE_SHOWCASE_CARDS.map((card) => {
+              const isSelected = card.id === activeCard.id
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  className={`${styles.vibeSelectorBtn} ${isSelected ? styles.vibeSelectorBtnActive : ''}`}
+                  style={{ ['--pill-accent' as string]: card.accent }}
+                  onClick={() => setActiveVibeId(card.id)}
+                >
+                  <span className={styles.vibeSelectorDot} aria-hidden />
+                  <span>{card.name}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
       </div>

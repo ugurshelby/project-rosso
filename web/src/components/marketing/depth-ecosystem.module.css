@@ -1,23 +1,23 @@
-/* ── Depth Ecosystem Section (İstatistikten Öteye) ──
-   Apple Design & Rosso Dark Minimalist Discipline
-   Feature Highlight Architecture · Translucent Glass Depth · Symmetrical Rhythm ── */
+/* ── Depth Ecosystem Section — Görmeye Odaklı Minimal Vitrin ──
+   Yoğun metin/madde listesi yerine saf koyu yüzeyler üzerinde net veri
+   parçacıkları, kısa başlıklar ve yüksek kontrastlı minimal hiyerarşi. ── */
 
 .section {
   position: relative;
   isolation: isolate;
   width: 100%;
-  padding: clamp(5rem, 10vw, 8rem) 0 clamp(4rem, 8vw, 7rem);
+  padding: clamp(5rem, 10vw, 8rem) 0 clamp(4.5rem, 8.5vw, 7rem);
   background:
     radial-gradient(
-      ellipse 80% 50% at 50% 10%,
-      color-mix(in srgb, var(--landing-glow-violet) 10%, transparent),
+      ellipse 72% 48% at 50% 8%,
+      color-mix(in srgb, var(--landing-glow-violet) 9%, transparent),
       transparent 70%
     ),
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--landing-bg-sunken) 95%, #000) 0%,
-      color-mix(in srgb, var(--landing-bg-base) 92%, #000) 45%,
-      color-mix(in srgb, var(--landing-bg-sunken) 96%, #000) 100%
+      color-mix(in srgb, var(--landing-bg-sunken) 96%, #000) 0%,
+      color-mix(in srgb, var(--landing-bg-base) 92%, #000) 48%,
+      color-mix(in srgb, var(--landing-bg-sunken) 97%, #000) 100%
     );
   overflow: hidden;
 }
@@ -32,16 +32,16 @@
 
 .ambientGlowPrimary {
   position: absolute;
-  width: min(70vw, 720px);
-  height: min(45vw, 480px);
-  top: 15%;
-  left: 20%;
+  width: min(64vw, 660px);
+  height: min(42vw, 440px);
+  top: 14%;
+  left: 18%;
   transform: translate(-50%, -20%);
   background: radial-gradient(
     ellipse at center,
-    rgba(147, 51, 234, 0.12) 0%,
-    rgba(192, 132, 252, 0.04) 45%,
-    transparent 72%
+    rgba(147, 51, 234, 0.1) 0%,
+    rgba(192, 132, 252, 0.03) 48%,
+    transparent 74%
   );
   filter: blur(64px);
   border-radius: 50%;
@@ -49,14 +49,13 @@
 
 .ambientGlowSecondary {
   position: absolute;
-  width: min(60vw, 600px);
-  height: min(40vw, 420px);
-  bottom: 12%;
-  right: 15%;
+  width: min(56vw, 560px);
+  height: min(38vw, 380px);
+  bottom: 10%;
+  right: 12%;
   background: radial-gradient(
     ellipse at center,
-    rgba(147, 51, 234, 0.08) 0%,
-    rgba(168, 85, 247, 0.02) 50%,
+    rgba(147, 51, 234, 0.07) 0%,
     transparent 72%
   );
   filter: blur(56px);
@@ -74,7 +73,7 @@
 /* ── Section Header ── */
 .header {
   text-align: center;
-  max-width: 58ch;
+  max-width: 52ch;
   margin: 0 auto clamp(var(--space-8), 6vw, var(--space-12));
   display: flex;
   flex-direction: column;
@@ -90,7 +89,6 @@
   text-transform: uppercase;
   color: color-mix(in srgb, var(--landing-glow-violet) 82%, #fff);
   margin-bottom: var(--space-4);
-  text-shadow: 0 0 20px color-mix(in srgb, var(--landing-glow-violet) 24%, transparent);
 }
 
 .tag::before {
@@ -102,11 +100,10 @@
   border-radius: 2px;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--landing-glow-rose) 70%, transparent),
+    color-mix(in srgb, var(--landing-glow-rose) 65%, transparent),
     var(--color-accent),
-    color-mix(in srgb, var(--landing-glow-violet) 70%, transparent)
+    color-mix(in srgb, var(--landing-glow-violet) 65%, transparent)
   );
-  opacity: 0.9;
 }
 
 .title {
@@ -122,96 +119,51 @@
 }
 
 .lead {
-  font-size: clamp(var(--text-base), 1.8vw, 1.0625rem);
-  line-height: 1.65;
+  font-size: clamp(var(--text-base), 1.6vw, 1.0625rem);
+  line-height: 1.6;
   font-weight: 300;
   color: color-mix(in srgb, var(--color-text-secondary) 88%, #fff);
   margin: 0;
   text-wrap: balance;
 }
 
-/* ── Symmetrical Centered Grid (3 on Top + 2 on Bottom) ── */
+/* ── Grid ── */
 .grid {
   display: flex;
   flex-direction: column;
-  gap: clamp(var(--space-4), 2vw, var(--space-6));
+  gap: clamp(var(--space-4), 2vw, var(--space-5));
   width: 100%;
 }
 
 .rowTop {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(var(--space-4), 2vw, var(--space-6));
-  width: 100%;
+  gap: clamp(var(--space-4), 2vw, var(--space-5));
 }
 
 .rowBottom {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(var(--space-4), 2vw, var(--space-6));
-  width: 100%;
 }
 
-/* ── Card Base ── */
+/* ── Minimal Vitrin Kartı (ağır cam/efekt kalabalığı olmadan saf derinlik) ── */
 .card {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: var(--space-5);
   border-radius: var(--radius-xl);
-  background: linear-gradient(
-    180deg,
-    rgba(22, 18, 30, 0.72) 0%,
-    rgba(14, 11, 20, 0.88) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, rgba(18, 15, 25, 0.9) 0%, rgba(10, 8, 15, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow:
-    0 12px 32px -12px rgba(0, 0, 0, 0.65),
+    0 16px 36px -18px rgba(0, 0, 0, 0.72),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(24px) saturate(1.2);
-  -webkit-backdrop-filter: blur(24px) saturate(1.2);
-  padding: clamp(var(--space-5), 2.2vw, var(--space-6));
+  padding: clamp(var(--space-5), 2vw, var(--space-6));
   overflow: hidden;
-  cursor: default;
   transition:
-    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.24s ease,
-    box-shadow 0.28s ease;
-}
-
-.rowTop .card {
-  min-height: 350px;
-}
-
-.rowBottom .card {
-  min-height: 220px;
-}
-
-/* Tek geniş kart: sol sütunda başlık + özellikler, sağda canlı akış göstergesi. */
-@media (min-width: 961px) {
-  .rowBottom .card {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    column-gap: clamp(var(--space-6), 4vw, var(--space-12));
-    align-items: start;
-  }
-
-  .rowBottom .card > :nth-child(1) {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .rowBottom .card > :nth-child(2) {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .rowBottom .card > :nth-child(3) {
-    grid-column: 2;
-    grid-row: 1 / -1;
-    align-self: end;
-  }
+    transform 280ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 240ms ease,
+    box-shadow 280ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -219,19 +171,13 @@
     transform: translateY(-2px);
     border-color: rgba(192, 132, 252, 0.28);
     box-shadow:
-      0 20px 48px -14px rgba(0, 0, 0, 0.8),
-      0 0 28px rgba(168, 85, 247, 0.08),
+      0 24px 48px -18px rgba(0, 0, 0, 0.85),
+      0 0 28px -8px rgba(168, 85, 247, 0.14),
       inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
 
-  .card:hover .cardIconWrap {
-    background: rgba(192, 132, 252, 0.15);
-    border-color: rgba(192, 132, 252, 0.35);
-    color: #e9d5ff;
-  }
-
   .card:hover .detailsRow {
-    color: #c084fc;
+    color: #e9d5ff;
   }
 
   .card:hover .detailsIcon {
@@ -242,30 +188,24 @@
 .card:has(.detailsRow:focus-visible) {
   outline: 2px solid var(--landing-glow-silver-bright);
   outline-offset: 3px;
-  border-color: rgba(192, 132, 252, 0.42);
 }
 
 .card:active {
   transform: scale(0.99);
-  transition: transform 100ms ease-out;
-}
-
-.cardTop {
-  display: flex;
-  flex-direction: column;
+  transition-duration: 100ms;
 }
 
 .cardMeta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-3);
+  gap: var(--space-2);
 }
 
 .moduleBadge {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
   font-weight: 600;
@@ -279,200 +219,308 @@
   height: 5px;
   border-radius: 50%;
   background: #c084fc;
-  box-shadow: 0 0 8px rgba(192, 132, 252, 0.5);
+  box-shadow: 0 0 8px rgba(192, 132, 252, 0.55);
 }
 
 .moduleStep {
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.35);
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.34);
 }
 
-/* ── Title Row with Icon ── */
-.titleRow {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  margin-bottom: var(--space-2);
-}
-
-.cardIconWrap {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: rgba(192, 132, 252, 0.08);
-  border: 1px solid rgba(192, 132, 252, 0.22);
-  color: #c084fc;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-  transition:
-    background-color 0.24s ease,
-    border-color 0.24s ease,
-    color 0.24s ease;
-}
-
-.cardIcon {
-  flex-shrink: 0;
-}
-
-.cardTitle {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(1.15rem, 1.6vw, 1.35rem);
-  font-weight: 750;
-  letter-spacing: -0.025em;
-  line-height: 1.22;
-  color: #f4f4f5;
-  margin: 0;
-}
-
-.cardDesc {
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.52);
-  margin: 0 0 var(--space-4);
-}
-
-/* ── Feature Highlight List ── */
-.featureList {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 var(--space-4);
+/* ── Görsel Veri Sahnesi ── */
+.visualStage {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 148px;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg, 12px);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.featureItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.8);
+.visualMicroLabel {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.42);
 }
 
-.featureBullet {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #c084fc;
-  box-shadow: 0 0 6px rgba(192, 132, 252, 0.4);
-  flex-shrink: 0;
-  margin-top: 0.45rem;
+.visualAccentLabel {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #d8b4fe;
 }
 
-.featureText {
-  color: rgba(255, 255, 255, 0.82);
-  font-weight: 450;
-  letter-spacing: -0.01em;
-}
-
-/* ── Card Bottom Area ── */
-.cardBottom {
+/* 01 · Taste mini sahne */
+.tasteRhythmHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-/* Meta badges & scopes */
-.metaRow {
+.rhythmBars {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+  align-items: end;
+  gap: 4px;
+  height: 44px;
+}
+
+.rhythmBar {
+  border-radius: 2px 2px 0 0;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.rhythmBarWarm {
+  background: rgba(192, 132, 252, 0.52);
+}
+
+.rhythmBarPeak {
+  background: linear-gradient(180deg, #e9d5ff 0%, #a855f7 100%);
+  box-shadow: 0 0 12px rgba(192, 132, 252, 0.55);
+}
+
+.genreMiniList {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.metaBadge {
-  font-family: var(--font-geist-mono), monospace;
+.genreMiniRow {
+  display: grid;
+  grid-template-columns: 74px 1fr 30px;
+  align-items: center;
+  gap: 8px;
   font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.45);
 }
 
-/* Journey Years List */
-.yearsList {
+.genreMiniName {
+  color: rgba(255, 255, 255, 0.74);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.genreMiniTrack {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.genreMiniFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #9333ea, #c084fc);
+}
+
+.genreMiniPct {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  color: rgba(255, 255, 255, 0.48);
+  text-align: right;
+}
+
+/* 02 · Recap mini sahne */
+.storyBars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.storyBar {
+  height: 3px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.storyBarDone {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.storyBarActive {
+  background: #c084fc;
+  box-shadow: 0 0 8px rgba(192, 132, 252, 0.6);
+}
+
+.recapPreviewRow {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--space-3);
+  margin: auto 0;
+}
+
+.recapThumb {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.coverImg {
+  object-fit: cover;
+}
+
+.recapPreviewMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.recapBigStat {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.recapMiniPills {
+  display: flex;
   flex-wrap: wrap;
+  gap: 5px;
+}
+
+.miniPill {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  color: rgba(255, 255, 255, 0.72);
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* 03 · Journey mini sahne */
+.journeyEras {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: auto 0;
+}
+
+.eraChip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.eraThumb {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.eraInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.eraName {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #f4f4f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eraLine {
+  flex: 1 1 16px;
+  height: 1.5px;
+  min-width: 12px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(192, 132, 252, 0.75));
+}
+
+.yearsRail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
 }
 
 .yearPill {
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
   font-weight: 500;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   color: rgba(255, 255, 255, 0.45);
 }
 
 .yearPillActive {
-  background: rgba(192, 132, 252, 0.12);
-  border-color: rgba(192, 132, 252, 0.3);
-  color: #e9d5ff;
+  background: rgba(192, 132, 252, 0.14);
+  border-color: rgba(192, 132, 252, 0.36);
+  color: #f3e8ff;
   font-weight: 600;
 }
 
-/* Playlists Live Indicator */
-.liveIndicatorRow {
+/* ── Alt Başlık & Sade Aksiyon ── */
+.cardFooter {
   display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
 }
 
-.playlistBadge {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.5625rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 3px 7px;
-  border-radius: 4px;
-  background: rgba(192, 132, 252, 0.1);
-  border: 1px solid rgba(192, 132, 252, 0.2);
-  color: #e9d5ff;
-}
-
-.liveMetaText {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6875rem;
-  color: rgba(255, 255, 255, 0.45);
-}
-
-.waveform {
+.cardTextGroup {
   display: flex;
-  align-items: center;
-  gap: 3px;
-  height: 14px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
-.waveBar {
-  width: 2.5px;
-  border-radius: 2px;
-  background: #c084fc;
+.cardTitle {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.125rem, 1.5vw, 1.3rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: #f4f4f5;
+  margin: 0;
 }
 
-/* ── "Detaylar >" Interactive Hint ── */
+.cardDesc {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.56);
+  margin: 0;
+}
+
 .detailsRow {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
   flex-shrink: 0;
-  color: rgba(255, 255, 255, 0.35);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.62);
   text-decoration: none;
-  cursor: pointer;
-  transition: color 0.22s ease;
+  transition: color 200ms ease;
 }
 
 .detailsRow::after {
@@ -483,34 +531,163 @@
   border-radius: inherit;
 }
 
-.detailsText {
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: inherit;
-}
-
 .detailsIcon {
-  color: inherit;
-  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.detailsRow:focus-visible {
-  outline: none;
-  color: var(--landing-glow-silver-bright);
+/* ── 04 · Playlists Geniş Vitrin Kartı ── */
+.playlistCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(var(--space-5), 4vw, var(--space-10));
+  align-items: center;
 }
 
-/* ── Responsive Adaptations ── */
+.playlistLeft {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100%;
+}
+
+.playlistCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.playlistFooterRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.playlistTag {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: rgba(192, 132, 252, 0.12);
+  border: 1px solid rgba(192, 132, 252, 0.28);
+  color: #e9d5ff;
+}
+
+.syncedPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.syncedDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1ed760;
+  box-shadow: 0 0 8px rgba(30, 215, 96, 0.6);
+}
+
+.playlistFooterRow .detailsRow {
+  margin-left: auto;
+}
+
+.playlistPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg, 12px);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.previewTrackRow {
+  display: grid;
+  grid-template-columns: 22px 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.previewTrackRowActive {
+  background: rgba(192, 132, 252, 0.09);
+  border: 1px solid rgba(192, 132, 252, 0.18);
+}
+
+.previewIndex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.waveform {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.waveBar {
+  width: 2.5px;
+  border-radius: 2px;
+  background: #c084fc;
+}
+
+.previewCover {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.previewTrackMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.previewTrackTitle {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #f4f4f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.previewTrackArtist {
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.48);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.previewDuration {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+/* ── Responsive ── */
 @media (max-width: 960px) {
   .rowTop,
-  .rowBottom {
+  .playlistCard {
     grid-template-columns: 1fr;
-  }
-
-  .rowTop .card,
-  .rowBottom .card {
-    min-height: auto;
   }
 }
 
@@ -537,9 +714,8 @@
     padding: var(--space-5);
   }
 
-  .cardBottom {
-    flex-wrap: wrap;
-    gap: 0.5rem;
+  .playlistFooterRow .detailsRow {
+    margin-left: 0;
   }
 }
 
@@ -550,13 +726,5 @@
   .detailsIcon {
     transition: none !important;
     transform: none !important;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .card {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: var(--landing-bg-elevated);
   }
 }

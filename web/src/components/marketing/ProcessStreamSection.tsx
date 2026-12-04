@@ -89,9 +89,13 @@ export function ProcessStreamSection({ lang = 'tr' }: ProcessStreamSectionProps)
         </header>
 
         <div className={styles.streamStage}>
-          {c.steps.map((step, index) => {
+          {/* Masaüstünde 01 merkezinden 03 merkezine uzanan kusursuz simetrik bağlantı çizgisi */}
+          <div className={styles.timelineTrack} aria-hidden>
+            <div className={styles.timelineLine} />
+          </div>
+
+          {c.steps.map((step) => {
             const Icon = step.icon
-            const isLast = index === c.steps.length - 1
             return (
               <article key={step.num} className={styles.stepItem}>
                 <div className={styles.nodeWrapper}>
@@ -99,11 +103,6 @@ export function ProcessStreamSection({ lang = 'tr' }: ProcessStreamSectionProps)
                   <div className={styles.nodeCircle}>
                     <span>{step.num}</span>
                   </div>
-                  {!isLast && (
-                    <div className={styles.connectorTrack} aria-hidden>
-                      <div className={styles.connectorLine} />
-                    </div>
-                  )}
                 </div>
 
                 <span className={styles.stepLabel}>{step.label}</span>

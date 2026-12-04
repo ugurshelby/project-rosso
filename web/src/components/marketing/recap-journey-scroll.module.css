@@ -177,6 +177,9 @@
     0 0 200px color-mix(in srgb, var(--scene-accent, var(--color-accent)) 12%, transparent),
     inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent),
     inset 0 0 80px rgba(0, 0, 0, 0.35);
+  transition:
+    border-color 420ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 420ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .featuredMockup::before {
@@ -238,6 +241,9 @@
     0 20px 48px -16px rgba(0, 0, 0, 0.55),
     0 0 56px color-mix(in srgb, var(--scene-accent, var(--color-accent)) 14%, transparent),
     inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent);
+  transition:
+    border-color 420ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 420ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .featuredCopy::before {
@@ -301,6 +307,68 @@
   line-height: 1.55;
   color: color-mix(in srgb, var(--color-text-secondary) 92%, #fff);
   max-width: 38ch;
+}
+
+.vibeSelector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.vibeSelectorBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(255, 255, 255, 0.58);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition:
+    border-color 240ms ease,
+    background-color 240ms ease,
+    color 240ms ease,
+    transform 120ms ease-out;
+}
+
+.vibeSelectorBtn:active {
+  transform: scale(0.97);
+}
+
+.vibeSelectorDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pill-accent, #c084fc) 75%, #fff);
+  opacity: 0.55;
+  transition: opacity 240ms ease, box-shadow 240ms ease;
+}
+
+.vibeSelectorBtnActive {
+  border-color: color-mix(in srgb, var(--pill-accent, #c084fc) 50%, rgba(255, 255, 255, 0.16));
+  background: color-mix(in srgb, var(--pill-accent, #c084fc) 14%, rgba(255, 255, 255, 0.04));
+  color: #ffffff;
+}
+
+.vibeSelectorBtnActive .vibeSelectorDot {
+  opacity: 1;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--pill-accent, #c084fc) 80%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vibeSelectorBtn:not(.vibeSelectorBtnActive):hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.88);
+  }
 }
 
 @media (min-width: 900px) {

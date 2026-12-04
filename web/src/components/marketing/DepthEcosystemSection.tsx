@@ -1,11 +1,6 @@
 import Link from 'next/link'
-import {
-  UserCheck,
-  Calendar,
-  FolderArchive,
-  ListMusic,
-  ChevronRight,
-} from 'lucide-react'
+import Image from 'next/image'
+import { ChevronRight } from 'lucide-react'
 import { yerelYol } from '@/lib/marketing/dil'
 import { modulYolu } from '@/lib/marketing/moduller'
 import { ornekYillar } from '@/lib/marketing/ornek-yillar'
@@ -13,72 +8,57 @@ import styles from './depth-ecosystem.module.css'
 
 export type DepthLang = 'tr' | 'en'
 
-/*
- * Metin notları (2026-10-12):
- *  - Örnek tarih YOK ("25/11/2023", "Mart–Ekim 2023", "2018-2023" bayatlamıştı).
- *    Yıl hapları `ornekYillar()` ile her zaman bugünde biter.
- *  - Ton: "analiz / DNA" yerine hikâye, dönem, ayna, kimlik, frekans.
- *  - Madde listeleri `lib/marketing/moduller.ts`teki GERÇEK özelliklerle
- *    hizalı; üründe karşılığı olmayan vaatler ("Zaman Tüneli", "Mevsimlik
- *    Favoriler", vokal/enstrümantal haritası) kaldırıldı.
- */
 export const DEPTH_ECOSYSTEM_COPY = {
   tr: {
     sectionTag: 'DERİNLİK',
     title: 'İstatistikten öteye.',
     subhead:
-      'Dinleme alışkanlıkların yalnızca sayılardan ibaret değil; bir hikâye anlatır. Rosso bu geçmişi okur, müzik kimliğini ortaya çıkarır ve sana bir ayna tutar.',
-    detailsText: 'Detaylar',
-    featuresSuffix: 'özellikleri',
+      'Dinleme geçmişin yalnızca rakam değil; zamanla şekillenen kişisel bir hafıza.',
+    detailsText: 'İncele',
     yearsLabel: 'Arşiv yılları',
     modules: {
       taste: {
-        step: '01 / IDENTITY',
+        step: '01',
         badge: 'Taste',
         title: 'Müzikal Kimliğin',
-        desc: 'Ne dinlediğini değil, nasıl bir dinleyici olduğunu gör.',
-        items: [
-          'Tür Frekansın (Rock/Pop/Elektronik)',
-          'Gün İçi Ritmin: saat saat dinleme yoğunluğu',
-          'Şu An ve Değişmeyenler',
+        desc: 'Tür dengen, saatlik ritmin ve değişmeyen sanatçıların.',
+        peakLabel: '02:00 zirvesi',
+        genres: [
+          { name: 'Post-Punk', pct: 42 },
+          { name: 'Indie Rock', pct: 34 },
+          { name: 'Synth', pct: 24 },
         ],
-        meta: 'Yeni dinlemelerle güncel kalır',
       },
       recap: {
-        step: '02 / SNAPSHOTS',
+        step: '02',
         badge: 'Recap',
         title: 'Dönemsel Aynalar',
-        desc: 'Her ayın ve dönemin müzikal ruhunu zaman çizgisine dök.',
-        items: [
-          'Aylık ve yıllık özetler',
-          'Dönemin zirve günü ve dinleme serisi',
-          'Paylaşılabilir görsel kartlar',
-        ],
-        meta: 'Kapsam: aylık ve yıllık dönemler',
+        desc: 'Her ay ve yıl için paylaşılabilir özet kartları.',
+        period: 'AYLIK ÖZET',
+        statMinutes: '4.820 dk',
+        statStreak: '19 gün seri',
+        topArtist: '#1 The Strokes',
       },
       journey: {
-        step: '03 / TIME',
+        step: '03',
         badge: 'Journey',
         title: 'Ömür Boyu Arşiv',
-        desc: 'Yıllara yayılan dinleme serüvenini kalıcı bir hafızaya dönüştür.',
-        items: [
-          'Tüm Dinleme Geçmişi (ilk dinlemeden bugüne)',
-          'Zamana Direnen Parçalar',
-          'Keşif Patlamaları ve Kırılma Anları',
-        ],
+        desc: 'İlk dinlemeden bugüne dönemler ve kırılma anları.',
+        originEra: 'Dream Pop',
+        currentEra: 'Dark Wave',
       },
       playlists: {
-        step: '04 / CREATION',
+        step: '04',
         badge: 'Playlists',
         title: 'Yaşayan Listeler',
-        desc: 'Statik listelerin ötesinde: ruh haline ve kurallarına göre şekillenen listeler.',
-        items: [
-          'Ruh haline göre çalma listeleri',
-          'Kendi kurallarınla otomatik oluşan listeler',
-          'Tek dokunuşla Spotify hesabına ekleme',
+        desc: 'Ruh haline ve kurallarına göre güncellenen, tek dokunuşla Spotify’a aktarılan listeler.',
+        tag: 'Ruh hali · Kural',
+        synced: 'Spotify ile senkron',
+        tracks: [
+          { title: 'Starburster', artist: 'Fontaines D.C.', duration: '3:41', cover: '/vibe-cards/stormbearer.webp' },
+          { title: 'Reptilia', artist: 'The Strokes', duration: '3:39', cover: '/vibe-cards/cloud-spiral-staircase.webp' },
+          { title: 'Komet', artist: 'Mor Ve Ötesi', duration: '4:12', cover: '/vibe-cards/purple-flower-red-background.webp' },
         ],
-        tag: 'Yaşayan Liste',
-        liveMeta: 'Ruh haline ve kurallara göre şekillenir',
       },
     },
   },
@@ -86,62 +66,58 @@ export const DEPTH_ECOSYSTEM_COPY = {
     sectionTag: 'DEPTH',
     title: 'Beyond the numbers.',
     subhead:
-      'Your listening habits are more than numbers; they tell a story. Rosso reads that history, brings out your musical identity and holds up a mirror for you.',
-    detailsText: 'Details',
-    featuresSuffix: 'features',
+      'Your listening history is more than counts; it is a personal memory shaped over time.',
+    detailsText: 'Explore',
     yearsLabel: 'Archive years',
     modules: {
       taste: {
-        step: '01 / IDENTITY',
+        step: '01',
         badge: 'Taste',
         title: 'Musical Identity',
-        desc: 'See not just what you listen to, but who you are as a listener.',
-        items: [
-          'Genre Frequency (Rock/Pop/Electronic)',
-          'Your Daily Rhythm: hour-by-hour listening intensity',
-          'Right Now and Constants',
+        desc: 'Your genre balance, hourly rhythm, and lasting constants.',
+        peakLabel: '02:00 peak',
+        genres: [
+          { name: 'Post-Punk', pct: 42 },
+          { name: 'Indie Rock', pct: 34 },
+          { name: 'Synth', pct: 24 },
         ],
-        meta: 'Stays current with new listens',
       },
       recap: {
-        step: '02 / SNAPSHOTS',
+        step: '02',
         badge: 'Recap',
         title: 'Periodic Mirrors',
-        desc: 'Map the musical essence of every month and season onto your timeline.',
-        items: [
-          'Monthly and yearly summaries',
-          'Peak day and listening streak of the period',
-          'Shareable image cards',
-        ],
-        meta: 'Scope: monthly and yearly periods',
+        desc: 'Shareable monthly and yearly story snapshots.',
+        period: 'MONTHLY RECAP',
+        statMinutes: '4,820 min',
+        statStreak: '19d streak',
+        topArtist: '#1 The Strokes',
       },
       journey: {
-        step: '03 / TIME',
+        step: '03',
         badge: 'Journey',
         title: 'Lifelong Archive',
-        desc: 'Turn years of music listening into an enduring personal heritage.',
-        items: [
-          'Full Listening History (from your first play to today)',
-          'Timeless Tracks',
-          'Discovery Waves and Turning Points',
-        ],
+        desc: 'Every chapter and turning point from first play to today.',
+        originEra: 'Dream Pop',
+        currentEra: 'Dark Wave',
       },
       playlists: {
-        step: '04 / CREATION',
+        step: '04',
         badge: 'Playlists',
         title: 'Living Playlists',
-        desc: 'Beyond static playlists: lists shaped by your mood and your own rules.',
-        items: [
-          'Mood-based playlists',
-          'Automatic playlists built from your own rules',
-          'Add a playlist to Spotify in one tap',
+        desc: 'Mood and rule-driven lists synced to Spotify in one tap.',
+        tag: 'Mood · Rules',
+        synced: 'Synced to Spotify',
+        tracks: [
+          { title: 'Starburster', artist: 'Fontaines D.C.', duration: '3:41', cover: '/vibe-cards/stormbearer.webp' },
+          { title: 'Reptilia', artist: 'The Strokes', duration: '3:39', cover: '/vibe-cards/cloud-spiral-staircase.webp' },
+          { title: 'Komet', artist: 'Mor Ve Ötesi', duration: '4:12', cover: '/vibe-cards/purple-flower-red-background.webp' },
         ],
-        tag: 'Living List',
-        liveMeta: 'Shaped by your mood and rules',
       },
     },
   },
 } as const
+
+const RHYTHM_BARS = [48, 74, 100, 70, 32, 16, 12, 22, 30, 36, 38, 34, 42, 54, 62, 72, 82, 66]
 
 interface DepthEcosystemSectionProps {
   lang?: DepthLang
@@ -149,8 +125,9 @@ interface DepthEcosystemSectionProps {
 
 export function DepthEcosystemSection({ lang = 'tr' }: DepthEcosystemSectionProps) {
   const c = DEPTH_ECOSYSTEM_COPY[lang]
-  // Örnek arşiv yılları: bugünden geriye 5 yıl (elle yazılı yıl bayatlıyordu).
   const arsivYillari = ornekYillar(5).map(String)
+  const ilkYil = arsivYillari[0] ?? '2022'
+  const sonYil = arsivYillari[arsivYillari.length - 1] ?? '2026'
 
   return (
     <section id="derinlik" className={styles.section} aria-label={c.title}>
@@ -167,136 +144,164 @@ export function DepthEcosystemSection({ lang = 'tr' }: DepthEcosystemSectionProp
         </header>
 
         <div className={styles.grid}>
-          {/* ── Üst Sıra: 3 Eşit & Simetrik Kart (Taste, Recap, Journey) ── */}
+          {/* ── Üst Sıra: 3 Minimal Görsel Vitrin Kartı (Taste · Recap · Journey) ── */}
           <div className={styles.rowTop}>
-            {/* 1. TASTE (Müzikal Kimliğin) */}
-            <article className={`${styles.card} ${styles.tasteCard}`}>
-              <div className={styles.cardTop}>
-                <div className={styles.cardMeta}>
-                  <span className={styles.moduleBadge}>
-                    <span className={styles.moduleBadgeDot} />
-                    {c.modules.taste.badge}
-                  </span>
-                  <span className={styles.moduleStep}>{c.modules.taste.step}</span>
-                </div>
-
-                <div className={styles.titleRow}>
-                  <div className={styles.cardIconWrap} aria-hidden>
-                    <UserCheck className={styles.cardIcon} size={18} />
-                  </div>
-                  <h3 className={styles.cardTitle}>{c.modules.taste.title}</h3>
-                </div>
-
-                <p className={styles.cardDesc}>{c.modules.taste.desc}</p>
+            {/* 01 · TASTE */}
+            <article className={styles.card}>
+              <div className={styles.cardMeta}>
+                <span className={styles.moduleBadge}>
+                  <span className={styles.moduleBadgeDot} aria-hidden />
+                  {c.modules.taste.badge}
+                </span>
+                <span className={styles.moduleStep}>{c.modules.taste.step}</span>
               </div>
 
-              {/* Feature Highlight Listesi */}
-              <ul className={styles.featureList} aria-label={`${c.modules.taste.title} ${c.featuresSuffix}`}>
-                {c.modules.taste.items.map((item) => (
-                  <li key={item} className={styles.featureItem}>
-                    <span className={styles.featureBullet} aria-hidden />
-                    <span className={styles.featureText}>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              {/* Minimal veri önizlemesi: 18-saat ritim + 3 tür çubuğu */}
+              <div className={styles.visualStage} aria-hidden>
+                <div className={styles.tasteRhythmHead}>
+                  <span className={styles.visualMicroLabel}>00:00 — 24:00</span>
+                  <span className={styles.visualAccentLabel}>{c.modules.taste.peakLabel}</span>
+                </div>
+                <div className={styles.rhythmBars}>
+                  {RHYTHM_BARS.map((h, i) => (
+                    <span
+                      key={i}
+                      className={`${styles.rhythmBar} ${i === 2 ? styles.rhythmBarPeak : i === 1 || i === 3 ? styles.rhythmBarWarm : ''}`}
+                      style={{ height: `${h}%` }}
+                    />
+                  ))}
+                </div>
+                <div className={styles.genreMiniList}>
+                  {c.modules.taste.genres.map((g) => (
+                    <div key={g.name} className={styles.genreMiniRow}>
+                      <span className={styles.genreMiniName}>{g.name}</span>
+                      <div className={styles.genreMiniTrack}>
+                        <span className={styles.genreMiniFill} style={{ width: `${g.pct}%` }} />
+                      </div>
+                      <span className={styles.genreMiniPct}>{g.pct}%</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-              {/* Alt Bilgi & Detaylar */}
-              <div className={styles.cardBottom}>
-                <div className={styles.metaRow}>
-                  <span className={styles.metaBadge}>{c.modules.taste.meta}</span>
+              <div className={styles.cardFooter}>
+                <div className={styles.cardTextGroup}>
+                  <h3 className={styles.cardTitle}>{c.modules.taste.title}</h3>
+                  <p className={styles.cardDesc}>{c.modules.taste.desc}</p>
                 </div>
                 <Link
                   href={yerelYol(lang, modulYolu('taste'))}
                   className={styles.detailsRow}
-                  aria-label={`${c.modules.taste.title} - ${c.detailsText}`}
+                  aria-label={`${c.modules.taste.title} — ${c.detailsText}`}
                 >
-                  <span className={styles.detailsText}>{c.detailsText}</span>
+                  <span>{c.detailsText}</span>
                   <ChevronRight size={14} className={styles.detailsIcon} aria-hidden />
                 </Link>
               </div>
             </article>
 
-            {/* 2. RECAP (Dönemsel Aynalar) */}
-            <article className={`${styles.card} ${styles.recapCard}`}>
-              <div className={styles.cardTop}>
-                <div className={styles.cardMeta}>
-                  <span className={styles.moduleBadge}>
-                    <span className={styles.moduleBadgeDot} />
-                    {c.modules.recap.badge}
-                  </span>
-                  <span className={styles.moduleStep}>{c.modules.recap.step}</span>
-                </div>
-
-                <div className={styles.titleRow}>
-                  <div className={styles.cardIconWrap} aria-hidden>
-                    <Calendar className={styles.cardIcon} size={18} />
-                  </div>
-                  <h3 className={styles.cardTitle}>{c.modules.recap.title}</h3>
-                </div>
-
-                <p className={styles.cardDesc}>{c.modules.recap.desc}</p>
+            {/* 02 · RECAP */}
+            <article className={styles.card}>
+              <div className={styles.cardMeta}>
+                <span className={styles.moduleBadge}>
+                  <span className={styles.moduleBadgeDot} aria-hidden />
+                  {c.modules.recap.badge}
+                </span>
+                <span className={styles.moduleStep}>{c.modules.recap.step}</span>
               </div>
 
-              {/* Feature Highlight Listesi */}
-              <ul className={styles.featureList} aria-label={`${c.modules.recap.title} ${c.featuresSuffix}`}>
-                {c.modules.recap.items.map((item) => (
-                  <li key={item} className={styles.featureItem}>
-                    <span className={styles.featureBullet} aria-hidden />
-                    <span className={styles.featureText}>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              {/* Minimal story kartı önizlemesi */}
+              <div className={styles.visualStage} aria-hidden>
+                <div className={styles.storyBars}>
+                  <span className={`${styles.storyBar} ${styles.storyBarDone}`} />
+                  <span className={`${styles.storyBar} ${styles.storyBarDone}`} />
+                  <span className={`${styles.storyBar} ${styles.storyBarActive}`} />
+                  <span className={styles.storyBar} />
+                </div>
+                <div className={styles.recapPreviewRow}>
+                  <div className={styles.recapThumb}>
+                    <Image
+                      src="/vibe-cards/night-melancholist.webp"
+                      alt=""
+                      fill
+                      sizes="84px"
+                      className={styles.coverImg}
+                    />
+                  </div>
+                  <div className={styles.recapPreviewMeta}>
+                    <span className={styles.visualAccentLabel}>{c.modules.recap.period}</span>
+                    <span className={styles.recapBigStat}>{c.modules.recap.statMinutes}</span>
+                    <div className={styles.recapMiniPills}>
+                      <span className={styles.miniPill}>{c.modules.recap.statStreak}</span>
+                      <span className={styles.miniPill}>{c.modules.recap.topArtist}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-              {/* Alt Bilgi & Detaylar */}
-              <div className={styles.cardBottom}>
-                <div className={styles.metaRow}>
-                  <span className={styles.metaBadge}>{c.modules.recap.meta}</span>
+              <div className={styles.cardFooter}>
+                <div className={styles.cardTextGroup}>
+                  <h3 className={styles.cardTitle}>{c.modules.recap.title}</h3>
+                  <p className={styles.cardDesc}>{c.modules.recap.desc}</p>
                 </div>
                 <Link
                   href={yerelYol(lang, modulYolu('recap'))}
                   className={styles.detailsRow}
-                  aria-label={`${c.modules.recap.title} - ${c.detailsText}`}
+                  aria-label={`${c.modules.recap.title} — ${c.detailsText}`}
                 >
-                  <span className={styles.detailsText}>{c.detailsText}</span>
+                  <span>{c.detailsText}</span>
                   <ChevronRight size={14} className={styles.detailsIcon} aria-hidden />
                 </Link>
               </div>
             </article>
 
-            {/* 3. JOURNEY (Ömür Boyu Arşiv) */}
-            <article className={`${styles.card} ${styles.journeyCard}`}>
-              <div className={styles.cardTop}>
-                <div className={styles.cardMeta}>
-                  <span className={styles.moduleBadge}>
-                    <span className={styles.moduleBadgeDot} />
-                    {c.modules.journey.badge}
-                  </span>
-                  <span className={styles.moduleStep}>{c.modules.journey.step}</span>
-                </div>
-
-                <div className={styles.titleRow}>
-                  <div className={styles.cardIconWrap} aria-hidden>
-                    <FolderArchive className={styles.cardIcon} size={18} />
-                  </div>
-                  <h3 className={styles.cardTitle}>{c.modules.journey.title}</h3>
-                </div>
-
-                <p className={styles.cardDesc}>{c.modules.journey.desc}</p>
+            {/* 03 · JOURNEY */}
+            <article className={styles.card}>
+              <div className={styles.cardMeta}>
+                <span className={styles.moduleBadge}>
+                  <span className={styles.moduleBadgeDot} aria-hidden />
+                  {c.modules.journey.badge}
+                </span>
+                <span className={styles.moduleStep}>{c.modules.journey.step}</span>
               </div>
 
-              {/* Feature Highlight Listesi */}
-              <ul className={styles.featureList} aria-label={`${c.modules.journey.title} ${c.featuresSuffix}`}>
-                {c.modules.journey.items.map((item) => (
-                  <li key={item} className={styles.featureItem}>
-                    <span className={styles.featureBullet} aria-hidden />
-                    <span className={styles.featureText}>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              {/* Minimal dönem evrimi & yıl rayı */}
+              <div className={styles.visualStage} aria-hidden>
+                <div className={styles.journeyEras}>
+                  <div className={styles.eraChip}>
+                    <div className={styles.eraThumb}>
+                      <Image
+                        src="/vibe-cards/twilight-terraced-hills-monolith.webp"
+                        alt=""
+                        fill
+                        sizes="48px"
+                        className={styles.coverImg}
+                      />
+                    </div>
+                    <div className={styles.eraInfo}>
+                      <span className={styles.visualMicroLabel}>{ilkYil}</span>
+                      <span className={styles.eraName}>{c.modules.journey.originEra}</span>
+                    </div>
+                  </div>
+                  <span className={styles.eraLine} />
+                  <div className={styles.eraChip}>
+                    <div className={styles.eraThumb}>
+                      <Image
+                        src="/vibe-cards/stormbearer.webp"
+                        alt=""
+                        fill
+                        sizes="48px"
+                        className={styles.coverImg}
+                      />
+                    </div>
+                    <div className={styles.eraInfo}>
+                      <span className={styles.visualAccentLabel}>{sonYil}</span>
+                      <span className={styles.eraName}>{c.modules.journey.currentEra}</span>
+                    </div>
+                  </div>
+                </div>
 
-              {/* Yıllar Listesi & Detaylar */}
-              <div className={styles.cardBottom}>
-                <div className={styles.yearsList} aria-label={c.yearsLabel}>
+                <div className={styles.yearsRail} aria-label={c.yearsLabel}>
                   {arsivYillari.map((year, idx) => (
                     <span
                       key={year}
@@ -306,71 +311,93 @@ export function DepthEcosystemSection({ lang = 'tr' }: DepthEcosystemSectionProp
                     </span>
                   ))}
                 </div>
+              </div>
+
+              <div className={styles.cardFooter}>
+                <div className={styles.cardTextGroup}>
+                  <h3 className={styles.cardTitle}>{c.modules.journey.title}</h3>
+                  <p className={styles.cardDesc}>{c.modules.journey.desc}</p>
+                </div>
                 <Link
                   href={yerelYol(lang, modulYolu('journey'))}
                   className={styles.detailsRow}
-                  aria-label={`${c.modules.journey.title} - ${c.detailsText}`}
+                  aria-label={`${c.modules.journey.title} — ${c.detailsText}`}
                 >
-                  <span className={styles.detailsText}>{c.detailsText}</span>
+                  <span>{c.detailsText}</span>
                   <ChevronRight size={14} className={styles.detailsIcon} aria-hidden />
                 </Link>
               </div>
             </article>
           </div>
 
-          {/* ── Alt Sıra: tam genişlik tek kart (Playlists) ── */}
+          {/* ── Alt Sıra: Playlists Minimal Geniş Vitrin ── */}
           <div className={styles.rowBottom}>
-            {/* 4. PLAYLISTS (Yaşayan Listeler) */}
             <article className={`${styles.card} ${styles.playlistCard}`}>
-              <div className={styles.cardTop}>
+              <div className={styles.playlistLeft}>
                 <div className={styles.cardMeta}>
                   <span className={styles.moduleBadge}>
-                    <span className={styles.moduleBadgeDot} />
+                    <span className={styles.moduleBadgeDot} aria-hidden />
                     {c.modules.playlists.badge}
                   </span>
                   <span className={styles.moduleStep}>{c.modules.playlists.step}</span>
                 </div>
 
-                <div className={styles.titleRow}>
-                  <div className={styles.cardIconWrap} aria-hidden>
-                    <ListMusic className={styles.cardIcon} size={18} />
-                  </div>
+                <div className={styles.playlistCopy}>
                   <h3 className={styles.cardTitle}>{c.modules.playlists.title}</h3>
+                  <p className={styles.cardDesc}>{c.modules.playlists.desc}</p>
                 </div>
 
-                <p className={styles.cardDesc}>{c.modules.playlists.desc}</p>
+                <div className={styles.playlistFooterRow}>
+                  <span className={styles.playlistTag}>{c.modules.playlists.tag}</span>
+                  <span className={styles.syncedPill}>
+                    <span className={styles.syncedDot} aria-hidden />
+                    {c.modules.playlists.synced}
+                  </span>
+                  <Link
+                    href={yerelYol(lang, modulYolu('playlists'))}
+                    className={styles.detailsRow}
+                    aria-label={`${c.modules.playlists.title} — ${c.detailsText}`}
+                  >
+                    <span>{c.detailsText}</span>
+                    <ChevronRight size={14} className={styles.detailsIcon} aria-hidden />
+                  </Link>
+                </div>
               </div>
 
-              {/* Feature Highlight Listesi */}
-              <ul className={styles.featureList} aria-label={`${c.modules.playlists.title} ${c.featuresSuffix}`}>
-                {c.modules.playlists.items.map((item) => (
-                  <li key={item} className={styles.featureItem}>
-                    <span className={styles.featureBullet} aria-hidden />
-                    <span className={styles.featureText}>{item}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {/* Canlı Akış Göstergesi & Detaylar */}
-              <div className={styles.cardBottom}>
-                <div className={styles.liveIndicatorRow}>
-                  <span className={styles.playlistBadge}>{c.modules.playlists.tag}</span>
-                  <span className={styles.liveMetaText}>{c.modules.playlists.liveMeta}</span>
-                  <div className={styles.waveform} aria-hidden>
-                    <span className={styles.waveBar} style={{ height: '40%' }} />
-                    <span className={styles.waveBar} style={{ height: '90%' }} />
-                    <span className={styles.waveBar} style={{ height: '65%' }} />
-                    <span className={styles.waveBar} style={{ height: '100%' }} />
+              {/* Minimal 3 satırlı şarkı önizlemesi */}
+              <div className={styles.playlistPreview} aria-hidden>
+                {c.modules.playlists.tracks.map((track, idx) => (
+                  <div
+                    key={track.title}
+                    className={`${styles.previewTrackRow} ${idx === 0 ? styles.previewTrackRowActive : ''}`}
+                  >
+                    <span className={styles.previewIndex}>
+                      {idx === 0 ? (
+                        <span className={styles.waveform}>
+                          <span className={styles.waveBar} style={{ height: '45%' }} />
+                          <span className={styles.waveBar} style={{ height: '100%' }} />
+                          <span className={styles.waveBar} style={{ height: '65%' }} />
+                        </span>
+                      ) : (
+                        `0${idx + 1}`
+                      )}
+                    </span>
+                    <div className={styles.previewCover}>
+                      <Image
+                        src={track.cover}
+                        alt=""
+                        fill
+                        sizes="36px"
+                        className={styles.coverImg}
+                      />
+                    </div>
+                    <div className={styles.previewTrackMeta}>
+                      <span className={styles.previewTrackTitle}>{track.title}</span>
+                      <span className={styles.previewTrackArtist}>{track.artist}</span>
+                    </div>
+                    <span className={styles.previewDuration}>{track.duration}</span>
                   </div>
-                </div>
-                <Link
-                  href={yerelYol(lang, modulYolu('playlists'))}
-                  className={styles.detailsRow}
-                  aria-label={`${c.modules.playlists.title} - ${c.detailsText}`}
-                >
-                  <span className={styles.detailsText}>{c.detailsText}</span>
-                  <ChevronRight size={14} className={styles.detailsIcon} aria-hidden />
-                </Link>
+                ))}
               </div>
             </article>
           </div>

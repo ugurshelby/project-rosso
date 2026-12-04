@@ -17,7 +17,6 @@ type MockImgProps = {
   height?: number
   fill?: boolean
   eager?: boolean
-  /** Tüm vibe kartları contain ile gösterilir. */
   fit?: 'cover' | 'contain'
 }
 
@@ -36,18 +35,11 @@ function MockImg({
     className,
     loading: eager ? ('eager' as const) : ('lazy' as const),
     sizes: '(max-width: 768px) 50vw, 360px',
-    quality: 70,
+    quality: 78,
   }
 
   if (fill) {
-    return (
-      <Image
-        {...ortak}
-        alt=""
-        fill
-        style={{ objectFit: fit }}
-      />
-    )
+    return <Image {...ortak} alt="" fill style={{ objectFit: fit }} />
   }
 
   return (
@@ -78,13 +70,23 @@ function ArtFrame({
   )
 }
 
-function MockChrome({ label }: { label: string }) {
+function MockChrome({
+  label,
+  dotColors,
+}: {
+  label: string
+  dotColors: readonly [string, string, string]
+}) {
   return (
     <div className={styles.mockChrome}>
       <div className={styles.mockDots} aria-hidden>
-        <span className={styles.mockDot} />
-        <span className={`${styles.mockDot} ${styles.mockDotActive}`} />
-        <span className={styles.mockDot} />
+        {dotColors.map((color, idx) => (
+          <span
+            key={idx}
+            className={`${styles.mockDot} ${idx === 1 ? styles.mockDotPrimary : ''}`}
+            style={{ ['--dot-color' as string]: color } as CSSProperties}
+          />
+        ))}
       </div>
       <span className={styles.mockLabel}>{label}</span>
     </div>
@@ -94,10 +96,12 @@ function MockChrome({ label }: { label: string }) {
 function MockShell({
   label,
   accent,
+  dotColors,
   children,
 }: {
   label: string
   accent: string
+  dotColors: readonly [string, string, string]
   children: ReactNode
 }) {
   return (
@@ -105,7 +109,7 @@ function MockShell({
       className={styles.mockRoot}
       style={{ ['--mock-accent' as string]: accent } as CSSProperties}
     >
-      <MockChrome label={label} />
+      <MockChrome label={label} dotColors={dotColors} />
       <div className={styles.mockBody}>{children}</div>
     </div>
   )
@@ -126,7 +130,6 @@ const VIBE_YERLESIM: Record<
   stormbearer: { kart: styles.vibeCardC, satir: styles.vibeCaptionLineC, kapak: MOCK_COVERS.vibeC },
 }
 
-/** "NEON DRIFTER" → "Neon Drifter" — yelpaze altı başlık biçimi. */
 function baslikHarfi(ad: string): string {
   return ad
     .toLowerCase()
@@ -137,11 +140,13 @@ function baslikHarfi(ad: string): string {
 
 export const VibeMockup = memo(function VibeMockup({
   accent,
+  dotColors = ['#38bdf8', '#c084fc', '#fb923c'],
   activeVibeId = 'synthwave-romantic',
   onSelectVibe,
   dil = 'tr',
 }: {
   accent: string
+  dotColors?: readonly [string, string, string]
   activeVibeId?: string
   onSelectVibe?: (id: string) => void
   dil?: Dil
@@ -149,7 +154,7 @@ export const VibeMockup = memo(function VibeMockup({
   const kartEtiketi = SOZLUK[dil].vibe.kartEtiketi
 
   return (
-    <MockShell label="Vibe" accent={accent}>
+    <MockShell label="Vibe" accent={accent} dotColors={dotColors}>
       <div className={styles.vibeStage}>
         <div className={styles.vibeGlow} aria-hidden />
         <div className={styles.vibeFan}>
@@ -161,11 +166,13 @@ export const VibeMockup = memo(function VibeMockup({
                 key={kart.id}
                 type="button"
                 className={`${styles.vibeCard} ${yer.kart} ${aktif ? styles.vibeCardActive : ''}`}
+                style={{ ['--card-accent' as string]: kart.accent } as CSSProperties}
                 aria-label={`${baslikHarfi(kart.name)} ${kartEtiketi}`}
                 aria-pressed={aktif}
                 onClick={() => onSelectVibe?.(kart.id)}
               >
                 <ArtFrame src={yer.kapak} eager={yer.eager} />
+                <span className={styles.vibeSpecular} aria-hidden />
               </button>
             )
           })}

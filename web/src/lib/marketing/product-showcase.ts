@@ -1,5 +1,5 @@
 /**
- * Landing Vibe vitrini — 1:1 vibe kartları ve iki dilli bölüm metni.
+ * Landing Vibe vitrini — 1:1 vibe kartları, dinamik 3-tonlu paletleri ve iki dilli bölüm metni.
  */
 
 /** Mock kapaklar — public/vibe-cards (1:1 vibe görselleri). */
@@ -21,6 +21,8 @@ export type VibeShowcaseCard = {
   subTagsTr: string
   subTagsEn: string
   accent: string
+  /** Pencere sol üstündeki 3 nokta için aktif vibe'ın baskın 3 tonu. */
+  dotColors: readonly [string, string, string]
 }
 
 export const VIBE_SHOWCASE_CARDS: readonly VibeShowcaseCard[] = [
@@ -34,6 +36,7 @@ export const VIBE_SHOWCASE_CARDS: readonly VibeShowcaseCard[] = [
     subTagsTr: 'Gece · Synth · Tekrar',
     subTagsEn: 'Night · Synth · Loop',
     accent: '#818cf8',
+    dotColors: ['#4f46e5', '#818cf8', '#c084fc'],
   },
   {
     id: 'synthwave-romantic',
@@ -45,6 +48,7 @@ export const VIBE_SHOWCASE_CARDS: readonly VibeShowcaseCard[] = [
     subTagsTr: 'Retro · Neon · Gece yarısı',
     subTagsEn: 'Retro · Neon · Midnight',
     accent: '#c084fc',
+    dotColors: ['#38bdf8', '#c084fc', '#fb923c'],
   },
   {
     id: 'stormbearer',
@@ -56,6 +60,7 @@ export const VIBE_SHOWCASE_CARDS: readonly VibeShowcaseCard[] = [
     subTagsTr: 'Güç · Dram · Derin bas',
     subTagsEn: 'Power · Drama · Deep bass',
     accent: '#38bdf8',
+    dotColors: ['#38bdf8', '#6366f1', '#e2e8f0'],
   },
 ] as const
 

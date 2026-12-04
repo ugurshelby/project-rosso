@@ -65,7 +65,8 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<N
   }
 
   const { id: playlistId } = await params
-  const { spotifyTrackId } = await req.json()
+  const body = (await req.json().catch(() => null)) as { spotifyTrackId?: unknown } | null
+  const spotifyTrackId = body?.spotifyTrackId
 
   if (typeof spotifyTrackId !== 'string' || !SPOTIFY_ID_RE.test(spotifyTrackId)) {
     return NextResponse.json({ error: 'Invalid track id.' }, { status: 400 })
@@ -109,7 +110,8 @@ export async function DELETE(req: NextRequest, { params }: RouteParams): Promise
   }
 
   const { id: playlistId } = await params
-  const { spotifyTrackId } = await req.json()
+  const body = (await req.json().catch(() => null)) as { spotifyTrackId?: unknown } | null
+  const spotifyTrackId = body?.spotifyTrackId
 
   // 🔐 S4 — aynı kapı DELETE tarafında da (bkz. SPOTIFY_ID_RE notu).
   if (typeof spotifyTrackId !== 'string' || !SPOTIFY_ID_RE.test(spotifyTrackId)) {

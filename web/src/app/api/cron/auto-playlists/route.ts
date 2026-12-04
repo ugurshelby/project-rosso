@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { runAutoPlaylists } from '@/lib/services/auto-playlist-generator'
-import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { requireCronSecret } from '@/lib/security/cron-auth'
 import { recordPipelineRun } from '@/lib/observability/pipeline-run'
 
 export const dynamic = 'force-dynamic'
@@ -20,24 +20,8 @@ const SURE_BUTCESI_MS = 240_000
  * Processes active rules in auto_playlist_rules and generates fresh Spotify playlists.
  */
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  const expectedSecret = process.env.CRON_SECRET
-
-  if (!expectedSecret || !/^\S+$/.test(expectedSecret)) {
-    console.error('[cron/auto-playlists] Server misconfiguration: invalid CRON_SECRET')
-    return NextResponse.json(
-      { error: 'Server misconfiguration: invalid CRON_SECRET' },
-      { status: 500 }
-    )
-  }
-
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null
-  if (!timingSafeEqualString(token, expectedSecret)) {
-    return NextResponse.json(
-      { error: 'Unauthorized: Invalid cron secret' },
-      { status: 401 }
-    )
-  }
+  const auth = requireCronSecret(req, 'cron/auto-playlists')
+  if (!auth.ok) return auth.response
 
   const startTime = Date.now()
 

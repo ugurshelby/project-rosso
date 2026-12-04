@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { generateUserRecaps } from '@/lib/services/recap-generator'
-import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { requireCronSecret } from '@/lib/security/cron-auth'
 import { recordSiraRun } from '@/lib/observability/pipeline-run'
 import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
 
@@ -31,24 +31,8 @@ const ESZAMANLILIK = 4
  * Kullanıcı kümesi SQL'de: `cron_uygun_kullanicilar('recap')`.
  */
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  const expectedSecret = process.env.CRON_SECRET || process.env.WORKER_SHARED_SECRET
-
-  if (!expectedSecret) {
-    console.error('[cron/recap] Server misconfiguration: CRON_SECRET missing.')
-    return NextResponse.json(
-      { error: 'Server misconfiguration: CRON_SECRET missing' },
-      { status: 500 }
-    )
-  }
-
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null
-  if (!timingSafeEqualString(token, expectedSecret)) {
-    return NextResponse.json(
-      { error: 'Unauthorized: Invalid cron secret' },
-      { status: 401 }
-    )
-  }
+  const auth = requireCronSecret(req, 'cron/recap')
+  if (!auth.ok) return auth.response
 
   const startTime = Date.now()
   let totalRecapsWritten = 0

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { runAccountPurge } from '@/lib/services/account-purge'
-import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { requireCronSecret } from '@/lib/security/cron-auth'
 import { recordPipelineRun } from '@/lib/observability/pipeline-run'
 
 export const dynamic = 'force-dynamic'
@@ -25,18 +25,8 @@ export const maxDuration = 300
  * Security: Diğer /api/cron/* route'larıyla aynı — Bearer CRON_SECRET.
  */
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  const expectedSecret = process.env.CRON_SECRET || process.env.WORKER_SHARED_SECRET
-
-  if (!expectedSecret) {
-    console.error('[cron/account-purge] Server misconfiguration: CRON_SECRET missing.')
-    return NextResponse.json({ error: 'Server misconfiguration: CRON_SECRET missing' }, { status: 500 })
-  }
-
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null
-  if (!timingSafeEqualString(token, expectedSecret)) {
-    return NextResponse.json({ error: 'Unauthorized: Invalid cron secret' }, { status: 401 })
-  }
+  const auth = requireCronSecret(req, 'cron/account-purge')
+  if (!auth.ok) return auth.response
 
   const startTime = Date.now()
   try {

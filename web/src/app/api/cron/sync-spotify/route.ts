@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { syncRecentlyPlayed } from '@/lib/services/spotify-sync-recently-played'
 import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
-import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { requireCronSecret } from '@/lib/security/cron-auth'
 import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
 import { recordSiraRun } from '@/lib/observability/pipeline-run'
 
@@ -48,27 +48,11 @@ const CEKIRDEK_PAKET_ARALIGI_MS = 3 * 60 * 60 * 1000
  * sonraki çağrıda başa geçer. Kullanıcı kümesi (aktif bağlantı, test değil,
  * allowlist onaylı) SQL'de: `cron_uygun_kullanicilar('spotify_sync')`.
  *
- * Security: Bearer CRON_SECRET (veya WORKER_SHARED_SECRET).
+ * Security: Bearer CRON_SECRET.
  */
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  const expectedSecret = process.env.CRON_SECRET || process.env.WORKER_SHARED_SECRET
-
-  if (!expectedSecret) {
-    console.error('[cron/sync-spotify] Server misconfiguration: CRON_SECRET is missing.')
-    return NextResponse.json(
-      { error: 'Server misconfiguration: CRON_SECRET missing' },
-      { status: 500 }
-    )
-  }
-
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null
-  if (!timingSafeEqualString(token, expectedSecret)) {
-    return NextResponse.json(
-      { error: 'Unauthorized: Invalid cron secret' },
-      { status: 401 }
-    )
-  }
+  const auth = requireCronSecret(req, 'cron/sync-spotify')
+  if (!auth.ok) return auth.response
 
   const startTime = Date.now()
   const supabase = await createServiceClient()

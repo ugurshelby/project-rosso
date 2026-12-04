@@ -56,3 +56,20 @@ jobs:
         env:
           SUPABASE_URL: https://example.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: test-placeholder
+
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Security scan (OWASP, TypeScript, Next.js, Python, Secrets)
+        run: |
+          semgrep scan \
+            --config p/owasp-top-ten \
+            --config p/typescript \
+            --config p/nextjs \
+            --config p/python \
+            --config p/secrets \
+            --metrics=off \
+            web/src worker/app

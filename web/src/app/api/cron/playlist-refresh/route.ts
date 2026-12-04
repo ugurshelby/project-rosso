@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { runPlaylistRefresh } from '@/lib/services/playlist-refresh'
-import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { requireCronSecret } from '@/lib/security/cron-auth'
 import { PRIORITY_NORMAL } from '@/lib/spotify/api-gate'
 import { recordSiraRun } from '@/lib/observability/pipeline-run'
 import { siraylaIsle } from '@/lib/cron/kullanici-sirasi-db'
@@ -24,18 +24,8 @@ const SURE_BUTCESI_MS = 240_000
 const ESZAMANLILIK = 3
 
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  const expectedSecret = process.env.CRON_SECRET || process.env.WORKER_SHARED_SECRET
-
-  if (!expectedSecret) {
-    console.error('[cron/playlist-refresh] Server misconfiguration: CRON_SECRET missing.')
-    return NextResponse.json({ error: 'Server misconfiguration: CRON_SECRET missing' }, { status: 500 })
-  }
-
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null
-  if (!timingSafeEqualString(token, expectedSecret)) {
-    return NextResponse.json({ error: 'Unauthorized: Invalid cron secret' }, { status: 401 })
-  }
+  const auth = requireCronSecret(req, 'cron/playlist-refresh')
+  if (!auth.ok) return auth.response
 
   const startTime = Date.now()
   let playlistsUpdated = 0

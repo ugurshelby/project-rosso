@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { z } from 'zod'
 import { dispatchWorkerEvent } from '@/lib/worker/dispatch'
-import { timingSafeEqualString } from '@/lib/security/timing-safe-equal'
+import { requireCronSecret } from '@/lib/security/cron-auth'
+import { validateJsonBody } from '@/lib/security/validate'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,34 +25,18 @@ export const dynamic = 'force-dynamic'
  * Security: Diğer /api/cron/* route'larıyla aynı — Bearer CRON_SECRET.
  */
 const VALID_TASKS = ['catalog_maintenance'] as const
-type MaintenanceTask = (typeof VALID_TASKS)[number]
+const BodySchema = z.object({
+  task: z.enum(VALID_TASKS),
+})
 
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  const expectedSecret = process.env.CRON_SECRET || process.env.WORKER_SHARED_SECRET
+  const auth = requireCronSecret(req, 'cron/trigger-worker-maintenance')
+  if (!auth.ok) return auth.response
 
-  if (!expectedSecret) {
-    console.error('[cron/trigger-worker-maintenance] Server misconfiguration: CRON_SECRET missing.')
-    return NextResponse.json(
-      { error: 'Server misconfiguration: CRON_SECRET missing' },
-      { status: 500 },
-    )
-  }
+  const validation = await validateJsonBody(req, BodySchema)
+  if (!validation.ok) return validation.response
 
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null
-  if (!timingSafeEqualString(token, expectedSecret)) {
-    return NextResponse.json({ error: 'Unauthorized: Invalid cron secret' }, { status: 401 })
-  }
-
-  const body = (await req.json().catch(() => null)) as { task?: string } | null
-  const task = body?.task
-  if (!task || !VALID_TASKS.includes(task as MaintenanceTask)) {
-    return NextResponse.json(
-      { error: `Invalid task. Expected one of: ${VALID_TASKS.join(', ')}` },
-      { status: 400 },
-    )
-  }
-
+  const { task } = validation.data
   await dispatchWorkerEvent('scheduled_maintenance', { task }, 'trigger_worker_maintenance')
 
   return NextResponse.json({ ok: true, task })

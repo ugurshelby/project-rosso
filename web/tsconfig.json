@@ -33,11 +33,7 @@
   ],
   "exclude": [
     "node_modules",
-    "design-components",
-    "ytmusicapi-repository",
     "docs",
-    "rosso-landing-page-redesign-spec",
-    "apps",
     "packages"
   ]
 }

@@ -9,8 +9,6 @@ type Db = Awaited<ReturnType<typeof createClient>>
 
 /**
  * Kişisel dinleme özetleri (Taste sayfasının "rakamlar" bölümü: seri, keşif skoru).
- * V2 (2026-09-25): eski profil sayfasının veri katmanından yalnız hâlâ kullanılan üç
- * sorgu kaldı; profil/sosyal sorguları silindi (etiket `sosyal-son`'da durur).
  * Tüm sorgular RLS-aktif kullanıcı client'ı kullanır; hata durumunda boş/sıfır
  * döner (sayfa asla patlamaz — servis izolasyonu).
  */

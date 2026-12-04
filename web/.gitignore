@@ -32,7 +32,6 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
-gcp-key.json
 *-key.json
 
 # vercel
@@ -41,9 +40,6 @@ gcp-key.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# vendor / external repos
-/ytmusicapi-repository/
 
 # Python cache
 __pycache__/
@@ -86,7 +82,6 @@ screenshots/
 # (yukarıda satır: "spotify zip/" 205M + "platform-developer-docs/" 15M) —
 # repo şişmesin. Yalnız markdown/plan/log/karar dosyaları girer (~1 MB).
 /design-components/
-/rosso-reference-apk-docs/
 /lighthouse/
 
 # Railway/Vercel ham log dökümleri — teşhis için indirilir, repoya girmez.

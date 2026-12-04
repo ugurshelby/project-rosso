@@ -48,10 +48,6 @@ function makeClient(opts: { playEventPages: unknown[][] }) {
           playPageIndex += 1
           return resolve({ data: page, error: null })
         }
-        // Diğer tablolar: tek satır (social_profiles için anlamlı) ya da boş.
-        if (table === 'social_profiles') {
-          return resolve({ data: [{ user_id: 'u1', display_name: 'Test' }], error: null })
-        }
         if (table === 'platform_connections') {
           return resolve({
             data: [{ platform: 'spotify', connected_at: '2026-01-01', is_active: true }],

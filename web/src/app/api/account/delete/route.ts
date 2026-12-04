@@ -9,9 +9,7 @@ import { systemLog } from '@/lib/observability/logger'
  *
  * ⚠ ESKİDEN: `auth.admin.deleteUser` ile ANINDA KALICI silme — "yanlışlıkla
  * sildim" kurtarılamıyordu, KVKK'nın "silme geri alınabilir" kriterine aykırıydı.
- * Silme işareti `account_deletions` tablosunda (migration 0354): sosyal profilden
- * BAĞIMSIZ. V2'de yeni kullanıcının social_profiles satırı yok; eski akış 0 satırı
- * "güncelleyip" başarılı dönüyor, silme talebi kayboluyordu.
+ * Silme işareti `account_deletions` tablosunda tutulur (soft-delete, 30 gün geri alınabilir).
  *
  * Yeni akış:
  *  1. Oturum doğrula.

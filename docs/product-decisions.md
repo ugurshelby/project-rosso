@@ -1,7 +1,7 @@
 # Product decisions
 
-Rosso is a personal Spotify listening archive. It preserves private listening history and lets users revisit their own plays, recaps and playlists. Its first installation is the owner's site. Independent installations bring their own Spotify app, Supabase database and HTTPS origin. The first account can invite up to four people.
+Rosso is a personal Spotify listening archive for the web. It preserves private listening history and lets each user revisit their own plays, taste, recaps, journey and playlists. There is no social layer, no admin panel, no AI in the personal instance, and no native mobile app — phone use is the responsive web interface.
 
-The personal site uses the published Rosso identity. Independent installations use their configured contact channels and origin. Listening summaries use the stored listening history. New deployment and data retention decisions belong in the project's release review.
+The owner's live installation runs on `https://www.project-rosso.site`. Independent installations bring their own Spotify developer app, Supabase database and HTTPS origin. The owner account can invite and set up up to four friends (`MAX_DAVET = 4`) directly from Settings.
 
-`ugurshelby/project-rosso` is the permanent product repository. The former repositories supply history for the initial migration. [Operations](operations.md) records how to retire them after acceptance.
+`ugurshelby/project-rosso` is the sole product monorepo (`web/` + `worker/` + `.github/workflows/`).

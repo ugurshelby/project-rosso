@@ -43,10 +43,10 @@ Thumbs.db
 .agents/
 .claude/
 .cursor/
+.mcp.json
 *.log
 _arsiv/
 _calisma/
-/.esitleme.json
 *.dump
 *.bak
 *backup*.sql

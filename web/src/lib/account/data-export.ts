@@ -14,8 +14,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  *    veriler HARİÇ. Her tablo için gerekçe aşağıda.
  *
  *  DAHİL:
- *   - Hesap/kimlik: social_profiles, user_preferences, user_consents,
- *     profile_interests, profile_prompts, user_plans
+ *   - Hesap/tercih: user_preferences, user_consents, user_plans
  *   - Aktivite (kullanıcının kendi dinleme/etkileşim geçmişi): play_events,
  *     podcast_events, liked_songs_events, playlist_track_events, car_sessions,
  *     user_export_signals
@@ -31,33 +30,20 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  *
  *  HARİÇ (ve NEDEN):
  *   - Token'lar → şifreli sır, ifşa güvenlik açığı.
- *   - spotify_byoc_credentials (migration 0339, 2026-09-23) → client_secret
- *     access/refresh token'larla AYNI kategoride bir sır; asla düz metin
- *     dönmez. `client_id` (gizli değil) bile buraya eklenmiyor — kullanıcı
- *     BYOC durumunu zaten Ayarlar'daki ilgili ekrandan görüyor, bu paket
- *     "kişisel içerik" içindir, "hangi app'e bağlısın" bağlantı meta'sına
- *     daha yakın (platform_connections'la aynı muamele).
- *   - kullanici_animasyonlari (migration 0345, 2026-09-24) → "hangi kutlama
-     animasyonu oynatıldı" arayüz durumu; kullanıcının sağladığı ya da onu
-     tanımlayan içerik değil, hesap silinince ON DELETE CASCADE ile gider.
-   - match_passes / match_daily_slots / user_match_filters → BAŞKA kullanıcıları
- *     ifşa eder (kimi geçtin/eşleştin). Kişinin kendi verisi değil, ilişki verisi.
- *   - system_logs → operasyonel iz, kişisel içerik değil (üstelik hata ayrıntısı).
+ *   - spotify_byoc_credentials → client_secret access/refresh token'larla AYNI
+ *     kategoride bir sır; asla düz metin dönmez.
+ *   - kullanici_animasyonlari → arayüz durumu; hesap silinince CASCADE ile gider.
+ *   - system_logs → operasyonel iz, kişisel içerik değil.
  *   - migration_jobs/queue, export_jobs, sync_rules, auto_playlist_rules,
- *     user_migration_quota → sistem/iş kuyruğu meta'sı, kişisel içerik değil.
- *   - *_cache, user_top_strips, user_track_weights, social_profiles_public →
- *     türetilmiş/geçici; kaynak veriden (yukarıda dahil) her an yeniden üretilir.
- *   - profile_hidden_items, spotify_allowlist_requests → dahil edilebilir ama
- *     düşük değer; v1'de dışarıda, gerekirse eklenir (§1.7 küçük başla).
+ *     user_migration_quota → sistem/iş kuyruğu meta'sı.
+ *   - *_cache, user_top_strips, user_track_weights → türetilmiş/geçici;
+ *     kaynak veriden her an yeniden üretilir.
  */
 
 /** İçindeki her tablo user_id'ye göre süzülüp aynen dökülür (küçük tablolar). */
 const DIRECT_TABLES = [
-  'social_profiles',
   'user_preferences',
   'user_consents',
-  'profile_interests',
-  'profile_prompts',
   'user_plans',
   'recaps',
   'user_taste_profile',
@@ -70,14 +56,6 @@ const DIRECT_TABLES = [
   'car_sessions',
   'user_export_signals',
   'podcast_events',
-  /*
-   * Mood çalışma alanı + uygunluk etiketleri (2026-09-22, KVKK denetimi).
-   * İkisi de kullanıcının KENDİ verdiği veri: hangi parçayı listeden
-   * çıkardı, hangisini onayladı, hangi parçaya hangi etiketi verdi.
-   * Migration 0338 tabloyu ekledi ama paket güncellenmemişti — "yeni tablo
-   * açıldı, dışa aktarma unutuldu" kalıbı. Kullanıcının sağladığı her veri
-   * m.11 kapsamında geri verilebilmeli.
-   */
   'mood_workspace',
   'mood_track_feedback',
 ] as const
@@ -117,8 +95,7 @@ export async function collectUserDataExport(
     }),
   )
 
-  // account = social_profiles'ın tek satırı (kolaylık; tables içinde de var).
-  const account = (tables['social_profiles']?.[0] as Record<string, unknown>) ?? {}
+  const account: Record<string, unknown> = { user_id: userId, email }
 
   // play_events büyük olabilir (organik kullanıcıda 100K+). Tümünü döneriz ama
   // sayısını ayrı veririz. RLS bypass + tek user_id filtresi → REST ~1000 satır
@@ -145,7 +122,7 @@ export async function collectUserDataExport(
       format_version: 1,
       note:
         'Bu paket Rosso hesabındaki kişisel verilerinin bir kopyasıdır (KVKK m.11 / GDPR Art. 20). ' +
-        'Güvenlik gereği erişim jetonların (Spotify/YT Music oturum anahtarların) dahil edilmemiştir.',
+        'Güvenlik gereği erişim jetonların (Spotify oturum anahtarların) dahil edilmemiştir.',
     },
     account,
     tables,

@@ -46,11 +46,7 @@ export async function requireAuth(next?: string): Promise<User> {
  * **Route Handler** içinde oturumu zorunlu kılar.
  *
  * `requireAuth`tan farkı: yönlendirmez, **401 JSON** döner. API tüketicisi
- * (fetch/mobil istemci) hatayı okuyabilsin diye.
- *
- * Desteklenen oturum kanalları:
- * 1. Web: Cookie tabanlı oturum (`getCurrentUser()`)
- * 2. Mobil / Harici: `Authorization: Bearer <token>` başlığı
+ * hatayı okuyabilsin diye. Cookie tabanlı web oturumunu doğrular.
  *
  * Kullanım:
  * ```ts
@@ -66,8 +62,6 @@ export async function requireAuth(next?: string): Promise<User> {
 export async function apiAuth(): Promise<
   { ok: true; user: User } | { ok: false; response: Response }
 > {
-  // Bearer kanalı `createClient()` içinde (çerez yoksa ve token JWT biçimindeyse);
-  // `getCurrentUser()` iki kanalı da aynı doğrulamayla görür.
   const user = await getCurrentUser()
   if (user) {
     return { ok: true, user }

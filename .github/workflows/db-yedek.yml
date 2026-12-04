@@ -6,15 +6,15 @@ name: DB Yedek (Supabase dışına şifreli dump)
 # yüzden yedek Supabase'in DIŞINDA, ayrı bir kimlik alanında (GitHub) tutulur.
 #
 # Ayrıca ücretsiz Supabase planında point-in-time recovery yoktur — yani
-# "dün 14:00'e dön" diyebileceğin bir mekanizma zaten yok. Bu workflow o boşluğu
-# haftalık anlık görüntülerle doldurur.
+# "geçen haftaya dön" diyebileceğin bir mekanizma zaten yok. Bu workflow o boşluğu
+# aylık anlık görüntülerle doldurur (90 gün saklama = son 3 aylık yedek).
 #
-# ZAMANLAMA (2026-10-24, web migration 0366): GitHub `schedule` KULLANILMAZ —
-# repoya 60 gün push gelmezse GitHub onu durduruyordu. Pazar 04:00 UTC'de
-# Supabase pg_cron (`rosso-db-yedek-cron` → `invoke_db_yedek()`) bu workflow'u
-# `repository_dispatch` (`db_yedek`) ile uyandırır. Sonuç `pipeline_runs`'a
-# (`db_yedek`) yazılır; sağlık nöbetçisi yedek 8 günden eskiyse ya da başarısızsa
-# alarm verir. Elle çalıştırmak için `workflow_dispatch` duruyor.
+# ZAMANLAMA: GitHub `schedule` KULLANILMAZ — repoya 60 gün push gelmezse GitHub
+# onu durdurur. Her ayın 1'i 04:00 UTC'de Supabase pg_cron (`rosso-db-yedek-cron`
+# → `invoke_db_yedek()`) bu workflow'u `repository_dispatch` (`db_yedek`) ile
+# uyandırır. Sonuç `pipeline_runs`'a (`db_yedek`) yazılır; sağlık nöbetçisi yedek
+# 33 günden eskiyse ya da başarısızsa GitHub issue + e-posta alarmı verir.
+# Elle çalıştırmak için `workflow_dispatch` duruyor.
 
 on:
   repository_dispatch:

@@ -12222,33 +12222,64 @@ SECURITY DEFINER
 SET search_path = public, vault, net, pg_temp
 AS $$
 DECLARE
-  v_token text;
-  v_repo  text;
-  v_istek bigint;
+  v_token   text;
+  v_repo    text;
+  v_app_url text;
+  v_cron    text;
+  v_istek   bigint;
 BEGIN
   SELECT decrypted_secret INTO v_token FROM vault.decrypted_secrets WHERE name = 'saglik_github_token' LIMIT 1;
   SELECT decrypted_secret INTO v_repo  FROM vault.decrypted_secrets WHERE name = 'saglik_github_repo'  LIMIT 1;
-  IF coalesce(v_token, '') = '' OR coalesce(v_repo, '') !~ '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' THEN
-    RAISE WARNING '[invoke_db_yedek] saglik_github_token / saglik_github_repo Vault''ta yok; yedek tetiklenmedi';
-    RETURN NULL;
+  IF coalesce(v_token, '') <> '' AND coalesce(v_repo, '') ~ '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' THEN
+    SELECT net.http_post(
+      url := 'https://api.github.com/repos/' || v_repo || '/dispatches',
+      headers := jsonb_build_object(
+        'Authorization', 'Bearer ' || v_token,
+        'Accept', 'application/vnd.github+json',
+        'X-GitHub-Api-Version', '2022-11-28',
+        'User-Agent', 'rosso-db-yedek',
+        'Content-Type', 'application/json'),
+      body := jsonb_build_object('event_type', 'db_yedek', 'client_payload', jsonb_build_object('zaman', now())),
+      timeout_milliseconds := 15000
+    ) INTO v_istek;
+    RETURN v_istek;
   END IF;
-  SELECT net.http_post(
-    url := 'https://api.github.com/repos/' || v_repo || '/dispatches',
-    headers := jsonb_build_object(
-      'Authorization', 'Bearer ' || v_token,
-      'Accept', 'application/vnd.github+json',
-      'X-GitHub-Api-Version', '2022-11-28',
-      'User-Agent', 'rosso-db-yedek',
-      'Content-Type', 'application/json'),
-    body := jsonb_build_object('event_type', 'db_yedek', 'client_payload', jsonb_build_object('zaman', now())),
-    timeout_milliseconds := 15000
-  ) INTO v_istek;
-  RETURN v_istek;
+
+  SELECT decrypted_secret INTO v_app_url FROM vault.decrypted_secrets WHERE name = 'app_url' LIMIT 1;
+  SELECT decrypted_secret INTO v_cron    FROM vault.decrypted_secrets WHERE name = 'cron_secret' LIMIT 1;
+  IF coalesce(v_app_url, '') <> '' AND coalesce(v_cron, '') <> '' THEN
+    SELECT net.http_post(
+      url := rtrim(v_app_url, '/') || '/api/cron/github-dispatch',
+      headers := jsonb_build_object(
+        'Authorization', 'Bearer ' || v_cron,
+        'Content-Type', 'application/json'),
+      body := jsonb_build_object('eventType', 'db_yedek', 'clientPayload', jsonb_build_object('zaman', now())),
+      timeout_milliseconds := 15000
+    ) INTO v_istek;
+    RETURN v_istek;
+  END IF;
+
+  RAISE WARNING '[invoke_db_yedek] Ne Vault GitHub tokenı ne de app_url/cron_secret tanımlı; yedek tetiklenmedi';
+  RETURN NULL;
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.invoke_db_yedek() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.invoke_db_yedek() TO service_role;
+
+CREATE TABLE IF NOT EXISTS public.token_hatirlaticilar (
+  anahtar text PRIMARY KEY,
+  baslik text NOT NULL,
+  yer text NOT NULL,
+  son_gecerlilik_tarihi date,
+  uyari_gun int NOT NULL DEFAULT 14 CHECK (uyari_gun BETWEEN 1 AND 90),
+  guncellendi timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.token_hatirlaticilar ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.token_hatirlaticilar FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.token_hatirlaticilar TO service_role;
 
 CREATE OR REPLACE FUNCTION public.saglik_kontrolu(p_test text DEFAULT NULL)
 RETURNS jsonb
@@ -12265,7 +12296,7 @@ DECLARE
   c_mood_esik     constant interval := interval '3 hours';
   c_zip_esik      constant interval := interval '3 hours';
   c_tekrar        constant interval := interval '12 hours';
-  c_yedek_esik    constant interval := interval '8 days';
+  c_yedek_esik    constant interval := interval '33 days';
   c_sira_hata     constant int      := 6;
 
   v_sorunlar   jsonb := '[]'::jsonb;
@@ -12280,6 +12311,7 @@ DECLARE
   v_son_basari timestamptz;
   v_liste_eksik int;
   v_sira_hatali jsonb;
+  v_token_uyari jsonb;
   v_onceki     record;
   v_son_alarm  timestamptz;
   v_olay       text;
@@ -12334,16 +12366,16 @@ BEGIN
     v_sorunlar := v_sorunlar || jsonb_build_array(format('%s ZIP işi 3 saattir bitmedi (worker uyanmıyor olabilir)', v_zip_takili));
   END IF;
 
-  -- yedek (0366): haftalık db_yedek. Hiç başarılı kayıt yoksa ilk yedeği bekle,
-  -- ama son kayıt hata ise hemen söyle.
+  -- yedek: aylık db_yedek (her ayın 1'i 04:00 UTC). Hiç başarılı kayıt yoksa ilk yedeği bekle,
+  -- ama son kayıt hata ise hemen söyle; 33 günü geçtiyse alarm ver.
   SELECT outcome, created_at, error INTO v_son_yedek FROM pipeline_runs
    WHERE run_type = 'db_yedek' ORDER BY created_at DESC LIMIT 1;
   SELECT max(created_at) INTO v_son_basari FROM pipeline_runs WHERE run_type = 'db_yedek' AND outcome = 'success';
   v_olcum := v_olcum || jsonb_build_object('son_yedek', v_son_basari);
   IF v_son_yedek.outcome = 'error' THEN
-    v_sorunlar := v_sorunlar || jsonb_build_array(format('Son veritabanı yedeği başarısız (%s)', coalesce(left(v_son_yedek.error, 120), 'ayrıntı yok')));
+    v_sorunlar := v_sorunlar || jsonb_build_array(format('Son aylık veritabanı yedeği başarısız (%s)', coalesce(left(v_son_yedek.error, 120), 'ayrıntı yok')));
   ELSIF v_son_basari IS NOT NULL AND v_son_basari < now() - c_yedek_esik THEN
-    v_sorunlar := v_sorunlar || jsonb_build_array(format('Veritabanı yedeği %s gündür alınmadı', round(extract(epoch FROM now() - v_son_basari) / 86400)));
+    v_sorunlar := v_sorunlar || jsonb_build_array(format('Aylık veritabanı yedeği %s gündür alınmadı', round(extract(epoch FROM now() - v_son_basari) / 86400)));
   END IF;
 
   -- otomatik_liste (0367): ayın 3'ünden sonra bir önceki ayın listesi hâlâ yoksa.
@@ -12381,6 +12413,40 @@ BEGIN
          FROM jsonb_array_elements(v_sira_hatali) e)));
   END IF;
 
+  -- token_suresi: süresi yaklaşan veya dolan token/yenileme hatırlatıcıları
+  SELECT coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'anahtar', t.anahtar,
+        'baslik', t.baslik,
+        'yer', t.yer,
+        'tarih', t.son_gecerlilik_tarihi,
+        'kalan_gun', (t.son_gecerlilik_tarihi - (now() AT TIME ZONE 'UTC')::date)
+      ) ORDER BY t.son_gecerlilik_tarihi ASC
+    ),
+    '[]'::jsonb
+  )
+    INTO v_token_uyari
+    FROM public.token_hatirlaticilar t
+   WHERE t.son_gecerlilik_tarihi IS NOT NULL
+     AND t.son_gecerlilik_tarihi <= ((now() AT TIME ZONE 'UTC')::date + t.uyari_gun);
+  v_olcum := v_olcum || jsonb_build_object('token_uyari', v_token_uyari);
+  IF jsonb_array_length(v_token_uyari) > 0 THEN
+    v_sorunlar := v_sorunlar || (
+      SELECT jsonb_agg(
+        CASE
+          WHEN (e ->> 'kalan_gun')::int < 0 THEN
+            format('Yenileme süresi geçti: %s (%s gün önce, %s) — %s', e ->> 'baslik', abs((e ->> 'kalan_gun')::int), e ->> 'tarih', e ->> 'yer')
+          WHEN (e ->> 'kalan_gun')::int = 0 THEN
+            format('Yenileme bugün doluyor: %s (%s) — %s', e ->> 'baslik', e ->> 'tarih', e ->> 'yer')
+          ELSE
+            format('Yenileme yaklaşıyor: %s (%s gün kaldı, %s) — %s', e ->> 'baslik', e ->> 'kalan_gun', e ->> 'tarih', e ->> 'yer')
+        END
+      )
+      FROM jsonb_array_elements(v_token_uyari) e
+    );
+  END IF;
+
   -- Önceki durum ve son alarm zamanı
   SELECT outcome, created_at INTO v_onceki FROM pipeline_runs
    WHERE run_type = 'saglik' AND NOT coalesce((stats ->> 'test')::boolean, false)
@@ -12391,6 +12457,9 @@ BEGIN
   IF p_test = 'alarm' THEN
     v_olay := 'saglik_alarm';
     v_sorunlar := jsonb_build_array('TEST: sağlık nöbetçisi deneme alarmı (gerçek arıza değil)');
+  ELSIF p_test = 'token' THEN
+    v_olay := 'saglik_alarm';
+    v_sorunlar := jsonb_build_array('TEST: token yenileme hatırlatma e-postası denemesi (gerçek süre dolumu değil)');
   ELSIF p_test = 'duzeldi' THEN
     v_olay := 'saglik_duzeldi';
   ELSIF p_test IS NOT NULL THEN
@@ -12403,7 +12472,7 @@ BEGIN
     v_olay := 'saglik_duzeldi';
   END IF;
 
-  -- Alarm kanalı (Vault). Yoksa sessizce yalnız kayıt.
+  -- Alarm kanalı: Vault GitHub tokenı varsa doğrudan GitHub'a, yoksa web /api/cron/github-dispatch köprüsüne
   IF v_olay IS NOT NULL THEN
     SELECT decrypted_secret INTO v_token FROM vault.decrypted_secrets WHERE name = 'saglik_github_token' LIMIT 1;
     SELECT decrypted_secret INTO v_repo  FROM vault.decrypted_secrets WHERE name = 'saglik_github_repo'  LIMIT 1;
@@ -12421,6 +12490,22 @@ BEGIN
         timeout_milliseconds := 15000
       ) INTO v_istek;
       v_kanal := 'github';
+    ELSE
+      SELECT decrypted_secret INTO v_repo FROM vault.decrypted_secrets WHERE name = 'app_url' LIMIT 1;
+      SELECT decrypted_secret INTO v_token FROM vault.decrypted_secrets WHERE name = 'cron_secret' LIMIT 1;
+      IF coalesce(v_repo, '') <> '' AND coalesce(v_token, '') <> '' THEN
+        SELECT net.http_post(
+          url := rtrim(v_repo, '/') || '/api/cron/github-dispatch',
+          headers := jsonb_build_object(
+            'Authorization', 'Bearer ' || v_token,
+            'Content-Type', 'application/json'),
+          body := jsonb_build_object(
+            'eventType', v_olay,
+            'clientPayload', jsonb_build_object('sorunlar', v_sorunlar, 'olcum', v_olcum, 'zaman', now())),
+          timeout_milliseconds := 15000
+        ) INTO v_istek;
+        v_kanal := 'github_bridge';
+      END IF;
     END IF;
   END IF;
 
@@ -12429,7 +12514,7 @@ BEGIN
     'saglik',
     CASE WHEN p_test IS NOT NULL OR jsonb_array_length(v_sorunlar) = 0 THEN 'success' ELSE 'error' END,
     v_olcum || jsonb_build_object('sorunlar', v_sorunlar, 'olay', v_olay, 'kanal', v_kanal, 'istek', v_istek)
-      || CASE WHEN v_olay = 'saglik_alarm' AND v_kanal = 'github' THEN jsonb_build_object('alarm_at', now()) ELSE '{}'::jsonb END
+      || CASE WHEN v_olay = 'saglik_alarm' AND v_kanal IN ('github', 'github_bridge') THEN jsonb_build_object('alarm_at', now()) ELSE '{}'::jsonb END
       || CASE WHEN p_test IS NOT NULL THEN jsonb_build_object('test', true) ELSE '{}'::jsonb END,
     CASE WHEN jsonb_array_length(v_sorunlar) > 0 AND p_test IS NULL THEN left(v_sorunlar ->> 0, 500) END
   );

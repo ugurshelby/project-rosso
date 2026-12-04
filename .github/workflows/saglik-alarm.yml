@@ -9,6 +9,12 @@ name: Health alarm
 on:
   repository_dispatch:
     types: [saglik_alarm, saglik_duzeldi]
+  workflow_dispatch:
+    inputs:
+      test_mesaj:
+        description: "İsteğe bağlı deneme mesajı (boş bırakılırsa canlı DB sağlık kontrolü yapılır)"
+        required: false
+        default: ""
 
 permissions:
   issues: write
@@ -24,19 +30,27 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      OLAY: ${{ github.event.action }}
+      OLAY: ${{ github.event_name == 'workflow_dispatch' && 'saglik_alarm' || github.event.action }}
       SAHIP: ${{ github.repository_owner }}
       PAYLOAD: ${{ toJson(github.event.client_payload) }}
+      TEST_MESAJ: ${{ inputs.test_mesaj }}
     steps:
       - name: Etiketi hazırla
-        run: gh label create saglik --color B60205 --description "Sağlık nöbetçisi alarmı" 2>/dev/null || true
+        run: gh label create saglik --color B60205 --description "Sağlık nöbetçisi ve yenileme hatırlatma alarmı" 2>/dev/null || true
 
       - name: Issue aç, güncelle ya da kapat
         run: |
           set -euo pipefail
-          sorunlar=$(jq -r '(.sorunlar // []) | map("- " + .) | join("\n")' <<<"$PAYLOAD")
-          olcum=$(jq '.olcum // {}' <<<"$PAYLOAD")
-          zaman=$(jq -r '(.zaman // "")[0:16] | sub("T"; " ")' <<<"$PAYLOAD")
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            msg="${TEST_MESAJ:-Elle tetiklenen sağlık kontrolü denemesi (gerçek arıza değil)}"
+            sorunlar="- $msg"
+            olcum='{"kaynak":"workflow_dispatch"}'
+            zaman="$(date -u '+%Y-%m-%d %H:%M')"
+          else
+            sorunlar=$(jq -r '(.sorunlar // []) | map("- " + .) | join("\n")' <<<"$PAYLOAD")
+            olcum=$(jq '.olcum // {}' <<<"$PAYLOAD")
+            zaman=$(jq -r '(.zaman // "")[0:16] | sub("T"; " ")' <<<"$PAYLOAD")
+          fi
           acik=$(gh issue list --label saglik --state open --limit 1 --json number --jq '.[0].number // empty')
 
           if [ "$OLAY" = "saglik_alarm" ]; then

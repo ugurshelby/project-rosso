@@ -2,16 +2,19 @@
 
 ## Current installation
 
-Keep the existing Vercel project, Spotify developer application, Supabase project, token encryption key and Supabase Auth SMTP configuration. Vercel connects to `ugurshelby/project-rosso` and deploys from `web`. The personal profile sets `NEXT_PUBLIC_ROSSO_INSTANCE=personal` at build and runtime. The canonical origin is `https://www.project-rosso.site`. Match it in Vercel, Spotify and Supabase callback settings, and the Vault application URL.
+`ugurshelby/project-rosso` is the single monorepo (`web/`, `worker/`, `.github/workflows/`). Vercel connects to `ugurshelby/project-rosso` and deploys from `web`. The personal profile sets `NEXT_PUBLIC_ROSSO_INSTANCE=personal` at build and runtime. The canonical origin is `https://www.project-rosso.site`. Match it in Vercel, Spotify and Supabase callback settings, and the Supabase Vault `app_url`.
 
-## Release acceptance
+## Automated maintenance, monthly backups and GitHub health alarms
 
-1. Record the current Vercel deployment, Root Directory, scheduler and both dispatch targets. Wait for the authorized release commit and the web and worker CI jobs on the target's default branch.
-2. Set up the required GitHub Actions secret names. Scope the Vercel and Vault GitHub tokens to the target repository. Set Vercel's `WORKER_GITHUB_REPO` and Vault's `saglik_github_repo` to `ugurshelby/project-rosso`.
-3. Pause the prior automatic playlist writers and let active jobs finish. Review [the forward SQL update](../web/supabase/kurulum/upgrade-top50.sql) against the live definition. Change the Vercel root and enable the web writer after the reviewed database update. The [fresh installer](../SELF-HOSTING.md) is for a new database.
-4. Record run IDs for a ZIP import, an encrypted backup with a downloadable output, and a health alert that opens and closes. Record imported rows. Confirm a test recovery email arrives and returns to the primary origin. Check one completed playlist period against its Spotify ID, track count and order.
-5. For rollback, pause the new writer before restoring the previous Vercel deployment, Root Directory and both dispatch targets together. Restore its schedule after active new jobs finish. Keep the pre-release SQL definition with the rollback record.
+All recurring work is driven by Supabase `pg_cron` (`web/supabase/kurulum/cron.sql`) — never GitHub `schedule` triggers, which pause after 60 idle days.
 
-## Retiring the former repositories
+- **Monthly encrypted DB backup (`rosso-db-yedek-cron`, `0 4 1 * *`):** Runs on the 1st of every month at 04:00 UTC via `invoke_db_yedek()`, triggering `.github/workflows/db-yedek.yml` (`repository_dispatch: db_yedek`). Encrypted `.sql.gz.gpg` dumps are stored as GitHub Actions artifacts for 90 days (last 3 monthly snapshots) and recorded in `pipeline_runs` (`db_yedek`).
+- **Hourly health watch & token expiration reminders (`rosso-saglik-cron`, `20 * * * *`):** Runs `saglik_kontrolu()` every hour. Checks Spotify sync freshness, cron HTTP responses, `pg_cron` failures, mood runs, stuck ZIP jobs, monthly backup freshness (33-day threshold), automatic playlists, user queues, and `public.token_hatirlaticilar` expiry dates.
+- **GitHub issue & email notifications (`.github/workflows/saglik-alarm.yml`):** Any detected failure or upcoming token/domain/subscription expiration dispatches `saglik_alarm` to `ugurshelby/project-rosso`, opening or commenting on a `saglik`-labeled issue mentioning `@ugurshelby` (which sends an immediate GitHub email notification). When the issue resolves, `saglik_duzeldi` automatically closes it.
+- **Dispatch channel:** Uses Supabase Vault (`saglik_github_token` + `saglik_github_repo`) directly when configured, or falls back to `POST /api/cron/github-dispatch` authenticated with `CRON_SECRET` using Vercel's `WORKER_GITHUB_PAT` and `WORKER_GITHUB_REPO`.
 
-The owner retires `rosso-hafiza`, `rosso-worker` and `rosso` after release acceptance. Preserve required branches and tags in private Git archives. Copy any needed uncommitted or untracked work separately. Download and verify the last encrypted backup artifact, and retain its key separately. Git archives contain commit objects and refs. Local work and Actions artifacts require their own records.
+## Required secrets
+
+- **GitHub Actions (`ugurshelby/project-rosso`):** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`, `YEDEK_PAROLA`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `LAST_FM_API_KEY`.
+- **Supabase Vault:** `app_url`, `cron_secret`, `saglik_github_repo` (`ugurshelby/project-rosso`), optional `saglik_github_token`.
+- **Vercel (`project-rosso`):** `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `WORKER_SHARED_SECRET`, `TOKEN_ENCRYPTION_KEY`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `WORKER_GITHUB_PAT`, `WORKER_GITHUB_REPO`.

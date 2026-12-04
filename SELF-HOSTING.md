@@ -1,6 +1,6 @@
 # Self-hosting Rosso
 
-This guide installs Rosso into an empty Supabase project. For an existing installation, keep the database and follow [Changing the deployment source](#changing-the-deployment-source).
+This guide installs Rosso into an empty Supabase project. For ongoing operations and secrets on an existing installation, see [Operations](docs/operations.md).
 
 | You need | Free tier is enough? |
 |---|---|
@@ -105,12 +105,12 @@ Within minutes the scheduler starts syncing your recent plays.
 ## 9. Optional extras
 
 ### Invite a friend
-*Settings → Invite a friend* → add their email. Then add the same email in your Spotify dashboard → **User Management** (Spotify has no API for this step). Development Mode allows 5 users per app (you + 4 invites); your friends' data lives in *your* database, so only invite people you trust and tell them so.
+*Settings → Invite a friend* lets the owner invite up to 4 friends (`MAX_DAVET = 4`), optionally create their email-confirmed account immediately with a password, and assign either the shared Spotify dev app or a dedicated verified Spotify Client ID & Secret (encrypted with AES-256). Add the friend's Spotify email in your Spotify Developer Dashboard → **User Management** so Spotify Development Mode allows their account.
 
-### The worker (ZIP import + catalog upkeep + backups)
+### The worker (ZIP import + catalog upkeep + monthly backups)
 Heavy jobs run in **GitHub Actions**, on demand, so nothing runs 24/7.
 1. Use your own copy of this repo (fork).
-2. *Settings → Secrets and variables → Actions* → add: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `LASTFM_API_KEY` (free at last.fm/api), `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`. For weekly encrypted DB backups also `SUPABASE_DB_URL` and `YEDEK_PAROLA` (a passphrase you keep in a password manager, *not* in Supabase). The weekly run is started by `pg_cron` (Sunday 04:00 UTC, `invoke_db_yedek()`), not by a GitHub schedule (GitHub stops schedules after 60 days without a push), so it needs the same two Vault secrets as the health alarm below (`saglik_github_token`, `saglik_github_repo`). Each run records `pipeline_runs.run_type = 'db_yedek'`; the health check alarms when the last backup failed or is older than 8 days.
+2. *Settings → Secrets and variables → Actions* → add: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `LAST_FM_API_KEY` (free at last.fm/api), `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`. For monthly encrypted DB backups also add `SUPABASE_DB_URL` and `YEDEK_PAROLA` (a passphrase kept in a password manager, *not* in Supabase). The monthly backup is started by `pg_cron` on the 1st of every month at 04:00 UTC (`0 4 1 * *`, `invoke_db_yedek()`), never by a GitHub schedule (GitHub stops schedules after 60 idle days). Each run records `pipeline_runs.run_type = 'db_yedek'` and retains encrypted artifacts for 90 days; the health check alarms if a backup fails or is older than 33 days.
 3. Create a fine-grained GitHub token limited to your fork with **Contents: read/write** (used for `repository_dispatch`) and set in Vercel: `WORKER_GITHUB_PAT=<token>` and `WORKER_GITHUB_REPO=<you>/<fork>`.
 
 Without the worker, live listening sync and everything except large ZIP imports and catalog cover/genre upkeep still work.
@@ -140,34 +140,21 @@ Enable each optional sign-in provider in Supabase Auth after configuring its pro
 | Nothing syncs | `app_url`/`cron_secret` in Vault don't match Vercel (`select * from cron.job_run_details order by start_time desc limit 5;` shows cron activity; `select * from net._http_response order by created desc limit 5;` shows the responses) |
 | Every cron response is 401 although the secrets match | `app_url` points at a domain that **redirects** (e.g. apex → `www`). The redirect drops the `Authorization` header. Set `app_url` to the exact primary domain shown in Vercel → Domains. |
 
-## Optional: health alarm (e-mail when something breaks)
+## Optional: health alarm & token expiry reminders (GitHub email)
 
-Every hour `saglik_kontrolu()` checks Spotify sync freshness, failing cron responses, failed `pg_cron` runs, the mood job, stuck ZIP imports, the weekly backup, last month's automatic playlist and per-user background jobs that failed 6 times in a row, and records the result in `pipeline_runs` (`run_type = 'saglik'`). To get an e-mail when something breaks:
+Every hour `saglik_kontrolu()` checks Spotify sync freshness, failing cron responses, failed `pg_cron` runs, the mood job, stuck ZIP imports, the monthly backup (33-day threshold), last month's automatic playlist, per-user background jobs that failed 6 times in a row, and upcoming expiry dates stored in `public.token_hatirlaticilar` (managed by the owner in **Settings**). Results are recorded in `pipeline_runs` (`run_type = 'saglik'`).
 
-1. Keep the workflow `.github/workflows/saglik-alarm.yml` in your fork (it opens one issue labelled `saglik` as `github-actions[bot]` and mentions you, so GitHub e-mails you; it closes the issue when things recover).
-2. Create a fine-grained GitHub token for **your fork only** with *Contents: Read and write* (needed for `repository_dispatch`).
-3. In the Supabase SQL editor:
+To receive e-mail notifications via GitHub when anything breaks or a token/domain/subscription is nearing expiry:
+
+1. Keep `.github/workflows/saglik-alarm.yml` in your repository (it opens/comments on one `saglik`-labelled issue as `github-actions[bot]` mentioning `@<owner>`, triggering GitHub e-mail alerts, and closes the issue automatically upon recovery).
+2. Either configure `WORKER_GITHUB_PAT` + `WORKER_GITHUB_REPO` in Vercel (used automatically via the `CRON_SECRET`-protected `/api/cron/github-dispatch` bridge) or add a dedicated direct token in Supabase Vault:
 
 ```sql
 select vault.create_secret('<your token>', 'saglik_github_token');
-select vault.create_secret('<you>/<your-fork>', 'saglik_github_repo');
+select vault.create_secret('<you>/<your-repo>', 'saglik_github_repo');
 select public.saglik_kontrolu('alarm');   -- test: an issue should open within a minute
 select public.saglik_kontrolu('duzeldi'); -- test: it should close
 ```
-
-Without these two secrets the check still runs and records its result; it just doesn't alert.
-
-## Changing the deployment source
-
-Use this procedure when an existing Rosso installation moves from separate web and worker repositories to this monorepo. Keep the same Spotify app, Supabase project, encryption key, domain and mail provider. The database installer is for a new project.
-
-1. Run the monorepo CI on the release commit. Build a preview with isolated test settings. For the project's own site, set `NEXT_PUBLIC_ROSSO_INSTANCE=personal` at build time and runtime. This enables the existing bilingual About and Terms pages, uses the project's published contact address, and retains the personal site identity. Rosso builds listening summaries from stored data. Leave this variable empty for an independent installation.
-2. Record the current Vercel deployment, repository dispatch targets and automatic-playlist schedule. Pause the old automatic playlist writers and let active runs finish. Review [the existing-installation SQL update](web/supabase/kurulum/upgrade-top50.sql) against the current `get_top_tracks_for_rule` definition, then apply the reviewed update before enabling the new writer. Existing period rows remain in place.
-3. Keep the existing Vercel project and its connection to `ugurshelby/project-rosso`. Change its Root Directory to `web`. Keep its environment and domain. Confirm that Vercel, Supabase Auth, Spotify's callback and the Vault `app_url` use the final HTTPS origin. On the Rosso site this is `https://www.project-rosso.site`. Confirm `CRON_SECRET` independently of the worker secret and verify the configured Supabase Auth SMTP sender.
-4. Install the worker's Actions secrets here. Set Vercel's `WORKER_GITHUB_REPO` and Vault's `saglik_github_repo` (used by health alerts and encrypted backups) to this repository. Scope both dispatch tokens to it. Repository dispatch uses the default branch, so confirm the workflows are on that branch before switching either target.
-5. Enable the web `rosso-auto-playlists-cron` schedule (`25 */6 * * *`). Confirm delivery of a test password-reset email, opening the link on the configured domain, and verify one dispatch run on the new default branch. In `pipeline_runs`, match a completed automatic period's Spotify ID, track count and sequence to Spotify. Verify there is one scheduled writer before archiving any old source.
-
-For rollback, pause the new playlist writer before restoring the previous web deployment and both dispatch targets together. Restore the previous scheduler only after checking there are no active runs from the new deployment. Keep the pre-cutover SQL function definition with the release record in case the old version needs its original inclusive end boundary.
 
 ### Recovering an interrupted automatic playlist
 
@@ -175,4 +162,4 @@ Monthly and yearly rules use a UTC start and an exclusive end. Rosso groups runs
 
 If the Spotify create response was lost, the next run looks for the Rosso marker in a playlist owned by the connected Spotify account. A matching name is insufficient. If the marker cannot be found, the run remains open for reconciliation and sends no second create request. Check the connected Spotify library and reconcile the pending row before clearing its creation marker. When Spotify confirms that a playlist was removed, Rosso shows that state and keeps the period closed.
 
-For the complete production acceptance and rollback sequence, see [Operations](docs/operations.md).
+For production operations and required secrets, see [Operations](docs/operations.md).

@@ -20,7 +20,7 @@ The web app and the Python worker share this repository. Each runs from its own 
 
 For a fresh installation, start with the [setup guide](SELF-HOSTING.md). Bring a Supabase project and your own Spotify developer app. Each install owns its credentials and listening history. The first account owns the instance and can invite up to four people.
 
-For local development, install the web dependencies with `npm ci` in `web/`. With the web environment configured, `npm run dev` serves the app on port 3847. The owner's deployment uses the same source with its public identity enabled. [Existing installation guide](SELF-HOSTING.md#changing-the-deployment-source)
+For local development, install the web dependencies with `npm ci` in `web/`. With the web environment configured, `npm run dev` serves the app on port 3847. The owner's deployment uses the same source with `NEXT_PUBLIC_ROSSO_INSTANCE=personal`. [Operations guide](docs/operations.md)
 
 | Directory | Develop and verify |
 | --- | --- |

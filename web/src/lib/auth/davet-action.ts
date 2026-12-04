@@ -76,6 +76,7 @@ async function ensureSpotifyAllowlistApproved(userId: string, email: string): Pr
         user_id: userId,
         spotify_email: email,
         status: 'approved',
+        approved_at: new Date().toISOString(),
       },
       { onConflict: 'user_id' },
     )

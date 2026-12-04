@@ -11,8 +11,9 @@
 - [x] Mobil uygulama kalıntıları (`/api/mood/dogrula`, mobil Bearer JWT oturum yolu, mobil referanslar) tamamen kaldırıldı.
 - [x] Sosyal, admin ve GCP/AI (`gcp-key.json`, `social_profiles` export kalıntıları) referansları temizlendi.
 
-### 2. Kapsamlı Arayüz Yenilemesi (2026-11-27 → 2026-11-29)
-- [x] Taste, Journey, Recap, History, Navigasyon, Settings, Playlists ve performans optimizasyonları tamamlandı ve yayına alındı (`1ce441f8`).
+### 2. Kapsamlı Arayüz Yenilemesi (2026-11-27 → 2026-12-04)
+- [x] Taste, Journey, Recap, History, Navigasyon, Settings, Playlists ve performans optimizasyonları tamamlandı (`1ce441f8`).
+- [x] Landing page 5 bölüm yenilemesi (scroll-linked çoklu vibe-cards Hero, dinamik 3-tonlu Vibe Cards, minimal görsel Depth vitrini, tam merkezli simetrik Process, rafine Finale & Footer geçişi) tamamlandı (`4a8fd9d6`).
 
 ### 3. Aylık Veritabanı Yedeği, GitHub Sağlık Alarmı ve Token Hatırlatma E-Postası (2026-12-04)
 - [x] `rosso-db-yedek-cron` haftalıktan aylığa (`0 4 1 * *`, her ayın 1'i 04:00 UTC) geçirildi; 90 gün saklama (son 3 aylık şifreli yedek).

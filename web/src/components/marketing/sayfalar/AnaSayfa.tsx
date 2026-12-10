@@ -6,7 +6,7 @@ import type { Platform } from '@rosso/shared-types'
 import type { Dil } from '@/lib/marketing/dil'
 import { SOZLUK } from '@/lib/marketing/sozluk'
 import { HeroReveal } from '@/components/marketing/HeroReveal'
-import { HeroAmbientImage } from '@/components/marketing/hero-ambient-image'
+import { HeroFilmStage } from '@/components/marketing/hero-ambient-image'
 import { IdentityMarquee } from '@/components/marketing/IdentityMarquee'
 import { RecapJourneyScroll } from '@/components/marketing/RecapJourneyScroll'
 import { DepthEcosystemSection } from '@/components/marketing/DepthEcosystemSection'
@@ -26,77 +26,74 @@ export function AnaSayfa({ dil }: { dil: Dil }) {
   return (
     <main className={styles.main}>
       <AnaSayfaYapisalVeri dil={dil} />
-      {/* ── Hero viewport ── Tam viewport sinematik Apple-design sahnesi */}
-      <div className={styles.heroViewport}>
-        {/* 4:3 crop-free sinematik görsel katmanı */}
-        <HeroAmbientImage />
-
-        {/* Ön plan metin & CTA katmanı */}
-        <section className={styles.hero}>
-          <div className={styles.heroContent}>
-            <HeroReveal delay={0}>
-              <div className={styles.heroBrandBadge}>
-                <span className={styles.heroBrandMarkWrap}>
-                  <Image
-                    src="/brand/rosso-mark.png"
-                    alt=""
-                    width={18}
-                    height={18}
-                    className={styles.heroBrandMark}
-                    priority
-                  />
-                </span>
-                <span className={styles.heroBrandLabel}>{t.rozet}</span>
-              </div>
-              <h1 className={styles.heroTitle}>
-                <span className={styles.heroAccent}>ROSSO</span>
-              </h1>
-            </HeroReveal>
-
-            <HeroReveal delay={0.08}>
-              <p className={styles.heroLead}>
-                <span className={styles.heroLeadMuted}>{t.girisSoluk}</span>
-                <span className={styles.heroLeadStatement}>
-                  {t.girisOnce}
-                  <em className={styles.leadEmphasis}>{t.girisVurgu}</em>
-                  {t.girisSonra}
-                </span>
-              </p>
-            </HeroReveal>
-
-            <HeroReveal delay={0.14}>
-              <div className={styles.heroFoot}>
-                <Link href="/register" prefetch={false} className={styles.ctaPrimary}>
-                  {t.cta}
-                  <span className={styles.ctaIconWell}>
-                    <ArrowRight size={15} aria-hidden />
-                  </span>
-                </Link>
-                <div className={styles.heroTrust} aria-label={t.platformEtiketi}>
-                  {PLATFORMS.map((p) => (
-                    <span
-                      key={p}
-                      className={styles.heroTrustDot}
-                      style={{ background: platformConfig[p].color }}
-                      aria-hidden
+      {/* ── Hero viewport ── Tam viewport yapışkan sinematik film açılışı */}
+      <HeroFilmStage
+        dil={dil}
+        heroSection={
+          <section className={styles.hero}>
+            <div className={styles.heroContent}>
+              <HeroReveal delay={0}>
+                <div className={styles.heroBrandBadge}>
+                  <span className={styles.heroBrandMarkWrap}>
+                    <Image
+                      src="/brand/rosso-mark.png"
+                      alt=""
+                      width={18}
+                      height={18}
+                      className={styles.heroBrandMark}
+                      priority
                     />
-                  ))}
-                  <span className={styles.heroTrustCopy}>
-                    <span className={styles.heroTrustPlatform}>Spotify</span>
                   </span>
-                  <span className="sr-only">
-                    {PLATFORMS.map((p) => platformConfig[p].label).join(', ')}{' '}
-                    {t.platformDestekleniyor}
-                  </span>
+                  <span className={styles.heroBrandLabel}>{t.rozet}</span>
                 </div>
-              </div>
-            </HeroReveal>
-          </div>
-        </section>
+                <h1 className={styles.heroTitle}>
+                  <span className={styles.heroAccent}>ROSSO</span>
+                </h1>
+              </HeroReveal>
 
-        {/* ── Identity marquee ── Persona motorunun örnek çıktıları */}
-        <IdentityMarquee dil={dil} />
-      </div>
+              <HeroReveal delay={0.08}>
+                <p className={styles.heroLead}>
+                  <span className={styles.heroLeadMuted}>{t.girisSoluk}</span>
+                  <span className={styles.heroLeadStatement}>
+                    {t.girisOnce}
+                    <em className={styles.leadEmphasis}>{t.girisVurgu}</em>
+                    {t.girisSonra}
+                  </span>
+                </p>
+              </HeroReveal>
+
+              <HeroReveal delay={0.14}>
+                <div className={styles.heroFoot}>
+                  <Link href="/register" prefetch={false} className={styles.ctaPrimary}>
+                    {t.cta}
+                    <span className={styles.ctaIconWell}>
+                      <ArrowRight size={15} aria-hidden />
+                    </span>
+                  </Link>
+                  <div className={styles.heroTrust} aria-label={t.platformEtiketi}>
+                    {PLATFORMS.map((p) => (
+                      <span
+                        key={p}
+                        className={styles.heroTrustDot}
+                        style={{ background: platformConfig[p].color }}
+                        aria-hidden
+                      />
+                    ))}
+                    <span className={styles.heroTrustCopy}>
+                      <span className={styles.heroTrustPlatform}>Spotify</span>
+                    </span>
+                    <span className="sr-only">
+                      {PLATFORMS.map((p) => platformConfig[p].label).join(', ')}{' '}
+                      {t.platformDestekleniyor}
+                    </span>
+                  </div>
+                </div>
+              </HeroReveal>
+            </div>
+          </section>
+        }
+        marquee={<IdentityMarquee dil={dil} />}
+      />
 
       {/* ── Vitrin — önce kanıt: uygulama içi yüz (landing-page-rehberi §2) ── */}
       <RecapJourneyScroll dil={dil} />

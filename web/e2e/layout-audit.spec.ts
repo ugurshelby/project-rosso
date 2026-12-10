@@ -222,3 +222,54 @@ for (const path of MODULE_PAGES) {
     })
   }
 }
+
+for (const path of ['/', '/en'] as const) {
+  for (const [label, viewport] of [
+    ['masaüstü (1440px)', { width: 1440, height: 900 }],
+    ['iPhone 16 Pro Max (440px)', { width: 440, height: 956 }],
+    ['mobil (390px)', MOBILE],
+  ] as const) {
+    test(`layout: ${path} hero film sahnesi — ${label} taşma yok ve scroll senkron`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+
+      await expectNoHorizontalScroll(page)
+
+      const initial = await page.evaluate(() => {
+        const vp = document.querySelector('[class*="heroViewport"]')
+        const focal = document.querySelector('[class*="layerFocal"]')
+        return {
+          vpTop: vp ? Math.round(vp.getBoundingClientRect().top) : null,
+          focalTransform: focal ? getComputedStyle(focal).transform : null,
+        }
+      })
+
+      const scrollY = viewport.width >= 1024 ? 300 : 180
+      await page.evaluate((y) => window.scrollTo(0, y), scrollY)
+      await page.waitForTimeout(350)
+
+      await expectNoHorizontalScroll(page)
+
+      const scrolled = await page.evaluate(() => {
+        const vp = document.querySelector('[class*="heroViewport"]')
+        const runway = document.querySelector('[class*="heroRunway"]')
+        const focal = document.querySelector('[class*="layerFocal"]')
+        return {
+          vpTop: vp ? Math.round(vp.getBoundingClientRect().top) : null,
+          focalTransform: focal ? getComputedStyle(focal).transform : null,
+          runwayOverflow: runway ? runway.scrollWidth - runway.clientWidth : 0,
+        }
+      })
+
+      expect(scrolled.vpTop, 'Hero sahnesi scroll sırasında üstte sabitlenmeli (sticky)').toBe(0)
+      expect(
+        scrolled.focalTransform,
+        'Odak vibe kartı scroll ilerledikçe dönüşüm güncellemelidir',
+      ).not.toBe(initial.focalTransform)
+      expect(scrolled.runwayOverflow, 'Hero sahnesi scroll sırasında yatay taşmamalı').toBeLessThanOrEqual(1)
+    })
+  }
+}

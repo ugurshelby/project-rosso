@@ -367,15 +367,29 @@
   .navLinkHideMobile { display: none; }
 }
 
-/* Hero + marquee — tam ekran ikna paneli, sinematik koyu kapı */
-.heroViewport {
+/* Hero + marquee — yapışkan (sticky) 3 perdelik film açılışı pisti */
+.heroRunway {
   position: relative;
+  width: 100%;
+  height: 180svh;
+  background: #06040a;
+}
+
+@media (max-width: 1024px) {
+  .heroRunway {
+    height: 155svh;
+  }
+}
+
+.heroViewport {
+  position: sticky;
+  top: 0;
   isolation: isolate;
   display: flex;
   flex-direction: column;
+  height: 100svh;
   min-height: 100svh;
-  min-height: 100dvh;
-  overflow-x: clip;
+  overflow: clip;
   background: #06040a;
 }
 
@@ -1284,6 +1298,16 @@
 
 /* Kısa Ekranlar / Mobil Yatay (Landscape) & Düşük Yükseklikli Viewport */
 @media (max-height: 640px) {
+  .heroRunway {
+    height: auto;
+  }
+
+  .heroViewport {
+    position: relative;
+    height: auto;
+    min-height: 100svh;
+  }
+
   .hero {
     padding-top: clamp(3.5rem, 8vh, 5rem);
     padding-bottom: 1rem;
@@ -1310,9 +1334,13 @@
 
 /* Mobil Cihazlar (<= 600px) */
 @media (max-width: 600px) {
+  .heroRunway {
+    height: 140svh;
+  }
+
   .heroViewport {
+    height: 100svh;
     min-height: 100svh;
-    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -1383,6 +1411,15 @@
    REDUCED MOTION & REDUCED TRANSPARENCY
    ════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
+  .heroRunway {
+    height: auto;
+  }
+
+  .heroViewport {
+    position: relative;
+    height: auto;
+    min-height: 100svh;
+  }
 
   .marqueeTrack { animation: none; }
 

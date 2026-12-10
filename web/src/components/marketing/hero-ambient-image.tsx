@@ -7,6 +7,7 @@ import marketingStyles from '@/app/(marketing)/marketing.module.css'
 import styles from './hero-ambient-image.module.css'
 
 type HeroLayerId = 'deep-horizon' | 'mid-back' | 'upper-right' | 'focal-center' | 'lower-front'
+type ViewportMode = 'mobile' | 'tablet' | 'desktop'
 
 interface HeroVibeLayer {
   id: HeroLayerId
@@ -26,7 +27,7 @@ const HERO_VIBE_LAYERS: readonly HeroVibeLayer[] = [
     id: 'deep-horizon',
     src: '/vibe-cards/twilight-terraced-hills-monolith.webp',
     className: styles.layerDeepHorizon,
-    sizes: '(max-width: 768px) 44vw, 240px',
+    sizes: '(max-width: 640px) 32vw, (max-width: 1080px) 18vw, 240px',
     introDelayMs: 280,
     depth: 0.25,
     velPitchDeg: 2.2,
@@ -35,7 +36,7 @@ const HERO_VIBE_LAYERS: readonly HeroVibeLayer[] = [
     id: 'mid-back',
     src: '/vibe-cards/night-melancholist.webp',
     className: styles.layerMidBack,
-    sizes: '(max-width: 768px) 48vw, 260px',
+    sizes: '(max-width: 640px) 35vw, (max-width: 1080px) 20vw, 260px',
     introDelayMs: 210,
     depth: 0.45,
     velPitchDeg: 3.2,
@@ -44,7 +45,7 @@ const HERO_VIBE_LAYERS: readonly HeroVibeLayer[] = [
     id: 'upper-right',
     src: '/vibe-cards/stormbearer.webp',
     className: styles.layerUpperRight,
-    sizes: '(max-width: 768px) 52vw, 300px',
+    sizes: '(max-width: 640px) 33vw, (max-width: 1080px) 22vw, 300px',
     introDelayMs: 70,
     depth: 0.85,
     velPitchDeg: 4.5,
@@ -54,7 +55,7 @@ const HERO_VIBE_LAYERS: readonly HeroVibeLayer[] = [
     src: '/vibe-cards/synthwave-romantic.webp',
     className: styles.layerFocal,
     priority: true,
-    sizes: '(max-width: 768px) 66vw, 400px',
+    sizes: '(max-width: 640px) 54vw, (max-width: 1080px) 32vw, 400px',
     introDelayMs: 0,
     depth: 0.75,
     velPitchDeg: 3.8,
@@ -63,7 +64,7 @@ const HERO_VIBE_LAYERS: readonly HeroVibeLayer[] = [
     id: 'lower-front',
     src: '/vibe-cards/neon-drifter.webp',
     className: styles.layerLowerFront,
-    sizes: '(max-width: 768px) 50vw, 270px',
+    sizes: '(max-width: 640px) 35vw, (max-width: 1080px) 21vw, 270px',
     introDelayMs: 140,
     depth: 1.0,
     velPitchDeg: 5.5,
@@ -104,21 +105,97 @@ interface LayerPose {
   opacity: number
 }
 
+function computeMobileLayerPose(id: HeroLayerId, p: number, vw: number, vh: number): LayerPose {
+  switch (id) {
+    case 'focal-center': {
+      const t1 = easeInOutCubic(smoothstep(0, 0.56, p))
+      const t2 = easeInOutCubic(smoothstep(0.66, 1.0, p))
+      return {
+        x: 0,
+        y: -vh * 0.2 * t1 + -vh * 0.11 * t2,
+        scale: lerp(1.0, 1.18, t1) + lerp(0, -0.06, t2),
+        rotateZ: lerp(-2, 0, t1),
+        rotateY: lerp(-4, 0, t1),
+        rotateX: 0,
+        opacity: lerp(0.98, 1.0, t1) * (1 - 0.56 * t2),
+      }
+    }
+    case 'lower-front': {
+      const t = easeOutCubic(smoothstep(0, 0.76, p))
+      const fade = 1 - smoothstep(0.28, 0.72, p)
+      return {
+        x: -vw * 0.34 * t,
+        y: vh * 0.1 * t,
+        scale: lerp(0.98, 1.24, t),
+        rotateZ: lerp(-7, -19, t),
+        rotateY: lerp(6, 18, t),
+        rotateX: 0,
+        opacity: lerp(0.9, 0.96, smoothstep(0, 0.18, p)) * fade,
+      }
+    }
+    case 'mid-back': {
+      const t = easeOutCubic(smoothstep(0, 0.78, p))
+      const fade = 1 - smoothstep(0.3, 0.76, p)
+      return {
+        x: vw * 0.34 * t,
+        y: vh * 0.08 * t,
+        scale: lerp(0.96, 1.22, t),
+        rotateZ: lerp(8, 20, t),
+        rotateY: lerp(-6, -18, t),
+        rotateX: 0,
+        opacity: lerp(0.84, 0.92, smoothstep(0, 0.2, p)) * fade,
+      }
+    }
+    case 'upper-right': {
+      const t = easeOutCubic(smoothstep(0, 0.8, p))
+      const fade = 1 - smoothstep(0.32, 0.78, p)
+      return {
+        x: vw * 0.3 * t,
+        y: -vh * 0.22 * t,
+        scale: lerp(0.95, 1.2, t),
+        rotateZ: lerp(6, 18, t),
+        rotateY: lerp(-7, -18, t),
+        rotateX: 0,
+        opacity: lerp(0.78, 0.9, smoothstep(0, 0.2, p)) * fade,
+      }
+    }
+    case 'deep-horizon': {
+      const t = easeOutCubic(smoothstep(0, 0.82, p))
+      const fade = 1 - smoothstep(0.34, 0.8, p)
+      return {
+        x: -vw * 0.28 * t,
+        y: -vh * 0.2 * t,
+        scale: lerp(0.94, 1.16, t),
+        rotateZ: lerp(-8, -19, t),
+        rotateY: lerp(7, 16, t),
+        rotateX: 0,
+        opacity: lerp(0.72, 0.86, smoothstep(0, 0.22, p)) * fade,
+      }
+    }
+  }
+}
+
 function computeLayerPose(
   id: HeroLayerId,
   p: number,
   vw: number,
   vh: number,
-  isMobile: boolean,
+  mode: ViewportMode,
 ): LayerPose {
+  if (mode === 'mobile') {
+    return computeMobileLayerPose(id, p, vw, vh)
+  }
+
+  const focalTargetX = mode === 'tablet' ? -vw * 0.185 : -vw * 0.155
+
   switch (id) {
     case 'focal-center': {
       const t1 = easeInOutCubic(smoothstep(0, 0.56, p))
       const t2 = easeInOutCubic(smoothstep(0.68, 1.0, p))
       return {
-        x: lerp(0, isMobile ? 0 : -vw * 0.155, t1),
-        y: lerp(0, isMobile ? -vh * 0.1 : -vh * 0.04, t1) + lerp(0, -vh * 0.14, t2),
-        scale: lerp(1.0, isMobile ? 1.12 : 1.18, t1) + lerp(0, -0.06, t2),
+        x: lerp(0, focalTargetX, t1),
+        y: lerp(0, -vh * 0.04, t1) + lerp(0, -vh * 0.14, t2),
+        scale: lerp(1.0, 1.18, t1) + lerp(0, -0.06, t2),
         rotateZ: lerp(-2.5, 0, t1) + lerp(0, 1.2, t2),
         rotateY: lerp(-5, 0, t1),
         rotateX: 0,
@@ -129,9 +206,9 @@ function computeLayerPose(
       const t = easeOutCubic(smoothstep(0, 0.72, p))
       const fade = 1 - smoothstep(0.22, 0.56, p)
       return {
-        x: (isMobile ? -vw * 0.22 : -vw * 0.18) * t,
-        y: (isMobile ? vh * 0.08 : vh * 0.05) * t,
-        scale: lerp(0.99, isMobile ? 1.16 : 1.28, t),
+        x: -vw * 0.18 * t,
+        y: vh * 0.05 * t,
+        scale: lerp(0.99, 1.28, t),
         rotateZ: lerp(-6, -15, t),
         rotateY: lerp(5, 16, t),
         rotateX: 0,
@@ -142,9 +219,9 @@ function computeLayerPose(
       const t = easeOutCubic(smoothstep(0, 0.86, p))
       const fade = 1 - smoothstep(0.4, 0.84, p)
       return {
-        x: (isMobile ? vw * 0.14 : vw * 0.1) * t,
+        x: vw * 0.1 * t,
         y: -vh * 0.2 * t,
-        scale: lerp(0.98, isMobile ? 1.14 : 1.26, t),
+        scale: lerp(0.98, 1.26, t),
         rotateZ: lerp(6, 17, t),
         rotateY: lerp(-7, -19, t),
         rotateX: 0,
@@ -190,9 +267,9 @@ interface HeroFilmStageProps {
  * Hero Film Stage — Yapışkan (sticky) 3 perdelik film açılışı ve ataletli çok katmanlı
  * vibe-cards kamera motoru.
  *
- * Sıfır React re-render: scroll & pointer hedef değerleri üstel sönümleme ile
- * `requestAnimationFrame` içinde yalnızca GPU katmanları (`transform` ve `opacity`)
- * üzerine yazılır; hareketsizken döngü kendini durdurur.
+ * Sıfır reflow + sıfır React re-render: boyutlar resize/observer ile önbelleğe alınır;
+ * scroll & pointer hedef değerleri `requestAnimationFrame` içinde yalnızca GPU katmanları
+ * (`transform` ve `opacity`) üzerine yazılır ve hareketsizken döngü kendini durdurur.
  */
 export function HeroFilmStage({ dil = 'tr', heroSection, marquee }: HeroFilmStageProps) {
   const runwayRef = useRef<HTMLDivElement>(null)
@@ -210,6 +287,29 @@ export function HeroFilmStage({ dil = 'tr', heroSection, marquee }: HeroFilmStag
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    const scrollLambda = finePointer ? 11.5 : 16.0
+
+    let cachedVw = window.innerWidth
+    let cachedVh = window.innerHeight
+    let cachedMode: ViewportMode =
+      cachedVw <= 640 ? 'mobile' : cachedVw <= 1080 ? 'tablet' : 'desktop'
+    let cachedRunwayTop = 0
+    let cachedTravel = 1
+    let isStageVisible = true
+
+    const measureMetrics = () => {
+      cachedVw = window.innerWidth
+      cachedVh = window.innerHeight
+      cachedMode = cachedVw <= 640 ? 'mobile' : cachedVw <= 1080 ? 'tablet' : 'desktop'
+      const rect = runway.getBoundingClientRect()
+      cachedRunwayTop = rect.top + window.scrollY
+      const travel = runway.offsetHeight - cachedVh
+      cachedTravel = travel > 8 ? travel : Math.max(rect.height, cachedVh * 0.9, 1)
+    }
+
+    const measureScrollTarget = (): number => {
+      return clamp((window.scrollY - cachedRunwayTop) / cachedTravel, 0, 1)
+    }
 
     let targetP = 0
     let smoothP = 0
@@ -221,20 +321,11 @@ export function HeroFilmStage({ dil = 'tr', heroSection, marquee }: HeroFilmStag
     let lastNow = performance.now()
     let copyPointerDisabled = false
 
-    const measureScrollTarget = (): number => {
-      const rect = runway.getBoundingClientRect()
-      const travel = runway.offsetHeight - window.innerHeight
-      if (travel > 8) {
-        return clamp(-rect.top / travel, 0, 1)
-      }
-      const fallbackHeight = Math.max(rect.height, window.innerHeight * 0.9, 1)
-      return clamp(-rect.top / fallbackHeight, 0, 1)
-    }
-
     const applyScene = (p: number, vel: number, ptrX: number, ptrY: number) => {
-      const vw = window.innerWidth
-      const vh = window.innerHeight
-      const isMobile = vw <= 640
+      const vw = cachedVw
+      const vh = cachedVh
+      const mode = cachedMode
+      const isMobile = mode === 'mobile'
       const activeP = reducedMotion ? 0 : p
       const ptrFade = finePointer && !reducedMotion ? 1 - smoothstep(0.05, 0.72, activeP) : 0
       const sheenShift = lerp(-28, 28, activeP)
@@ -244,7 +335,7 @@ export function HeroFilmStage({ dil = 'tr', heroSection, marquee }: HeroFilmStag
         const cfg = HERO_VIBE_LAYERS[i]
         if (!el || !cfg) continue
 
-        const pose = computeLayerPose(cfg.id, activeP, vw, vh, isMobile)
+        const pose = computeLayerPose(cfg.id, activeP, vw, vh, mode)
         const camX = ptrX * 14 * cfg.depth * ptrFade
         const camY = ptrY * 10 * cfg.depth * ptrFade
         const camRotY = ptrX * 3.5 * cfg.depth * ptrFade
@@ -282,7 +373,9 @@ export function HeroFilmStage({ dil = 'tr', heroSection, marquee }: HeroFilmStag
       }
 
       if (copyLayerRef.current) {
-        const tCopy = smoothstep(0.03, 0.52, activeP)
+        const tCopy = isMobile
+          ? smoothstep(0.02, 0.44, activeP)
+          : smoothstep(0.03, 0.52, activeP)
         copyLayerRef.current.style.transform = `translate3d(0, ${(-44 * tCopy).toFixed(1)}px, 0) scale(${(1 - 0.065 * tCopy).toFixed(4)})`
         copyLayerRef.current.style.opacity = Math.max(0, 1 - tCopy).toFixed(3)
         const shouldDisable = tCopy > 0.85
@@ -306,6 +399,7 @@ export function HeroFilmStage({ dil = 'tr', heroSection, marquee }: HeroFilmStag
       }
     }
 
+    measureMetrics()
     targetP = measureScrollTarget()
     smoothP = targetP
     applyScene(smoothP, 0, 0, 0)
@@ -318,7 +412,7 @@ export function HeroFilmStage({ dil = 'tr', heroSection, marquee }: HeroFilmStag
       lastNow = now
 
       targetP = measureScrollTarget()
-      const scrollAlpha = 1 - Math.exp(-10.5 * dt)
+      const scrollAlpha = 1 - Math.exp(-scrollLambda * dt)
       smoothP += (targetP - smoothP) * scrollAlpha
 
       const ptrAlpha = 1 - Math.exp(-6.5 * dt)
@@ -350,15 +444,23 @@ export function HeroFilmStage({ dil = 'tr', heroSection, marquee }: HeroFilmStag
       }
     }
 
-    const onScrollOrResize = () => {
+    const onScroll = () => {
+      const nextTarget = measureScrollTarget()
+      if (!isStageVisible && nextTarget === targetP) return
+      targetP = nextTarget
+      wakeLoop()
+    }
+
+    const onResize = () => {
+      measureMetrics()
       targetP = measureScrollTarget()
       wakeLoop()
     }
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!finePointer) return
-      const vw = Math.max(window.innerWidth, 1)
-      const vh = Math.max(window.innerHeight, 1)
+      if (!finePointer || !isStageVisible) return
+      const vw = Math.max(cachedVw, 1)
+      const vh = Math.max(cachedVh, 1)
       targetPtrX = clamp((e.clientX / vw - 0.5) * 2, -1, 1)
       targetPtrY = clamp((e.clientY / vh - 0.5) * 2, -1, 1)
       wakeLoop()
@@ -370,16 +472,40 @@ export function HeroFilmStage({ dil = 'tr', heroSection, marquee }: HeroFilmStag
       wakeLoop()
     }
 
-    window.addEventListener('scroll', onScrollOrResize, { passive: true })
-    window.addEventListener('resize', onScrollOrResize, { passive: true })
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        isStageVisible = Boolean(entry?.isIntersecting)
+        if (isStageVisible) {
+          targetP = measureScrollTarget()
+          wakeLoop()
+        }
+      },
+      { rootMargin: '120px 0px' },
+    )
+    io.observe(runway)
+
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        measureMetrics()
+        targetP = measureScrollTarget()
+        wakeLoop()
+      })
+      ro.observe(runway)
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onResize, { passive: true })
     if (finePointer) {
       window.addEventListener('pointermove', onPointerMove, { passive: true })
       document.documentElement.addEventListener('mouseleave', onPointerLeave, { passive: true })
     }
 
     return () => {
-      window.removeEventListener('scroll', onScrollOrResize)
-      window.removeEventListener('resize', onScrollOrResize)
+      io.disconnect()
+      ro?.disconnect()
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onResize)
       if (finePointer) {
         window.removeEventListener('pointermove', onPointerMove)
         document.documentElement.removeEventListener('mouseleave', onPointerLeave)
@@ -417,6 +543,8 @@ export function HeroFilmStage({ dil = 'tr', heroSection, marquee }: HeroFilmStag
                       alt=""
                       fill
                       priority={layer.priority}
+                      loading={layer.priority ? undefined : 'eager'}
+                      decoding="async"
                       quality={layer.priority ? 88 : 74}
                       sizes={layer.sizes}
                       className={styles.vibeImg}

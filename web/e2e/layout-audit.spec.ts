@@ -241,11 +241,21 @@ for (const path of ['/', '/en'] as const) {
       const initial = await page.evaluate(() => {
         const vp = document.querySelector('[class*="heroViewport"]')
         const focal = document.querySelector('[class*="layerFocal"]')
+        const visibleLayers = [...document.querySelectorAll('[class*="vibeLayer"]')].filter(
+          (el) => {
+            const cs = getComputedStyle(el)
+            const r = el.getBoundingClientRect()
+            return cs.display !== 'none' && r.width >= 80 && parseFloat(cs.opacity) >= 0.35
+          },
+        ).length
         return {
           vpTop: vp ? Math.round(vp.getBoundingClientRect().top) : null,
           focalTransform: focal ? getComputedStyle(focal).transform : null,
+          visibleLayers,
         }
       })
+
+      expect(initial.visibleLayers, 'Hero açılışında 5 vibe kartının tamamı görünür olmalı').toBe(5)
 
       const scrollY = viewport.width >= 1024 ? 300 : 180
       await page.evaluate((y) => window.scrollTo(0, y), scrollY)

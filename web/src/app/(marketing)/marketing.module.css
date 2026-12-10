@@ -377,7 +377,7 @@
 
 @media (max-width: 1024px) {
   .heroRunway {
-    height: 155svh;
+    height: 170svh;
   }
 }
 
@@ -1335,7 +1335,7 @@
 /* Mobil Cihazlar (<= 600px) */
 @media (max-width: 600px) {
   .heroRunway {
-    height: 140svh;
+    height: 170svh;
   }
 
   .heroViewport {
@@ -1349,8 +1349,8 @@
   .hero {
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    padding: clamp(2rem, 6vh, 3.5rem) 1.25rem 1.25rem;
+    justify-content: flex-start;
+    padding: clamp(2.75rem, 8.5svh, 5rem) 1.25rem 1rem;
     flex: 1 1 auto;
     width: 100%;
   }

@@ -99,6 +99,8 @@
   justify-content: center;
   gap: var(--space-2);
   min-height: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 0.9rem 1.85rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--landing-cta-border);
@@ -113,9 +115,11 @@
   font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.14em;
+  line-height: 1.35;
+  text-align: center;
   text-transform: uppercase;
   text-decoration: none;
-  white-space: nowrap;
+  white-space: normal;
   cursor: pointer;
   -webkit-font-smoothing: antialiased;
   box-shadow:
@@ -144,6 +148,10 @@
 .mkt-btn-primary:focus-visible {
   outline: 2px solid var(--landing-glow-silver-bright);
   outline-offset: 3px;
+}
+
+.mkt-btn-primary svg {
+  flex-shrink: 0;
 }
 
 /* ─── Finale CTA bandı ─── */
@@ -176,7 +184,7 @@
   bottom: -120px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(700px, 95vw);
+  width: min(700px, 100%);
   height: 360px;
   border-radius: 50%;
   background: radial-gradient(
@@ -315,5 +323,16 @@
   .mkt-btn-primary:hover,
   .mkt-btn-primary:active {
     transform: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .mkt-btn-primary {
+    padding: 0.85rem 1.25rem;
+    letter-spacing: 0.1em;
+  }
+
+  .mkt-cta-band__inner {
+    padding-inline: var(--space-4);
   }
 }

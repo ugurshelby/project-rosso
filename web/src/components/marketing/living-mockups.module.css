@@ -8,6 +8,7 @@
 .livingShell {
   position: relative;
   width: 100%;
+  min-width: 0;
   height: 100%;
   min-height: 0;
   display: flex;
@@ -24,6 +25,7 @@
 .recapContainer {
   position: relative;
   width: 100%;
+  min-width: 0;
   height: 100%;
   min-height: 0;
   display: flex;
@@ -216,7 +218,7 @@
 /* Story Dinleme İstatistikleri Bandı (Corner Metrics) */
 .recapMetricsGrid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   margin-top: clamp(8px, 1.8cqh, 14px);
 }
@@ -225,6 +227,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   padding: 6px 10px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.06);
@@ -235,6 +238,7 @@
 .recapMetricIcon {
   font-size: 0.75rem;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .recapMetricText {
@@ -287,6 +291,7 @@
 .tasteContainer {
   position: relative;
   width: 100%;
+  min-width: 0;
   height: 100%;
   min-height: 0;
   display: flex;
@@ -307,6 +312,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   margin-bottom: clamp(8px, 1.8cqh, 14px);
 }
 
@@ -352,6 +359,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 4px;
 }
@@ -412,6 +420,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   margin-bottom: 8px;
 }
 
@@ -428,6 +438,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  max-width: 100%;
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
   font-weight: 700;
@@ -478,7 +489,7 @@
 /* 3 Adet Karakteristik Tür Hapı (#1f1f1f pill) */
 .tasteGenrePillsRow {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -486,6 +497,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-width: 0;
   padding: 6px 10px;
   border-radius: 9999px;
   background: #18181b;
@@ -523,6 +535,7 @@
   font-weight: 700;
   color: #ffffff;
   margin-left: 4px;
+  flex-shrink: 0;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -531,6 +544,7 @@
 .journeyContainer {
   position: relative;
   width: 100%;
+  min-width: 0;
   height: 100%;
   min-height: 0;
   display: flex;
@@ -593,6 +607,7 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
+  min-width: 0;
   padding: clamp(10px, 2cqh, 16px);
   border-radius: 14px;
   background: rgba(18, 18, 22, 0.65);
@@ -631,7 +646,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 120px;
+  max-width: 100%;
 }
 
 .journeyCardTrack {
@@ -640,7 +655,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 120px;
+  max-width: 100%;
 }
 
 /* Merkezdeki Parlayan Evrim Çizgisi ve Metrik */
@@ -732,6 +747,7 @@
 .playlistsContainer {
   position: relative;
   width: 100%;
+  min-width: 0;
   height: 100%;
   min-height: 0;
   display: flex;
@@ -845,7 +861,7 @@
 
 .trackTableHeader {
   display: grid;
-  grid-template-columns: 24px 34px minmax(120px, 1fr) 48px;
+  grid-template-columns: 24px 34px minmax(0, 1fr) 48px;
   gap: 10px;
   padding: 4px 8px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -858,7 +874,7 @@
 
 .trackRow {
   display: grid;
-  grid-template-columns: 24px 34px minmax(120px, 1fr) 48px;
+  grid-template-columns: 24px 34px minmax(0, 1fr) 48px;
   gap: 10px;
   align-items: center;
   padding: 5px 8px;
@@ -975,4 +991,131 @@
   font-size: 0.6875rem;
   font-weight: 600;
   color: #f0ece6;
+}
+
+@media (max-width: 480px) {
+  .recapContainer {
+    min-height: 440px;
+    padding: 14px;
+  }
+
+  .tasteContainer {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .tasteHeroTitle {
+    font-size: 1.25rem;
+  }
+
+  .tasteTimelineLabel {
+    font-size: 0.52rem;
+    letter-spacing: 0.08em;
+  }
+
+  .tastePeakCallout {
+    font-size: 0.5625rem;
+  }
+
+  .tasteGenrePillsRow {
+    gap: 5px;
+  }
+
+  .tasteGenrePill {
+    padding: 5px 7px;
+  }
+
+  .tasteGenreName {
+    font-size: 0.625rem;
+  }
+
+  .tasteGenrePct {
+    font-size: 0.5625rem;
+    margin-left: 3px;
+  }
+
+  .journeyContainer {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .journeyRailHead {
+    gap: 2px;
+    padding: 4px;
+    margin-bottom: 4px;
+  }
+
+  .journeyRailPill {
+    padding: 3px 7px;
+    font-size: 0.5625rem;
+  }
+
+  .journeyStageRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .journeyCenterConduit {
+    grid-column: 1 / -1;
+    order: 2;
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+    padding: 2px 0;
+  }
+
+  .journeyGlowSparkline {
+    width: 36px;
+    flex-shrink: 0;
+  }
+
+  .journeyCardCol {
+    padding: 10px 8px;
+  }
+
+  .journeyCardCover {
+    width: 72px;
+  }
+
+  .journeyCardYearTag {
+    font-size: 0.52rem;
+    letter-spacing: 0.08em;
+  }
+
+  .journeyFilmStripFooter {
+    gap: 8px;
+  }
+
+  .journeyStripHoles {
+    gap: 4px;
+  }
+
+  .journeyStripHole {
+    width: 6px;
+  }
+
+  .playlistsContainer {
+    padding: 14px;
+    gap: 8px;
+  }
+
+  .playlistSquareCover {
+    width: 64px;
+  }
+
+  .playlistHeroTitle {
+    font-size: clamp(0.95rem, 4vw, 1.15rem);
+  }
+
+  .trackTableHeader,
+  .trackRow {
+    grid-template-columns: 20px 32px minmax(0, 1fr) 38px;
+    gap: 8px;
+    padding-inline: 6px;
+  }
+
+  .trackThumb40 {
+    width: 32px;
+    height: 32px;
+  }
 }

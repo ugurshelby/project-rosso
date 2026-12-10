@@ -167,3 +167,58 @@ test.describe('layout: sağlayıcı düğmeleri', () => {
     })
   }
 })
+
+const MODULE_PAGES = [
+  '/en/modules/spotify-taste-profile',
+  '/en/modules/spotify-recap',
+  '/en/modules/spotify-listening-journey',
+  '/en/modules/spotify-playlist-creator',
+  '/en/modules',
+]
+
+for (const path of MODULE_PAGES) {
+  for (const [label, viewport] of [
+    ['iPhone 16 Pro Max (440px)', { width: 440, height: 956 }],
+    ['mobil (390px)', MOBILE],
+  ] as const) {
+    test(`layout: ${path} — ${label} taşma/kırpılma yok`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+
+      await expectNoHorizontalScroll(page)
+
+      const overflowReport = await page.evaluate(() => {
+        const vw = window.innerWidth
+        const mktPage = document.querySelector('.marketing-theme')
+        const main = document.querySelector('main')
+        const mainRect = main ? main.getBoundingClientRect() : null
+        const ctaBtn = document.querySelector('.mkt-cta-band .mkt-btn-primary')
+        const ctaRect = ctaBtn ? ctaBtn.getBoundingClientRect() : null
+        return {
+          vw,
+          mktPageOverflow: mktPage ? mktPage.scrollWidth - mktPage.clientWidth : 0,
+          mainRight: mainRect ? mainRect.right : 0,
+          mainOverflow: main ? main.scrollWidth - main.clientWidth : 0,
+          ctaLeft: ctaRect ? ctaRect.left : 0,
+          ctaRight: ctaRect ? ctaRect.right : 0,
+        }
+      })
+
+      expect(
+        overflowReport.mktPageOverflow,
+        '.marketing-theme yatay taşıyor (overflow-x: clip tarafından gizlenen taşma)',
+      ).toBeLessThanOrEqual(1)
+      expect(
+        overflowReport.mainRight,
+        `<main> viewport (${viewport.width}px) sağ kenarından taşıyor`,
+      ).toBeLessThanOrEqual(viewport.width + 1)
+      expect(overflowReport.mainOverflow, '<main> içeriği yatay taşıyor').toBeLessThanOrEqual(1)
+      expect(overflowReport.ctaLeft, 'CTA butonu sol kenardan taşıyor').toBeGreaterThanOrEqual(-1)
+      expect(
+        overflowReport.ctaRight,
+        `CTA butonu sağ kenardan taşıyor (viewport ${viewport.width}px)`,
+      ).toBeLessThanOrEqual(viewport.width + 1)
+    })
+  }
+}

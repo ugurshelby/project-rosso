@@ -38,16 +38,25 @@
   }
 }
 
-/* Tek katman Progressive Blur: backdrop-filter + saf siyah gradient + mask-image */
+/* Görsel ve blur, sahnenin köşe yarıçapını tekrarlar: yalnız `overflow: hidden`
+   ile alt köşelerde blur'suz görsel sızıyordu. */
+.artStage > img,
+.blurLayer {
+  border-radius: inherit;
+}
+
+/* Tek katman Progressive Blur: backdrop-filter + saf siyah gradient + mask-image.
+   Katman metin bloğunun yaklaşık iki katı yüksekliğindedir; böylece en üstteki
+   küçük etiket, çok açık görsellerde de koyuluğun oturduğu bölgeye düşer. */
 .blurLayer {
   position: absolute;
-  inset: 52% 0 0 0;
+  inset: 36% -1px -1px; /* 1px taşma: köşe kenar yumuşatmasındaki sızıntıyı örter */
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
   backdrop-filter: blur(18px) saturate(1.2);
   background: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 0) 0%,
-    rgba(0, 0, 0, 0.56) 46%,
+    rgba(0, 0, 0, 0.64) 44%,
     rgba(0, 0, 0, 0.88) 100%
   );
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 42%, #000 100%);
@@ -70,7 +79,7 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.68);
+  color: rgba(255, 255, 255, 0.74);
   margin: 0;
 }
 

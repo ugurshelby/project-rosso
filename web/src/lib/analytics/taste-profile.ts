@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { after } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { displayIdentityWord } from '@/lib/taste/identity-word-meanings'
 
@@ -120,6 +121,11 @@ const TASTE_STRIPS_MAX_STALE_MS = 12 * 60 * 60 * 1000 // 12 saat
  * hidden_set (is_hidden) gösterimde filtrelenir.
  * 12 saatten eski veya boş veri tespit edildiğinde otomatik olarak kendini yeniler.
  */
+async function tazeleTopStrips(userId: string) {
+  const service = await createServiceClient()
+  return service.rpc('materialize_user_top_strips', { p_user_id: userId, p_limit: 20 })
+}
+
 export async function getTopStrips(userId: string, limit = 10): Promise<TopStrips> {
   const empty: TopStrips = { now: [], evergreen: [] }
   try {
@@ -131,16 +137,24 @@ export async function getTopStrips(userId: string, limit = 10): Promise<TopStrip
       .eq('is_hidden', false)
       .order('rank', { ascending: true })
 
+    const isEmpty = !data || data.length === 0
     const isStale =
-      !data ||
-      data.length === 0 ||
-      (data[0]?.computed_at &&
-        Date.now() - new Date(data[0].computed_at).getTime() > TASTE_STRIPS_MAX_STALE_MS)
+      !isEmpty &&
+      Boolean(data?.[0]?.computed_at) &&
+      Date.now() - new Date(data![0]!.computed_at).getTime() > TASTE_STRIPS_MAX_STALE_MS
 
+    // Bayat ama dolu liste: eldekini hemen göster, hesabı yanıttan SONRA yap.
+    // Eskiden sayfa bu ağır RPC'yi bekliyordu (günün ilk /taste açılışı).
     if (isStale) {
+      after(async () => {
+        const { error } = await tazeleTopStrips(userId)
+        if (error) console.warn('[taste-profile] arka plan top strips tazeleme hatası:', error)
+      })
+    }
+
+    if (isEmpty) {
       try {
-        const service = await createServiceClient()
-        await service.rpc('materialize_user_top_strips', { p_user_id: userId, p_limit: 20 })
+        await tazeleTopStrips(userId)
         const { data: refreshed } = await supabase
           .from('user_top_strips')
           .select('strip, rank, track_id, title, artist, weight, is_hidden, computed_at, tracks(image_url)')

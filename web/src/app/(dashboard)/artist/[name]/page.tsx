@@ -46,15 +46,14 @@ export default async function ArtistDetailPage({ params }: PageProps) {
 
   const user = await requireAuth()
 
-  const [artist, topTracks, albums] = await Promise.all([
+  const [{ t, tp, locale }, artist, topTracks, albums] = await Promise.all([
+    getT(),
     getArtistDetail(user.id, name),
     getArtistTopTracks(user.id, name, 10),
     getArtistAlbums(user.id, name),
   ])
 
   if (!artist) notFound()
-
-  const { t, tp, locale } = await getT()
 
   const firstPlayed = formatDate(artist.firstPlayed, locale)
 

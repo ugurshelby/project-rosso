@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
 import { normalizeArtistName } from '@/lib/catalog/normalize-artist-name'
@@ -126,11 +127,12 @@ function buildEmptyWeekdays(): WeekdayPattern[] {
  * değişiyorlar; paketlenselerdi kullanıcı dün dinlediğini bugün "bu hafta"da
  * göremezdi (yanlış olurdu, yalnız yavaş değil).
  */
-async function getPeriodPackage(userId: string): Promise<{
+// `cache()`: özet, şarkı ve sanatçı listesi aynı satırı okur — istek başına tek sorgu.
+const getPeriodPackage = cache(async (userId: string): Promise<{
   summary: ListeningTimeSummary
   topTracks: TopTrack[]
   topArtists: TopArtist[]
-} | null> {
+} | null> => {
   try {
     const supabase = await createClient()
     // NOT: tablo migration 0167 ile eklendi; üretilmiş tip dosyası henüz
@@ -210,7 +212,7 @@ async function getPeriodPackage(userId: string): Promise<{
     console.error('[analytics] getPeriodPackage başarısız — paket yok sayıldı:', err)
     return null
   }
-}
+})
 
 /**
  * ⚠ 2026-07-31 (paket #5): `alltime` + tam geçmiş yolu `user_period_pkg`'den

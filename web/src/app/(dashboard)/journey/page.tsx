@@ -22,10 +22,10 @@ const COVERS_PER_YEAR = 12
 
 export default async function JourneyPage() {
   const user = await requireAuth('/journey')
-  const { t } = await getT()
 
   // Tüm veritabanı ve durum sorgularını tek bir paralel turda çek (TTFB optimizasyonu)
-  const [phaseState, pkg, eslikci, tasteProfile] = await Promise.all([
+  const [{ t }, phaseState, pkg, eslikci, tasteProfile] = await Promise.all([
+    getT(),
     getPhaseState(user.id),
     getJourneyYearsPackage(user.id, COVERS_PER_YEAR),
     // Eşlikçiler paketi (0362): yılı o yılın sanatçı/albüm/şarkılarıyla anlatır.

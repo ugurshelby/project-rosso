@@ -20,9 +20,7 @@ import styles from './settings.module.css'
 export default async function SettingsPage() {
   const user = await requireAuth()
   const supabase = await createClient()
-  const { t } = await getT()
-
-  const sahip = await sahipMi(user.email)
+  const [{ t }, sahip] = await Promise.all([getT(), sahipMi(user.email)])
   const [davetliler, hatirlaticilar, prefsResp, locale] = await Promise.all([
     sahip ? davetDetaylariniListele() : Promise.resolve([]),
     sahip ? tokenHatirlaticilariListele() : Promise.resolve([]),

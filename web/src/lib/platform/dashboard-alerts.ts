@@ -70,21 +70,27 @@ async function getSyncDelayHours(userId: string): Promise<number | null> {
  * 4. **Senkron gecikmesi** — veri var, sadece tazeliği düşük.
  */
 export const getDashboardAlerts = cache(async (userId: string): Promise<DashboardAlert[]> => {
-  const remaining = await getSpotifyCooldownRemaining()
+  // Dördü birbirinden bağımsız → paralel. Öncelik sırası aşağıdaki `if`lerde;
+  // eskiden sırayla bekleniyordu ve her tam sayfa yüklemesi 4 ağ turu ödüyordu.
+  const [remaining, kimlik, pasif, hours] = await Promise.all([
+    getSpotifyCooldownRemaining(),
+    spotifyKimlikDurumu(userId),
+    spotifyBaglantiPasif(userId),
+    getSyncDelayHours(userId),
+  ])
+
   if (remaining > 0) {
     return [{ kind: 'spotify_cooldown', remainingSeconds: remaining }]
   }
 
-  const kimlik = await spotifyKimlikDurumu(userId)
   if (kimlik.veriBaglantisiEksik) {
     return [{ kind: 'spotify_veri_izni_gerekli' }]
   }
 
-  if (await spotifyBaglantiPasif(userId)) {
+  if (pasif) {
     return [{ kind: 'spotify_yeniden_baglan' }]
   }
 
-  const hours = await getSyncDelayHours(userId)
   if (hours != null) {
     return [{ kind: 'sync_delay', hoursSinceSync: hours }]
   }

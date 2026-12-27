@@ -1,5 +1,4 @@
 import { Suspense } from 'react'
-import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
@@ -21,53 +20,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import {
   getDashboardStats,
   getRecentActivity,
-  getTopTracks,
-  getTopArtists,
-  getTotalListeningTime,
   type Period,
 } from '@/lib/analytics/engine'
 import { getLatestMonthlyRecap, getLatestYearlyRecap } from '@/lib/recap/read'
 import { DashboardCardLink } from './dashboard-card-link'
 import { InsightsRow } from './insights-row'
 import { RecentPlayedSection } from './recent-played-section'
+import { ListeningsSection, ListeningsSectionSkeleton } from './listenings-section'
 import styles from './dashboard.module.css'
 
-/**
- * P0.2 — hydration yükü. **Ölçümle** seçildi, tahminle değil
- * (`lighthouse/10-08-2026/dashboard.json`).
- *
- * Tablo neyi söyledi:
- *   • LCP elemanı `<h1>` — sunucuda basılı, HTML'de HAZIR. TTFB 84 ms,
- *     ama `elementRenderDelay` **2.165 ms**: boyanamıyor çünkü ana thread
- *     tıkalı. Ana thread toplam 10,1 sn · Script Evaluation 3.196 ms.
- *   • Tek bir chunk (`25k72r…js`) **1.663 ms saf script evaluation** yakıyor.
- *     Karşılaştırma, "boyut = maliyet değil"in kanıtı: 65 KB'lık başka bir
- *     chunk yalnız 2,4 ms sürüyor. Sorun indirme değil ÇALIŞTIRMA.
- *   • `/dashboard`'da `motion/react`'i bundle'a sokan SADECE iki bileşen var:
- *     `ListeningsContent` ve `PeriodSelector`. Fold üstünde hiçbir şey
- *     motion kullanmıyor (shell, Sidebar, BottomNav, Toast, StatBar,
- *     FreshnessBar, CoverArt — hepsi ölçüldü, sıfır motion importu).
- *
- * Fold ölçüsü — ertelemenin görünürü geciktirmediğinin KANITI. Lighthouse
- * viewport'u 412×823 px; düğümlerin gerçek konumları raporda duruyor:
- *   `<h1>` (LCP)        → top **102 px**   (fold ÜSTÜ, dokunulmadı)
- *   Son Dinlenenler     → top 603–866 px   (fold sınırı, dokunulmadı)
- *   Dinlemelerim satır. → top **1.903 px** (fold'un ~2,3 ekran ALTI)
- *
- * Yani bu iki bileşen ilk ekranda GÖRÜNMÜYOR. `ssr: true` (varsayılan) —
- * HTML sunucuda üretilmeye devam eder, SEO ve ilk boyama korunur; ertelenen
- * yalnız JS'in inişi/çalışması. `ssr: false` KULLANILMADI: içerik sunucudan
- * kaybolur, boş kutu olarak boyanırdı.
- *
- * ⚠ Bu deseni bu dosyada icat etmedim — `lazy-visible-chart.tsx` aynı sayfada
- * recharts için aynı kararı verdi ve bir ders bıraktı: `dynamic` tek başına
- * indirmeyi ertelemeyebilir, o yüzden oradaki grafikler ayrıca
- * IntersectionObserver geçidi kullanıyor. Buradaki fark: bu bölüm zaten
- * `hasData` koşulunun arkasında ve fold'un çok altında.
- */
-const ListeningsContent = dynamic(() =>
-  import('./listenings-content').then((m) => ({ default: m.ListeningsContent })),
-)
 /**
  * URL'den gelen dönemi doğrular.
  *
@@ -113,17 +74,15 @@ interface DashboardPageProps {
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
   const user = await requireAuth()
-  const { t, locale } = await getT()
-
   // Spotify kota kalkanı & akıllı sync (Faz 3): 30 dk DB korumalı, fire-and-forget.
   void triggerSmartSyncIfNeeded(user.id).catch((error: unknown) => {
     console.error('[dashboard] Spotify refresh failed:', error)
   })
 
-  const resolvedParams = await searchParams
-
   // P0.3 — faz durumu ve quick start durumu. `cache()`'li.
-  const [phaseState, quickStartState] = await Promise.all([
+  const [{ t, locale }, resolvedParams, phaseState, quickStartState] = await Promise.all([
+    getT(),
+    searchParams,
     getPhaseState(user.id),
     getQuickStartState(user.id),
   ])
@@ -152,10 +111,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   // B2.4 (2026-07-19): en ağır 2 RPC (hourly/platform) bu Promise.all'dan
   // çıkarıldı — artık InsightsRow içinde <Suspense> ile ayrıca akıyor, sayfanın
   // üst bölümleri onları beklemiyor.
-  const [
-    dashStats, recentPlays, lastMonthlyRecap, lastYearlyRecap, platformConnections,
-    ...periodDataResults
-  ] =
+  // 2026-12-27: "Dinlemelerim"in dört dönemlik sorguları da (10 RPC) aynı
+  // nedenle ListeningsSection'a taşındı; sayfanın üstü artık onları beklemiyor.
+  const [dashStats, recentPlays, lastMonthlyRecap, lastYearlyRecap, platformConnections] =
     await Promise.all([
       getDashboardStats(user.id, source),
       getRecentActivity(user.id, 5, source),
@@ -166,21 +124,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         .select('last_recently_played_sync_at')
         .eq('user_id', user.id)
         .eq('is_active', true),
-      ...allowedPeriods.map(async (p) => {
-        const [summary, topTracks, topArtists] = await Promise.all([
-          getTotalListeningTime(user.id, p, source),
-          getTopTracks(user.id, p, 5, source),
-          getTopArtists(user.id, p, 5, source),
-        ])
-        return { period: p, summary, topTracks, topArtists }
-      })
     ])
-
-  const initialDataByPeriod = periodDataResults.reduce((acc, data) => {
-    acc[data.period] = data
-    return acc
-  }, {} as Record<Period, { summary: { total_ms: number; total_tracks: number; total_artists: number }, topTracks: { track_id?: string | null; raw_track_name: string | null; raw_artist_name: string | null; play_count: number; total_ms: number; album_image_url?: string | null; image_url?: string | null }[], topArtists: { artist_name: string; play_count: number; total_ms: number; image_url?: string | null }[] }>)
-
 
   const syncTimestamps = (platformConnections.data ?? [])
     .map((c) => c.last_recently_played_sync_at)
@@ -328,13 +272,14 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             dönem seçici `allowedPeriods` ile sınırlı: Tüm Zamanlar + Yıllık
             gerçekten ZIP ister, o ikisi Faz 3'te açılıyor. */}
       {hasData && (
-        <section className={styles.listeningsSection}>
-          <ListeningsContent
+        <Suspense fallback={<ListeningsSectionSkeleton title={t('dashboard.listenings.title')} />}>
+          <ListeningsSection
+            userId={user.id}
             defaultPeriod={period}
             allowedPeriods={allowedPeriods}
-            initialDataByPeriod={initialDataByPeriod}
+            source={source}
           />
-        </section>
+        </Suspense>
       )}
       </div>
       {/* ═══ /MAIN — KAT 2 devam: RAIL (yardımcı sütun) ═══

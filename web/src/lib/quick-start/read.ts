@@ -22,9 +22,9 @@ import {
  */
 export const getQuickStartState = cache(async (userId: string): Promise<QuickStartDurumu> => {
   const supabase = await createClient()
-  const phaseState = await getPhaseState(userId)
 
-  const [qs, gorulenSatirlar] = await Promise.all([
+  const [phaseState, qs, gorulenSatirlar] = await Promise.all([
+    getPhaseState(userId),
     supabase.rpc('quick_start_durumu', { p_user: userId }),
     supabase.from('kullanici_animasyonlari').select('anahtar').eq('user_id', userId),
   ])

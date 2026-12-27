@@ -21,15 +21,14 @@ export const metadata: Metadata = {
 
 export default async function PlaylistsPage() {
   const user = await requireAuth()
-  const { t } = await getT()
-
   // FAZ 2: playlist'leri arka planda tazele (fire-and-forget).
   void triggerUserRefresh(user.id, 'playlists')
 
   const supabase = await createClient()
 
-  const [{ data: playlists }, { data: connections }, phase] =
+  const [{ t }, { data: playlists }, { data: connections }, phase, autoRule] =
     await Promise.all([
+      getT(),
       supabase
         .from('playlists')
         .select('id, name, platform, track_count, cover_url, synced_at')
@@ -41,6 +40,8 @@ export default async function PlaylistsPage() {
         .eq('user_id', user.id)
         .eq('is_active', true),
       getPhaseState(user.id),
+      supabase.from('auto_playlist_rules').select('enabled')
+        .eq('user_id', user.id).eq('rule_type', 'top_month').maybeSingle(),
     ])
 
   const list = playlists ?? []
@@ -52,10 +53,6 @@ export default async function PlaylistsPage() {
   const showCreate = connectedPlatforms.has('spotify') && canSeePlaylists
   const showHeroCreate = showCreate && list.length > 0
   const showHeroLiked = hasConnections && list.length > 0 && canSeeLikedSongs
-  const autoRule = showHeroCreate
-    ? await supabase.from('auto_playlist_rules').select('enabled')
-      .eq('user_id', user.id).eq('rule_type', 'top_month').maybeSingle()
-    : null
   const vibeCardId = pickVibeCardId(user.id)
   const vibeCardSrc = `/vibe-cards/${vibeCardId}.webp`
 
@@ -70,7 +67,7 @@ export default async function PlaylistsPage() {
         showCreate={showHeroCreate}
         showMood={canSeeMood}
         showLiked={showHeroLiked}
-        autoPlaylistEnabled={autoRule?.data?.enabled ?? false}
+        autoPlaylistEnabled={showHeroCreate && (autoRule.data?.enabled ?? false)}
         /*
          * Hero dokusu kütüphanenin kendi kapaklarından doğar
          * (2026-08-13). En ÇOK ŞARKILI listelerin kapağı seçiliyor —

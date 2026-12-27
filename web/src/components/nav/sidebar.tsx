@@ -54,7 +54,6 @@ export function Sidebar({
       <div className={styles.sidebarPanel}>
         <Link
           href="/dashboard"
-          prefetch={false}
           className={styles.logo}
           aria-label={t('nav.logoHome')}
         >
@@ -81,7 +80,6 @@ export function Sidebar({
               <Link
                 key={href}
                 href={href}
-                prefetch={false}
                 className={cn(
                   styles.navItem,
                   active && styles.navItemActive,
@@ -116,7 +114,6 @@ export function Sidebar({
 
           <Link
             href="/settings"
-            prefetch={false}
             className={cn(
               styles.navItem,
               settingsActive && styles.navItemActive,

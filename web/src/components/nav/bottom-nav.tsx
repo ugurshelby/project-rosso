@@ -39,7 +39,6 @@ export function BottomNav({
         <NotificationMenu compact alerts={alerts} />
         <Link
           href="/settings"
-          prefetch={false}
           className={cn(
             styles.mobileUtilityBtn,
             settingsActive && styles.mobileUtilityBtnActive,
@@ -62,7 +61,6 @@ export function BottomNav({
             <Link
               key={href}
               href={href}
-              prefetch={false}
               className={cn(
                 styles.bottomItem,
                 active && styles.bottomItemActive,

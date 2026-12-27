@@ -14,7 +14,6 @@
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-full);
   background: var(--material-bg-card);
-  backdrop-filter: var(--material-blur);
   border: var(--material-border);
   box-shadow: var(--shadow-card);
 }
@@ -60,7 +59,6 @@
   letter-spacing: var(--tracking-caption);
   color: var(--color-text-secondary);
   background: var(--material-bg-card);
-  backdrop-filter: var(--material-blur);
   border: var(--material-border);
   border-radius: var(--radius-full);
   cursor: pointer;

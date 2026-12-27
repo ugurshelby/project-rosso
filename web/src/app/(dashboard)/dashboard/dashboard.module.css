@@ -156,7 +156,6 @@
   overflow: hidden;
   border-radius: var(--radius-xl);
   background: var(--material-bg-base);
-  backdrop-filter: var(--material-blur);
   border: var(--material-border);
   border-top-color: color-mix(in srgb, #fff 14%, transparent);
   box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.07);
@@ -275,8 +274,6 @@
   padding: var(--space-4) var(--space-5);
   overflow: hidden;
   background: rgba(255, 255, 255, 0.04);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  backdrop-filter: blur(16px) saturate(1.2);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: var(--radius-lg);
   box-shadow:
@@ -520,7 +517,6 @@
   padding: var(--space-6);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--elev-2) 88%, transparent);
-  backdrop-filter: blur(20px);
   border: 1px solid var(--edge-2);
   border-top-color: color-mix(in srgb, #fff 12%, var(--edge-2));
   box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -706,8 +702,6 @@
   padding: var(--space-6);
   border-radius: 22px;
   background: rgba(16, 15, 26, 0.58);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  backdrop-filter: blur(20px) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-top-color: rgba(255, 255, 255, 0.14);
   box-shadow:
@@ -929,7 +923,6 @@
   padding: var(--space-6);
   border-radius: var(--radius-lg);
   background: var(--material-bg-card);
-  backdrop-filter: var(--material-blur);
   border: var(--material-border);
   border-top-color: color-mix(in srgb, #fff 12%, transparent);
   box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.06);

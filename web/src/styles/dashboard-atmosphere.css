@@ -79,55 +79,9 @@
   );
 }
 
-/* Işıklar çok yavaş nefes alır — hareket fark edilmemeli, yalnız
-   ekranın "ölü" olmadığını hissettirmeli. */
-@media (prefers-reduced-motion: no-preference) {
-  .dash-atmosphere__accent {
-    animation: dash-atmo-drift-a 28s ease-in-out infinite alternate;
-  }
-
-  .dash-atmosphere__warm {
-    animation: dash-atmo-drift-b 34s ease-in-out infinite alternate;
-  }
-
-  /* Üçüncü ışık en yavaş sürüklenir — üç katman farklı hızda hareket
-     edince tekrar eden bir ritim oluşmaz (paralaks etkisi). */
-  .dash-atmosphere__cool {
-    animation: dash-atmo-drift-c 46s ease-in-out infinite alternate;
-  }
-}
-
-@keyframes dash-atmo-drift-c {
-  from {
-    transform: translate(0, 0) scale(1);
-  }
-  to {
-    transform: translate(-3%, 2%) scale(1.05);
-  }
-}
-
-@keyframes dash-atmo-drift-a {
-  from {
-    transform: translate(0, 0) scale(1);
-  }
-  to {
-    transform: translate(2%, 3%) scale(1.04);
-  }
-}
-
-@keyframes dash-atmo-drift-b {
-  from {
-    transform: translate(0, 0) scale(1);
-  }
-  to {
-    transform: translate(-2%, 2%) scale(1.03);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dash-atmosphere__accent,
-  .dash-atmosphere__warm,
-  .dash-atmosphere__cool {
-    animation: none;
-  }
-}
+/* Işıklar SABİT (2026-12-27 performans). Eskiden 28-46 sn’lik döngülerle
+   sürükleniyorlardı: tam sayfa boyundaki üç katman her karede değiştiği için
+   üstlerindeki her yarı saydam yüzey de her karede yeniden çiziliyordu. Hareket
+   zaten "fark edilmemeli" diye tasarlanmıştı; görünen sonuç aynı.
+   Kural: düz zemindeki kartlar `backdrop-filter` almaz, bulanıklık yalnız
+   içeriğin ÜSTÜNE çıkan yüzeylerde (menü, pencere, bildirim, alt çubuk) kalır. */

@@ -92,19 +92,18 @@ export const settings = {
       spotifyConfig: 'Spotify configuration is missing.',
       spotifyDb: 'Connection couldn’t be saved.',
       spotifyByocRedirectUri:
-        'Spotify rejected the connection. Check that your own Spotify app’s Redirect URIs include exactly the address shown below, then try again.',
-      spotifyPendingAccess: 'Spotify connected, but access is still pending.',
+        'Spotify rejected the connection. Check that your own Spotify app’s Redirect URIs include Rosso’s exact callback address, then try again.',
       generic: 'Something went wrong while connecting.',
       removeFailed: 'Connection couldn’t be removed. Try again.',
       connectionError: 'Connection error — try again.',
     },
     infoMessages: {
       spotifyPendingAccess:
-        'Your Spotify account isn’t registered with Rosso yet. We’re in a limited beta — we have your request and will let you know when you’re approved.',
+        'Spotify doesn’t allow this account yet. The person who set up your account must add your Spotify account email to the Spotify app’s user list (User Management); once they do, press Reconnect.',
     },
     accessNotes: {
       pending:
-        'Your Spotify access is in the queue. We’re in a limited beta, so accounts are approved by hand — data will start flowing once you’re approved.',
+        'Spotify doesn’t allow this account yet. After the person who set up your account adds your Spotify account email to the Spotify app’s user list (User Management), press Reconnect.',
       approved: 'Your Spotify access is approved. First data should appear within a few minutes.',
       rejected: 'Your Spotify access request can’t be fulfilled right now. Get in touch for details.',
     },
@@ -112,16 +111,12 @@ export const settings = {
     connectedPendingBanner: '{platform} is connected. Data will start flowing once access is approved.',
     lockNote:
       'Removing a connection keeps your past listening data; only updates from that platform stop. Features tied to that platform lock until you reconnect. Every connection can be removed, including your last one.',
-    platformDesc: {
-      spotify: 'Listening history and top lists',
-    },
     lastSync: 'Last sync: {date}',
     connected: 'Connected',
     notConnected: 'Not connected',
     awaitingApproval: 'Awaiting approval',
     awaitingApprovalDesc: 'Account connected, waiting for access approval',
     reAuthBadge: 'Sign-in required again',
-    reAuthShort: 'Sign in again',
     reAuthDesc: 'New permission is needed to add/remove likes — reconnect',
     connect: 'Connect',
     connecting: 'Connecting…',
@@ -208,10 +203,6 @@ export const settings = {
       lede: 'Use Data & Connections to upload the ZIP archive you downloaded from Spotify.',
       cta: 'Go to Data & Connections',
     },
-  },
-  platformsPage: {
-    title: 'Platform connections',
-    subtitle: 'Connect your Spotify account',
   },
   export: {
     typeLabels: {

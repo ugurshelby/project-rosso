@@ -94,7 +94,7 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
           kullanıcıyı butona tekrar bastırırdı, oysa tekrar denemek hiç
           çalışmaz. Bağlantı ayarlar sayfasına götürür. */}
       {needsReconnect ? (
-        <a href="/settings/platforms" className={styles.error} role="alert">
+        <a href="/data" className={styles.error} role="alert">
           {t('catalog.likeButton.refreshAccess')}
         </a>
       ) : (

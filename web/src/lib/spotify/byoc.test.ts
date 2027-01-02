@@ -17,11 +17,20 @@ vi.mock('@/lib/crypto/token-cipher', () => ({
   },
 }))
 
-vi.mock('@/lib/env.server', () => ({
-  serverEnv: {
-    SPOTIFY_CLIENT_ID: 'shared-id',
-    SPOTIFY_CLIENT_SECRET: 'shared-secret',
+const { serverEnvMock } = vi.hoisted(() => ({
+  serverEnvMock: {
+    SPOTIFY_CLIENT_ID: 'shared-id' as string | undefined,
+    SPOTIFY_CLIENT_SECRET: 'shared-secret' as string | undefined,
   },
+}))
+
+vi.mock('@/lib/env.server', () => ({
+  serverEnv: serverEnvMock,
+}))
+
+const systemLogMock = vi.fn()
+vi.mock('@/lib/observability/logger', () => ({
+  systemLog: (...args: unknown[]) => systemLogMock(...args),
 }))
 
 const upsertMock = vi.fn(async (_row: Record<string, unknown>) => ({ error: null }))
@@ -30,13 +39,31 @@ const deleteEqMock = vi.fn(async () => ({ error: null }))
 let maybeSingleResult: { data: Record<string, unknown> | null; error: unknown }
 /** `platform_connections` satırı (0341: oauth_client_id). */
 let connResult: { data: Record<string, unknown> | null; error: unknown }
+/** `izinli_eposta` satırları (küçük harf). */
+let izinliEpostalar: Set<string>
+/** `izinli_eposta` sorgu hatası simülasyonu. */
+let izinliHata: { code?: string; message: string } | null
 
 vi.mock('@/lib/supabase/server', () => ({
   createServiceClient: vi.fn(async () => ({
     from: (table: string) => {
-      const sonuc = () => (table === 'platform_connections' ? connResult : maybeSingleResult)
+      const filters: Record<string, unknown> = {}
+      const sonuc = () => {
+        if (table === 'platform_connections') return connResult
+        if (table === 'izinli_eposta') {
+          if (izinliHata) return { data: null, error: izinliHata }
+          const email = typeof filters.email === 'string' ? filters.email : ''
+          return izinliEpostalar.has(email)
+            ? { data: { email }, error: null }
+            : { data: null, error: null }
+        }
+        return maybeSingleResult
+      }
       const zincir = {
-        eq: () => zincir,
+        eq: (col: string, val: unknown) => {
+          filters[col] = val
+          return zincir
+        },
         maybeSingle: async () => sonuc(),
       }
       return {
@@ -49,6 +76,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 
 import {
+  paylasilanSpotifyAppHazirMi,
   resolveSpotifyClientId,
   resolveSpotifyClientCredentials,
   resolveSpotifyCredentialsForConnection,
@@ -61,63 +89,133 @@ const originalFetch = global.fetch
 const VALID_ID = 'a'.repeat(32)
 const VALID_SECRET = 'b'.repeat(32)
 
+const OWNER_USER = { id: 'owner-1', email: 'sahip@ornek.com' }
+const INVITED_USER = { id: 'friend-1', email: 'davetli@ornek.com' }
+const OUTSIDER_USER = { id: 'outsider-1', email: 'dis@ornek.com' }
+
 beforeEach(() => {
   vi.clearAllMocks()
+  serverEnvMock.SPOTIFY_CLIENT_ID = 'shared-id'
+  serverEnvMock.SPOTIFY_CLIENT_SECRET = 'shared-secret'
   maybeSingleResult = { data: null, error: null }
   connResult = { data: null, error: null }
+  izinliEpostalar = new Set(['sahip@ornek.com', 'davetli@ornek.com'])
+  izinliHata = null
 })
 
 afterEach(() => {
   global.fetch = originalFetch
 })
 
+describe('paylasilanSpotifyAppHazirMi', () => {
+  it('hem client ID hem secret tanımlıysa true döner', () => {
+    expect(paylasilanSpotifyAppHazirMi()).toBe(true)
+  })
+
+  it('client ID veya secret eksikse false döner', () => {
+    serverEnvMock.SPOTIFY_CLIENT_ID = undefined
+    expect(paylasilanSpotifyAppHazirMi()).toBe(false)
+
+    serverEnvMock.SPOTIFY_CLIENT_ID = 'shared-id'
+    serverEnvMock.SPOTIFY_CLIENT_SECRET = undefined
+    expect(paylasilanSpotifyAppHazirMi()).toBe(false)
+  })
+})
+
 describe('resolveSpotifyClientId', () => {
-  it('paylaşılan env\'e düşer — BYOC satırı yok', async () => {
+  it('üye (sahip ve davetli) BYOC yokken paylaşılan env\'e düşer', async () => {
     maybeSingleResult = { data: null, error: null }
-    const id = await resolveSpotifyClientId('user-1')
+    expect(await resolveSpotifyClientId(OWNER_USER)).toBe('shared-id')
+    expect(await resolveSpotifyClientId(INVITED_USER)).toBe('shared-id')
+  })
+
+  it('karışık harfli üye e-postasını normalize ederek paylaşılan id döner', async () => {
+    const id = await resolveSpotifyClientId({ id: 'friend-1', email: '  Davetli@Ornek.COM ' })
     expect(id).toBe('shared-id')
   })
 
-  it('doğrulanmış BYOC satırı varsa onu döner', async () => {
+  it('dış hesap BYOC yokken paylaşılan id alamaz (null döner)', async () => {
+    maybeSingleResult = { data: null, error: null }
+    expect(await resolveSpotifyClientId(OUTSIDER_USER)).toBeNull()
+  })
+
+  it('doğrulanmış BYOC satırı varsa hem üye hem dış hesap kendi id\'sini alır', async () => {
     maybeSingleResult = { data: { client_id: 'user-own-id', verified_at: '2026-09-23T00:00:00Z' }, error: null }
-    const id = await resolveSpotifyClientId('user-1')
-    expect(id).toBe('user-own-id')
+    expect(await resolveSpotifyClientId(OWNER_USER)).toBe('user-own-id')
+    expect(await resolveSpotifyClientId(OUTSIDER_USER)).toBe('user-own-id')
   })
 
-  it('doğrulanMAMIŞ BYOC satırı YOK sayılır — paylaşılana düşer', async () => {
-    // 🔴 Bu davranışın varlık sebebi: kullanıcı Client ID/Secret'ı girdi ama
-    // Spotify'a hiç test edilmedi (ör. istek yarıda kaldı). Doğrulanmamış
-    // bir sırla OAuth başlatılırsa kullanıcı anlaşılmaz bir hatayla
-    // kilitlenir; paylaşılana düşmek en azından ÇALIŞAN bir yol sunar.
+  it('doğrulanMAMIŞ BYOC satırı YOK sayılır — üye paylaşılana düşer, dış hesap null alır', async () => {
     maybeSingleResult = { data: { client_id: 'user-own-id', verified_at: null }, error: null }
-    const id = await resolveSpotifyClientId('user-1')
-    expect(id).toBe('shared-id')
+    expect(await resolveSpotifyClientId(OWNER_USER)).toBe('shared-id')
+    expect(await resolveSpotifyClientId(OUTSIDER_USER)).toBeNull()
+  })
+
+  it('izinli_eposta sorgusu hata verirse null döner ve hata loglanır', async () => {
+    izinliHata = { code: '500', message: 'db down' }
+    expect(await resolveSpotifyClientId(OWNER_USER)).toBeNull()
+    expect(systemLogMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operation: 'paylasilan_app_uyelik',
+        severity: 'error',
+      }),
+    )
   })
 })
 
 describe('resolveSpotifyClientCredentials', () => {
-  it('doğrulanmış BYOC satırının sırrını çözüp source=byoc döner', async () => {
+  it('doğrulanmış BYOC satırının sırrını çözüp source=byoc döner (üye ve dış hesap)', async () => {
     maybeSingleResult = {
       data: { client_id: 'user-own-id', client_secret: 'enc:user-secret', verified_at: '2026-09-23T00:00:00Z' },
       error: null,
     }
-    const creds = await resolveSpotifyClientCredentials('user-1')
-    expect(creds).toEqual({ clientId: 'user-own-id', clientSecret: 'user-secret', source: 'byoc' })
+    expect(await resolveSpotifyClientCredentials(OWNER_USER)).toEqual({
+      clientId: 'user-own-id',
+      clientSecret: 'user-secret',
+      source: 'byoc',
+    })
+    expect(await resolveSpotifyClientCredentials(OUTSIDER_USER)).toEqual({
+      clientId: 'user-own-id',
+      clientSecret: 'user-secret',
+      source: 'byoc',
+    })
   })
 
-  it('BYOC yoksa paylaşılan kimlik bilgilerini source=shared ile döner', async () => {
-    const creds = await resolveSpotifyClientCredentials('user-1')
-    expect(creds).toEqual({ clientId: 'shared-id', clientSecret: 'shared-secret', source: 'shared' })
+  it('BYOC yoksa üye paylaşılan kimlik bilgilerini source=shared ile alır', async () => {
+    expect(await resolveSpotifyClientCredentials(OWNER_USER)).toEqual({
+      clientId: 'shared-id',
+      clientSecret: 'shared-secret',
+      source: 'shared',
+    })
+    expect(await resolveSpotifyClientCredentials(INVITED_USER)).toEqual({
+      clientId: 'shared-id',
+      clientSecret: 'shared-secret',
+      source: 'shared',
+    })
   })
 
-  it('şifre çözme patlarsa (bozuk kayıt) null yerine paylaşılana düşer', async () => {
-    // Kaydedilmiş değer beklenen "enc:" biçiminde değil — decrypt mock'u fırlatır.
+  it('BYOC yoksa dış hesap null alır (paylaşılan sır asla dönmez)', async () => {
+    expect(await resolveSpotifyClientCredentials(OUTSIDER_USER)).toBeNull()
+  })
+
+  it('şifre çözme patlarsa üye paylaşılana düşer, dış hesap null alır', async () => {
     maybeSingleResult = {
       data: { client_id: 'user-own-id', client_secret: 'bozuk-deger', verified_at: '2026-09-23T00:00:00Z' },
       error: null,
     }
-    const creds = await resolveSpotifyClientCredentials('user-1')
-    expect(creds?.source).toBe('shared')
+    expect((await resolveSpotifyClientCredentials(OWNER_USER))?.source).toBe('shared')
+    expect(await resolveSpotifyClientCredentials(OUTSIDER_USER)).toBeNull()
+  })
+
+  it('izinli_eposta sorgusu hata verirse null döner ve hata loglanır', async () => {
+    izinliHata = { code: '500', message: 'db down' }
+    expect(await resolveSpotifyClientCredentials(OWNER_USER)).toBeNull()
+    expect(systemLogMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operation: 'paylasilan_app_uyelik',
+        severity: 'error',
+      }),
+    )
   })
 })
 

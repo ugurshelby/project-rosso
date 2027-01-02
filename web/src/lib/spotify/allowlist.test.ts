@@ -68,15 +68,70 @@ describe('recordSpotifyAccess', () => {
     })
   })
 
-  it('admin “approved” dediyse yeniden bağlanma bunu pending’e ÇEKMEZ', async () => {
-    maybeSingle.mockResolvedValue({ data: { status: 'approved' } })
+  it('approved + /v1/me başarılı → active olur ve activated_at yazılır', async () => {
+    maybeSingle.mockResolvedValue({
+      data: { status: 'approved', spotify_email: 'eski@spotify.test', spotify_user_id: 'sp_old' },
+    })
+    await recordSpotifyAccess('u1', {
+      spotifyUserId: 'sp_1', spotifyEmail: 'a@spotify.test', forbidden: false,
+    })
+    expect(upsert.mock.calls[0]?.[0]).toMatchObject({
+      status: 'active',
+      spotify_email: 'a@spotify.test',
+      spotify_user_id: 'sp_1',
+      activated_at: expect.any(String),
+    })
+  })
+
+  it('approved + 403 → pending olur, önceki hesabın e-postası ve kimliği taşınmaz', async () => {
+    maybeSingle.mockResolvedValue({
+      data: {
+        status: 'approved',
+        spotify_email: 'bilinen@spotify.test',
+        spotify_user_id: 'sp_bilinen',
+      },
+    })
     await recordSpotifyAccess('u1', {
       spotifyUserId: null, spotifyEmail: null, forbidden: true,
     })
-    expect(upsert.mock.calls[0]?.[0]).toMatchObject({ status: 'approved' })
+    expect(upsert.mock.calls[0]?.[0]).toMatchObject({
+      status: 'pending',
+      spotify_email: null,
+      spotify_user_id: null,
+    })
+    expect(upsert.mock.calls[0]?.[0]).not.toHaveProperty('activated_at')
   })
 
-  it('rejected kaydı yeniden bağlanmayla dirilmez', async () => {
+  it('pending + /v1/me başarılı → active olur ve activated_at yazılır', async () => {
+    maybeSingle.mockResolvedValue({
+      data: { status: 'pending', spotify_email: 'eski@spotify.test', spotify_user_id: null },
+    })
+    await recordSpotifyAccess('u1', {
+      spotifyUserId: 'sp_1', spotifyEmail: null, forbidden: false,
+    })
+    expect(upsert.mock.calls[0]?.[0]).toMatchObject({
+      status: 'active',
+      spotify_email: 'eski@spotify.test',
+      spotify_user_id: 'sp_1',
+      activated_at: expect.any(String),
+    })
+  })
+
+  it('/v1/me geçici hata verirse bilinen e-posta ve kimlik silinmez', async () => {
+    maybeSingle.mockResolvedValue({
+      data: { status: 'active', spotify_email: 'bilinen@spotify.test', spotify_user_id: 'sp_bilinen' },
+    })
+    await recordSpotifyAccess('u1', {
+      spotifyUserId: null, spotifyEmail: null, forbidden: false,
+    })
+    expect(upsert.mock.calls[0]?.[0]).toMatchObject({
+      status: 'active',
+      spotify_email: 'bilinen@spotify.test',
+      spotify_user_id: 'sp_bilinen',
+    })
+  })
+
+  it('rejected kaydı paylaşılan app’te yeniden bağlanmayla dirilmez', async () => {
     maybeSingle.mockResolvedValue({ data: { status: 'rejected' } })
     await recordSpotifyAccess('u1', {
       spotifyUserId: 'sp_1', spotifyEmail: 'a@x.test', forbidden: false,
@@ -93,7 +148,26 @@ describe('recordSpotifyAccess — BYOC', () => {
       { spotifyUserId: 'sp_1', spotifyEmail: 'a@x.test', forbidden: false },
       'byoc',
     )
-    expect(upsert.mock.calls[0]?.[0]).toMatchObject({ status: 'active' })
+    expect(upsert.mock.calls[0]?.[0]).toMatchObject({
+      status: 'active',
+      activated_at: expect.any(String),
+    })
+  })
+
+  it('BYOC 403 → pending olur, önceki kimlik taşınmaz', async () => {
+    maybeSingle.mockResolvedValue({
+      data: { status: 'rejected', spotify_email: 'koru@x.test', spotify_user_id: 'sp_old' },
+    })
+    await recordSpotifyAccess(
+      'u1',
+      { spotifyUserId: null, spotifyEmail: null, forbidden: true },
+      'byoc',
+    )
+    expect(upsert.mock.calls[0]?.[0]).toMatchObject({
+      status: 'pending',
+      spotify_email: null,
+      spotify_user_id: null,
+    })
   })
 })
 

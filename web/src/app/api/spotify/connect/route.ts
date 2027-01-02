@@ -1,8 +1,14 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
+import { paylasilanAppUyesiMi } from '@/lib/auth/davet'
 import { createClient } from '@/lib/supabase/server'
 import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
-import { resolveSpotifyClientId, deleteByocCredentials } from '@/lib/spotify/byoc'
+import {
+  resolveSpotifyClientId,
+  deleteByocCredentials,
+  paylasilanSpotifyAppHazirMi,
+} from '@/lib/spotify/byoc'
+import { systemLog } from '@/lib/observability/logger'
 
 const SPOTIFY_SCOPES = [
   'user-top-read',
@@ -31,14 +37,20 @@ export async function GET(_req: NextRequest): Promise<NextResponse> {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  /*
-   * BYOC (2026-09-23): kullanıcının kendi doğrulanmış Spotify dev app'i
-   * varsa yetkilendirme onun client_id'siyle başlar — sır bu adımda
-   * gerekmiyor (yalnız /authorize URL parametresi). Yoksa paylaşılan
-   * env'e düşülür. Bkz. lib/spotify/byoc.ts.
-   */
-  const clientId = await resolveSpotifyClientId(user.id)
+  // Doğrulanmış BYOC önceliklidir; yoksa yalnız izinli üyeler paylaşılan env'e düşer.
+  const clientId = await resolveSpotifyClientId(user)
   if (!clientId) {
+    if (paylasilanSpotifyAppHazirMi() && !(await paylasilanAppUyesiMi(user.email))) {
+      return NextResponse.redirect(`${getAppOrigin()}/data`, { status: 302 })
+    }
+    await systemLog({
+      userId: user.id,
+      operation: 'spotify_connect',
+      platform: 'spotify',
+      errorCode: 'spotify_credentials_missing',
+      errorMessage: 'Spotify credentials not configured',
+      severity: 'error',
+    })
     return NextResponse.json({ error: 'Spotify credentials not configured' }, { status: 500 })
   }
 

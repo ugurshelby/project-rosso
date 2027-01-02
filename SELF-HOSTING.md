@@ -95,7 +95,7 @@ You bring your own (free) Spotify developer app — Rosso never shares credentia
 **Spotify's Development Mode rules (since February/March 2026):** the app owner's account needs **Spotify Premium** (if it lapses the app stops working until you resubscribe), one Development Mode app per developer, and **at most 5 authorized users** per app. Rosso fits inside this: you plus up to 4 invited friends (`MAX_DAVET = 4`). Some endpoints changed too: playlist contents are read from `/playlists/{id}/items`, the bulk `/v1/tracks?ids=` call is closed, and "is this playlist still in my library" uses `/me/library/contains`. Source: Spotify's [February 2026 migration guide](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide).
 
 1. <https://developer.spotify.com/dashboard> → **Create app**. Redirect URI: `https://YOUR-APP/api/spotify/callback`. Select *Web API*.
-2. In Rosso open **Data** (the setup wizard shows exactly this redirect URI), paste the **Client ID** and **Client Secret**, then connect.
+2. In Rosso open **Data** (the setup wizard shows exactly this redirect URI), paste the **Client ID** and **Client Secret**, then connect. When `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` are set in Vercel, the owner and invited friends (`izinli_eposta`) use that shared app and see a single **Connect** button on **Data**; any other account must bring its own Spotify developer app via the setup wizard and cannot use the shared credentials.
 3. In the Spotify dashboard → your app → **User Management**, add the email of *your own* Spotify account (Development Mode only lets listed users through).
 4. If Spotify ever revokes access (you removed the app from your account, or rotated the Client Secret), Rosso marks the connection inactive and the bell menu says *Your Spotify connection dropped* with a link to **Data**; reconnect there.
 5. Optional but recommended: request your **Extended streaming history** at <https://www.spotify.com/account/privacy/> and upload the ZIP on the **Data** page when it arrives (it can take a few days). That is what powers Journey and multi-year Recaps.
@@ -105,7 +105,7 @@ Within minutes the scheduler starts syncing your recent plays.
 ## 9. Optional extras
 
 ### Invite a friend
-*Settings → Invite a friend* lets the owner invite up to 4 friends (`MAX_DAVET = 4`), optionally create their email-confirmed account immediately with a password, and assign either the shared Spotify dev app or a dedicated verified Spotify Client ID & Secret (encrypted with AES-256). Add the friend's Spotify email in your Spotify Developer Dashboard → **User Management** so Spotify Development Mode allows their account.
+*Settings → Invite a friend* lets the owner invite up to 4 friends (`MAX_DAVET = 4`), optionally create their email-confirmed account immediately with a password, and optionally assign a dedicated verified Spotify Client ID & Secret (encrypted with AES-256). The owner and accounts on the invite list are members who can use the owner's shared Spotify app (add each friend's Spotify email in your Spotify Developer Dashboard → **User Management**, then they sign in, open **Data**, and press **Connect**). Any account not on the invite list must bring its own Spotify developer app in the **Data** setup wizard and never gets access to the shared app.
 
 ### The worker (ZIP import + catalog upkeep + monthly backups)
 Heavy jobs run in **GitHub Actions**, on demand, so nothing runs 24/7.

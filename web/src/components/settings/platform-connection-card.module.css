@@ -1,0 +1,169 @@
+/* Spotify katmanı (Katman 1): #121212 seviyesi koyu kart + 9999px pill buton. */
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-sm);
+  background: var(--elev-1);
+  border: 1px solid var(--edge-1);
+}
+
+.info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.dotConnected {
+  background: var(--color-spotify);
+}
+
+.dotAwaiting {
+  background: var(--color-warning);
+}
+
+.meta {
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.title {
+  font-weight: var(--font-semibold);
+  font-size: var(--text-base);
+  color: var(--color-text-primary);
+  letter-spacing: var(--tracking-headline);
+}
+
+.connectedIcon {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.desc {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin: 2px 0 0;
+  line-height: var(--leading-normal);
+}
+
+.actionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--duration-base) ease,
+    border-color var(--duration-base) ease,
+    color var(--duration-base) ease,
+    transform var(--duration-fast) ease-out,
+    opacity var(--duration-base) ease;
+}
+
+.actionBtn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.actionBtn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.actionBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Spotify yeşili yalnız bağlı değilkenki birincil Bağlan CTA'sında kullanılır. */
+.connectBtn {
+  background: var(--color-spotify);
+  color: var(--color-text-inverse);
+}
+
+.connectBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, #fff 12%, var(--color-spotify));
+}
+
+.reconnectBtn {
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+}
+
+.reconnectBtn:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.disconnectBtn {
+  background: transparent;
+  border-color: var(--edge-2);
+  color: var(--color-text-primary);
+}
+
+.disconnectBtn:hover:not(:disabled) {
+  background: var(--color-hover);
+  border-color: var(--edge-3);
+}
+
+.spinner {
+  animation: spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actionBtn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actionBtn {
+    transition: none;
+  }
+
+  .actionBtn:active:not(:disabled) {
+    transform: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}

@@ -10,7 +10,6 @@ export const data = {
   },
   sections: {
     liveSync: 'live sync (BYOC)',
-    historyGuide: 'history data guide',
     connections: 'Platform connections',
     listeningHistory: 'listening history',
   },
@@ -80,6 +79,7 @@ export const data = {
     verifiedSuccess: 'Credentials verified! Starting Spotify authorization…',
   },
   zipGuide: {
+    toggleSummary: 'How do I get my ZIP file?',
     windowTitle: 'Spotify Account Privacy',
     windowBreadcrumb: '/ Download your data',
     privacyLinkLabel: 'Spotify privacy page',

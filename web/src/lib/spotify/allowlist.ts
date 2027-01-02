@@ -73,14 +73,12 @@ export async function fetchSpotifyIdentity(accessToken: string): Promise<Spotify
 }
 
 /**
- * Bağlantı anında allowlist kaydını açar/günceller (Efendim kararı: 403'ü
- * beklemeden, her bağlantıda).
+ * Bağlantı anında allowlist kaydını açar/günceller.
  *
- * - 403 aldıysak ya da kapasite doluysa → `pending` (admin eklemeli)
- * - /v1/me çalıştıysa → kullanıcı zaten allowlist'te demektir → `active`
- *
- * Zaten `approved`/`active` olan bir kaydı geri `pending`'e ÇEKMEYİZ; yalnız
- * kimlik alanlarını tazeleriz (admin'in emeğini silmeyelim).
+ * - Paylaşılan app'te yalnız `rejected` kararı korunur; diğer durumlarda
+ *   `/v1/me` başarılıysa `active` (`activated_at` ile), 403 geldiyse
+ *   (`approved` olsa bile) `pending` yazılır.
+ * - Geçici `/v1/me` hatası bilinen e-posta ve kimliği silmez; 403 siler.
  */
 export async function recordSpotifyAccess(
   userId: string,
@@ -88,9 +86,7 @@ export async function recordSpotifyAccess(
   /**
    * BYOC (2026-09-23): allowlist, PAYLAŞILAN app'in 5 kişilik listesidir.
    * Kullanıcı kendi app'iyle bağlandıysa admin'in o listeye dair eski kararı
-   * (`approved`/`rejected`) geçersizdir; /v1/me çalıştıysa kayıt `active`
-   * olur. Yoksa eskiden reddedilmiş biri kendi app'iyle bağlansa bile saatlik
-   * senkron onu `rejected` diye atlardı.
+   * (`rejected`) geçersizdir; /v1/me çalıştıysa kayıt `active` olur.
    */
   kaynak: 'shared' | 'byoc' = 'shared',
 ): Promise<void> {
@@ -99,23 +95,27 @@ export async function recordSpotifyAccess(
 
     const { data: existing } = await supabase
       .from('spotify_allowlist_requests')
-      .select('status')
+      .select('status, spotify_email, spotify_user_id')
       .eq('user_id', userId)
       .maybeSingle()
 
-    const alreadyHandled =
-      kaynak === 'shared' && (existing?.status === 'approved' || existing?.status === 'rejected')
-    const nextStatus = alreadyHandled
-      ? existing.status
+    const keepRejected = kaynak === 'shared' && existing?.status === 'rejected'
+    const nextStatus = keepRejected
+      ? 'rejected'
       : identity.forbidden
         ? 'pending'
         : 'active'
 
+    // 403: bağlanan hesap öncekinden farklı olabilir; eski kimlik taşınmaz, e-posta formu açılır.
+    const onceki = identity.forbidden ? null : existing
+    const spotifyEmail = identity.spotifyEmail ?? onceki?.spotify_email ?? null
+    const spotifyUserId = identity.spotifyUserId ?? onceki?.spotify_user_id ?? null
+
     const { error } = await supabase.from('spotify_allowlist_requests').upsert(
       {
         user_id: userId,
-        spotify_email: identity.spotifyEmail,
-        spotify_user_id: identity.spotifyUserId,
+        spotify_email: spotifyEmail,
+        spotify_user_id: spotifyUserId,
         status: nextStatus,
         ...(nextStatus === 'active' && existing?.status !== 'active'
           ? { activated_at: new Date().toISOString() }

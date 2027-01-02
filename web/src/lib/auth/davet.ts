@@ -1,6 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
+import { systemLog } from '@/lib/observability/logger'
 
 /**
  * Davet listeli kayıt kapısı (migration 0359) — sunucu yardımcıları.
@@ -43,6 +44,29 @@ export async function sahipMi(eposta: string | null | undefined): Promise<boolea
     .eq('email', e)
     .eq('sahip', true)
     .maybeSingle()
+  return Boolean(data)
+}
+
+/** E-posta izinli listedeyse (sahip veya davetli) paylaşılan Spotify uygulamasını kullanabilir. */
+export async function paylasilanAppUyesiMi(eposta: string | null | undefined): Promise<boolean> {
+  const e = (eposta ?? '').trim().toLowerCase()
+  if (!e) return false
+  const supabase = await createServiceClient()
+  const { data, error } = await supabase
+    .from('izinli_eposta')
+    .select('email')
+    .eq('email', e)
+    .maybeSingle()
+  if (error) {
+    await systemLog({
+      operation: 'paylasilan_app_uyelik',
+      severity: 'error',
+      errorCode: typeof error.code === 'string' ? error.code : undefined,
+      errorMessage:
+        typeof error.message === 'string' ? error.message : 'izinli_eposta sorgusu başarısız',
+    })
+    return false
+  }
   return Boolean(data)
 }
 

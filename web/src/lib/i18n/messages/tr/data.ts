@@ -10,7 +10,6 @@ export const data = {
   },
   sections: {
     liveSync: 'canlı senkron (BYOC)',
-    historyGuide: 'geçmiş veri rehberi',
     connections: 'Platform bağlantıları',
     listeningHistory: 'dinleme geçmişi',
   },
@@ -80,6 +79,7 @@ export const data = {
     verifiedSuccess: 'Kimlik bilgileri doğrulandı! Spotify yetkilendirmesi başlatılıyor…',
   },
   zipGuide: {
+    toggleSummary: 'ZIP dosyamı nasıl alırım?',
     windowTitle: 'Spotify Hesap Gizliliği',
     windowBreadcrumb: '/ Verilerini indirin',
     privacyLinkLabel: 'Spotify gizlilik sayfası',

@@ -4,6 +4,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('@/lib/auth', () => ({
   getCurrentUser: vi.fn(),
 }))
+vi.mock('@/lib/auth/davet', () => ({
+  paylasilanAppUyesiMi: vi.fn(async () => true),
+}))
+vi.mock('@/lib/observability/logger', () => ({
+  systemLog: vi.fn(async () => {}),
+}))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(() => ({
     from: vi.fn(() => ({
@@ -15,24 +21,30 @@ vi.mock('@/lib/supabase/server', () => ({
     })),
   })),
 }))
-// BYOC (2026-09-23): route testi byoc.ts'in İÇİNİ değil route mantığını test
-// eder — byoc.ts kendi testlerinde ayrı doğrulanır (lib/spotify/byoc.test.ts).
-// "BYOC yok" senaryosu simüle edilir: gerçek davranışla aynı şekilde
-// paylaşılan env'e düşer, env de yoksa null döner (SPOTIFY_CLIENT_ID
-// missing testinin hâlâ 500 beklemesi için şart).
+// Route testi byoc.ts'in İÇİNİ değil route mantığını test eder — byoc.ts kendi
+// testlerinde ayrı doğrulanır (lib/spotify/byoc.test.ts).
 vi.mock('@/lib/spotify/byoc', () => ({
   resolveSpotifyClientId: vi.fn(async () => process.env.SPOTIFY_CLIENT_ID ?? null),
+  paylasilanSpotifyAppHazirMi: vi.fn(() => Boolean(process.env.SPOTIFY_CLIENT_ID)),
   deleteByocCredentials: vi.fn(async () => {}),
 }))
 
 import { GET, DELETE } from './route'
 import { NextRequest } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
+import { paylasilanAppUyesiMi } from '@/lib/auth/davet'
+import { resolveSpotifyClientId, paylasilanSpotifyAppHazirMi } from '@/lib/spotify/byoc'
+import { systemLog } from '@/lib/observability/logger'
+
+const MEMBER_USER = { id: 'user-1', email: 'uye@ornek.com' }
 
 beforeEach(() => {
   vi.clearAllMocks()
   process.env.SPOTIFY_CLIENT_ID = 'test-client-id'
   process.env.SPOTIFY_REDIRECT_URI = 'http://localhost/api/spotify/callback'
+  vi.mocked(paylasilanAppUyesiMi).mockResolvedValue(true)
+  vi.mocked(paylasilanSpotifyAppHazirMi).mockImplementation(() => Boolean(process.env.SPOTIFY_CLIENT_ID))
+  vi.mocked(resolveSpotifyClientId).mockImplementation(async () => process.env.SPOTIFY_CLIENT_ID ?? null)
 })
 
 describe('GET /api/spotify/connect', () => {
@@ -44,10 +56,11 @@ describe('GET /api/spotify/connect', () => {
   })
 
   it('redirects to spotify authorize URL and sets state cookie when authenticated', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1' } as never)
+    vi.mocked(getCurrentUser).mockResolvedValue(MEMBER_USER as never)
     const req = new NextRequest('http://localhost/api/spotify/connect')
     const res = await GET(req)
     expect(res.status).toBe(302)
+    expect(resolveSpotifyClientId).toHaveBeenCalledWith(MEMBER_USER)
     const location = res.headers.get('location') ?? ''
     expect(location).toContain('accounts.spotify.com/authorize')
     expect(location).toContain('test-client-id')
@@ -57,12 +70,34 @@ describe('GET /api/spotify/connect', () => {
     expect(cookie?.httpOnly).toBe(true)
   })
 
-  it('returns 500 when SPOTIFY_CLIENT_ID missing', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1' } as never)
+  it('redirects outsider without BYOC to /data without state cookie when shared env is set', async () => {
+    const outsider = { id: 'outsider-1', email: 'dis@ornek.com' }
+    vi.mocked(getCurrentUser).mockResolvedValue(outsider as never)
+    vi.mocked(resolveSpotifyClientId).mockResolvedValueOnce(null)
+    vi.mocked(paylasilanSpotifyAppHazirMi).mockReturnValueOnce(true)
+    vi.mocked(paylasilanAppUyesiMi).mockResolvedValueOnce(false)
+
+    const req = new NextRequest('http://localhost/api/spotify/connect')
+    const res = await GET(req)
+    expect(res.status).toBe(302)
+    const location = res.headers.get('location') ?? ''
+    expect(location).toMatch(/\/data$/)
+    expect(location).not.toContain('accounts.spotify.com')
+    expect(res.cookies.get('spotify_oauth_state')).toBeUndefined()
+    expect(systemLog).not.toHaveBeenCalled()
+  })
+
+  it('returns 500 and logs error when SPOTIFY_CLIENT_ID missing', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(MEMBER_USER as never)
     delete process.env.SPOTIFY_CLIENT_ID
     const req = new NextRequest('http://localhost/api/spotify/connect')
     const res = await GET(req)
     expect(res.status).toBe(500)
+    expect(systemLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'error',
+      }),
+    )
   })
 
   it('includes playlist write and recently-played scopes', async () => {

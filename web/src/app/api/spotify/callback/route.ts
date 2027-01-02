@@ -1,6 +1,6 @@
-import { type NextRequest, NextResponse } from 'next/server'
+import { after, type NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
 import { encrypt } from '@/lib/crypto/token-cipher'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
@@ -8,6 +8,7 @@ import { fetchSpotifyIdentity, recordSpotifyAccess } from '@/lib/spotify/allowli
 import { spotifyKimlikCakismasi } from '@/lib/auth/spotify-kimlik'
 import { ZAMAN_ASIMI_KIMLIK } from '@/lib/fetch/zaman-asimi'
 import { resolveSpotifyClientCredentials } from '@/lib/spotify/byoc'
+import { systemLog } from '@/lib/observability/logger'
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const origin = getAppOrigin()
@@ -41,8 +42,16 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
    * cookie) bilinir, BYOC satırı yine ona göre okunur — iki uç bağımsız
    * sorgulasa da her zaman aynı sonucu üretir (tutarlılık için yeterli).
    */
-  const credentials = await resolveSpotifyClientCredentials(user.id)
+  const credentials = await resolveSpotifyClientCredentials(user)
   if (!credentials) {
+    await systemLog({
+      operation: 'spotify_callback_config',
+      userId: user.id,
+      platform: 'spotify',
+      severity: 'error',
+      errorCode: 'spotify_config',
+      errorMessage: 'Spotify OAuth istemci bilgileri bulunamadı.',
+    })
     return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_config`)
   }
   const { clientId, clientSecret } = credentials
@@ -80,7 +89,15 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       }),
       signal: AbortSignal.timeout(ZAMAN_ASIMI_KIMLIK),
     })
-  } catch {
+  } catch (err) {
+    await systemLog({
+      operation: 'spotify_callback_token',
+      userId: user.id,
+      platform: 'spotify',
+      severity: 'error',
+      errorCode: 'spotify_token_network',
+      errorMessage: err instanceof Error ? err.message : 'Spotify token isteği başarısız',
+    })
     return NextResponse.redirect(`${origin}${donus}?error=spotify_token_failed`)
   }
 
@@ -96,6 +113,16 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
      * değişmiş olmasıdır — mesaj yine kullanıcıyı app ayarlarına yollar.
      */
     const hataKodu = credentials.source === 'byoc' ? 'spotify_byoc_redirect_uri' : 'spotify_token_failed'
+    // Yalnız HTTP durumu loglanır; yanıt gövdesi kaydedilmez.
+    await systemLog({
+      operation: 'spotify_callback_token',
+      userId: user.id,
+      platform: 'spotify',
+      severity: 'error',
+      errorCode: `spotify_token_${tokenRes.status}`,
+      errorMessage: `Spotify token değişimi başarısız (HTTP ${tokenRes.status})`,
+      metadata: { status: tokenRes.status, source: credentials.source },
+    })
     return NextResponse.redirect(`${origin}${donus}?error=${hataKodu}`)
   }
 
@@ -113,7 +140,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   // dürüstçe kaydediyoruz (kimliği öğrenemedik, ama sorunu biliyoruz).
   const identity = await fetchSpotifyIdentity(tokens.access_token)
 
-  const supabase = await createClient()
+  // authenticated rolünün access_token/refresh_token üstünde SELECT yetkisi yok;
+  // Postgres ON CONFLICT DO UPDATE sırasında EXCLUDED için SELECT aradığından
+  // yazma service_role ile yapılır, user_id yalnız oturumdan (user.id) gelir.
+  const supabase = await createServiceClient()
   const { error: dbError } = await supabase
     .from('platform_connections')
     .upsert(
@@ -135,6 +165,14 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     )
 
   if (dbError) {
+    await systemLog({
+      operation: 'spotify_callback_kaydet',
+      userId: user.id,
+      platform: 'spotify',
+      severity: 'error',
+      errorCode: dbError.code || 'spotify_db',
+      errorMessage: dbError.message,
+    })
     return NextResponse.redirect(`${origin}${donus}?error=spotify_db`)
   }
 
@@ -160,10 +198,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   // FAZ 2: yeni bağlantı → recently-played + playlist'leri HEMEN çek (Ferzan senaryosu).
-  // Yeni üye verisinin cron saatini beklemesin. Fire-and-forget; debounce zaten yeni
-  // bağlantıda tetiklenmez (damga henüz boş). Allowlist dışıysa çekecek veri yok.
+  // `after()` şart — `void` ile yanıt dönünce Vercel fonksiyonu dondurur.
+  // Allowlist dışıysa çekecek veri yok.
   if (!identity.forbidden) {
-    void triggerUserRefresh(user.id, 'both')
+    after(() => triggerUserRefresh(user.id, 'both'))
   }
 
   // 403 → boş sayfaya değil, dürüst mesaja yönlendir (6.3).

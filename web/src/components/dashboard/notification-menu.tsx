@@ -229,13 +229,13 @@ export function NotificationMenu({
                       <p className={styles.cardBody}>
                         {t('dashboard.notifications.permissionBody')}
                       </p>
-                      <Link
+                      <a
                         href="/api/spotify/connect"
                         className={styles.cardLink}
                         onClick={() => setOpen(false)}
                       >
                         {t('dashboard.notifications.grantPermission')}
-                      </Link>
+                      </a>
                     </div>
                   </div>
                 )

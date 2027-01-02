@@ -2,18 +2,16 @@ import 'server-only'
 import { encrypt, decrypt } from '@/lib/crypto/token-cipher'
 import { createServiceClient } from '@/lib/supabase/server'
 import { serverEnv } from '@/lib/env.server'
+import { paylasilanAppUyesiMi } from '@/lib/auth/davet'
 
 /**
- * Spotify BYOC ("kendi dev app'ini getir") kimlik bilgisi çözümleme.
+ * Spotify BYOC ("kendi dev app'ini getir") ve paylaşılan uygulama kimlik çözümleme.
  *
- * ── Neden bu dosya var (2026-09-23, Efendim'in kararı) ───────────────────
- * Spotify Development Mode uygulama başına 5 kullanıcı allowlist'iyle
- * sınırlı. Rosso'nun kendi paylaşılan dev app'i ÜRÜN olarak sunulmaz —
- * yalnız Efendim'in kişisel kullanımı. Canlı senkron isteyen HER kullanıcı
- * kendi Spotify Developer app'ini kurar; bu, sınırı kullanıcı başına
- * sıfırlar (her kullanıcı kendi app'inin tek sahibi/kullanıcısı) ve
- * Spotify'ın ToS'unu hiç zorlamaz — çoklu-hesap yaklaşımının aksine.
- * Bkz. docs/plans/spotify-byoc-canli-baglanti.md
+ * ── İki hesap türü ───────────────────────────────────────────────────────
+ * (A) Üye (sahip veya `izinli_eposta` listesindeki davetli): doğrulanmış BYOC
+ *     kaydı yoksa sahibinin paylaşılan Spotify dev app'ini (env) kullanır.
+ * (B) Dış hesap (`izinli_eposta` dışında kalan herkes): yalnız kendi doğrulanmış
+ *     BYOC Spotify dev app'ini kullanabilir; paylaşılan env kimliği asla dönmez.
  *
  * ── `createServiceClient` NEDEN (0275/0340 ile aynı gerekçe) ─────────────
  * `client_secret` kolonunun SELECT yetkisi `authenticated`'dan geri
@@ -23,11 +21,14 @@ import { serverEnv } from '@/lib/env.server'
  * ile aynı desen).
  *
  * ── DOĞRULANMAMIŞ satır asla kullanılmaz ─────────────────────────────────
- * `verified_at` NULL ise (kullanıcı kimlik bilgisini girdi ama Spotify'a
- * karşı hiç test edilmedi/edilemedi) OAuth akışında bu satır YOK sayılır,
- * paylaşılan env'e (varsa) düşülür. Yanlış kopyalanmış bir sırla kullanıcı
- * sessizce kilitlenmesin.
+ * `verified_at` NULL ise BYOC satırı YOK sayılır: üye paylaşılan env'e
+ * (varsa) düşer, dış hesap için `null` döner.
  */
+
+export interface SpotifyOturumKullanicisi {
+  id: string
+  email?: string | null
+}
 
 export interface SpotifyClientCredentials {
   clientId: string
@@ -36,23 +37,34 @@ export interface SpotifyClientCredentials {
   source: 'byoc' | 'shared'
 }
 
+/** Paylaşılan Spotify dev app kimlik bilgileri ortamda hazır mı? */
+export function paylasilanSpotifyAppHazirMi(): boolean {
+  return Boolean(serverEnv.SPOTIFY_CLIENT_ID?.trim() && serverEnv.SPOTIFY_CLIENT_SECRET?.trim())
+}
+
 /** Yalnız client_id — /connect'teki yetkilendirme yönlendirmesi için yeterli (sır gerekmez). */
-export async function resolveSpotifyClientId(userId: string): Promise<string | null> {
-  const byoc = await getVerifiedByocClientId(userId)
+export async function resolveSpotifyClientId(
+  user: SpotifyOturumKullanicisi,
+): Promise<string | null> {
+  const byoc = await getVerifiedByocClientId(user.id)
   if (byoc) return byoc
+
+  if (!paylasilanSpotifyAppHazirMi()) return null
+  if (!(await paylasilanAppUyesiMi(user.email))) return null
   return serverEnv.SPOTIFY_CLIENT_ID ?? null
 }
 
 /** client_id + çözülmüş client_secret — token değişimi/yenileme için. */
 export async function resolveSpotifyClientCredentials(
-  userId: string,
+  user: SpotifyOturumKullanicisi,
 ): Promise<SpotifyClientCredentials | null> {
-  const byoc = await getVerifiedByocCredentials(userId)
+  const byoc = await getVerifiedByocCredentials(user.id)
   if (byoc) return { ...byoc, source: 'byoc' }
 
   const clientId = serverEnv.SPOTIFY_CLIENT_ID
   const clientSecret = serverEnv.SPOTIFY_CLIENT_SECRET
   if (!clientId || !clientSecret) return null
+  if (!(await paylasilanAppUyesiMi(user.email))) return null
   return { clientId, clientSecret, source: 'shared' }
 }
 
@@ -149,9 +161,7 @@ async function getVerifiedByocCredentials(
   try {
     return { clientId: data.client_id, clientSecret: decrypt(data.client_secret) }
   } catch {
-    // Şifre çözme başarısız (bozuk kayıt/anahtar sapması) — paylaşılana düş,
-    // kullanıcı kilitlenmesin. Nadiren olması beklenir; sessizce yutuluyor
-    // çünkü çağıran taraf zaten null'ı "shared'a düş" olarak yorumluyor.
+    // Şifre çözme başarısız — BYOC yok sayılır (üye paylaşılana düşer, dış hesap null alır).
     return null
   }
 }

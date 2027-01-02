@@ -40,6 +40,8 @@ function errorMessages(t: Translator['t']): Record<string, string> {
     spotify_token_failed: t('settings.platformConnections.errors.spotifyTokenFailed'),
     spotify_config: t('settings.platformConnections.errors.spotifyConfig'),
     spotify_db: t('settings.platformConnections.errors.spotifyDb'),
+    spotify_byoc_redirect_uri: t('settings.platformConnections.errors.spotifyByocRedirectUri'),
+    spotify_invalid: t('settings.platformConnections.errors.generic'),
   }
 }
 
@@ -96,11 +98,28 @@ export function PlatformConnectionsSection({
   spotifyEmailBiliniyor = false,
 }: PlatformConnectionsSectionProps) {
   const { t } = useT()
-  const accessNote = spotifyAccess ? ACCESS_NOTES(t)[spotifyAccess] : undefined
+  const isSpotifyConnected = platforms.some((p) => p.platform === 'spotify' && p.connected)
+  // Onaylı notu yalnızca hesap gerçekten bağlıyken gösterilir (bağlanmamış davetliye yanıltıcı).
+  // Spotify az önce 403 verdiyse "onaylandı" demek banner'la çelişir.
+  const onayliNotuGecerli = isSpotifyConnected && errorCode !== 'spotify_pending_access'
+  const accessNote =
+    spotifyAccess && (spotifyAccess !== 'approved' || onayliNotuGecerli)
+      ? ACCESS_NOTES(t)[spotifyAccess]
+      : undefined
   const [connecting, setConnecting] = useState<PlatformId | null>(null)
   const [banner, setBanner] = useState<
     { type: 'success' | 'error' | 'info'; message: string } | null
   >(null)
+
+  useEffect(() => {
+    function handlePageShow(event: PageTransitionEvent) {
+      if (event.persisted) {
+        setConnecting(null)
+      }
+    }
+    window.addEventListener('pageshow', handlePageShow)
+    return () => window.removeEventListener('pageshow', handlePageShow)
+  }, [])
 
   useEffect(() => {
     if (!connectedPlatform && !errorCode) return
@@ -130,13 +149,10 @@ export function PlatformConnectionsSection({
     return () => cancelAnimationFrame(id)
   }, [connectedPlatform, errorCode, spotifyAccess, t])
 
-  async function handleConnect(platform: PlatformId) {
+  function handleConnect(platform: PlatformId) {
     setConnecting(platform)
-    try {
-      window.location.href = '/api/spotify/connect'
-    } finally {
-      setConnecting(null)
-    }
+    // OAuth başlangıç ucu başka kökene 302 yönlendirir; tam tarayıcı gezintisi gerekir.
+    window.location.assign(new URL('/api/spotify/connect', window.location.origin).toString())
   }
 
   async function handleDisconnect(platform: PlatformId) {

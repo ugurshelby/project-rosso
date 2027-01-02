@@ -92,19 +92,18 @@ export const settings = {
       spotifyConfig: 'Spotify yapılandırması eksik.',
       spotifyDb: 'Bağlantı kaydedilemedi.',
       spotifyByocRedirectUri:
-        'Spotify bağlantıyı reddetti. Kendi Spotify uygulamanın Redirect URI’lerinin aşağıda gösterilen adresi tam olarak içerdiğinden emin ol, sonra tekrar dene.',
-      spotifyPendingAccess: 'Spotify bağlandı, ama erişim hâlâ beklemede.',
+        'Spotify bağlantıyı reddetti. Kendi Spotify uygulamanın Redirect URI ayarının Rosso geri dönüş adresini tam olarak içerdiğinden emin ol, sonra tekrar dene.',
       generic: 'Bağlanırken bir şeyler ters gitti.',
       removeFailed: 'Bağlantı kaldırılamadı. Tekrar dene.',
       connectionError: 'Bağlantı hatası — tekrar dene.',
     },
     infoMessages: {
       spotifyPendingAccess:
-        'Spotify hesabın henüz Rosso’ya kayıtlı değil. Sınırlı beta’dayız — isteğin elimizde, onaylanınca haber vereceğiz.',
+        'Spotify bu hesaba henüz izin vermiyor. Hesabını kuran kişi Spotify hesabının e-postasını Spotify uygulamasının kullanıcı listesine (User Management) eklemeli; sonra Yeniden bağlan’a bas.',
     },
     accessNotes: {
       pending:
-        'Spotify erişimin sırada bekliyor. Sınırlı beta’dayız, hesaplar elle onaylanıyor — onaylandığında veri akmaya başlayacak.',
+        'Spotify hesabına henüz izin vermiyor. Hesabını kuran kişi Spotify hesabının e-postasını Spotify uygulamasının kullanıcı listesine (User Management) ekledikten sonra Yeniden bağlan’a bas.',
       approved: 'Spotify erişimin onaylandı. İlk veriler birkaç dakika içinde görünmeli.',
       rejected: 'Spotify erişim isteğin şu anda karşılanamıyor. Ayrıntılar için bize ulaş.',
     },
@@ -112,16 +111,12 @@ export const settings = {
     connectedPendingBanner: '{platform} bağlandı. Erişim onaylanınca veri akmaya başlayacak.',
     lockNote:
       'Bir bağlantıyı kaldırmak geçmiş dinleme verilerini korur; yalnızca o platformdan gelen güncellemeler durur. O platforma bağlı özellikler yeniden bağlanana kadar kilitlenir. Son bağlantı dahil her bağlantı kaldırılabilir.',
-    platformDesc: {
-      spotify: 'Dinleme geçmişi ve en çok dinlenenler',
-    },
     lastSync: 'Son senkron: {date}',
     connected: 'Bağlı',
     notConnected: 'Bağlı değil',
     awaitingApproval: 'Onay bekliyor',
     awaitingApprovalDesc: 'Hesap bağlandı, erişim onayı bekleniyor',
     reAuthBadge: 'Yeniden giriş gerekiyor',
-    reAuthShort: 'Yeniden giriş yap',
     reAuthDesc: 'Beğeni ekleme/kaldırma için yeni bir izin gerekiyor — yeniden bağlan',
     connect: 'Bağlan',
     connecting: 'Bağlanıyor…',
@@ -208,10 +203,6 @@ export const settings = {
       lede: 'Spotify’dan indirdiğin ZIP arşivini yüklemek için Veri ve Bağlantılar’ı kullan.',
       cta: 'Veri ve Bağlantılar’a git',
     },
-  },
-  platformsPage: {
-    title: 'Platform bağlantıları',
-    subtitle: 'Spotify hesabını bağla',
   },
   export: {
     typeLabels: {

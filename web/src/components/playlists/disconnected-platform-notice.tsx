@@ -46,7 +46,7 @@ export function DisconnectedPlatformNotice({ platforms }: DisconnectedPlatformNo
       <p className={styles.disconnectText}>
         <strong>{label}.</strong> {t('playlists.disconnectedNotice.body')}
       </p>
-      <Link href="/settings/platforms" className={styles.disconnectAction}>
+      <Link href="/data" className={styles.disconnectAction}>
         {t('playlists.disconnectedNotice.reconnect')}
       </Link>
     </div>
